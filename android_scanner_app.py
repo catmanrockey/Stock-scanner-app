@@ -158,18 +158,24 @@ def fetch_sec_xbrl_metrics(ticker: str, cik: str) -> dict:
 def discover_market_candidates(max_candidates: int = 120) -> list:
     if FINVIZ_AVAILABLE:
         try:
-            foverview = Overview()
             filters_dict = {
                 "Market Cap.": "+Small (over $300mln)",
                 "Return on Equity": "Over +15%",
                 "Debt/Equity": "Under 0.6",
                 "Price/Free Cash Flow": "Under 30",
             }
-            foverview.set_filter(filters_dict=filters_dict)
-            df_fv = foverview.screener_view()
-            if df_fv is not None and not df_fv.empty and "Ticker" in df_fv.columns:
-                tickers = df_fv["Ticker"].dropna().astype(str).str.upper().tolist()
-                return tickers[:max_candidates]
+            seen = []
+            # Pull top companies by ROE and Market Cap across the entire A-Z alphabet
+            for sort_col in ["Return on Equity", "Market Cap."]:
+                foverview = Overview()
+                foverview.set_filter(filters_dict=filters_dict)
+                df_fv = foverview.screener_view(order=sort_col, ascend=False)
+                if df_fv is not None and not df_fv.empty and "Ticker" in df_fv.columns:
+                    for t in df_fv["Ticker"].dropna().astype(str).str.upper():
+                        if t not in seen:
+                            seen.append(t)
+            if seen:
+                return seen[:max_candidates]
         except Exception:
             pass
 
@@ -473,7 +479,19 @@ def build_top10_portfolio(df: pd.DataFrame, budget: float) -> pd.DataFrame:
     core["Weight %"] = (core["Weight"] * 100).round(1)
     core["Alloc ($)"] = (core["Weight"] * budget).round(2)
     core["Shares"] = (core["Alloc ($)"] / core["Price"].replace(0, np.nan)).round(4)
-    return core[["Rank", "Ticker", "Company", "Sector", "Composite Score", "Weight %", "Alloc ($)", "Shares", "Price", "Safe Buy / Stop", "Status"]]
+    return core[[
+        "Ticker",
+        "Composite Score",
+        "Price",
+        "Safe Buy / Stop",
+        "Status",
+        "Alloc ($)",
+        "Weight %",
+        "Shares",
+        "Company",
+        "Sector",
+        "Rank",
+    ]]
 
 def to_excel_bytes(df: pd.DataFrame, top10: pd.DataFrame) -> bytes:
     buf = io.BytesIO()
@@ -633,7 +651,10 @@ if st.button("🚀 Run Full Market Discovery Scan", type="primary"):
                 for _, r in buy_hits.iterrows()
             ]
             sms_txt = "BUY ZONE: " + "; ".join(lines)
-            body_txt = f"Institutional Scanner Buy-Zone Alert ({datetime.date.today()}):\n\n" + "\n".join(lines)
+            body_txt = f"Institutional Scanner Buy-Zone Alert ({datetime.date.today()}):
+
+" + "
+".join(lines)
             alert_logs = dispatch_alerts(
                 subject=f"Buy Zone Alert: {', '.join(buy_hits['Ticker'].tolist())}",
                 body_text=body_txt,
@@ -657,12 +678,12 @@ if "scan_df" in st.session_state:
         st.dataframe(top10, use_container_width=True, hide_index=True)
     with tab2:
         core_view = df[df["Bucket"] == "Core Quality"][
-            ["Rank", "Ticker", "Company", "Composite Score", "Price", "Safe Buy / Stop", "Status", "ROE %", "Altman Z"]
+            ["Ticker", "Composite Score", "Price", "Safe Buy / Stop", "Status", "Company", "ROE %", "Altman Z", "Rank"]
         ]
         st.dataframe(core_view, use_container_width=True, hide_index=True)
     with tab3:
         tac_view = df[df["Bucket"] != "Core Quality"][
-            ["Rank", "Ticker", "Company", "Composite Score", "Price", "Safe Buy / Stop", "Status", "3Y Vol %", "Gates"]
+            ["Ticker", "Composite Score", "Price", "Safe Buy / Stop", "Status", "Company", "3Y Vol %", "Gates", "Rank"]
         ]
         st.dataframe(tac_view, use_container_width=True, hide_index=True)
 
