@@ -1,4 +1,4 @@
-yaml
+
 name: Weekday Stock Scanner Alerts
 
 on:
