@@ -1,9 +1,7 @@
-
 name: Weekday Stock Scanner Alerts
 
 on:
   schedule:
-    # 9:30 AM, 12:00 PM, and 2:30 PM ET (14:30, 17:00, 19:30 UTC) Mon-Fri
     - cron: "30 14 * * 1-5"
     - cron: "0 17 * * 1-5"
     - cron: "30 19 * * 1-5"
@@ -31,4 +29,4 @@ jobs:
           SENDER_GMAIL: ${{ secrets.SENDER_GMAIL }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
         run: |
-          python android_scanner_app.py
+          python android_scanner_app.py --scheduled
