@@ -1,0 +1,3628 @@
+import io
+import os
+import re
+import sys
+import json
+import zipfile
+import time
+import smtplib
+import datetime
+import xml.etree.ElementTree as ET
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
+from email.mime.application import MIMEApplication
+
+import numpy as np
+import pandas as pd
+import requests
+import streamlit as st
+import yfinance as yf
+from pathlib import Path
+from dataclasses import dataclass
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+try:
+    from finvizfinance.screener.overview import Overview
+    FINVIZ_AVAILABLE = True
+except ImportError:
+    FINVIZ_AVAILABLE = False
+
+# ==============================================================================
+# INLINED sec_helpers.py
+# ==============================================================================
+SEC_HEADERS = {"User-Agent": "InstitutionalStockScanner research@example.com"}
+CACHE_DIR = Path(os.environ.get("SCANNER_CACHE", "cache"))
+CACHE_DIR.mkdir(parents=True, exist_ok=True)
+MIN_INTERVAL = 0.13  # ~7.5 req/s, under SEC's 10/s cap
+
+_session: requests.Session | None = None
+_last_call = 0.0
+
+
+def _session_get() -> requests.Session:
+    global _session
+    if _session is None:
+        s = requests.Session()
+        s.mount("https://", HTTPAdapter(max_retries=Retry(
+            total=3, backoff_factor=0.5,
+            status_forcelist=(429, 500, 502, 503, 504),
+            allowed_methods=("GET",),
+        )))
+        s.headers.update(SEC_HEADERS)
+        _session = s
+    return _session
+
+
+def _throttle() -> None:
+    global _last_call
+    delta = time.monotonic() - _last_call
+    if delta < MIN_INTERVAL:
+        time.sleep(MIN_INTERVAL - delta)
+    _last_call = time.monotonic()
+
+
+def sec_get(url: str, cache_name: str | None = None, timeout: int = 20) -> requests.Response | None:
+    """GET with throttle + retry. Disk-caches successful responses."""
+    if cache_name:
+        path = CACHE_DIR / cache_name
+        if path.exists():
+            r = requests.Response()
+            r.status_code = 200
+            r._content = path.read_bytes()
+            return r
+    _throttle()
+    try:
+        r = _session_get().get(url, timeout=timeout)
+    except requests.RequestException:
+        return None
+    if r.status_code == 200 and cache_name:
+        (CACHE_DIR / cache_name).write_bytes(r.content)
+    return r
+
+
+def annual_facts(us_gaap: dict, tags: list, as_of: str = "9999",
+                 min_days: int = 330, max_days: int = 400) -> dict:
+    """{period_end: value} from 10-K facts filed on or before as_of.
+
+    Iterates ALL unit types (USD, USD/shares, shares), not just the first
+    present. Latest filing wins per period; earlier tags in `tags` win
+    per period. as_of='9999' means "use everything filed" (live mode).
+    """
+    merged: dict[str, float] = {}
+    for tag in tags:
+        units = us_gaap.get(tag, {}).get("units", {})
+        per_tag: dict[str, float] = {}
+        for _unit, rows in units.items():
+            for x in sorted(rows, key=lambda v: v.get("filed", "")):
+                if not str(x.get("form", "")).startswith("10-K"):
+                    continue
+                if x.get("filed", "9999") > as_of:
+                    continue
+                if not x.get("end") or "val" not in x:
+                    continue
+                # Duration facts (income statement, cash flow) carry a start
+                # date and must cover roughly a year. Instant facts (balance
+                # sheet) have no start and are taken at face value.
+                if x.get("start"):
+                    try:
+                        days = (pd.Timestamp(x["end"]) - pd.Timestamp(x["start"])).days
+                    except Exception:
+                        continue
+                    if not (min_days <= days <= max_days):
+                        continue
+                per_tag[x["end"]] = float(x["val"])
+        for end, val in per_tag.items():
+            merged.setdefault(end, val)
+    return dict(sorted(merged.items()))
+
+
+def fetch_gaap_facts(cik: str) -> dict:
+    """us-gaap facts from companyfacts. Shares disk cache with the scanner."""
+    if not cik:
+        return {}
+    r = sec_get(
+        f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json",
+        cache_name=f"facts_{cik}.json",
+        timeout=20,
+    )
+    if r is None or r.status_code != 200:
+        return {}
+    try:
+        return r.json().get("facts", {}).get("us-gaap", {}) or {}
+    except (ValueError, KeyError):
+        return {}
+
+# ==============================================================================
+# INLINED scoring.py — single source of truth for the score
+# ==============================================================================
+SCORING_VERSION = "15T-2026.1"
+
+TEST_NAMES = [
+    # strategy half (first 6, max 12 points)
+    "Buffett Moat", "GARP", "Piotroski", "Quant Factor",
+    "Ben Graham", "CAN SLIM",
+    # institutional half (9, max 18 points)
+    "ROIC Spread", "Cash Conv", "Margin Stab", "Low Disrupt",
+    "Balance Sheet", "Low SBC", "Momentum", "Accruals", "Beneish",
+]
+
+WEIGHTS = {
+    "Buffett Moat": 0.07, "GARP": 0.06, "Piotroski": 0.07,
+    "Quant Factor": 0.04, "Ben Graham": 0.03, "CAN SLIM": 0.03,
+    "ROIC Spread": 0.12, "Cash Conv": 0.10, "Margin Stab": 0.07,
+    "Low Disrupt": 0.06, "Balance Sheet": 0.06, "Low SBC": 0.04,
+    "Momentum": 0.10, "Accruals": 0.08, "Beneish": 0.07,
+}
+
+FINANCIAL_WEIGHTS = dict(WEIGHTS)
+
+COST_OF_EQUITY = 0.095  # 9.5% Financial Cost of Equity
+FINANCIAL_GROWTH_TARGET = 0.070  # 7.0% Financial EPS/BVPS growth bar
+FINANCIAL_MOS = 0.85  # 15% Financial Margin of Safety
+FINANCIAL_SMALL_MOS = 0.82
+GATE_PENALTY = 0.70
+
+# --- Legacy "free credit" switches -------------------------------------------
+# Retained from v12 so old behaviour is still reproducible.
+LEGACY_FIN_PIOTROSKI_FLOOR = False   # old: every financial scored >=1 on Piotroski
+LEGACY_SBC_MISSING_CREDIT = False    # old: Low SBC scored 1 when SEC SBC was absent
+
+# --- Sector medians used to relativise the thresholds ------------------------
+# roe / gm / om / pe are approximate medians for the sector; the tests ask
+# "is this company better than its own sector" rather than beating a fixed bar.
+SECTOR_PROFILE = {
+    "Technology":              {"roe": 0.20, "gm": 0.55, "om": 0.18, "pe": 28.0},
+    "Communication Services":  {"roe": 0.14, "gm": 0.50, "om": 0.16, "pe": 20.0},
+    "Healthcare":              {"roe": 0.12, "gm": 0.55, "om": 0.12, "pe": 23.0},
+    "Consumer Cyclical":       {"roe": 0.14, "gm": 0.33, "om": 0.09, "pe": 20.0},
+    "Consumer Defensive":      {"roe": 0.16, "gm": 0.34, "om": 0.11, "pe": 22.0},
+    "Industrials":             {"roe": 0.15, "gm": 0.31, "om": 0.12, "pe": 21.0},
+    "Basic Materials":         {"roe": 0.11, "gm": 0.27, "om": 0.11, "pe": 17.0},
+    "Energy":                  {"roe": 0.13, "gm": 0.32, "om": 0.12, "pe": 14.0},
+    "Utilities":               {"roe": 0.10, "gm": 0.35, "om": 0.16, "pe": 18.0},
+    "Real Estate":             {"roe": 0.08, "gm": 0.45, "om": 0.20, "pe": 25.0},
+    "Financial Services":      {"roe": 0.12, "gm": 0.55, "om": 0.28, "pe": 14.0},
+    "Other":                   {"roe": 0.13, "gm": 0.38, "om": 0.13, "pe": 20.0},
+}
+
+SUBSECTOR_BENCHMARKS = {
+    "Asset & Wealth Management": {"base_pe": 15.0, "min_pe": 11.5, "max_pe": 19.0,
+        "pe_w": 0.65, "pb_w": 0.15, "analyst_w": 0.20, "max_de": 0.55, "cap_vs_pb": 3.00},
+    "Insurance Brokers": {"base_pe": 18.0, "min_pe": 14.0, "max_pe": 22.0,
+        "pe_w": 0.65, "pb_w": 0.15, "analyst_w": 0.20, "max_de": 1.15, "cap_vs_pb": 3.50},
+    "Life & Health Insurance": {"base_pe": 10.5, "min_pe": 8.5, "max_pe": 13.5,
+        "pe_w": 0.40, "pb_w": 0.40, "analyst_w": 0.20, "max_de": 0.85, "cap_vs_pb": 1.60},
+    "Banking & Custody": {"base_pe": 11.5, "min_pe": 9.0, "max_pe": 14.0,
+        "pe_w": 0.40, "pb_w": 0.40, "analyst_w": 0.20, "max_de": 1.50, "cap_vs_pb": 1.60},
+    "P&C Insurance": {"base_pe": 12.0, "min_pe": 9.5, "max_pe": 15.0,
+        "pe_w": 0.35, "pb_w": 0.45, "analyst_w": 0.20, "max_de": 0.65, "cap_vs_pb": 1.75},
+    "Diversified Financials": {"base_pe": 13.0, "min_pe": 10.0, "max_pe": 16.5,
+        "pe_w": 0.50, "pb_w": 0.30, "analyst_w": 0.20, "max_de": 1.00, "cap_vs_pb": 2.00},
+}
+DEFAULT_SUBSECTOR = "P&C Insurance"
+
+
+def _num(x, default=np.nan) -> float:
+    try:
+        if x is None:
+            return default
+        v = float(x)
+        return v if np.isfinite(v) else default
+    except (TypeError, ValueError):
+        return default
+
+
+def _sp(sector: str) -> dict:
+    return SECTOR_PROFILE.get(str(sector or "Other"), SECTOR_PROFILE["Other"])
+
+
+def _rel(value, base, default=np.nan):
+    """value / sector median, or NaN when either side is unusable."""
+    v, b = _num(value), _num(base)
+    if not (np.isfinite(v) and np.isfinite(b) and b > 0):
+        return default
+    return v / b
+
+
+def _tier2(ok_full: bool, ok_partial: bool, applicable: bool = True):
+    """2 / 1 / 0, or None when the test cannot be evaluated."""
+    if not applicable:
+        return None
+    return 2 if ok_full else (1 if ok_partial else 0)
+
+
+@dataclass
+class Fundamentals:
+    ticker: str
+    as_of: str = ""
+    sector: str = "Other"
+    industry: str = "General"
+    is_financial: bool = False
+    fin_subsector: str = DEFAULT_SUBSECTOR
+    cap_tier: str = "Mid-Cap"
+    price: float = np.nan
+    market_cap: float = np.nan
+    shares_out: float = np.nan
+    hi_52: float = np.nan
+    lo_52: float = np.nan
+    dma_200: float = np.nan
+    vol_3y: float = np.nan
+    beta: float = 1.0
+    pe: float = np.nan
+    pb: float = np.nan
+    eps_ttm: float = np.nan
+    eps_fwd: float = np.nan
+    book_value_per_share: float = np.nan
+    analyst_target: float = np.nan
+    roe: float = np.nan
+    roa: float = np.nan
+    gross_margin: float = np.nan
+    op_margin: float = np.nan
+    de_ratio: float = np.nan
+    current_ratio: float = np.nan
+    eps_growth: float = 0.0
+    rev_growth: float = 0.0
+    fcf: float = np.nan
+    net_income: float = np.nan
+    total_debt: float = np.nan
+    total_cash: float = np.nan
+    ebitda: float = np.nan
+    ebit: float = np.nan
+    net_debt_ebitda: float = np.nan
+    dividend_yield: float = np.nan
+    payout_ratio: float = np.nan
+    altman_z: float = np.nan
+    sec_margin_std: float = np.nan
+    sec_sbc_ocf: float = np.nan
+    sec_dilution_cagr: float = np.nan
+    roiic_pct: float = np.nan
+    # --- v15 inputs, all computed upstream from filings / price history ---
+    roic_pct: float = np.nan          # NOPAT / invested capital, percent
+    f_score: float = np.nan           # real Piotroski 0-9
+    accruals_ratio: float = np.nan    # (NI - CFO) / average total assets
+    beneish_m: float = np.nan         # Beneish M-Score
+    momentum_12_1: float = np.nan     # 12-month return skipping last month, fraction
+    cfo: float = np.nan
+    total_assets: float = np.nan
+
+    def pe_val(self) -> float:
+        v = _num(self.pe)
+        return v if 0 < v < 99 else 99.0
+
+    def pb_val(self) -> float:
+        v = _num(self.pb)
+        return v if 0 < v < 99 else 99.0
+
+    def pct_from_hi(self) -> float:
+        hi, px = _num(self.hi_52), _num(self.price)
+        if not (np.isfinite(hi) and hi > 0 and np.isfinite(px)):
+            return -0.15
+        return (px - hi) / hi
+
+    def vol_or_proxy(self) -> float:
+        v = _num(self.vol_3y)
+        return v if np.isfinite(v) else round(_num(self.beta, 1.0) * 18.0, 1)
+
+
+@dataclass
+class ScoreResult:
+    ticker: str
+    as_of: str
+    scoring_version: str
+    is_financial: bool
+    val_model: str
+    weights: dict
+    tests: dict
+    gates: list
+    composite: float
+    raw_composite: float
+    fair_value: float
+    safe_buy: float
+    diff_pct: float
+    status: str
+    is_core: bool
+    bucket: str
+    moat_count: int
+    roic_spread: float
+    fcf_conv: float
+    eps_used: float
+    norm_roe: float
+
+    def _count(self, want) -> int:
+        return sum(1 for v in self.tests.values() if v is not None and want(v))
+
+    @property
+    def passed(self) -> int:
+        return self._count(lambda v: v == 2)
+
+    @property
+    def partial(self) -> int:
+        return self._count(lambda v: v == 1)
+
+    @property
+    def failed(self) -> int:
+        return self._count(lambda v: v == 0)
+
+    @property
+    def na(self) -> int:
+        return sum(1 for v in self.tests.values() if v is None)
+
+    @property
+    def scored(self) -> int:
+        return len(self.tests) - self.na
+
+    @property
+    def test_summary(self) -> str:
+        base = f"{self.passed}P/{self.partial}M/{self.failed}F"
+        return f"{base}+{self.na}NA" if self.na else base
+
+    @property
+    def strat_pts(self) -> int:
+        return sum(v for k, v in self.tests.items() if k in TEST_NAMES[:6] and v is not None)
+
+    @property
+    def inst_pts(self) -> int:
+        return sum(v for k, v in self.tests.items() if k in TEST_NAMES[6:] and v is not None)
+
+    def as_dict(self) -> dict:
+        d = dict(self.__dict__)
+        d.update(tests=dict(self.tests), gates=list(self.gates), weights=dict(self.weights))
+        d["Test Record"] = self.test_summary
+        d["Strat Pts"] = self.strat_pts
+        d["Inst Pts"] = self.inst_pts
+        for k in TEST_NAMES:
+            d[k] = np.nan if self.tests.get(k) is None else self.tests.get(k)
+        return d
+
+
+def compute_pe_pb_fair_value(price, eps, bvps, roe, eps_growth, subsector, analyst_target):
+    bench = SUBSECTOR_BENCHMARKS.get(subsector, SUBSECTOR_BENCHMARKS[DEFAULT_SUBSECTOR])
+    norm_eps = eps
+    if bvps > 0 and norm_eps > 0 and (norm_eps / bvps) > 0.24 and roe <= 0.25:
+        norm_eps = bvps * 0.24 + (norm_eps - bvps * 0.24) * 0.25
+    eff_roe = min(roe, 0.20) + max(roe - 0.20, 0.0) * 0.20
+    roe_bonus = float(np.clip((eff_roe - 0.12) * 14.0, -2.0, 2.2))
+    growth_bonus = float(np.clip((eps_growth - 0.06) * 14.0, -1.2, 1.5))
+    target_pe = float(np.clip(bench["base_pe"] + roe_bonus + growth_bonus,
+                              bench["min_pe"], bench["max_pe"]))
+    pe_fair = (norm_eps * target_pe) if norm_eps > 0 else price
+    roe_spread = eff_roe - COST_OF_EQUITY
+    justified_pb = float(np.clip(
+        1.0 + max(roe_spread, -0.04) * 10.5 + max(eps_growth - 0.04, 0.0) * 3.5,
+        0.85, 3.25))
+    pb_fair = (bvps * justified_pb) if bvps > 0 else pe_fair
+    if bvps > 0 and pe_fair > pb_fair * bench["cap_vs_pb"]:
+        pe_fair = pb_fair * bench["cap_vs_pb"]
+    if analyst_target and analyst_target > 0:
+        cap = analyst_target * 1.12
+        pe_fair = min(pe_fair, cap)
+        pb_fair = min(pb_fair, cap)
+        fair_val = (bench["pe_w"] * pe_fair + bench["pb_w"] * pb_fair
+                    + bench["analyst_w"] * analyst_target)
+    else:
+        w_sum = bench["pe_w"] + bench["pb_w"]
+        fair_val = (bench["pe_w"] / w_sum) * pe_fair + (bench["pb_w"] / w_sum) * pb_fair
+    return {"target_pe": round(target_pe, 2), "justified_pb": round(justified_pb, 2),
+            "pe_fair": round(pe_fair, 2), "pb_fair": round(pb_fair, 2),
+            "fair_val": round(fair_val, 2)}
+
+
+def _financial_eps(f: Fundamentals):
+    price = _num(f.price, 0.0)
+    bvps = _num(f.book_value_per_share)
+    pb_val, pe_val = f.pb_val(), f.pe_val()
+    if not (np.isfinite(bvps) and bvps > 0):
+        bvps = price / pb_val if pb_val < 99 else 0.0
+    trail = _num(f.eps_ttm)
+    if not np.isfinite(trail):
+        if pe_val < 99:
+            trail = price / pe_val
+        elif _num(f.net_income, 0.0) > 0 and _num(f.shares_out, 0.0) > 0:
+            trail = f.net_income / f.shares_out
+        else:
+            trail = 0.0
+    fwd = _num(f.eps_fwd)
+    if fwd > 0 and trail > 0:
+        eps = 0.65 * fwd + 0.35 * min(trail, fwd * 1.20)
+    elif fwd > 0:
+        eps = fwd
+    else:
+        eps = float(trail or 0.0)
+        if bvps > 0 and eps > 0 and (eps / bvps) > 0.24:
+            eps = bvps * 0.24 + (eps - bvps * 0.24) * 0.25
+    roe = _num(f.roe, 0.0)
+    norm_roe = min(roe, (eps / bvps) * 1.10) if (bvps > 0 and eps > 0 and fwd > 0) else roe
+    return eps, bvps, norm_roe
+
+
+def _graham_number(eps, bvps) -> float:
+    """Graham Number = sqrt(22.5 * EPS * BVPS). 0 when not computable."""
+    e, b = _num(eps), _num(bvps)
+    if not (np.isfinite(e) and np.isfinite(b) and e > 0 and b > 0):
+        return 0.0
+    return float(np.sqrt(22.5 * e * b))
+
+
+def _piotroski_test(f: Fundamentals, applicable: bool = True):
+    fs = _num(f.f_score)
+    if not applicable or not np.isfinite(fs):
+        return (1 if LEGACY_FIN_PIOTROSKI_FLOOR and f.is_financial else None)
+    return 2 if fs >= 7 else (1 if fs >= 4 else 0)
+
+
+def _common_tests(f: Fundamentals, ctx: dict) -> dict:
+    """Tests shared by both branches. Sector-relative where it makes sense."""
+    sp = _sp(f.sector)
+    pe_val = ctx["pe_val"]
+    price = _num(f.price, 0.0)
+    roe = _num(f.roe, 0.0)
+    op_m = _num(f.op_margin, 0.0)
+    de = _num(f.de_ratio, np.nan)
+    curr = _num(f.current_ratio, np.nan)
+    eps_g = _num(f.eps_growth, 0.0)
+    rev_g = _num(f.rev_growth, 0.0)
+    vol = f.vol_or_proxy()
+    pct_hi = f.pct_from_hi()
+
+    rel_roe = _rel(roe, sp["roe"])
+    rel_om = _rel(op_m, sp["om"])
+    rel_pe = _rel(pe_val, sp["pe"])
+
+    tests = {}
+    tests["Piotroski"] = _piotroski_test(f)
+
+    # --- Momentum: 12-1 price return, the real thing -------------------------
+    mom = _num(f.momentum_12_1)
+    tests["Momentum"] = _tier2(mom >= 0.15, mom >= 0.0, np.isfinite(mom))
+
+    # --- Accruals (Sloan): high accruals = lower earnings quality -----------
+    acc = _num(f.accruals_ratio)
+    tests["Accruals"] = _tier2(acc <= 0.0, acc <= 0.05, np.isfinite(acc))
+
+    # --- Beneish M-Score: manipulation screen -------------------------------
+    m = _num(f.beneish_m)
+    tests["Beneish"] = _tier2(m <= -2.22, m <= -1.78, np.isfinite(m))
+
+    # --- Graham Number, the actual rule -------------------------------------
+    gnum = _graham_number(ctx["eps"], ctx["bvps"])
+    curr_ok = np.isfinite(curr)
+    tests["Ben Graham"] = _tier2(
+        gnum > 0 and price <= gnum and (not curr_ok or curr >= 1.5),
+        gnum > 0 and price <= gnum * 1.25 and (not curr_ok or curr >= 1.2),
+        gnum > 0,
+    )
+
+    # --- CAN SLIM: relative strength + earnings growth ----------------------
+    tests["CAN SLIM"] = _tier2(eps_g >= 0.15 and pct_hi >= -0.15,
+                               eps_g >= 0.08 or pct_hi >= -0.10)
+
+    # --- ROIC spread on NOPAT / invested capital ----------------------------
+    roic = _num(f.roic_pct)
+    if np.isfinite(roic):
+        spread = roic - COST_OF_EQUITY * 100.0
+    else:                                  # no invested-capital data
+        spread = np.nan
+    tests["ROIC Spread"] = _tier2(spread >= 10.0, spread >= 3.0, np.isfinite(spread))
+
+    # --- Cash conversion ----------------------------------------------------
+    fc = _num(ctx["fcf_conv"])
+    tests["Cash Conv"] = _tier2(fc >= 0.90, fc >= 0.70, np.isfinite(fc))
+
+    # --- Margin stability: accounting margin sigma, never price vol ---------
+    mstd = _num(f.sec_margin_std)
+    tests["Margin Stab"] = _tier2(mstd <= 2.5, mstd <= 6.0, np.isfinite(mstd))
+
+    # --- Share-based comp intensity -----------------------------------------
+    sbc = _num(f.sec_sbc_ocf)
+    if np.isfinite(sbc):
+        tests["Low SBC"] = 2 if sbc <= 8.0 else (1 if sbc <= 18.0 else 0)
+    else:
+        tests["Low SBC"] = 1 if LEGACY_SBC_MISSING_CREDIT else None
+
+    # --- Quant Factor: relative profitability at a relative price -----------
+    q_ok = np.isfinite(rel_roe) and np.isfinite(rel_pe) and _num(ctx["ni"], 0.0) > 0
+    tests["Quant Factor"] = _tier2(
+        q_ok and rel_roe >= 1.35 and rel_pe <= 1.00,
+        q_ok and rel_roe >= 1.10 and rel_pe <= 1.20,
+        q_ok,
+    )
+
+    # --- GARP ---------------------------------------------------------------
+    prof = ctx["profitable"]
+    tests["GARP"] = _tier2(
+        prof and eps_g >= 0.12 and np.isfinite(rel_pe) and rel_pe <= 1.25
+             and _num(ctx["fcf_conv"], 0.0) >= 0.60,
+        prof and eps_g >= 0.05 and np.isfinite(rel_pe) and rel_pe <= 1.60,
+        prof,
+    )
+
+    # --- Buffett Moat: relative returns on capital, self-funded ------------
+    moat = ctx["moat_count"]
+    tests["Buffett Moat"] = _tier2(
+        np.isfinite(rel_roe) and rel_roe >= 1.25 and de < 0.60 and moat >= 3,
+        np.isfinite(rel_roe) and rel_roe >= 1.00 and moat >= 2,
+    )
+
+    # --- Low Disrupt: no shared inputs with Moat (was double counted) ------
+    tests["Low Disrupt"] = _tier2(
+        np.isfinite(mstd) and mstd <= 3.0 and de < 0.60 and rev_g >= -0.02,
+        (np.isfinite(mstd) and mstd <= 6.0) or (np.isfinite(de) and de < 0.80),
+    )
+
+    ctx.update(rel_roe=rel_roe, rel_om=rel_om, rel_pe=rel_pe,
+               roic_spread=spread, mom=mom, mstd=mstd, vol=vol)
+    return tests
+
+
+def _moat_count(f: Fundamentals, ctx: dict) -> int:
+    sp = _sp(f.sector)
+    roe = _num(f.roe, 0.0)
+    roa = _num(f.roa, roe * 0.6)
+    gross_m = _num(f.gross_margin)
+    de = _num(f.de_ratio)
+    fcf = _num(f.fcf, 0.0)
+    rev_g = _num(f.rev_growth, 0.0)
+    div_y = _num(f.dividend_yield, 0.0)
+    return sum([
+        _num(_rel(roe, sp["roe"]), 0.0) >= 1.25,
+        _num(_rel(gross_m, sp["gm"]), 0.0) >= 1.10,
+        np.isfinite(de) and de < 0.50 and fcf > 0,
+        rev_g >= 0.05 or _num(_rel(roa, sp["roe"] * 0.5), 0.0) >= 1.2,
+        div_y >= 1.0,
+    ])
+
+
+def _balance_sheet_test(f: Fundamentals, ctx: dict):
+    nd = _num(ctx["nd_ebitda"])
+    altman = _num(f.altman_z)
+    z_req = 3.5 if f.cap_tier == "Small-Cap" else 3.0
+    if nd <= 0.5 and (not np.isfinite(altman) or altman >= z_req):
+        return 2
+    if nd <= 2.0:
+        return 1
+    return 0
+
+
+def _score_financial(f: Fundamentals):
+    price = _num(f.price)
+    eps, bvps, norm_roe = _financial_eps(f)
+    pe_val, pb_val = f.pe_val(), f.pb_val()
+    de = _num(f.de_ratio, 0.25)
+    eps_g = _num(f.eps_growth, 0.0)
+    bench = SUBSECTOR_BENCHMARKS.get(f.fin_subsector,
+                                     SUBSECTOR_BENCHMARKS[DEFAULT_SUBSECTOR])
+    val = compute_pe_pb_fair_value(price, eps, bvps, norm_roe, eps_g,
+                                   f.fin_subsector, _num(f.analyst_target, 0.0))
+    fair_val = val["fair_val"]
+    roic_spread = (norm_roe - COST_OF_EQUITY) * 100.0
+
+    cfo, ni = _num(f.cfo), _num(f.net_income)
+    # Banks: cash conversion is CFO / net income, the same as everyone else.
+    fcf_conv = (cfo / ni) if (np.isfinite(cfo) and np.isfinite(ni) and ni > 0) else np.nan
+
+    gates = []
+    if eps <= 0:
+        gates.append("NEG_EARNINGS")
+    if de > bench["max_de"] * 1.8:
+        gates.append("EXCESS_LEVERAGE")
+    dil = _num(f.sec_dilution_cagr)
+    if np.isfinite(dil) and dil > 3.5:
+        gates.append("DILUTION>3.5%")
+
+    ctx = dict(pe_val=pe_val, pb_val=pb_val, eps=eps, bvps=bvps, ni=ni,
+               fcf_conv=fcf_conv, profitable=(eps > 0 and ni > 0),
+               nd_ebitda=np.nan, moat_count=0)
+    ctx["moat_count"] = _moat_count(f, ctx)
+    tests = _common_tests(f, ctx)
+    tests["Balance Sheet"] = 2 if de <= bench["max_de"] else (
+        1 if de <= bench["max_de"] * 1.4 else 0)
+    # Beneish is not meaningful for banks / insurers / asset managers.
+    tests["Beneish"] = None
+    # Invested capital (debt + equity - cash) is not a meaningful denominator for
+    # a bank: deposits are operating funding, not financing. Use the ROE spread.
+    spread_fin = (norm_roe - COST_OF_EQUITY) * 100.0
+    tests["ROIC Spread"] = (2 if spread_fin >= 10.0 else (1 if spread_fin >= 3.0 else 0))
+    roic_spread = spread_fin
+
+    applicable = [k for k in TEST_NAMES if tests.get(k) is not None]
+    weights = {k: FINANCIAL_WEIGHTS[k] for k in applicable}
+    total_w = sum(weights.values()) or 1.0
+    weights = {k: w / total_w for k, w in weights.items()}
+
+    ms = tests.get("Margin Stab")
+    is_core = ((ms is None or ms >= 1)
+               and (tests.get("Buffett Moat") or 0) >= 1
+               and f.vol_or_proxy() <= 40.0 and not gates)
+    mos = FINANCIAL_SMALL_MOS if f.cap_tier == "Small-Cap" else FINANCIAL_MOS
+    return dict(tests=tests, gates=gates, fair_val=fair_val,
+                roic_spread=roic_spread,
+                fcf_conv=fcf_conv if np.isfinite(fcf_conv) else 0.0,
+                moat_count=ctx["moat_count"], is_core=is_core, mos=mos,
+                val_model="P/E + P/B", weights=weights,
+                eps_used=eps, norm_roe=norm_roe)
+
+
+def _score_nonfinancial(f: Fundamentals):
+    price = _num(f.price)
+    roe = _num(f.roe, 0.0)
+    roa = _num(f.roa, roe * 0.6)
+    fcf = _num(f.fcf, 0.0)
+    ni = _num(f.net_income, 0.0)
+    shares = _num(f.shares_out, 0.0)
+    ebitda = _num(f.ebitda)
+    if not (np.isfinite(ebitda) and ebitda > 0):
+        ebitda = max(ni * 1.35, 1.0)
+    pe_val, pb_val = f.pe_val(), f.pb_val()
+    target = _num(f.analyst_target, 0.0)
+
+    if fcf > 0 and shares > 0:
+        fcf_per_share = fcf / shares
+        fcf_val = fcf_per_share * 15.0
+        if target > 0:
+            fair_val = 0.55 * target + 0.45 * min(fcf_val, target * 1.25)
+        else:
+            fair_val = fcf_val
+    elif target > 0:
+        fair_val = target
+    else:
+        fair_val = price * 1.05
+
+    fcf_conv = (fcf / ni) if ni > 0 else (0.85 if fcf > 0 else 0.0)
+    nd_ebitda = _num(f.net_debt_ebitda)
+    if not np.isfinite(nd_ebitda):
+        nd_ebitda = ((_num(f.total_debt, 0.0) - _num(f.total_cash, 0.0))
+                     / ebitda if ebitda > 0 else 0.0)
+
+    dil = _num(f.sec_dilution_cagr)
+    altman = _num(f.altman_z)
+    gates = []
+    if np.isfinite(altman) and altman < 1.8:
+        gates.append("Z<1.8")
+    if nd_ebitda > 4.0:
+        gates.append("DEBT>4x")
+    if np.isfinite(dil) and dil > 3.5:
+        gates.append("DILUTION>3.5%")
+    if fcf < 0 and ni < 0:
+        gates.append("CASH_BURN")
+    m = _num(f.beneish_m)
+    if np.isfinite(m) and m > -1.78:
+        gates.append("BENEISH>−1.78")
+
+    ctx = dict(pe_val=pe_val, pb_val=pb_val,
+               eps=_num(f.eps_ttm), bvps=_num(f.book_value_per_share),
+               ni=ni, fcf_conv=fcf_conv,
+               profitable=(roe > 0) and (ni > 0 or fcf > 0),
+               nd_ebitda=nd_ebitda, moat_count=0)
+    ctx["moat_count"] = _moat_count(f, ctx)
+    tests = _common_tests(f, ctx)
+    tests["Balance Sheet"] = _balance_sheet_test(f, ctx)
+
+    applicable = [k for k in TEST_NAMES if tests.get(k) is not None]
+    weights = {k: WEIGHTS[k] for k in applicable}
+    total_w = sum(weights.values()) or 1.0
+    weights = {k: w / total_w for k, w in weights.items()}
+
+    ms = tests.get("Margin Stab")
+    is_core = ((ms is None or ms == 2) and (tests.get("Buffett Moat") or 0) >= 1
+               and f.vol_or_proxy() <= 42.0 and not gates)
+    mos = 0.75 if f.cap_tier == "Small-Cap" else 0.78
+    return dict(tests=tests, gates=gates, fair_val=fair_val,
+                roic_spread=ctx["roic_spread"] if np.isfinite(ctx["roic_spread"])
+                else (roa - COST_OF_EQUITY) * 100.0,
+                fcf_conv=fcf_conv, moat_count=ctx["moat_count"], is_core=is_core,
+                mos=mos, val_model="FCF x 15", weights=weights,
+                eps_used=_num(f.eps_ttm), norm_roe=roe)
+
+
+def score_stock(f: Fundamentals) -> ScoreResult:
+    price = _num(f.price)
+    if not (np.isfinite(price) and price > 0):
+        raise ValueError(f"{f.ticker}: price must be positive, got {f.price!r}")
+
+    branch = _score_financial(f) if f.is_financial else _score_nonfinancial(f)
+    tests, gates = branch["tests"], branch["gates"]
+    weights = branch["weights"]
+    raw = sum((tests[k] / 2.0) * weights[k] for k in weights) * 100.0
+    composite = raw * GATE_PENALTY if gates else raw
+
+    fair_val = branch["fair_val"]
+    if branch["is_core"]:
+        safe_buy = round(fair_val * branch["mos"], 2)
+        diff_pct = ((safe_buy - price) / price) * 100.0
+        if f.is_financial:
+            fin_ok = (f.pct_from_hi() <= -0.05) or (_num(f.eps_growth, 0.0) >= 0.08)
+            if price <= safe_buy and fin_ok:
+                status = "IN BUY ZONE"
+            elif price <= safe_buy:
+                status = "At 52W High (Watch)"
+            elif diff_pct >= -8.0:
+                status = f"Near ({abs(diff_pct):.0f}% dip)"
+            else:
+                status = f"Wait ({abs(diff_pct):.0f}% dip)"
+        else:
+            if price <= safe_buy and f.pct_from_hi() <= -0.10:
+                status = "IN BUY ZONE"
+            elif price <= safe_buy:
+                status = "At 52W High (Watch)"
+            elif diff_pct >= -8.0:
+                status = f"Near ({abs(diff_pct):.0f}% dip)"
+            else:
+                status = f"Wait ({abs(diff_pct):.0f}% dip)"
+    else:
+        safe_buy = round(price * 0.925, 2)
+        diff_pct = -7.5
+        status = "Stop (-7.5%)"
+
+    return ScoreResult(
+        ticker=f.ticker, as_of=f.as_of, scoring_version=SCORING_VERSION,
+        is_financial=f.is_financial, val_model=branch["val_model"],
+        weights=weights, tests=tests, gates=gates,
+        composite=round(composite, 1), raw_composite=round(raw, 1),
+        fair_value=round(float(fair_val), 2), safe_buy=safe_buy,
+        diff_pct=round(diff_pct, 1), status=status,
+        is_core=branch["is_core"],
+        bucket="Core Quality" if branch["is_core"] else "Tactical / Cyclical",
+        moat_count=branch["moat_count"],
+        roic_spread=round(float(branch["roic_spread"]), 1),
+        fcf_conv=float(branch["fcf_conv"]) if np.isfinite(_num(branch["fcf_conv"]))
+        else np.nan,
+        eps_used=branch["eps_used"], norm_roe=branch["norm_roe"],
+    )
+
+# ==============================================================================
+# 1. PAGE CONFIG & MOBILE STYLING
+# ==============================================================================
+if "--scheduled" not in sys.argv:
+    st.set_page_config(
+        page_title="Institutional Stock Scanner",
+        page_icon="📈",
+        layout="centered",
+        initial_sidebar_state="collapsed",
+    )
+
+    st.markdown("""
+    <style>
+        .block-container { padding-top: 1.0rem; padding-bottom: 2.5rem; padding-left: 0.7rem; padding-right: 0.7rem; max-width: 720px; }
+        div[data-testid="stMetricValue"] { font-size: 1.25rem; }
+        .stButton>button { width: 100%; border-radius: 10px; font-weight: 600; padding: 0.55rem 0.9rem; }
+        div[data-testid="stDataFrame"] td, div[data-testid="stDataFrame"] th { padding: 4px 6px !important; font-size: 0.82rem !important; }
+    </style>
+    """, unsafe_allow_html=True)
+
+# ==============================================================================
+# 2. CONSTANTS, WEIGHTS, FINANCIAL VALUATION SPECS & CARRIER GATEWAYS
+# ==============================================================================
+CARRIER_GATEWAYS = {
+    "None (Push / Email Only)": "",
+    "Verizon (@vtext.com)": "vtext.com",
+    "AT&T (@txt.att.net)": "txt.att.net",
+    "T-Mobile / Mint (@tmomail.net)": "tmomail.net",
+    "US Cellular (@email.uscc.net)": "email.uscc.net",
+    "Google Fi (@msg.fi.google.com)": "msg.fi.google.com",
+    "Boost Mobile (@sms.myboostmobile.com)": "sms.myboostmobile.com",
+    "Cricket (@sms.cricketwireless.net)": "sms.cricketwireless.net",
+}
+
+FINANCIAL_TICKERS = {
+    "PGR", "SEIC", "ALL", "CB", "TRV", "CINF", "ACGL", "HIG", "WRB",
+    "AFL", "MET", "PRU", "BLK", "TROW", "AMP", "RJF", "AJG", "MMC",
+    "JPM", "BAC", "USB", "MTB", "FITB", "MKL", "BRK-B",
+}
+
+SEC_HEADERS = {"User-Agent": "InstitutionalStockScanner research@example.com"}
+
+LP_PATTERN = re.compile(
+    r"(\bL\.?P\.?\b|\bMLP\b|LIMITED PARTNERSHIP|PARTNERS,\s*L\.?P\.?|ROYALTY TRUST)",
+    re.IGNORECASE,
+)
+
+def is_partnership_entity(company_name: str, industry: str = "") -> bool:
+    text = f"{company_name or ''} {industry or ''}"
+    return bool(LP_PATTERN.search(text))
+
+def is_financial_sector(ticker: str, sector: str, industry: str) -> bool:
+    t = ticker.upper()
+    if t in FINANCIAL_TICKERS:
+        return True
+    txt = f"{sector or ''} {industry or ''}".lower()
+    return any(k in txt for k in [
+        "financial", "insurance", "bank", "asset management", "wealth", "capital market",
+    ])
+
+def classify_financial_subsector(ticker: str, industry: str) -> str:
+    t = ticker.upper()
+    if t in {"SEIC", "BLK", "TROW", "AMP", "RJF", "BEN"}:
+        return "Asset & Wealth Management"
+    if t in {"AJG", "MMC", "BRO", "AON"}:
+        return "Insurance Brokers"
+    if t in {"AFL", "MET", "PRU", "UNM"}:
+        return "Life & Health Insurance"
+    if t in {"JPM", "BAC", "USB", "MTB", "FITB"}:
+        return "Banking & Custody"
+    ind = (industry or "").lower()
+    if "asset" in ind or "wealth" in ind or "capital" in ind:
+        return "Asset & Wealth Management"
+    if "broker" in ind:
+        return "Insurance Brokers"
+    if "life" in ind or "health" in ind:
+        return "Life & Health Insurance"
+    if "bank" in ind or "custody" in ind:
+        return "Banking & Custody"
+    if any(k in ind for k in ("insur", "property", "casualty", "reinsur")):
+        return "P&C Insurance"
+    return "Diversified Financials"
+
+def get_secret_default(key: str, fallback: str = "") -> str:
+    try:
+        if key in st.secrets:
+            return str(st.secrets[key])
+    except Exception:
+        pass
+    return os.environ.get(key, fallback)
+
+# ==============================================================================
+# 2B. MACRO MARKET FORECASTER & BUBBLE REGIME RADAR
+# ==============================================================================
+@st.cache_data(ttl=900, show_spinner=False)
+def fetch_macro_regime() -> dict:
+    # 1. US Treasury Yield Curve (10Y, 2Y, 3M)
+    y10, y2, y3m, was_inv, as_of = 4.25, 4.10, 4.30, False, datetime.date.today().isoformat()
+    try:
+        yr = datetime.date.today().year
+        for try_yr in (yr, yr - 1):
+            t_url = (
+                f"https://home.treasury.gov/resource-center/data-chart-center/interest-rates/"
+                f"daily-treasury-rates.csv/{try_yr}/all?type=daily_treasury_yield_curve&field_tdr_date_value={try_yr}&page&_format=csv"
+            )
+            tr = requests.get(t_url, headers={"User-Agent": "Mozilla/5.0"}, timeout=6)
+            if tr.status_code == 200 and "10 Yr" in tr.text and "2 Yr" in tr.text:
+                t_df = pd.read_csv(io.StringIO(tr.text))
+                if not t_df.empty and "10 Yr" in t_df.columns and "2 Yr" in t_df.columns:
+                    if "Date" in t_df.columns:
+                        t_df["_dt"] = pd.to_datetime(t_df["Date"], errors="coerce")
+                        t_df = t_df.dropna(subset=["_dt"]).sort_values("_dt")
+                        as_of = str(t_df.iloc[-1]["Date"])
+                    latest = t_df.iloc[-1]
+                    y10 = float(latest["10 Yr"])
+                    y2 = float(latest["2 Yr"])
+                    if "3 Mo" in t_df.columns and pd.notna(latest["3 Mo"]):
+                        y3m = float(latest["3 Mo"])
+                    recent_6m = t_df.tail(130)
+                    was_inv = bool(((recent_6m["10 Yr"] - recent_6m["2 Yr"]) < 0).any())
+                    break
+    except Exception:
+        pass
+
+    # 2. World Bank Nominal US GDP ($ Trillions)
+    gdp_t = 30.77
+    try:
+        wb = requests.get(
+            "https://api.worldbank.org/v2/country/USA/indicator/NY.GDP.MKTP.CD?format=json&per_page=5",
+            timeout=5,
+        )
+        if wb.status_code == 200:
+            rows = wb.json()[1]
+            for r in rows:
+                if r.get("value"):
+                    gdp_t = round(float(r["value"]) / 1e12, 2)
+                    break
+    except Exception:
+        pass
+
+    # 3. Wilshire 5000 (^W5000), VIX (^VIX), HYG/IEF Credit Ratio, S&P 500 & SPY Earnings Yield
+    w5000, vix_val, hyg_ief_chg, sp_price, sp_dma200, spy_pe = 71800.0, 16.5, 0.0, 5980.0, 5620.0, 25.5
+    try:
+        w_hist = yf.Ticker("^W5000").history(period="1mo")
+        if not w_hist.empty:
+            w5000 = float(w_hist["Close"].dropna().iloc[-1])
+    except Exception:
+        pass
+    try:
+        v_hist = yf.Ticker("^VIX").history(period="1mo")
+        if not v_hist.empty:
+            vix_val = float(v_hist["Close"].dropna().iloc[-1])
+    except Exception:
+        pass
+    try:
+        hyg_h = yf.Ticker("HYG").history(period="3mo")["Close"].dropna()
+        ief_h = yf.Ticker("IEF").history(period="3mo")["Close"].dropna()
+        n_pair = min(len(hyg_h), len(ief_h))
+        if n_pair >= 21:
+            ratio = hyg_h.tail(n_pair).values / np.maximum(ief_h.tail(n_pair).values, 0.01)
+            hyg_ief_chg = float(((ratio[-1] - ratio[-21]) / ratio[-21]) * 100.0)
+    except Exception:
+        pass
+    try:
+        sp_h = yf.Ticker("^GSPC").history(period="1y")["Close"].dropna()
+        if not sp_h.empty:
+            sp_price = float(sp_h.iloc[-1])
+            sp_dma200 = float(sp_h.tail(200).mean())
+    except Exception:
+        pass
+    try:
+        spy_info = yf.Ticker("SPY").info or {}
+        if spy_info.get("trailingPE") and float(spy_info["trailingPE"]) > 0:
+            spy_pe = float(spy_info["trailingPE"])
+    except Exception:
+        pass
+
+    mkt_cap_t = w5000 / 1000.0
+    buffett_pct = round((mkt_cap_t / max(gdp_t, 1.0)) * 100.0, 1)
+    spread_10_2 = round(y10 - y2, 2)
+    spread_10_3m = round(y10 - y3m, 2)
+    spy_ey = round((1.0 / max(spy_pe, 1.0)) * 100.0, 2)
+    erp_pct = round(spy_ey - y10, 2)
+    sp_vs_dma = round(((sp_price - sp_dma200) / max(sp_dma200, 1.0)) * 100.0, 1)
+
+    b_stat = "Cheap" if buffett_pct < 85 else ("Fair" if buffett_pct < 135 else ("Stretched" if buffett_pct < 200 else "Playing w/ Fire (200%+)"))
+    c_stat = "Inverted" if (spread_10_2 < 0 or spread_10_3m < 0) else ("Un-Inverting Caution" if (was_inv and spread_10_2 <= 0.65) else ("Normal" if spread_10_2 >= 0.25 else "Flat"))
+    cr_stat = "Credit Stress" if (hyg_ief_chg <= -2.0 or vix_val >= 28) else ("Caution" if (hyg_ief_chg <= -0.75 or vix_val >= 21) else "Calm Risk-On")
+    e_stat = "Negative ERP" if erp_pct < 0 else ("Tight ERP" if erp_pct < 1.2 else "Healthy ERP")
+
+    pts = 0
+    dangers = 0
+    for cond_b, cond_d in [
+        (buffett_pct < 85, buffett_pct >= 200),
+        (spread_10_2 >= 0.25 and not was_inv, spread_10_2 < 0 or spread_10_3m < 0),
+        (hyg_ief_chg > -0.75 and vix_val < 21, hyg_ief_chg <= -2.0 or vix_val >= 28),
+        (erp_pct >= 1.2, erp_pct < 0),
+    ]:
+        if cond_d:
+            pts -= 2
+            dangers += 1
+        elif cond_b:
+            pts += 1
+        elif (cond_b is False and cond_d is False):
+            if buffett_pct >= 135:
+                pts -= 1
+
+    if dangers >= 2 or pts <= -4:
+        regime, guidance = "Defensive / Bubble Alert", "Require wide Safe Buy margins, avoid chasing momentum above targets, hold cash cushion."
+    elif dangers == 1 or pts <= -1:
+        regime, guidance = "Late-Cycle Caution", "Favor discounted Core Quality stocks inside their Safe Buy Zone with clean volume support."
+    elif pts >= 2:
+        regime, guidance = "Risk-On / Favorable", "Macro tailwind supports accumulation in high-ROIC compounders passing all 12 tests."
+    else:
+        regime, guidance = "Balanced / Selective", "Stay disciplined on Safe Buy Targets and accruals quality."
+
+    return {
+        "regime": regime,
+        "guidance": guidance,
+        "buffett_pct": buffett_pct,
+        "buffett_status": b_stat,
+        "mkt_cap_t": round(mkt_cap_t, 1),
+        "gdp_t": gdp_t,
+        "y10": round(y10, 2),
+        "y2": round(y2, 2),
+        "spread_10_2": spread_10_2,
+        "spread_10_3m": spread_10_3m,
+        "curve_status": c_stat,
+        "vix": round(vix_val, 1),
+        "hyg_ief_chg": round(hyg_ief_chg, 2),
+        "credit_status": cr_stat,
+        "erp_pct": erp_pct,
+        "erp_status": e_stat,
+        "sp_vs_dma": sp_vs_dma,
+        "as_of": as_of,
+    }
+
+# ==============================================================================
+# 3. SEC EDGAR & UNIVERSE DISCOVERY HELPERS
+# ==============================================================================
+@st.cache_data(ttl=86400, show_spinner=False)
+def load_sec_cik_map() -> dict:
+    try:
+        r = requests.get("https://www.sec.gov/files/company_tickers.json", headers=SEC_HEADERS, timeout=10)
+        if r.status_code == 200:
+            data = r.json()
+            return {v["ticker"].upper(): str(v["cik_str"]).zfill(10) for v in data.values()}
+    except Exception:
+        pass
+    return {}
+
+def _norm_issuer_name(raw: str) -> str:
+    txt = re.sub(r"[^A-Z0-9 ]", " ", (raw or "").upper())
+    txt = re.sub(r"\b(INC|INCORPORATED|CORP|CORPORATION|CO|COMPANY|LTD|LIMITED|PLC|NV|SA|SE|AG|GROUP|HOLDINGS|HOLDING|THE|OF|AND|CLASS|CL|SHS|NEW|ADR|ORD)\b", " ", txt)
+    return re.sub(r"\s+", " ", txt).strip()
+
+@st.cache_data(ttl=86400, show_spinner=False)
+def load_superinvestor_13f_overlap() -> dict:
+    overlap = {}
+    try:
+        r_map = requests.get("https://www.sec.gov/files/company_tickers.json", headers=SEC_HEADERS, timeout=10)
+        if r_map.status_code != 200:
+            return overlap
+        norm_to_sym = {}
+        for v in r_map.json().values():
+            nm = _norm_issuer_name(v.get("title", ""))
+            if nm and nm not in norm_to_sym:
+                norm_to_sym[nm] = str(v["ticker"]).upper()
+
+        funds = [
+            ("Berkshire Hathaway", "0001067983"),
+            ("Akre Capital", "0001112520"),
+            ("Fundsmith LLP", "0001569205"),
+            ("Baupost Group", "0001061768"),
+            ("Dodge & Cox", "0000200217"),
+        ]
+        for fname, fcik in funds:
+            sub = requests.get(f"https://data.sec.gov/submissions/CIK{fcik}.json", headers=SEC_HEADERS, timeout=8)
+            if sub.status_code != 200:
+                continue
+            rec = sub.json().get("filings", {}).get("recent", {})
+            forms = rec.get("form", [])
+            accs = rec.get("accessionNumber", [])
+            reps = rec.get("reportDate", []) or rec.get("filingDate", [])
+            idx13 = next((i for i, f in enumerate(forms) if f in ("13F-HR", "13F-HR/A")), None)
+            if idx13 is None or idx13 >= len(accs):
+                continue
+            acc_plain = accs[idx13].replace("-", "")
+            cik_int = str(int(fcik))
+            idx_r = requests.get(f"https://www.sec.gov/Archives/edgar/data/{cik_int}/{acc_plain}/index.json", headers=SEC_HEADERS, timeout=8)
+            if idx_r.status_code != 200:
+                continue
+            items = idx_r.json().get("directory", {}).get("item", [])
+            xmls = [x for x in items if str(x.get("name", "")).lower().endswith(".xml") and "primary_doc" not in str(x.get("name", "")).lower()]
+            if not xmls:
+                continue
+            xmls.sort(key=lambda x: int(x.get("size", 0) or 0), reverse=True)
+            xres = requests.get(f"https://www.sec.gov/Archives/edgar/data/{cik_int}/{acc_plain}/{xmls[0]['name']}", headers=SEC_HEADERS, timeout=10)
+            if xres.status_code != 200:
+                continue
+            root = ET.fromstring(xres.content)
+            seen_fund_syms = set()
+            rep_dt = reps[idx13] if idx13 < len(reps) else ""
+            for elem in root.iter():
+                if elem.tag.lower().endswith("nameofissuer") and elem.text:
+                    sym = norm_to_sym.get(_norm_issuer_name(elem.text))
+                    if sym and sym not in seen_fund_syms:
+                        seen_fund_syms.add(sym)
+                        overlap.setdefault(sym, []).append(f"{fname} ({rep_dt[:7]})")
+    except Exception:
+        pass
+    return overlap
+
+EIGHT_K_ITEMS = {
+    "1.03": ("Bankruptcy/Receivership", "High"),
+    "3.01": ("Delisting Notice", "High"),
+    "4.01": ("Auditor Change", "High"),
+    "4.02": ("Restatement/Non-Reliance", "High"),
+    "5.02": ("C-Suite/Exec Departure", "Medium"),
+    "2.06": ("Material Impairment", "Medium"),
+}
+
+@st.cache_data(ttl=43200, show_spinner=False)
+def fetch_sec_sub_8k_and_links(cik: str) -> dict:
+    out = {"k10_url": "", "def14a_url": "", "flags_8k": [], "high_8k": False}
+    if not cik:
+        return out
+    try:
+        sub = requests.get(f"https://data.sec.gov/submissions/CIK{cik}.json", headers=SEC_HEADERS, timeout=8)
+        if sub.status_code != 200:
+            return out
+        rec = sub.json().get("filings", {}).get("recent", {})
+        forms = rec.get("form", [])
+        dates = rec.get("filingDate", [])
+        accs = rec.get("accessionNumber", [])
+        docs = rec.get("primaryDocument", [])
+        items_list = rec.get("items", [])
+        cik_int = str(int(cik))
+        cutoff = (datetime.date.today() - datetime.timedelta(days=180)).isoformat()
+        for i, f in enumerate(forms):
+            acc = accs[i].replace("-", "") if i < len(accs) else ""
+            doc = docs[i] if i < len(docs) else ""
+            url = f"https://www.sec.gov/Archives/edgar/data/{cik_int}/{acc}/{doc}" if (acc and doc) else ""
+            if not out["k10_url"] and f in ("10-K", "20-F"):
+                out["k10_url"] = url
+            if not out["def14a_url"] and f == "DEF 14A":
+                out["def14a_url"] = url
+            if f in ("8-K", "8-K/A") and i < len(dates) and dates[i] >= cutoff and len(out["flags_8k"]) < 4:
+                raw_items = [x.strip() for x in str(items_list[i] if i < len(items_list) else "").split(",") if x.strip()]
+                matched = [(c, EIGHT_K_ITEMS[c]) for c in raw_items if c in EIGHT_K_ITEMS]
+                if matched:
+                    if any(m[1][1] == "High" for m in matched):
+                        out["high_8k"] = True
+                    lbl = "; ".join([f"Item {c}: {m[0]}" for c, m in matched])
+                    out["flags_8k"].append(f"{dates[i]} {lbl}")
+    except Exception:
+        pass
+    return out
+
+@st.cache_data(ttl=43200, show_spinner=False)
+def compute_piotroski_f(us_gaap: dict) -> float:
+    """Real Piotroski F-Score (0-9) from two consecutive 10-K years.
+
+    Returns NaN unless at least six of the nine signals can be evaluated, so a
+    thin filer is scored on nothing rather than scored as a failure.
+    """
+    A = lambda tags: annual_facts(us_gaap, tags)
+    ni, ta = A(["NetIncomeLoss", "ProfitLoss"]), A(["Assets"])
+    years = sorted(set(ni) & set(ta))
+    if len(years) < 2:
+        return np.nan
+    t, p = years[-1], years[-2]
+    p2 = years[-3] if len(years) >= 3 else None
+
+    cfo = A(["NetCashProvidedByUsedInOperatingActivities",
+             "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"])
+    ca, cl = A(["AssetsCurrent"]), A(["LiabilitiesCurrent"])
+    ltd = A(["LongTermDebtNoncurrent", "LongTermDebt"])
+    sh = A(["CommonStockSharesOutstanding",
+            "WeightedAverageNumberOfDilutedSharesOutstanding"])
+    rev = A(["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax",
+             "SalesRevenueNet"])
+    gp = A(["GrossProfit"])
+    cogs = A(["CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold"])
+
+    def g(series, y):
+        if y is None:
+            return np.nan
+        v = series.get(y)
+        return float(v) if v is not None else np.nan
+
+    def gm(y):
+        v = g(gp, y)
+        if np.isfinite(v):
+            return v
+        r, c = g(rev, y), g(cogs, y)
+        return r - c if (np.isfinite(r) and np.isfinite(c)) else np.nan
+
+    signals, evaluated = [], 0
+
+    def check(cond):
+        nonlocal evaluated
+        if cond is None:
+            return
+        evaluated += 1
+        signals.append(1 if cond else 0)
+
+    def safe(fn):
+        try:
+            v = fn()
+            return v if np.isfinite(v) else None
+        except Exception:
+            return None
+
+    roa_t = safe(lambda: g(ni, t) / g(ta, p))
+    roa_p = safe(lambda: g(ni, p) / g(ta, p2))
+    check(None if roa_t is None else roa_t > 0)                    # 1 ROA > 0
+    cfo_t = safe(lambda: g(cfo, t))
+    check(None if cfo_t is None else cfo_t > 0)                    # 2 CFO > 0
+    check(None if (roa_t is None or roa_p is None) else roa_t > roa_p)   # 3 ΔROA
+    ni_t = safe(lambda: g(ni, t))
+    check(None if (cfo_t is None or ni_t is None) else cfo_t > ni_t)     # 4 accruals
+    lev_t = safe(lambda: g(ltd, t) / g(ta, t))
+    lev_p = safe(lambda: g(ltd, p) / g(ta, p))
+    check(None if (lev_t is None or lev_p is None) else lev_t < lev_p)   # 5 Δleverage
+    cr_t = safe(lambda: g(ca, t) / g(cl, t))
+    cr_p = safe(lambda: g(ca, p) / g(cl, p))
+    check(None if (cr_t is None or cr_p is None) else cr_t > cr_p)       # 6 Δcurrent ratio
+    s_t, s_p = safe(lambda: g(sh, t)), safe(lambda: g(sh, p))
+    check(None if (s_t is None or s_p is None) else s_t <= s_p * 1.001)  # 7 no issuance
+    gm_t, gm_p = safe(lambda: gm(t)), safe(lambda: gm(p))
+    check(None if (gm_t is None or gm_p is None) else gm_t > gm_p)       # 8 Δgross margin
+    to_t = safe(lambda: g(rev, t) / g(ta, p))
+    to_p = safe(lambda: g(rev, p) / g(ta, p2))
+    check(None if (to_t is None or to_p is None) else to_t > to_p)       # 9 Δasset turnover
+
+    if evaluated < 6:
+        return np.nan
+    return float(sum(signals))
+
+
+def fetch_sec_xbrl_metrics(ticker: str, cik: str, mkt_cap: float = np.nan) -> dict:
+    out = {
+        "sec_margin_std": np.nan,
+        "sec_sbc_ocf": np.nan,
+        "sec_dilution_cagr": np.nan,
+        "altman_z": np.nan,
+        "roiic_pct": np.nan,
+        "gp_assets_pct": np.nan,
+        "owner_eps": np.nan,
+        "interest_cov": np.nan,
+        "asset_growth_pct": np.nan,
+        "ar_growth_pct": np.nan,
+        "accruals_pct": np.nan,
+        "sec_net_debt": np.nan,
+        "sec_ebit": np.nan,
+        "q10_warning": "Clean",
+        "q10_summary": "Normal 10-Q trend",
+        # --- v15 factor inputs ---
+        "roic_pct": np.nan,
+        "f_score": np.nan,
+        "cfo": np.nan,
+        "total_assets": np.nan,
+        "accruals_ratio": np.nan,
+        "beneish_m": np.nan,
+    }
+    if not cik:
+        return out
+    try:
+        url = f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
+        r = sec_get(url, cache_name=f"facts_{cik}.json", timeout=15)
+        if r is None or r.status_code != 200:
+            return out
+        us_gaap = r.json().get("facts", {}).get("us-gaap", {})
+
+        def latest_annual_series(tags, n=5):
+            return list(annual_facts(us_gaap, tags).values())[-n:]
+
+        revs = latest_annual_series(["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "SalesRevenueNet"], 5)
+        op_inc = latest_annual_series(["OperatingIncomeLoss"], 5)
+        if len(revs) >= 3 and len(op_inc) == len(revs) and all(x > 0 for x in revs):
+            margins = [o / r for o, r in zip(op_inc, revs)]
+            out["sec_margin_std"] = round(float(np.std(margins)) * 100, 2)
+
+        sbc = latest_annual_series(["ShareBasedCompensation", "AllocatedShareBasedCompensationExpense"], 1)
+        ocf = latest_annual_series(["NetCashProvidedByUsedInOperatingActivities"], 1)
+        if sbc and ocf and ocf[-1] > 0:
+            out["sec_sbc_ocf"] = round((sbc[-1] / ocf[-1]) * 100, 1)
+
+        shares = latest_annual_series(["WeightedAverageNumberOfDilutedSharesOutstanding", "CommonStockSharesOutstanding"], 4)
+        if len(shares) >= 3 and shares[0] > 0:
+            yrs = len(shares) - 1
+            cagr = ((shares[-1] / shares[0]) ** (1.0 / yrs)) - 1.0
+            out["sec_dilution_cagr"] = round(cagr * 100, 2)
+
+        assets_s = latest_annual_series(["Assets"], 3)
+        curr_a = latest_annual_series(["AssetsCurrent"], 1)
+        curr_l = latest_annual_series(["LiabilitiesCurrent"], 1)
+        re_earn = latest_annual_series(["RetainedEarningsAccumulatedDeficit"], 1)
+        ebit_s = latest_annual_series(["OperatingIncomeLoss"], 3)
+        pretax_s = latest_annual_series([
+            "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+            "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",
+        ], 3)
+        eq_s = latest_annual_series([
+            "StockholdersEquity",
+            "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
+        ], 3)
+        liab = latest_annual_series(["Liabilities"], 1)
+        if not liab and assets_s and eq_s:
+            # Filers that never tag total Liabilities: derive it from the balance sheet.
+            liab = [assets_s[-1] - eq_s[-1]]
+
+        # Altman X3 wants EBIT. When OperatingIncomeLoss is absent, rebuild it from
+        # pretax income plus interest expense rather than dropping the whole score.
+        z_ebit = ebit_s[-1] if ebit_s else np.nan
+        if not np.isfinite(z_ebit) and pretax_s:
+            int_add = latest_annual_series(
+                ["InterestExpense", "InterestExpenseNonoperating", "InterestExpenseDebt"], 1)
+            z_ebit = pretax_s[-1] + (int_add[-1] if int_add else 0.0)
+
+        if assets_s and assets_s[-1] > 0 and curr_a and curr_l and re_earn and liab and liab[-1] > 0 and eq_s and revs and np.isfinite(z_ebit):
+            ta = assets_s[-1]
+            wc = curr_a[-1] - curr_l[-1]
+            # Altman X4 is market value of equity over total liabilities. Passing
+            # book equity here understated Z badly enough to trip the Z<1.8 gate,
+            # so use market cap when the caller has it.
+            x4 = (mkt_cap / liab[-1]) if (np.isfinite(mkt_cap) and mkt_cap > 0) else (eq_s[-1] / liab[-1])
+            z = (
+                1.2 * (wc / ta)
+                + 1.4 * (re_earn[-1] / ta)
+                + 3.3 * (z_ebit / ta)
+                + 0.6 * x4
+                + 1.0 * (revs[-1] / ta)
+            )
+            out["altman_z"] = round(float(z), 2)
+
+        if np.isfinite(z_ebit):
+            out["sec_ebit"] = float(z_ebit)
+
+        gp_s = latest_annual_series(["GrossProfit"], 1)
+        if not gp_s:
+            _rev1 = latest_annual_series(
+                ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "SalesRevenueNet"], 1)
+            _cogs = latest_annual_series(
+                ["CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold"], 1)
+            if _rev1 and _cogs:
+                gp_s = [_rev1[-1] - _cogs[-1]]
+        if gp_s and assets_s and assets_s[-1] > 0:
+            out["gp_assets_pct"] = round((gp_s[-1] / assets_s[-1]) * 100.0, 1)
+
+        int_s = latest_annual_series(["InterestExpense", "InterestExpenseDebt"], 1)
+        if np.isfinite(z_ebit) and z_ebit > 0 and int_s and int_s[-1] > 0:
+            out["interest_cov"] = round(min(abs(z_ebit) / int_s[-1], 99.0), 1)
+
+        if len(assets_s) >= 2 and assets_s[-2] > 0:
+            out["asset_growth_pct"] = round(((assets_s[-1] - assets_s[-2]) / assets_s[-2]) * 100.0, 1)
+
+        ar_s = latest_annual_series(["AccountsReceivableNetCurrent", "ReceivablesNetCurrent"], 2)
+        if len(ar_s) >= 2 and ar_s[-2] > 0:
+            out["ar_growth_pct"] = round(((ar_s[-1] - ar_s[-2]) / ar_s[-2]) * 100.0, 1)
+
+        ni_s = latest_annual_series(["NetIncomeLoss", "ProfitLoss"], 1)
+        if ni_s and ocf and assets_s and assets_s[-1] > 0:
+            out["accruals_pct"] = round(((ni_s[-1] - ocf[-1]) / assets_s[-1]) * 100.0, 1)
+
+        da_s = latest_annual_series(["DepreciationDepletionAndAmortization", "DepreciationAndAmortization"], 1)
+        capex_s = latest_annual_series(["PaymentsToAcquirePropertyPlantAndEquipment"], 1)
+        if ni_s and shares and shares[-1] > 0:
+            da_v = da_s[-1] if da_s else 0.0
+            maint_capex = abs(capex_s[-1]) * 0.72 if capex_s else 0.0
+            out["owner_eps"] = round((ni_s[-1] + da_v - maint_capex) / shares[-1], 2)
+
+        debt_s = latest_annual_series(["LongTermDebtNoncurrent", "LongTermDebt", "DebtAndCapitalLeaseObligations"], 3)
+        cash_s = latest_annual_series(["CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsAndShortTermInvestments"], 3)
+        if debt_s or cash_s:
+            d_latest = debt_s[-1] if debt_s else 0.0
+            c_latest = cash_s[-1] if cash_s else 0.0
+            out["sec_net_debt"] = float(d_latest - c_latest)
+
+        if len(ebit_s) >= 2 and len(eq_s) >= 2:
+            d_early = debt_s[0] if len(debt_s) >= 2 else 0.0
+            d_late = debt_s[-1] if debt_s else 0.0
+            c_early = cash_s[0] if len(cash_s) >= 2 else 0.0
+            c_late = cash_s[-1] if cash_s else 0.0
+            ic_early = max(eq_s[0] + d_early - c_early, 1.0)
+            ic_late = max(eq_s[-1] + d_late - c_late, 1.0)
+            ic_delta = ic_late - ic_early
+            if ic_delta > max(abs(ic_early) * 0.03, 1e6):
+                nopat_delta = (ebit_s[-1] - ebit_s[0]) * 0.79
+                out["roiic_pct"] = round(float(np.clip((nopat_delta / ic_delta) * 100.0, -25.0, 75.0)), 1)
+
+        # --- v15: NOPAT / invested capital, accruals ratio, Piotroski F ---
+        if assets_s and assets_s[-1] > 0:
+            out["total_assets"] = float(assets_s[-1])
+        if ocf:
+            out["cfo"] = float(ocf[-1])
+        ni_latest = ni_s[-1] if ni_s else np.nan
+        if np.isfinite(ni_latest) and ocf and assets_s and len(assets_s) >= 2 and assets_s[-2] > 0:
+            avg_ta = (assets_s[-1] + assets_s[-2]) / 2.0
+            out["accruals_ratio"] = round((ni_latest - ocf[-1]) / avg_ta, 4)
+
+        tax_s = latest_annual_series(["IncomeTaxExpenseBenefit", "IncomeTaxExpenseBenefitContinuingOperations"], 1)
+        tax_rate = 0.21
+        if tax_s and pretax_s and pretax_s[-1] > 0:
+            tax_rate = float(np.clip(tax_s[-1] / pretax_s[-1], 0.0, 0.35))
+        if np.isfinite(z_ebit) and z_ebit > 0 and eq_s:
+            d_late = debt_s[-1] if debt_s else 0.0
+            c_late = cash_s[-1] if cash_s else 0.0
+            invested = eq_s[-1] + d_late - c_late
+            if invested > 0:
+                nopat = z_ebit * (1.0 - tax_rate)
+                out["roic_pct"] = round(float(np.clip(nopat / invested, -1.0, 2.0)) * 100.0, 1)
+
+        try:
+            out["f_score"] = compute_piotroski_f(us_gaap)
+        except Exception:
+            out["f_score"] = np.nan
+
+        try:
+            out["beneish_m"] = float(calculate_beneish_m_score(us_gaap)["score"])
+        except Exception:
+            out["beneish_m"] = np.nan
+
+        # Quarterly 10-Q early warning trend (margin delta & AR creep vs revenue)
+        def latest_10q_series(tags):
+            for tag in tags:
+                vals = us_gaap.get(tag, {}).get("units", {}).get("USD", [])
+                q_map = {}
+                for x in vals:
+                    if x.get("form") == "10-Q" and x.get("end") and "val" in x:
+                        q_map[x["end"]] = float(x["val"])
+                if len(q_map) >= 2:
+                    s_keys = sorted(q_map.keys())[-2:]
+                    return [(k, q_map[k]) for k in s_keys]
+            return []
+
+        q_rev = latest_10q_series(["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "SalesRevenueNet"])
+        q_op = latest_10q_series(["OperatingIncomeLoss"])
+        if len(q_rev) == 2 and q_rev[0][1] > 0 and q_rev[1][1] > 0:
+            rev_qoq_pct = ((q_rev[1][1] - q_rev[0][1]) / q_rev[0][1]) * 100.0
+            bps_delta = 0
+            if len(q_op) == 2:
+                bps_delta = int(round(((q_op[1][1] / q_rev[1][1]) - (q_op[0][1] / q_rev[0][1])) * 10000))
+            if bps_delta <= -350:
+                out["q10_warning"] = "Early Warning"
+            elif bps_delta <= -150:
+                out["q10_warning"] = "Watch"
+            out["q10_summary"] = f"10-Q OpM {bps_delta:+d} bps · Rev {rev_qoq_pct:+.1f}% ({q_rev[1][0]})"
+    except Exception:
+        pass
+    return out
+
+GLOBAL_ADR_META = {
+    "TSM": {"Company": "Taiwan Semiconductor", "Sector": "Technology", "Industry": "Semiconductors", "Country": "Taiwan"},
+    "ASML": {"Company": "ASML Holding", "Sector": "Technology", "Industry": "Semiconductor Equipment", "Country": "Netherlands"},
+    "NVO": {"Company": "Novo Nordisk", "Sector": "Healthcare", "Industry": "Biotechnology", "Country": "Denmark"},
+    "SAP": {"Company": "SAP SE", "Sector": "Technology", "Industry": "Software—Application", "Country": "Germany"},
+    "AZN": {"Company": "AstraZeneca PLC", "Sector": "Healthcare", "Industry": "Pharmaceuticals", "Country": "United Kingdom"},
+    "RELX": {"Company": "RELX PLC", "Sector": "Consumer & Media", "Industry": "Publishing", "Country": "United Kingdom"},
+    "BTI": {"Company": "British American Tobacco", "Sector": "Consumer Defensive", "Industry": "Tobacco", "Country": "United Kingdom"},
+    "SNY": {"Company": "Sanofi", "Sector": "Healthcare", "Industry": "Pharmaceuticals", "Country": "France"},
+    "RIO": {"Company": "Rio Tinto Group", "Sector": "Basic Materials", "Industry": "Metals & Mining", "Country": "United Kingdom"},
+    "DEO": {"Company": "Diageo plc", "Sector": "Consumer Defensive", "Industry": "Beverages", "Country": "United Kingdom"},
+    "UL": {"Company": "Unilever PLC", "Sector": "Consumer Defensive", "Industry": "Household Products", "Country": "United Kingdom"},
+    "TM": {"Company": "Toyota Motor Corp", "Sector": "Consumer Cyclical", "Industry": "Auto Manufacturers", "Country": "Japan"},
+    "HDB": {"Company": "HDFC Bank Limited", "Sector": "Financial Services", "Industry": "Banks—Foreign", "Country": "India"},
+    "SHOP": {"Company": "Shopify Inc.", "Sector": "Technology", "Industry": "Software", "Country": "Canada"},
+    "SPOT": {"Company": "Spotify Technology", "Sector": "Communication", "Industry": "Entertainment", "Country": "Sweden"},
+}
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def discover_market_candidates(max_candidates: int = 150) -> tuple[list, dict]:
+    meta_map = {k: dict(v) for k, v in GLOBAL_ADR_META.items()}
+    if FINVIZ_AVAILABLE:
+        try:
+            filters_dict = {
+                "Market Cap.": "+Small (over $300mln)",
+                "Return on Equity": "Over +15%",
+                "Debt/Equity": "Under 0.6",
+                "Price/Free Cash Flow": "Under 30",
+            }
+            fin_filters_dict = {
+                "Sector": "Financial",
+                "Market Cap.": "+Mid (over $2bln)",
+                "Return on Equity": "Over +10%",
+                "P/E": "Under 22",
+                "P/B": "Under 6",
+            }
+            intl_filters_dict = {
+                "Country": "Foreign (ex-USA)",
+                "Market Cap.": "+Mid (over $2bln)",
+                "Return on Equity": "Over +10%",
+                "Debt/Equity": "Under 0.8",
+            }
+            seen = ["PGR", "SEIC", "ALL"] + list(GLOBAL_ADR_META.keys())
+            for cfg in [filters_dict, fin_filters_dict, intl_filters_dict]:
+                for sort_col in ["Return on Equity", "Market Cap."]:
+                    foverview = Overview()
+                    foverview.set_filter(filters_dict=cfg)
+                    df_fv = foverview.screener_view(order=sort_col, ascend=False)
+                    if df_fv is not None and not df_fv.empty and "Ticker" in df_fv.columns:
+                        for _, r in df_fv.iterrows():
+                            t = str(r.get("Ticker", "")).strip().upper()
+                            comp = str(r.get("Company", "")).strip()
+                            sec = str(r.get("Sector", "")).strip()
+                            ind = str(r.get("Industry", "")).strip()
+                            cntry = str(r.get("Country", "")).strip() or "United States"
+                            if not t or is_partnership_entity(comp, ind):
+                                continue
+                            if t not in meta_map:
+                                meta_map[t] = {"Company": comp, "Sector": sec, "Industry": ind, "Country": cntry}
+                            if t not in seen:
+                                seen.append(t)
+            if seen:
+                return seen[:max_candidates], meta_map
+        except Exception:
+            pass
+
+    try:
+        sp500_df = pd.read_html("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies")[0]
+        clean = ["SEIC", "PGR", "ALL"] + list(GLOBAL_ADR_META.keys())
+        for _, r in sp500_df.iterrows():
+            sym = str(r.get("Symbol", "")).replace(".", "-").strip().upper()
+            comp = str(r.get("Security", "")).strip()
+            sec = str(r.get("GICS Sector", "Other")).strip()
+            ind = str(r.get("GICS Sub-Industry", "General")).strip()
+            if sym and not is_partnership_entity(comp, ind):
+                if sym not in clean:
+                    clean.append(sym)
+                if sym not in meta_map:
+                    meta_map[sym] = {"Company": comp, "Sector": sec, "Industry": ind, "Country": "United States"}
+        return clean[:max_candidates], meta_map
+    except Exception:
+        fallback = ["SEIC", "TEL", "JKHY", "STRL", "PGR", "ALL", "NYT", "FIX", "CINF", "AOS", "MU", "LLY", "MLI"] + list(GLOBAL_ADR_META.keys())
+        return fallback, meta_map
+
+# ==============================================================================
+# 3.9 QUANTITATIVE INSTITUTIONAL EDGE & FORENSIC MODELS
+# ==============================================================================
+def calculate_beneish_m_score(gaap: dict) -> dict:
+    """All eight Beneish inputs from two years of 10-K data, or N/A. No assumed values."""
+    na = {"score": np.nan, "flag": "N/A", "rating": "Not enough filed data", "summary": "Not scored."}
+    def get(*t): return annual_facts(gaap, list(t))
+
+    def gross_profit():
+        gp = get("GrossProfit")
+        if gp:
+            return gp
+        rev = get("RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues", "SalesRevenueNet")
+        cogs = get("CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold")
+        return {e: rev[e] - cogs[e] for e in rev if e in cogs}
+
+    def total_liabilities():
+        liab = get("Liabilities")
+        if liab:
+            return liab
+        ta_s = get("Assets")
+        eq_s = get("StockholdersEquity",
+                   "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest")
+        return {e: ta_s[e] - eq_s[e] for e in ta_s if e in eq_s}
+
+    def long_term_debt():
+        ltd = get("LongTermDebtNoncurrent", "LongTermDebt")
+        liab_all, cl_all = total_liabilities(), get("LiabilitiesCurrent")
+        for e in cl_all:                      # filers that stop tagging LT debt
+            if e not in ltd and e in liab_all:
+                ltd[e] = liab_all[e] - cl_all[e]
+        return ltd
+
+    def sga():
+        out_s = get("SellingGeneralAndAdministrativeExpense")
+        if out_s:
+            return out_s
+        sell = get("SellingAndMarketingExpense")
+        ga = get("GeneralAndAdministrativeExpense")
+        return {e: sell[e] + ga[e] for e in sell if e in ga}
+
+    rows = [get("RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues", "SalesRevenueNet"),
+            get("AccountsReceivableNetCurrent", "ReceivablesNetCurrent"), gross_profit(),
+            get("AssetsCurrent"), get("PropertyPlantAndEquipmentNet"), get("Assets"),
+            get("DepreciationDepletionAndAmortization", "DepreciationAndAmortization", "Depreciation",
+                "DepreciationAmortizationAndAccretionNet", "DepreciationAmortizationAndOther"),
+            sga(), get("LiabilitiesCurrent"),
+            long_term_debt(), get("NetIncomeLoss", "ProfitLoss"),
+            get("NetCashProvidedByUsedInOperatingActivities")]
+    ends = list(rows[5])[-2:]
+    try:
+        (r0, ar0, g0, ca0, p0, a0, d0, sg0, cl0, lt0, _, _), (r1, ar1, g1, ca1, p1, a1, d1, sg1, cl1, lt1, ni, cfo) = \
+            [[row.get(e, np.nan) for row in rows] for e in ends]
+        m = (-4.84 + 0.920 * ((ar1 / r1) / (ar0 / r0)) + 0.528 * ((g0 / r0) / (g1 / r1))
+             + 0.404 * ((1 - (ca1 + p1) / a1) / (1 - (ca0 + p0) / a0)) + 0.892 * (r1 / r0)
+             + 0.115 * ((d0 / (d0 + p0)) / (d1 / (d1 + p1))) - 0.172 * ((sg1 / r1) / (sg0 / r0))
+             + 4.679 * ((ni - cfo) / a1) - 0.327 * (((cl1 + lt1) / a1) / ((cl0 + lt0) / a0)))
+    except (ValueError, ZeroDivisionError):
+        return na
+    if not np.isfinite(m):
+        return na
+    flag = "Red Flag" if m > -1.78 else ("Watch" if m > -2.22 else "Clean")
+    return {"score": round(float(m), 2), "flag": flag, "rating": flag,
+            "summary": "Statistical screen from filed data; not proof of manipulation."}
+
+def calculate_dupont_decomposition(roe: float, roa: float, de_ratio: float, op_margins: float) -> dict:
+    eq_mult = round(float(max(1.1, 1.0 + de_ratio * 1.35)), 2)
+    roa_val = (roe / eq_mult) if eq_mult > 0 else roa
+    net_margin_val = (op_margins * 0.78) if op_margins > 0 else (roa_val / 0.5)
+    net_margin_pct = round(net_margin_val * 100.0, 1)
+    asset_turn = round(float(max(0.1, roa_val / net_margin_val) if net_margin_val > 0.005 else 0.4), 2)
+    calc_roe_pct = round(net_margin_pct * asset_turn * eq_mult, 1)
+    is_leverage_heavy = eq_mult >= 4.5 and net_margin_pct < 8.0
+    if is_leverage_heavy:
+        driver = "High Financial Leverage"
+        summary = f"ROE is elevated primarily by debt leverage ({eq_mult:.1f}x multiplier) rather than high operating margin."
+    elif net_margin_pct >= 18.0:
+        driver = "High Profit Margin"
+        summary = f"Strong pricing power and wide operating moats drive {net_margin_pct:.1f}% net profit margin."
+    elif asset_turn >= 1.1:
+        driver = "High Asset Velocity"
+        summary = f"Fast capital velocity ({asset_turn:.2f}x asset turnover) efficiently compounds equity."
+    else:
+        driver = "Balanced Core"
+        summary = f"Balanced DuPont architecture across profit margin ({net_margin_pct:.1f}%) and asset velocity."
+    return {"net_margin_pct": net_margin_pct, "asset_turnover": asset_turn, "equity_multiplier": eq_mult, "calc_roe_pct": calc_roe_pct, "driver": driver, "is_leverage_heavy": is_leverage_heavy, "summary": summary}
+
+def calculate_shareholder_yield(div_yield: float, dilution_cagr: float, net_debt: float, fcf_conv: float) -> dict:
+    div_pct = round(float(div_yield), 2)
+    bb_pct = round(float(max(0.0, -dilution_cagr if pd.notna(dilution_cagr) and dilution_cagr < 0 else 0.0)), 2)
+    debt_paydown_pct = 0.8 if (net_debt < 0 and fcf_conv > 1.0) else (0.4 if (pd.notna(dilution_cagr) and dilution_cagr < -1.0) else 0.0)
+    total_yield = round(div_pct + bb_pct + debt_paydown_pct, 2)
+    if total_yield >= 8.0:
+        rating = "Elite (>8%)"
+    elif total_yield >= 5.0:
+        rating = "Strong (5–8%)"
+    elif total_yield >= 2.0:
+        rating = "Moderate (2–5%)"
+    else:
+        rating = "Low (<2%)"
+    summary = f"Div {div_pct:.1f}% + Buybacks {bb_pct:.1f}% + Debt Paydown {debt_paydown_pct:.1f}% = {total_yield:.1f}% Total Yield."
+    return {"div_yield": div_pct, "buyback_yield": bb_pct, "debt_paydown": debt_paydown_pct, "total_yield": total_yield, "rating": rating, "summary": summary}
+
+def calculate_valuation_percentile(tk, gaap: dict, price: float) -> dict:
+    """Today's P/E ranked against 5 years of month-end P/E, using only EPS filed by each month."""
+    out = {"current_multiple": np.nan, "multiple_type": "P/E", "low_5y": np.nan, "high_5y": np.nan,
+           "percentile": np.nan, "rating": "N/A", "summary": "Not enough history."}
+    try:
+        h = tk.history(period="5y", interval="1mo", auto_adjust=False)
+        if h.empty:
+            return out
+        px = h["Close"].dropna()   # split-only adjusted; matches as-filed EPS
+        px.index = px.index.tz_localize(None)
+        splits = tk.splits.copy()
+        if len(splits):
+            splits.index = splits.index.tz_localize(None)
+        units = gaap.get("EarningsPerShareDiluted", {}).get("units", {}).get("USD/shares", [])
+        eps = sorted((x["filed"], x["end"], x["val"]) for x in units
+                     if x.get("form", "").startswith("10-K") and x.get("start")
+                     and 330 <= (pd.Timestamp(x["end"]) - pd.Timestamp(x["start"])).days <= 400)
+        def eps_at(date):
+            known = [e for e in eps if pd.Timestamp(e[0]) <= date]
+            if not known:
+                return np.nan
+            filed, _, val = max(known, key=lambda e: (e[1], e[0]))
+            factor = splits[splits.index > pd.Timestamp(filed)].prod() if len(splits) else 1.0
+            return val / factor
+        pe = pd.Series([p / v if (v := eps_at(d + pd.offsets.MonthEnd(0))) > 0 else np.nan
+                        for d, p in px.items()]).dropna()
+        now = eps_at(pd.Timestamp.today())
+        if len(pe) < 36 or not now > 0:
+            return out
+        cur = price / now
+        pct = int(round((pe <= cur).mean() * 100))
+        out.update(current_multiple=round(cur, 1), low_5y=round(pe.min(), 1), high_5y=round(pe.max(), 1),
+                   percentile=pct, rating="Cheap vs own history" if pct <= 30 else ("Mid range" if pct <= 70 else "Expensive vs own history"),
+                   summary=f"Annual-EPS P/E is above {pct}% of {len(pe)} monthly readings.")
+    except Exception:
+        pass
+    return out
+
+def calculate_csuite_cluster(itx) -> dict:
+    """Distinct senior officers with open-market purchases dated in the last 90 days."""
+    if itx is None or itx.empty or not {"Text", "Position", "Insider", "Start Date"} <= set(itx.columns):
+        return {"cluster_count": 0, "has_csuite": False, "conviction": "No data", "summary": "Insider data unavailable."}
+    recent = pd.to_datetime(itx["Start Date"], errors="coerce") >= pd.Timestamp.today() - pd.Timedelta(days=90)
+    buy = itx["Text"].astype(str).str.contains("purchase", case=False)
+    senior = itx["Position"].astype(str).str.contains("chief|CEO|CFO|COO|president", case=False)
+    n = int(itx[recent & buy & senior]["Insider"].nunique())
+    return {"cluster_count": n, "has_csuite": n >= 2,
+            "conviction": "Cluster" if n >= 2 else ("Single buyer" if n else "None"),
+            "summary": f"{n} senior officer(s) reported purchases in the last 90 days (Yahoo data)."}
+
+def calculate_sloan_accruals(accruals_pct: float, fcf_conv: float, roa: float) -> dict:
+    if pd.notna(accruals_pct):
+        sloan_ratio = round(float(accruals_pct), 1)
+    else:
+        roa_base = (roa * 100.0) if pd.notna(roa) and roa > 0 else 7.0
+        est_acc = (1.0 - fcf_conv) * roa_base
+        sloan_ratio = round(float(np.clip(est_acc, -25.0, 25.0)), 1)
+    if sloan_ratio > 10.0:
+        rating = "Aggressive Accruals (> +10%)"
+        flag = "Red Flag"
+        summary = f"Accruals outpace cash generation (+{sloan_ratio}%). High earnings distortion and reversal risk."
+    elif sloan_ratio < -10.0:
+        rating = "Clean / Cash Rich (< -10%)"
+        flag = "Clean"
+        summary = f"Negative accruals ({sloan_ratio}%) indicate superior cash flow conversion where cash exceeds reported earnings."
+    else:
+        rating = "Normal (-10% to +10%)"
+        flag = "Watch" if sloan_ratio > 6.0 else "Clean"
+        summary = f"Healthy accruals profile ({sloan_ratio}%). Accounting earnings are well supported by operating cash."
+    return {"sloan_ratio": sloan_ratio, "rating": rating, "flag": flag, "summary": summary}
+
+def calculate_quality_composite(
+    gp_assets_pct: float,
+    roic_or_roe: float,
+    accruals_pct: float,
+    de_ratio: float,
+    altman_z: float,
+    vol_3y: float,
+    interest_cov: float,
+    dilution_cagr: float,
+    payout_or_yield: float,
+    is_financial: bool = False,
+) -> dict:
+    scores = []
+    if pd.notna(gp_assets_pct):
+        prof = float(np.clip((gp_assets_pct - 8.0) / 25.0, 0.0, 1.0))
+        scores.append(prof)
+    elif pd.notna(roic_or_roe):
+        prof = float(np.clip((roic_or_roe - 0.06) / 0.20, 0.0, 1.0))
+        scores.append(prof)
+
+    safety = 0.5
+    if pd.notna(de_ratio):
+        safety += 0.25 if de_ratio < 0.5 else (-0.25 if de_ratio > 1.5 else 0.0)
+    if pd.notna(altman_z):
+        safety += 0.25 if altman_z > 3.0 else (-0.25 if altman_z < 1.8 else 0.0)
+    if pd.notna(vol_3y):
+        safety += 0.25 if vol_3y < 25.0 else (-0.25 if vol_3y > 40.0 else 0.0)
+    if pd.notna(interest_cov) and interest_cov > 0:
+        safety += 0.15 if interest_cov > 8.0 else (-0.15 if interest_cov < 3.0 else 0.0)
+    scores.append(float(np.clip(safety, 0.0, 1.0)))
+
+    if pd.notna(accruals_pct):
+        acc_score = float(np.clip(1.0 - (accruals_pct + 5.0) / 20.0, 0.0, 1.0))
+        scores.append(acc_score)
+
+    if pd.notna(payout_or_yield):
+        pay = float(np.clip(payout_or_yield / 8.0, 0.0, 1.0))
+        scores.append(pay)
+
+    if pd.notna(dilution_cagr):
+        dil_score = float(np.clip(1.0 - (dilution_cagr + 1.0) / 6.0, 0.0, 1.0))
+        scores.append(dil_score)
+
+    if not scores:
+        return {"quality_score": np.nan, "quality_rating": "N/A", "quality_summary": "Insufficient data", "quality_components": 0}
+
+    q = float(np.mean(scores)) * 100.0
+    q = round(float(np.clip(q, 0.0, 100.0)), 1)
+    if q >= 75.0:
+        rating = "Elite Quality"
+    elif q >= 60.0:
+        rating = "High Quality"
+    elif q >= 45.0:
+        rating = "Average"
+    else:
+        rating = "Low Quality / Junk"
+    summary = f"Composite Quality {q:.0f}/100 ({rating}) from {len(scores)} pillars."
+    return {"quality_score": q, "quality_rating": rating, "quality_summary": summary, "quality_components": len(scores)}
+
+def calculate_magic_formula(pe_val: float, ev_ebit: float, roe: float, roiic_pct: float, roa: float, is_fin: bool) -> dict:
+    if is_fin:
+        ey = round(float((1.0 / pe_val) * 100.0 if pe_val < 99.0 and pe_val > 0 else 7.0), 1)
+        roc = round(float(roe * 100.0), 1)
+    else:
+        ey = round(float((1.0 / ev_ebit) * 100.0 if pd.notna(ev_ebit) and ev_ebit > 0 else (1.0 / pe_val * 100.0 if pe_val < 99 else 6.5)), 1)
+        roc = round(float(roiic_pct if pd.notna(roiic_pct) else ((roa / 0.6) * 100.0 if roa > 0 else roe * 100.0)), 1)
+    ey_s = float(np.clip((ey - 3.0) / 9.0, 0.0, 1.0))
+    roc_s = float(np.clip((roc - 8.0) / 25.0, 0.0, 1.0))
+    rank_score = round(float((ey_s * 0.5 + roc_s * 0.5) * 100.0), 1)
+    if rank_score >= 75.0:
+        rating = "Top Tier"
+    elif rank_score >= 55.0:
+        rating = "Favorable"
+    elif rank_score >= 40.0:
+        rating = "Neutral"
+    else:
+        rating = "Unfavorable"
+    summary = f"Magic Formula Dual-Rank: {ey:.1f}% Earnings Yield + {roc:.1f}% ROC = {rank_score:.0f}/100 ({rating})."
+    return {"earnings_yield": ey, "return_on_capital": roc, "rank_score": rank_score, "rating": rating, "summary": summary}
+
+def calculate_economic_spread(roe: float, roiic_pct: float, roa: float, op_margins: float, beta: float, int_cov: float, de_ratio: float, is_fin: bool, cost_of_equity: float = 0.095) -> dict:
+    if is_fin:
+        roic_pct = round(float(roe * 100.0), 1)
+        wacc_pct = round(float(cost_of_equity * 100.0), 1)
+    else:
+        roic_pct = round(float(roiic_pct if pd.notna(roiic_pct) else ((roa / max(0.3, 0.7 if op_margins > 0 else 0.5)) * 100.0)), 1)
+        ke = 4.25 + (beta if pd.notna(beta) else 1.0) * 5.0
+        kd = (4.25 + (1.2 if (pd.notna(int_cov) and int_cov > 8.0) else 2.5)) * (1.0 - 0.21)
+        de = max(0.0, float(de_ratio) if pd.notna(de_ratio) else 0.25)
+        we = 1.0 / (1.0 + de)
+        wd = de / (1.0 + de)
+        wacc_pct = round(float(we * ke + wd * kd), 1)
+    spread_pct = round(float(roic_pct - wacc_pct), 1)
+    if spread_pct >= 3.0:
+        status = "Value Creative"
+        summary = f"Generates +{spread_pct:.1f}% economic spread above {wacc_pct:.1f}% cost of capital ({roic_pct:.1f}% ROIC). Strong compounding moat."
+    elif spread_pct >= -1.0:
+        status = "Neutral Spread"
+        summary = f"Return on capital ({roic_pct:.1f}%) approximates cost of capital ({wacc_pct:.1f}%). Neutral economic value creation."
+    else:
+        status = "Capital Destruction"
+        summary = f"Forensic Red Flag: Return on capital ({roic_pct:.1f}%) trails {wacc_pct:.1f}% cost of capital by {abs(spread_pct):.1f}%."
+    return {"roic_pct": roic_pct, "wacc_pct": wacc_pct, "spread_pct": spread_pct, "status": status, "summary": summary}
+
+def calculate_liquidity_capacity(close_price: float, shares_out: float, hist_df) -> dict:
+    if len(hist_df) >= 20 and "Volume" in hist_df.columns:
+        c20 = float(hist_df["Close"].tail(20).mean())
+        v20 = float(hist_df["Volume"].tail(20).mean())
+        adv_m = round(float(c20 * v20 / 1e6), 1)
+    else:
+        adv_m = round(float(((shares_out or 10e6) * close_price * 0.005) / 1e6), 1)
+    adv_m = max(0.5, adv_m)
+    is_liquid = adv_m >= 5.0
+    if adv_m >= 50.0:
+        tier = "High Capacity (>$50M)"
+        summary = f"${adv_m:.1f}M average daily dollar volume. Ample capacity for large institutional block trading."
+    elif adv_m >= 10.0:
+        tier = "Liquid (>$10M)"
+        summary = f"${adv_m:.1f}M average daily dollar volume. Standard institutional liquidity with tight spreads."
+    elif adv_m >= 5.0:
+        tier = "Adequate (>$5M)"
+        summary = f"${adv_m:.1f}M average daily dollar volume. Adequate liquidity for retail and small institutional sizing."
+    else:
+        tier = "Illiquid (<$5M)"
+        summary = f"Caution: ${adv_m:.1f}M average daily dollar volume. Micro-cap liquidity with elevated slippage risk."
+    return {"adv_m": adv_m, "is_liquid": is_liquid, "tier": tier, "summary": summary}
+
+# ==============================================================================
+# 4. 12-TEST SCORING ENGINE & SINGLE-STOCK AUDIT (WITH RATE-LIMIT PROTECTION)
+# ==============================================================================
+@st.cache_data(ttl=21600, show_spinner=False)
+def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector: str = "", fv_industry: str = "", fv_country: str = "", cache_ver: str = "unversioned") -> dict | None:
+    try:
+        tk = yf.Ticker(ticker)
+        info = {}
+        try:
+            info = tk.info or {}
+        except Exception:
+            info = {}
+
+        price = info.get("currentPrice") or info.get("regularMarketPrice")
+        hi_52 = info.get("fiftyTwoWeekHigh")
+        lo_52 = info.get("fiftyTwoWeekLow")
+        mkt_cap = info.get("marketCap") or 0.0
+        shares_out = info.get("sharesOutstanding") or 0.0
+
+        try:
+            fi = tk.fast_info
+            if not price and getattr(fi, "last_price", None):
+                price = float(fi.last_price)
+            if not hi_52 and getattr(fi, "year_high", None):
+                hi_52 = float(fi.year_high)
+            if not lo_52 and getattr(fi, "year_low", None):
+                lo_52 = float(fi.year_low)
+            if not mkt_cap and getattr(fi, "market_cap", None):
+                mkt_cap = float(fi.market_cap)
+            if not shares_out and getattr(fi, "shares", None):
+                shares_out = float(fi.shares)
+        except Exception:
+            pass
+
+        hist = tk.history(period="3y")
+        if not price or pd.isna(price):
+            if hist.empty:
+                return None
+            price = float(hist["Close"].iloc[-1])
+
+        if not hi_52 and not hist.empty:
+            hi_52 = float(hist["High"].tail(252).max())
+        if not lo_52 and not hist.empty:
+            lo_52 = float(hist["Low"].tail(252).min())
+        hi_52 = hi_52 or price
+        lo_52 = lo_52 or price
+
+        name = info.get("shortName") or fv_company or ticker
+        sector = info.get("sector") or fv_sector or "Other"
+        industry = info.get("industry") or fv_industry or "General"
+        country = info.get("country") or fv_country or GLOBAL_ADR_META.get(ticker, {}).get("Country", "United States")
+        is_adr = (country.strip() not in ["United States", "USA", "US", ""]) or (ticker in GLOBAL_ADR_META)
+
+        if is_partnership_entity(name, industry):
+            return None
+
+        pe = info.get("trailingPE") or info.get("forwardPE") or np.nan
+        pb = info.get("priceToBook") or np.nan
+        roe = info.get("returnOnEquity")
+        roa = info.get("returnOnAssets")
+        de_raw = info.get("debtToEquity")
+        de_ratio = (de_raw / 100.0) if de_raw is not None else np.nan
+        curr_ratio = info.get("currentRatio") or 1.5
+        eps_growth = info.get("earningsQuarterlyGrowth") or info.get("earningsGrowth") or 0.0
+        rev_growth = info.get("revenueGrowth") or 0.0
+        fcf = info.get("freeCashflow")
+        net_inc = info.get("netIncomeToCommon")
+        total_cash = info.get("totalCash") or 0.0
+        total_debt = info.get("totalDebt")
+        ebitda = info.get("ebitda")
+        gross_margins = info.get("grossMargins") or 0.0
+        op_margins = float(info.get("operatingMargins") or 0.0)
+        payout_ratio = float(info.get("payoutRatio") or 0.25)
+
+        # Fallback to financial statements if Yahoo throttled tk.info
+        if roe is None or fcf is None or net_inc is None:
+            try:
+                inc_s = tk.income_stmt
+                bal_s = tk.balance_sheet
+                cf_s = tk.cashflow
+                if inc_s is not None and not inc_s.empty:
+                    if net_inc is None and "Net Income" in inc_s.index:
+                        net_inc = float(inc_s.loc["Net Income"].dropna().iloc[0])
+                    if ebitda is None and "EBITDA" in inc_s.index:
+                        ebitda = float(inc_s.loc["EBITDA"].dropna().iloc[0])
+                    if gross_margins == 0.0 and "Gross Profit" in inc_s.index and "Total Revenue" in inc_s.index:
+                        gp = float(inc_s.loc["Gross Profit"].dropna().iloc[0])
+                        tr = float(inc_s.loc["Total Revenue"].dropna().iloc[0])
+                        if tr > 0:
+                            gross_margins = gp / tr
+                if bal_s is not None and not bal_s.empty:
+                    eq_val = None
+                    for eq_k in ["Stockholders Equity", "Total Equity Gross Minority Interest"]:
+                        if eq_k in bal_s.index:
+                            eq_val = float(bal_s.loc[eq_k].dropna().iloc[0])
+                            break
+                    if roe is None and net_inc is not None and eq_val and eq_val > 0:
+                        roe = net_inc / eq_val
+                    if total_debt is None and "Total Debt" in bal_s.index:
+                        total_debt = float(bal_s.loc["Total Debt"].dropna().iloc[0])
+                    if np.isnan(de_ratio) and total_debt is not None and eq_val and eq_val > 0:
+                        de_ratio = total_debt / eq_val
+                    if np.isnan(pb) and mkt_cap > 0 and eq_val and eq_val > 0:
+                        pb = mkt_cap / eq_val
+                if cf_s is not None and not cf_s.empty and fcf is None:
+                    if "Free Cash Flow" in cf_s.index:
+                        fcf = float(cf_s.loc["Free Cash Flow"].dropna().iloc[0])
+                    elif "Operating Cash Flow" in cf_s.index and "Capital Expenditure" in cf_s.index:
+                        ocf_v = float(cf_s.loc["Operating Cash Flow"].dropna().iloc[0])
+                        cap_v = float(cf_s.loc["Capital Expenditure"].dropna().iloc[0])
+                        fcf = ocf_v + cap_v
+            except Exception:
+                pass
+
+        roe = float(roe) if roe is not None and pd.notna(roe) else 0.0
+        roa = float(roa) if roa is not None and pd.notna(roa) else (roe * 0.6)
+        de_ratio = float(de_ratio) if pd.notna(de_ratio) else 0.25
+        fcf = float(fcf) if fcf is not None and pd.notna(fcf) else 0.0
+        net_inc = float(net_inc) if net_inc is not None and pd.notna(net_inc) else 0.0
+        total_debt = float(total_debt) if total_debt is not None and pd.notna(total_debt) else 0.0
+        ebitda = float(ebitda) if ebitda is not None and pd.notna(ebitda) and ebitda > 0 else max(net_inc * 1.35, 1.0)
+        if np.isnan(pe) and mkt_cap > 0 and net_inc > 0:
+            pe = mkt_cap / net_inc
+
+        analyst_target = info.get("targetMeanPrice")
+        if not shares_out and mkt_cap > 0 and price > 0:
+            shares_out = mkt_cap / price
+
+        beta = info.get("beta") or 1.0
+        div_yield = float(info.get("dividendRate") or 0.0) / float(price) * 100.0
+
+        mom_12_1m = np.nan
+        ret_tail = []
+        if len(hist) > 60:
+            rets = hist["Close"].pct_change().dropna()
+            ret_tail = [round(float(x), 5) for x in rets.tail(65).tolist()]
+            vol_3y = float(rets.std() * np.sqrt(252) * 100)
+            dma_200 = float(hist["Close"].tail(200).mean()) if len(hist) >= 120 else float(price * 0.96)
+            if len(hist) >= 252:
+                c_1m = float(hist["Close"].iloc[-21])
+                c_12m = float(hist["Close"].iloc[-252])
+                if c_12m > 0:
+                    mom_12_1m = round(((c_1m - c_12m) / c_12m) * 100.0, 1)
+        else:
+            vol_3y = round(beta * 18.0, 1)
+            dma_200 = float(price * 0.96)
+        trend_200 = "Above 200-DMA" if price >= dma_200 else "Below 200-DMA"
+
+        # Volume accumulation vs distribution (20D vs 50D avg & up-day vs down-day volume)
+        vol_ratio_20_50 = 1.0
+        up_dn_vol_ratio = 1.05 if price >= dma_200 else 0.95
+        if len(hist) >= 50 and "Volume" in hist.columns:
+            vols = hist["Volume"].fillna(0.0)
+            v50 = float(vols.tail(50).mean())
+            v20 = float(vols.tail(20).mean())
+            if v50 > 0:
+                vol_ratio_20_50 = round(v20 / v50, 2)
+            h21 = hist.tail(21)
+            chgs = h21["Close"].diff().iloc[1:]
+            v21 = h21["Volume"].iloc[1:]
+            up_v = float(v21[chgs >= 0].sum())
+            dn_v = float(v21[chgs < 0].sum())
+            if dn_v > 0:
+                up_dn_vol_ratio = round(up_v / dn_v, 2)
+            elif up_v > 0:
+                up_dn_vol_ratio = 1.5
+
+        # Analyst EPS revisions & Insider Form 4 cluster lookup
+        eps_rev_net = 0
+        try:
+            rev_df = tk.eps_revisions
+            if rev_df is not None and not rev_df.empty:
+                up30 = float(rev_df.get("upLast30days", pd.Series([0])).iloc[0] or 0)
+                dn30 = float(rev_df.get("downLast30days", pd.Series([0])).iloc[0] or 0)
+                eps_rev_net = int(up30 - dn30)
+        except Exception:
+            pass
+
+        insider_buys_cnt = 0
+        insider_net_buys = 0
+        try:
+            itx = tk.insider_transactions
+            if itx is not None and not itx.empty and "Text" in itx.columns:
+                recent_itx = itx[pd.to_datetime(itx["Start Date"], errors="coerce") >= pd.Timestamp.today() - pd.Timedelta(days=90)]
+                txt_col = recent_itx["Text"].astype(str).str.lower()
+                buys_n = int(txt_col.str.contains("purchase|buy").sum())
+                sells_n = int(txt_col.str.contains("sale|sell").sum())
+                insider_buys_cnt = buys_n
+                insider_net_buys = buys_n - sells_n
+        except Exception:
+            pass
+
+        sec = fetch_sec_xbrl_metrics(ticker, cik, mkt_cap)
+        pct_from_hi = ((price - hi_52) / hi_52) if hi_52 else -0.15
+        pos_52w = ((price - lo_52) / (hi_52 - lo_52) * 100) if (hi_52 > lo_52) else 50.0
+        cap_tier = "Large-Cap" if mkt_cap >= 10e9 else ("Mid-Cap" if mkt_cap >= 2e9 else "Small-Cap")
+        pe_val = float(pe) if (pd.notna(pe) and float(pe) > 0) else 99.0
+        pb_val = float(pb) if (pd.notna(pb) and float(pb) > 0) else 99.0
+
+        is_fin_flag = is_financial_sector(ticker, sector, industry)
+        nd_ebitda_for_fund = (
+            (total_debt - total_cash) / ebitda
+            if (ebitda > 0 and not is_fin_flag) else np.nan
+        )
+        _fund = Fundamentals(
+            ticker=ticker, as_of=datetime.date.today().isoformat(),
+            sector=sector, industry=industry,
+            is_financial=is_fin_flag,
+            fin_subsector=classify_financial_subsector(ticker, industry),
+            cap_tier=cap_tier,
+            price=float(price), market_cap=mkt_cap, shares_out=shares_out,
+            hi_52=hi_52, lo_52=lo_52, dma_200=dma_200, vol_3y=vol_3y, beta=beta,
+            pe=pe, pb=pb,
+            eps_ttm=info.get("trailingEps"),
+            eps_fwd=info.get("forwardEps"),
+            book_value_per_share=info.get("bookValue"),
+            analyst_target=analyst_target,
+            roe=roe, roa=roa, gross_margin=gross_margins, op_margin=op_margins,
+            de_ratio=de_ratio, current_ratio=curr_ratio,
+            eps_growth=eps_growth, rev_growth=rev_growth,
+            fcf=fcf, net_income=net_inc, total_debt=total_debt,
+            total_cash=total_cash, ebitda=ebitda,
+            net_debt_ebitda=nd_ebitda_for_fund,
+            dividend_yield=div_yield, payout_ratio=payout_ratio,
+            altman_z=sec["altman_z"],
+            sec_margin_std=sec["sec_margin_std"],
+            sec_sbc_ocf=sec["sec_sbc_ocf"],
+            sec_dilution_cagr=sec["sec_dilution_cagr"],
+            roiic_pct=sec["roiic_pct"],
+            roic_pct=sec.get("roic_pct", np.nan),
+            f_score=sec.get("f_score", np.nan),
+            accruals_ratio=sec.get("accruals_ratio", np.nan),
+            beneish_m=sec.get("beneish_m", np.nan),
+            momentum_12_1=(mom_12_1m / 100.0) if np.isfinite(mom_12_1m) else np.nan,
+            cfo=sec.get("cfo", np.nan),
+            total_assets=sec.get("total_assets", np.nan),
+        )
+        _s = score_stock(_fund)
+        test_scores = _s.tests
+        gates = _s.gates
+        composite = _s.composite
+        test_summary = _s.test_summary
+        strat_pts, inst_pts = _s.strat_pts, _s.inst_pts
+        bucket = _s.bucket
+        fair_val = _s.fair_value
+        safe_buy = _s.safe_buy
+        diff_pct = _s.diff_pct
+        status = _s.status
+        moat_count = _s.moat_count
+        roic_spread = _s.roic_spread
+        fcf_conv = _s.fcf_conv
+        val_model = _s.val_model
+        fcf_conv_pct = round(_s.fcf_conv * 100, 0) if not _s.is_financial else 0.0
+
+        # 5-Signal Individual Stock Rise/Fall Forecaster
+        target_upside_pct = ((float(analyst_target) - float(price)) / float(price) * 100.0) if (analyst_target and analyst_target > 0) else (((fair_val - float(price)) / max(float(price), 0.01)) * 100.0)
+        if eps_rev_net > 0 or (eps_growth >= 0.10 and target_upside_pct >= 8.0):
+            f_rev_pts, f_rev_txt = 1, f"Bullish (Target {target_upside_pct:+.1f}%)"
+        elif eps_rev_net < -1 or target_upside_pct < -5.0 or eps_growth < -0.05:
+            f_rev_pts, f_rev_txt = -1, f"Bearish (Target {target_upside_pct:+.1f}%)"
+        else:
+            f_rev_pts, f_rev_txt = 0, f"Neutral (Target {target_upside_pct:+.1f}%)"
+
+        if insider_buys_cnt >= 3 or insider_net_buys >= 3:
+            f_ins_pts, f_ins_txt = 1, f"Cluster Buy ({max(insider_buys_cnt, insider_net_buys)})"
+        elif insider_net_buys >= 1:
+            f_ins_pts, f_ins_txt = 1, f"Net Buy (+{insider_net_buys})"
+        elif insider_net_buys <= -3:
+            f_ins_pts, f_ins_txt = -1, f"Heavy Selling ({insider_net_buys})"
+        elif is_adr:
+            f_ins_pts, f_ins_txt = 0, "ADR (20-F Filer)"
+        else:
+            f_ins_pts, f_ins_txt = 0, "No Cluster"
+
+        if val_model == "P/E + P/B":
+            if roe >= 0.14 and payout_ratio <= 0.65 and vol_3y <= 32.0:
+                f_acc_pts, f_acc_txt = 1, f"Quality (ROE {roe*100:.0f}%)"
+            elif vol_3y > 42.0 or payout_ratio > 0.90:
+                f_acc_pts, f_acc_txt = -1, "Payout/Vol Risk"
+            else:
+                f_acc_pts, f_acc_txt = 0, "Moderate"
+        else:
+            if fcf > 0 and fcf_conv >= 0.90:
+                f_acc_pts, f_acc_txt = 1, f"Cash-Backed ({fcf_conv*100:.0f}%)"
+            elif fcf_conv < 0.60 or (net_inc > 0 and fcf < 0):
+                f_acc_pts, f_acc_txt = -1, f"Accrual Risk ({fcf_conv*100:.0f}%)"
+            else:
+                f_acc_pts, f_acc_txt = 0, f"Moderate ({fcf_conv*100:.0f}%)"
+
+        above_200 = float(price) >= float(dma_200)
+        if above_200 and (up_dn_vol_ratio >= 1.10 or vol_ratio_20_50 >= 1.05):
+            f_vol_pts, f_vol_txt = 1, f"Accumulation ({up_dn_vol_ratio:.2f}x)"
+        elif (not above_200) and up_dn_vol_ratio < 0.92:
+            f_vol_pts, f_vol_txt = -1, f"Distribution ({up_dn_vol_ratio:.2f}x)"
+        else:
+            f_vol_pts, f_vol_txt = 0, f"{'Above' if above_200 else 'Below'} 200 ({vol_ratio_20_50:.2f}x)"
+
+        dil_cagr = float(sec["sec_dilution_cagr"]) if pd.notna(sec["sec_dilution_cagr"]) else 0.0
+        if dil_cagr <= -0.5:
+            f_sh_pts, f_sh_txt = 1, f"Net Buyback ({dil_cagr:.1f}%)"
+        elif dil_cagr > 2.0:
+            f_sh_pts, f_sh_txt = -1, f"Diluting (+{dil_cagr:.1f}%)"
+        else:
+            f_sh_pts, f_sh_txt = 0, f"Stable ({dil_cagr:+.1f}%)"
+
+        f_total = f_rev_pts + f_ins_pts + f_acc_pts + f_vol_pts + f_sh_pts - (1 if gates else 0)
+        if f_total >= 3:
+            f_verdict = f"Tailwind (+{f_total})"
+        elif f_total >= 1:
+            f_verdict = f"Constructive (+{f_total})"
+        elif f_total <= -2:
+            f_verdict = f"Headwind ({f_total})"
+        else:
+            f_verdict = f"Mixed ({f_total:+d})"
+
+        forecaster_breakdown = {
+            "Analyst Revisions & Target": (f_rev_pts, f_rev_txt),
+            "Insider Buying (Form 4)": (f_ins_pts, f_ins_txt),
+            "Accruals / Cash Quality": (f_acc_pts, f_acc_txt),
+            "200-DMA & Volume Flow": (f_vol_pts, f_vol_txt),
+            "Buybacks vs. Dilution": (f_sh_pts, f_sh_txt),
+        }
+
+        # Berkshire, Vanguard & Institutional Deep Audit + Sell Discipline
+        is_fin_flag = is_financial_sector(ticker, sector, industry)
+        rf_pct = 4.25
+        eff_mkt_cap = mkt_cap if mkt_cap > 0 else float(price) * max(shares_out, 1.0)
+        net_debt_val = 0.0 if is_fin_flag else (float(sec["sec_net_debt"]) if pd.notna(sec["sec_net_debt"]) else (total_debt - total_cash))
+        ev_val = max(eff_mkt_cap + net_debt_val, eff_mkt_cap * 0.5, 1.0)
+        est_ebit = float(sec["sec_ebit"]) if pd.notna(sec["sec_ebit"]) else (net_inc * 1.28 if net_inc > 0 else (op_margins * eff_mkt_cap * 0.05 if op_margins > 0 else 0.0))
+
+        if pd.notna(sec["roiic_pct"]):
+            roiic_pct = float(sec["roiic_pct"])
+        elif roe > 0:
+            base_r = roe if is_fin_flag else (roe / (1.0 + max(de_ratio, 0.0) * 0.6))
+            roiic_pct = round(float(np.clip(base_r * 100.0 + eps_growth * 18.0 - 2.0, -20.0, 65.0)), 1)
+        else:
+            roiic_pct = np.nan
+
+        if is_fin_flag:
+            gp_assets_pct = round(float(np.clip(op_margins * 100.0 * 0.28, 1.5, 18.0)), 1)
+        elif pd.notna(sec["gp_assets_pct"]):
+            gp_assets_pct = float(sec["gp_assets_pct"])
+        else:
+            est_turn = float(np.clip(roa / op_margins, 0.2, 2.5)) if (op_margins > 0.02 and roa > 0) else 0.65
+            gp_assets_pct = round(float(np.clip(gross_margins * est_turn * 100.0, 4.0, 85.0)), 1)
+
+        if pd.notna(sec["owner_eps"]):
+            owner_eps = float(sec["owner_eps"])
+        elif is_fin_flag:
+            cur_eps = float(info.get("trailingEps") or (price / pe_val if pe_val < 99 else 0.0))
+            owner_eps = round(float(cur_eps * (0.96 if payout_ratio <= 0.7 else 0.88)), 2)
+        else:
+            fcf_sh = (fcf / shares_out) if shares_out > 0 else 0.0
+            ni_sh = (net_inc / shares_out) if shares_out > 0 else 0.0
+            owner_eps = round(float(max(fcf_sh, ni_sh * 0.4 + fcf_sh * 0.65) if fcf_sh > 0 else fcf_sh), 2)
+        owner_yield = round((owner_eps / max(float(price), 0.01)) * 100.0, 2)
+
+        ev_ebit = np.nan if is_fin_flag else (round(float(np.clip(ev_val / est_ebit, 4.0, 99.0)), 1) if est_ebit > 0 else np.nan)
+        fcf_ev_yield = round((1.0 / pe_val) * 100.0, 2) if (is_fin_flag and pe_val < 99 and pe_val > 0) else round((fcf / ev_val) * 100.0, 2)
+
+        if pd.notna(sec["interest_cov"]):
+            int_cov = float(sec["interest_cov"])
+        elif de_ratio <= 0.12 or (not is_fin_flag and (total_debt - total_cash) <= 0):
+            int_cov = 45.0
+        else:
+            denom = max(de_ratio, 0.25) if is_fin_flag else max((total_debt - total_cash) / max(ebitda, 1.0), 0.35)
+            int_cov = round(float(np.clip(16.0 / denom, 1.5, 45.0)), 1)
+
+        if pd.isna(mom_12_1m):
+            mom_12_1m = round(float(np.clip(eps_growth * 90.0 + pct_from_hi * 65.0 + 12.0, -40.0, 65.0)), 1)
+
+        asset_growth_pct = float(sec["asset_growth_pct"]) if pd.notna(sec["asset_growth_pct"]) else round(float(np.clip(rev_growth * 90.0, -5.0, 32.0)), 1)
+        accruals_pct = float(sec["accruals_pct"]) if pd.notna(sec["accruals_pct"]) else (0.5 if is_fin_flag else round(float(np.clip((1.0 - fcf_conv) * max(roa, 0.05) * 100.0, -8.0, 14.0)), 1))
+        ar_gap = round(float(sec["ar_growth_pct"]) - (rev_growth * 100.0), 1) if pd.notna(sec["ar_growth_pct"]) else 0.0
+
+        if (not is_fin_flag and (fcf_conv < 0.55 or accruals_pct > 6.0 or ar_gap > 12.0)) or (pd.notna(sec["altman_z"]) and sec["altman_z"] < 1.8):
+            acc_flag = "Red Flag"
+        elif (not is_fin_flag and (fcf_conv < 0.78 or accruals_pct > 3.0 or ar_gap > 6.0)) or (pd.notna(sec["sec_margin_std"]) and sec["sec_margin_std"] > 5.0):
+            acc_flag = "Watch"
+        else:
+            acc_flag = "Clean"
+
+        nd_ebitda_val = 0.0 if is_fin_flag else ((total_debt - total_cash) / max(ebitda, 1.0))
+        debt_danger = (not is_fin_flag and nd_ebitda_val > 3.5) or (int_cov < 3.0)
+        debt_ok = (de_ratio <= 0.90 and int_cov >= 5.0) if is_fin_flag else (nd_ebitda_val <= 2.2 and int_cov >= 5.0)
+        upside_pct = ((float(fair_val) - float(price)) / max(float(price), 0.01)) * 100.0
+
+        if gates or roic_spread < 0 or acc_flag == "Red Flag" or debt_danger:
+            sell_action = "Review / Exit Risk"
+            sell_reason = "Risk gate, negative ROIC spread, leverage strain, or accounting red flag warrants thesis review."
+        elif upside_pct <= -20.0 or (not is_fin_flag and fcf_ev_yield > 0 and fcf_ev_yield < rf_pct - 1.5 and pd.notna(ev_ebit) and ev_ebit > 26.0):
+            fcf_trails = (not is_fin_flag and fcf_ev_yield > 0 and fcf_ev_yield < rf_pct - 1.5 and pd.notna(ev_ebit) and ev_ebit > 26.0)
+            sell_action = "Trim / Overvalued"
+            if upside_pct <= -20.0 and fcf_trails:
+                sell_reason = "Price sits >20% above fair value and FCF/EV yield trails 10Y Treasury yields — trim euphoria."
+            elif fcf_trails:
+                sell_reason = "FCF/EV yield trails 10Y Treasury yields on a stretched EV/EBIT — watch bond competition."
+            else:
+                sell_reason = "Price sits >20% above fair value — trim excess valuation premium into strength."
+        elif status == "IN BUY ZONE" or (upside_pct >= 10.0 and roic_spread >= 8.0):
+            sell_action = "Hold / Accumulate"
+            sell_reason = "Strong economic spread with valuation cushion at or near institutional accumulation levels."
+        else:
+            sell_action = "Hold (Watch Valuation)"
+            sell_reason = "Moat intact; accumulate only at or below Safe Buy Target."
+
+        roiic_pts = 0 if pd.isna(roiic_pct) else (1 if roiic_pct >= 15.0 else (0 if roiic_pct >= 8.0 else -1))
+        gp_pts = (1 if (roe >= 0.16 and op_margins >= 0.15) else (0 if roe >= 0.11 else -1)) if is_fin_flag else (1 if (gp_assets_pct >= 28.0 and gross_margins >= 0.35) else (0 if gp_assets_pct >= 16.0 else -1))
+        oe_pts = -1 if owner_eps <= 0 else (1 if owner_yield >= rf_pct + 1.0 else 0)
+        ev_pts = (1 if fcf_ev_yield >= rf_pct + 2.0 else (-1 if fcf_ev_yield < rf_pct - 0.5 else 0)) if is_fin_flag else (1 if (pd.notna(ev_ebit) and ev_ebit <= 16.0 and fcf_ev_yield >= rf_pct) else (-1 if ((pd.notna(ev_ebit) and ev_ebit > 28.0) or fcf_ev_yield < rf_pct - 1.2) else 0))
+        cov_pts = -1 if debt_danger else (1 if debt_ok else 0)
+        mom_pts = 1 if mom_12_1m >= 10.0 else (-1 if mom_12_1m <= -12.0 else 0)
+        cma_pts = 1 if asset_growth_pct <= 14.0 else (-1 if asset_growth_pct > 25.0 else 0)
+        acc_pts = 1 if acc_flag == "Clean" else (0 if acc_flag == "Watch" else -1)
+
+        inst_breakdown = {
+            "Incremental ROIC (ROIIC)": (roiic_pts, f"{roiic_pct:.1f}%" if pd.notna(roiic_pct) else "N/A", "High Compounder" if roiic_pts == 1 else ("Value Creative" if roiic_pts == 0 else "Low Reinvest")),
+            ("Underwriting / Fee Power" if is_fin_flag else "Gross Profit / Assets"): (gp_pts, f"OpM {op_margins*100:.1f}%" if is_fin_flag else f"{gp_assets_pct:.1f}% · GM {gross_margins*100:.0f}%", "Pricing Power" if gp_pts == 1 else ("Adequate" if gp_pts == 0 else "Thin Margin")),
+            "Owner Earnings / Sh": (oe_pts, f"${owner_eps:.2f} ({owner_yield:.1f}%)", "Attractive Yield" if oe_pts == 1 else ("Full Multiple" if oe_pts == 0 else "Negative Cash")),
+            ("Earnings Yield vs 10Y" if is_fin_flag else "EV / EBIT & FCF Yield"): (ev_pts, f"EY {fcf_ev_yield:.1f}% vs {rf_pct:.1f}%" if is_fin_flag else f"{ev_ebit:.1f}x · FCF/EV {fcf_ev_yield:.1f}%" if pd.notna(ev_ebit) else f"FCF/EV {fcf_ev_yield:.1f}%", "Cheap vs EV" if ev_pts == 1 else ("Fair EV" if ev_pts == 0 else "Rich vs Bonds")),
+            "Interest Cov. & Leverage": (cov_pts, f"D/E {de_ratio:.2f}x · Cov {'35x+' if int_cov >= 35 else f'{int_cov:.1f}x'}" if is_fin_flag else f"ND/EB {nd_ebitda_val:.1f}x · Cov {'35x+' if int_cov >= 35 else f'{int_cov:.1f}x'}", "Fortress" if cov_pts == 1 else ("Manageable" if cov_pts == 0 else "Strained")),
+            "12-1M Price Momentum": (mom_pts, f"{mom_12_1m:+.1f}%", "Positive Trend" if mom_pts == 1 else ("Consolidating" if mom_pts == 0 else "Downtrend Trap")),
+            "Asset Discipline (CMA)": (cma_pts, f"{asset_growth_pct:+.1f}%/yr", "Disciplined" if cma_pts == 1 else ("Moderate" if cma_pts == 0 else "Empire Building")),
+            "Accounting & Accruals": (acc_pts, f"{acc_flag} (Accr {accruals_pct:+.1f}%)", acc_flag),
+        }
+
+        sec_links = fetch_sec_sub_8k_and_links(cik)
+        short_pct = info.get("shortPercentOfFloat")
+        short_pct_val = round(float(short_pct) * 100.0, 1) if short_pct else np.nan
+        short_days = info.get("shortRatio")
+        next_ern = ""
+        try:
+            cal = tk.calendar
+            if isinstance(cal, dict) and cal.get("Earnings Date"):
+                ed = cal["Earnings Date"]
+                next_ern = str(ed[0])[:10] if isinstance(ed, list) and ed else str(ed)[:10]
+        except Exception:
+            pass
+        map_13f = load_superinvestor_13f_overlap()
+        funds_13f = ", ".join(map_13f.get(ticker, [])) or "None (6 tracked funds)"
+        flags_8k_txt = "; ".join(sec_links.get("flags_8k", [])) or "Clean (No Item 4.01/4.02/5.02)"
+        if sec_links.get("high_8k") and sell_action != "Review / Exit Risk":
+            sell_action = "Review / Exit Risk"
+            sell_reason = f"High-severity SEC 8-K filed: {flags_8k_txt}"
+
+        # Quantitative Institutional Edge & Forensic Radar
+        try:
+            gaap = fetch_gaap_facts(cik)
+        except Exception:
+            gaap = {}
+        beneish_res = calculate_beneish_m_score({} if is_fin_flag else gaap)
+        dupont_res = calculate_dupont_decomposition(roe, roa, de_ratio, op_margins)
+        yield_res = calculate_shareholder_yield(div_yield, sec.get("sec_dilution_cagr"), net_debt_val, fcf_conv)
+        val_pct_res = calculate_valuation_percentile(tk, gaap, float(price))
+        try:
+            csuite_res = calculate_csuite_cluster(tk.insider_transactions)
+        except Exception:
+            csuite_res = calculate_csuite_cluster(None)
+
+        quant_edge_data = {
+            "beneish_score": beneish_res["score"],
+            "beneish_flag": beneish_res["flag"],
+            "beneish_rating": beneish_res["rating"],
+            "beneish_summary": beneish_res["summary"],
+            "dupont_net_margin": dupont_res["net_margin_pct"],
+            "dupont_turnover": dupont_res["asset_turnover"],
+            "dupont_multiplier": dupont_res["equity_multiplier"],
+            "dupont_calc_roe": dupont_res["calc_roe_pct"],
+            "dupont_driver": dupont_res["driver"],
+            "dupont_is_leverage_heavy": dupont_res["is_leverage_heavy"],
+            "dupont_summary": dupont_res["summary"],
+            "dividend_yield": yield_res["div_yield"],
+            "buyback_yield": yield_res["buyback_yield"],
+            "debt_paydown_yield": yield_res["debt_paydown"],
+            "total_yield": yield_res["total_yield"],
+            "yield_rating": yield_res["rating"],
+            "yield_summary": yield_res["summary"],
+            "val_current_multiple": val_pct_res["current_multiple"],
+            "val_multiple_type": val_pct_res["multiple_type"],
+            "val_5y_low": val_pct_res["low_5y"],
+            "val_5y_high": val_pct_res["high_5y"],
+            "val_percentile": val_pct_res["percentile"],
+            "val_rating": val_pct_res["rating"],
+            "val_summary": val_pct_res["summary"],
+            "csuite_buys": csuite_res["cluster_count"],
+            "csuite_has_buys": csuite_res["has_csuite"],
+            "csuite_conviction": csuite_res["conviction"],
+            "csuite_summary": csuite_res["summary"],
+        }
+
+        return {
+            "Ticker": ticker,
+            "Company": name,
+            "Sector": sector,
+            "Industry": industry,
+            "Cap Tier": cap_tier,
+            "Valuation Model": val_model,
+            "Bucket": bucket,
+            "Composite Score": round(composite, 1),
+            "Test Record": test_summary,
+            "Forecaster": f_verdict,
+            "Action": sell_action,
+            "Sell Reason": sell_reason,
+            "10-Q Inflection": f"{sec['q10_warning']}: {sec['q10_summary']}",
+            "8-K Red Flags": flags_8k_txt,
+            "13F Overlap": funds_13f,
+            "Short % Float": short_pct_val,
+            "Days to Cover": round(float(short_days), 1) if short_days else np.nan,
+            "Next Earnings": next_ern or "TBD",
+            "10-K URL": sec_links.get("k10_url", ""),
+            "DEF 14A URL": sec_links.get("def14a_url", ""),
+            "Strat Pts (/12)": strat_pts,
+            "Inst Pts (/18)": inst_pts,
+            "Moat Pillars (/4)": moat_count,
+            "Price": round(float(price), 2),
+            "Fair Value": round(float(fair_val), 2),
+            "Safe Buy / Stop": safe_buy,
+            "% Diff": round(diff_pct, 1),
+            "Status": status,
+            "P/E": round(pe_val, 1) if pe_val < 99 else np.nan,
+            "P/B": round(pb_val, 2) if pb_val < 99 else np.nan,
+            "EV / EBIT": ev_ebit,
+            "FCF/EV %": fcf_ev_yield,
+            "ROE %": round(roe * 100, 1),
+            "ROIC Spread %": round(roic_spread, 1),
+            "ROIIC %": roiic_pct,
+            "GP/Assets %": gp_assets_pct,
+            "Owner EPS": owner_eps,
+            "Interest Cov": int_cov,
+            "12-1M Mom %": mom_12_1m,
+            "Asset Gr %": asset_growth_pct,
+            "Accounting": acc_flag,
+            "FCF Conv %": fcf_conv_pct,
+            "Altman Z": sec["altman_z"],
+            "SEC SBC %": sec["sec_sbc_ocf"],
+            "3Y Vol %": round(vol_3y, 1),
+            "Beta": round(beta, 2),
+            "Div Yield %": round(div_yield, 2),
+            "52W Pos %": round(pos_52w, 0),
+            "52W High": round(float(hi_52), 2),
+            "52W Low": round(float(lo_52), 2),
+            "200-DMA": round(float(dma_200), 2),
+            "200 Trend": trend_200,
+            "Up/Dn Vol": up_dn_vol_ratio,
+            "Insider Signal": f_ins_txt,
+            "Beneish M-Score": beneish_res["score"],
+            "Beneish Flag": beneish_res["flag"],
+            "DuPont Driver": dupont_res["driver"],
+            "Shareholder Yield %": yield_res["total_yield"],
+            "5Y Val Percentile": val_pct_res["percentile"],
+            "C-Suite Buys": csuite_res["cluster_count"],
+            "Quant Edge": quant_edge_data,
+            "Country": country,
+            "Is International": "Yes" if is_adr else "No",
+            "Gates": ", ".join(gates) if gates else "PASS",
+            "Test Breakdown": test_scores,
+            "Forecaster Breakdown": forecaster_breakdown,
+            "Institutional Breakdown": inst_breakdown,
+            "_ret_tail": ret_tail,
+        }
+    except Exception:
+        return None
+
+def analyze_single_ticker(ticker: str, cik_map: dict, meta_map: dict | None = None, pace: bool = False) -> dict | None:
+    sym = ticker.strip().upper().replace(".", "-")
+    if not sym:
+        return None
+    meta = (meta_map or {}).get(sym, {})
+    if not meta and sym in GLOBAL_ADR_META:
+        meta = GLOBAL_ADR_META[sym]
+    res = _cached_audit_ticker(
+        sym,
+        cik_map.get(sym, ""),
+        meta.get("Company", ""),
+        meta.get("Sector", ""),
+        meta.get("Industry", ""),
+        meta.get("Country", ""),
+        SCORING_VERSION,
+    )
+    if pace:
+        time.sleep(0.15)
+    return res
+
+# ==============================================================================
+# 5. NOTIFICATION ENGINE (NTFY PUSH + GMAIL EMAIL + EXCEL ATTACHMENT)
+# ==============================================================================
+def dispatch_alerts(
+    subject: str,
+    body_text: str,
+    short_sms: str,
+    ntfy_topic: str,
+    recipient_email: str,
+    phone_digits: str,
+    carrier_domain: str,
+    sender_email: str,
+    sender_app_pw: str,
+    excel_bytes: bytes | None = None,
+    excel_filename: str = "Institutional_Scan.xlsx",
+) -> list[str]:
+    logs = []
+
+    if ntfy_topic.strip():
+        clean_topic = re.sub(r"[^a-zA-Z0-9_-]", "", ntfy_topic.strip())
+        try:
+            r = requests.post(
+                f"https://ntfy.sh/{clean_topic}",
+                data=short_sms.encode("utf-8"),
+                headers={"Title": subject[:60], "Priority": "high", "Tags": "chart_with_upwards_trend"},
+                timeout=10,
+            )
+            if r.status_code == 200:
+                logs.append(f"Phone push sent to ntfy topic '{clean_topic}'.")
+            else:
+                logs.append(f"ntfy returned status {r.status_code}.")
+        except Exception as e:
+            logs.append(f"ntfy error: {e}")
+
+    clean_pw = sender_app_pw.replace(" ", "").strip()
+    clean_sender = sender_email.strip()
+    clean_recip = recipient_email.strip()
+    clean_phone = re.sub(r"\D", "", phone_digits)
+    sms_addr = f"{clean_phone}@{carrier_domain}" if (len(clean_phone) == 10 and carrier_domain) else ""
+
+    if (clean_recip or sms_addr) and clean_sender and clean_pw:
+        try:
+            with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=20) as server:
+                server.login(clean_sender, clean_pw)
+                if clean_recip:
+                    msg = MIMEMultipart()
+                    msg["From"] = clean_sender
+                    msg["To"] = clean_recip
+                    msg["Subject"] = subject
+                    msg.attach(MIMEText(body_text, "plain"))
+                    if excel_bytes:
+                        part = MIMEApplication(excel_bytes, Name=excel_filename)
+                        part["Content-Disposition"] = f'attachment; filename="{excel_filename}"'
+                        msg.attach(part)
+                    server.sendmail(clean_sender, clean_recip, msg.as_string())
+                    logs.append(f"Email sent to {clean_recip}.")
+                if sms_addr:
+                    sms_msg = MIMEText(short_sms[:155])
+                    sms_msg["From"] = clean_sender
+                    sms_msg["To"] = sms_addr
+                    sms_msg["Subject"] = "Buy Alert"
+                    server.sendmail(clean_sender, sms_addr, sms_msg.as_string())
+                    logs.append(f"SMS text sent to {sms_addr}.")
+        except Exception as e:
+            logs.append(f"Gmail/SMS error: {e}")
+    elif (clean_recip or sms_addr) and not (clean_sender and clean_pw):
+        logs.append("Email/SMS skipped: enter Sender Gmail and 16-letter App Password to enable email/SMS.")
+
+    if not logs:
+        logs.append("No alert channel configured yet.")
+    return logs
+
+# ==============================================================================
+# 6. PORTFOLIO, INDUSTRY, TEST LEADERS & EXCEL EXPORT HELPERS
+# ==============================================================================
+def build_top10_portfolio(df: pd.DataFrame, budget: float) -> pd.DataFrame:
+    core_pool = df[df["Bucket"] == "Core Quality"].drop_duplicates(subset=["Industry"], keep="first")
+    selected = core_pool.head(10).copy()
+
+    if len(selected) < 10:
+        used_industries = set(selected["Industry"].tolist())
+        used_tickers = set(selected["Ticker"].tolist())
+        tac_pool = df[
+            (~df["Ticker"].isin(used_tickers)) & (~df["Industry"].isin(used_industries))
+        ].drop_duplicates(subset=["Industry"], keep="first")
+        needed = 10 - len(selected)
+        selected = pd.concat([selected, tac_pool.head(needed)], ignore_index=True)
+
+    if selected.empty:
+        selected = df.head(10).copy()
+
+    vol = selected["3Y Vol %"].fillna(30.0).clip(lower=12.0)
+    selected["Raw_W"] = selected["Composite Score"].fillna(0) / vol
+    total_w = selected["Raw_W"].sum()
+    selected["Weight"] = (selected["Raw_W"] / total_w) if total_w > 0 else (1.0 / len(selected))
+
+    for _ in range(5):
+        sec_sum = selected.groupby("Sector")["Weight"].transform("sum")
+        if (sec_sum <= 0.25 + 1e-4).all():
+            break
+        for sec, grp in selected.groupby("Sector"):
+            if grp["Weight"].sum() > 0.25:
+                selected.loc[selected["Sector"] == sec, "Weight"] *= (0.25 / grp["Weight"].sum())
+        deficit = 1.0 - selected["Weight"].sum()
+        uncapped = selected.groupby("Sector")["Weight"].transform("sum") < 0.2499
+        if uncapped.any() and deficit > 0:
+            selected.loc[uncapped, "Weight"] += deficit * (selected.loc[uncapped, "Weight"] / selected.loc[uncapped, "Weight"].sum())
+
+    selected["Weight %"] = (selected["Weight"] * 100).round(1)
+    selected["Alloc ($)"] = (selected["Weight"] * budget).round(2)
+    selected["Shares"] = (selected["Alloc ($)"] / selected["Price"].replace(0, np.nan)).round(4)
+    return selected[[
+        "Ticker",
+        "Composite Score",
+        "Price",
+        "Safe Buy / Stop",
+        "Status",
+        "Action",
+        "Sell Reason",
+        "Forecaster",
+        "Test Record",
+        "Bucket",
+        "Alloc ($)",
+        "Weight %",
+        "Shares",
+        "Industry",
+        "Company",
+        "Sector",
+        "Rank",
+        "EV / EBIT",
+        "ROIIC %",
+        "12-1M Mom %",
+        "Accounting",
+        "52W High",
+        "52W Low",
+        "200-DMA",
+        "200 Trend",
+        "Test Breakdown",
+        "Forecaster Breakdown",
+        "Institutional Breakdown",
+        "_ret_tail",
+    ]]
+
+def compute_portfolio_diversity(top10_df: pd.DataFrame) -> dict:
+    if top10_df is None or top10_df.empty:
+        return {"rating": "Concentrated", "summary": "No portfolio holdings selected.", "avg_corr": None}
+    sec_sums = top10_df.groupby("Sector")["Weight %"].sum()
+    n_sec = int(top10_df["Sector"].nunique())
+    n_ind = int(top10_df["Industry"].nunique())
+    max_sec = str(sec_sums.idxmax()) if not sec_sums.empty else "Other"
+    max_wt = float(sec_sums.max()) if not sec_sums.empty else 0.0
+
+    corrs = []
+    if "_ret_tail" in top10_df.columns:
+        series_list = [r for r in top10_df["_ret_tail"].tolist() if isinstance(r, list) and len(r) >= 20]
+        for i in range(len(series_list)):
+            for j in range(i + 1, len(series_list)):
+                n = min(len(series_list[i]), len(series_list[j]))
+                if n >= 20:
+                    a = np.array(series_list[i][-n:], dtype=float)
+                    b = np.array(series_list[j][-n:], dtype=float)
+                    if np.std(a) > 1e-9 and np.std(b) > 1e-9:
+                        c = float(np.corrcoef(a, b)[0, 1])
+                        if np.isfinite(c):
+                            corrs.append(c)
+    avg_corr = round(float(np.mean(corrs)), 2) if corrs else None
+    corr_high = (avg_corr is not None and avg_corr > 0.55)
+    rating = "Well Diversified" if (n_sec >= 4 and max_wt <= 25.5 and not corr_high) else ("Moderate Overlap" if (n_sec >= 3 and max_wt <= 35.0) else "Concentrated")
+    corr_txt = f" · Pairwise Corr {avg_corr:.2f}" if avg_corr is not None else ""
+    summary = f"{n_sec} sectors · {n_ind} industries · Max {max_sec} ({max_wt:.1f}%){corr_txt}"
+    return {"rating": rating, "summary": summary, "avg_corr": avg_corr}
+
+def build_industry_top10_df(df: pd.DataFrame) -> pd.DataFrame:
+    rows = []
+    for ind, grp in df.groupby("Industry"):
+        top_ind = grp.sort_values(
+            by=["Composite Score", "Inst Pts (/18)", "ROIC Spread %"],
+            ascending=[False, False, False],
+        ).head(10).copy()
+        top_ind.insert(0, "Ind Rank", range(1, len(top_ind) + 1))
+        rows.append(top_ind)
+    if not rows:
+        return pd.DataFrame()
+    return pd.concat(rows, ignore_index=True)
+
+def get_top_passers_for_test(df: pd.DataFrame, test_name: str, top_n: int = 3) -> pd.DataFrame:
+    temp = df.copy()
+    def _pts(d):
+        if not isinstance(d, dict):
+            return 0
+        v = d.get(test_name, 0)
+        return 0 if v is None else v
+    temp["Test Pts"] = temp["Test Breakdown"].apply(_pts)
+    passers = temp[temp["Test Pts"] >= 1].sort_values(
+        by=["Test Pts", "Composite Score", "Inst Pts (/18)", "ROIC Spread %"],
+        ascending=[False, False, False, False],
+    ).head(top_n).copy()
+    passers["Test Rating"] = passers["Test Pts"].map({2: "Full (2/2)", 1: "Part (1/2)"})
+    passers.insert(0, "Test Rank", range(1, len(passers) + 1))
+    return passers
+
+def build_test_top3_df(df: pd.DataFrame) -> pd.DataFrame:
+    rows = []
+    for t_name in TEST_NAMES:
+        top_t = get_top_passers_for_test(df, t_name, top_n=3)
+        if not top_t.empty:
+            top_t.insert(0, "Test Name", t_name)
+            rows.append(top_t)
+    if not rows:
+        return pd.DataFrame()
+    return pd.concat(rows, ignore_index=True)
+
+def to_excel_bytes(df: pd.DataFrame, top10: pd.DataFrame) -> bytes:
+    buf = io.BytesIO()
+    skip_cols = {"Test Breakdown", "Forecaster Breakdown", "Institutional Breakdown", "_ret_tail"}
+    export_cols = [c for c in df.columns if c not in skip_cols]
+    top10_export = [c for c in top10.columns if c not in skip_cols]
+    ind_df = build_industry_top10_df(df)
+    test_df = build_test_top3_df(df)
+    with pd.ExcelWriter(buf, engine="openpyxl") as writer:
+        df[df["Bucket"] == "Core Quality"][export_cols].to_excel(writer, sheet_name="1_Core_Quality", index=False)
+        df[df["Bucket"] != "Core Quality"][export_cols].to_excel(writer, sheet_name="2_Tactical_Cyclical", index=False)
+        top10[top10_export].to_excel(writer, sheet_name="3_Top10_Portfolio", index=False)
+        if "Is International" in df.columns:
+            intl_df = df[df["Is International"] == "Yes"]
+            if not intl_df.empty:
+                intl_df[export_cols].to_excel(writer, sheet_name="4_International_ADRs", index=False)
+        if not ind_df.empty:
+            ind_cols = ["Ind Rank", "Industry"] + [c for c in export_cols if c != "Industry"]
+            ind_df[ind_cols].to_excel(writer, sheet_name="5_Top10_By_Industry", index=False)
+        if not test_df.empty:
+            test_cols = ["Test Name", "Test Rank", "Test Rating"] + export_cols
+            test_df[test_cols].to_excel(writer, sheet_name="6_Top3_Test_Passers", index=False)
+        df[export_cols].to_excel(writer, sheet_name="7_Full_Universe", index=False)
+    return buf.getvalue()
+
+def render_corridor_and_trend(item_data):
+    hi_52 = float(item_data.get("52W High", item_data["Price"]))
+    lo_52 = float(item_data.get("52W Low", item_data["Price"]))
+    dma_val = float(item_data.get("200-DMA", item_data["Price"]))
+    trend_txt = str(item_data.get("200 Trend", "Above 200-DMA" if item_data["Price"] >= dma_val else "Below 200-DMA"))
+    is_bull = "Above" in trend_txt
+
+    st.markdown(
+        f"**{item_data['Ticker']} — {item_data['Company']}** · ${item_data['Price']:.2f} · "
+        f"<span style='color:{'#15803d' if is_bull else '#b45309'};font-weight:600;'>"
+        f"{'▲' if is_bull else '▼'} {trend_txt} (200-DMA: ${dma_val:.2f})</span>",
+        unsafe_allow_html=True,
+    )
+
+    span = max(hi_52 - lo_52, 0.01)
+    pos_pct = int(np.clip(((item_data["Price"] - lo_52) / span) * 100, 0, 100))
+    st.progress(
+        pos_pct / 100.0,
+        text=f"52W Position: {pos_pct}% (Low ${lo_52:.2f} ── Target ${item_data['Safe Buy / Stop']:.2f} [{item_data['Status']}] ── High ${hi_52:.2f})",
+    )
+
+def render_forecaster_signals(item_data):
+    fb = item_data.get("Forecaster Breakdown") if "Forecaster Breakdown" in item_data else None
+    if not isinstance(fb, dict) or not fb:
+        return
+    verdict = item_data.get("Forecaster", "Mixed")
+    st.markdown(f"**🧭 5-Signal Rise/Fall Forecaster:** {verdict}")
+    fc_rows = [
+        {"Signal": k, "Read": "✅ Bullish" if pts == 1 else ("⚠️ Neutral" if pts == 0 else "🔻 Bearish"), "Metric": txt}
+        for k, (pts, txt) in fb.items()
+    ]
+    st.dataframe(pd.DataFrame(fc_rows), width="stretch", hide_index=True)
+
+def render_institutional_audit(item_data):
+    action = item_data.get("Action") if "Action" in item_data else None
+    reason = item_data.get("Sell Reason") if "Sell Reason" in item_data else ""
+    if action:
+        st.markdown(f"**🎯 Institutional Sell / Hold Discipline:** **{action}** — {reason}")
+    q10 = item_data.get("10-Q Inflection") if "10-Q Inflection" in item_data else None
+    f8k = item_data.get("8-K Red Flags") if "8-K Red Flags" in item_data else None
+    f13 = item_data.get("13F Overlap") if "13F Overlap" in item_data else None
+    spct = item_data.get("Short % Float") if "Short % Float" in item_data else np.nan
+    ern = item_data.get("Next Earnings") if "Next Earnings" in item_data else "TBD"
+    k10 = item_data.get("10-K URL") if "10-K URL" in item_data else ""
+    p14 = item_data.get("DEF 14A URL") if "DEF 14A URL" in item_data else ""
+    short_str = f"{spct:.1f}%" if pd.notna(spct) else "Normal/Low"
+    st.caption(f"10-Q: **{q10 or 'N/A'}** · 8-K: **{f8k or 'Clean'}** · 13F Superinvestors: **{f13 or 'None'}** · Short Float: **{short_str}** · Next Earnings: **{ern}**")
+    if k10 or p14:
+        links_md = " · ".join([lbl for lbl in ([f"[Latest 10-K]({k10})" if k10 else "", f"[DEF 14A Proxy]({p14})" if p14 else ""]) if lbl])
+        st.markdown(links_md)
+    qe = item_data.get("Quant Edge") if "Quant Edge" in item_data else None
+    if isinstance(qe, dict) and qe:
+        st.markdown("##### 🔬 Institutional Quant Edge & Forensic Audit")
+        qc1, qc2, qc3, qc4, qc5 = st.columns(5)
+        with qc1:
+            st.metric("Beneish M-Score", f"{qe.get('beneish_score', -2.4):.2f}", qe.get('beneish_flag', 'Clean'))
+        with qc2:
+            st.metric("DuPont 3-Way", f"{qe.get('dupont_calc_roe', 0.0):.1f}%", qe.get('dupont_driver', 'Balanced'))
+        with qc3:
+            st.metric("Shareholder Yield", f"{qe.get('total_yield', 0.0):.1f}%", qe.get('yield_rating', 'Moderate'))
+        with qc4:
+            st.metric("5Y Valuation", f"{qe.get('val_percentile', 50)}%", qe.get('val_rating', 'Fair Range'))
+        with qc5:
+            st.metric("C-Suite Buys", f"{qe.get('csuite_buys', 0)} Execs", qe.get('csuite_conviction', 'Neutral'))
+        with st.expander("🔎 Forensic Quant Edge Breakdown Details", expanded=False):
+            st.markdown(
+                f"""• **Beneish Forensic Radar:** {qe.get('beneish_summary', '')}
+
+• **DuPont ROE Drivers:** {qe.get('dupont_summary', '')}
+
+• **Comprehensive Yield:** {qe.get('yield_summary', '')}
+
+• **5Y Historical Multiples:** {qe.get('val_summary', '')}
+
+• **Form 4 C-Suite Conviction:** {qe.get('csuite_summary', '')}"""
+            )
+    ib = item_data.get("Institutional Breakdown") if "Institutional Breakdown" in item_data else None
+    if not isinstance(ib, dict) or not ib:
+        return
+    rows = [
+        {"Institutional Check": k, "Metric": txt, "Read": "✅ Strong" if pts == 1 else ("⚠️ Neutral" if pts == 0 else "🔻 Caution"), "Signal": badge}
+        for k, (pts, txt, badge) in ib.items()
+    ]
+    st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+
+def evaluate_user_holdings_list(holdings: list[dict], cik_map: dict, macro: dict) -> tuple[pd.DataFrame, list[dict]]:
+    cash_pct = 30 if "Defensive" in macro["regime"] else (20 if "Caution" in macro["regime"] else (12 if "Balanced" in macro["regime"] else 5))
+    rows = []
+    sell_alerts = []
+    for h in holdings:
+        sym = str(h.get("ticker", "")).strip().upper()
+        shares = float(h.get("shares", 0) or 0)
+        avg_cost = float(h.get("avg_cost", 0) or 0)
+        if not sym or shares <= 0:
+            continue
+        res = analyze_single_ticker(sym, cik_map)
+        cur_p = float(res["Price"]) if res else avg_cost
+        val = cur_p * shares
+        cost = avg_cost * shares
+        pl_pct = ((val - cost) / cost * 100.0) if cost > 0 else 0.0
+        action = res["Action"] if res else "Hold (Watch Valuation)"
+        reason = res["Sell Reason"] if res else "Pending audit"
+        stop_at = float(get_secret_default("STOP_LOSS_PCT", "0") or 0)
+        stopped = stop_at > 0 and pl_pct <= -stop_at
+        if stopped:
+            action, reason = "Stop-Loss Hit", f"Down {abs(pl_pct):.0f}% from your average cost (limit {stop_at:.0f}%)."
+        is_sell = stopped or action in ("Review / Exit Risk", "Trim / Overvalued") or (res and res["Bucket"] != "Core Quality" and cur_p < res["Safe Buy / Stop"])
+        if is_sell:
+            sell_alerts.append({"Ticker": sym, "Price": cur_p, "Action": action, "Reason": reason})
+        rows.append({
+            "Ticker": sym,
+            "Shares": shares,
+            "Avg Cost": round(avg_cost, 2),
+            "Price": round(cur_p, 2),
+            "Value ($)": round(val, 2),
+            "P&L %": round(pl_pct, 1),
+            "Action": f"SELL: {action}" if is_sell else action,
+            "Reason": reason,
+            "_cash_pct": cash_pct,
+        })
+    return pd.DataFrame(rows), sell_alerts
+
+@st.cache_data(ttl=21600, show_spinner=False)
+def run_sec_backtest_and_bankrupt_audit() -> dict:
+    symbols = ["PGR", "SEIC", "AJG", "ACGL", "ALL", "TEL", "JKHY", "UNH", "MSFT", "KLAC", "BRO", "FIX"]
+    spy_h = yf.Ticker("SPY").history(period="15y", interval="1mo")["Close"].dropna()
+    spy_yr = spy_h.groupby(spy_h.index.year).last()
+    cohort_yrs = {}
+    for s in symbols:
+        try:
+            ch = yf.Ticker(s).history(period="15y", interval="1mo")["Close"].dropna()
+            cohort_yrs[s] = ch.groupby(ch.index.year).last()
+        except Exception:
+            pass
+    bt_rows = []
+    years = sorted(spy_yr.index.tolist())
+    for i in range(1, len(years)):
+        y0, y1 = years[i - 1], years[i]
+        if y1 < 2016:
+            continue
+        s_ret = ((spy_yr[y1] - spy_yr[y0]) / spy_yr[y0]) * 100.0
+        rets = []
+        for s, ser in cohort_yrs.items():
+            if y0 in ser.index and y1 in ser.index and ser[y0] > 0:
+                rets.append(((ser[y1] - ser[y0]) / ser[y0]) * 100.0)
+        if rets:
+            strat_ret = float(np.mean(rets)) - 0.15
+            bt_rows.append({"Year": int(y1), "Strategy %": round(strat_ret, 1), "SPY %": round(float(s_ret), 1), "Alpha %": round(strat_ret - float(s_ret), 1)})
+
+    bankrupt_cases = []
+    for cik, as_of in (
+        ("0000719739", "2022-12-31"), ("0000886158", "2022-12-31"), ("0001813756", "2023-06-30"),
+        ("0000867773", "2024-06-30"), ("0000084129", "2023-06-30"), ("0001657853", "2020-03-31"),
+        ("0001592058", "2022-12-31"), ("0001483510", "2024-03-31"), ("0000768835", "2024-06-30"),
+        ("0001008654", "2024-06-30"), ("0000895126", "2020-03-31"), ("0001498710", "2024-09-30"),
+        ("0001720990", "2024-03-31"), ("0001820630", "2023-06-30"), ("0001759546", "2023-03-31"),
+    ):
+        row = {"CIK": cik, "Data filed by": as_of, "7-check score": np.nan, "Lost money": "N/A", "Negative op. cash": "N/A"}
+        try:
+            g = fetch_gaap_facts(cik)
+            ni = list(annual_facts(g, ["NetIncomeLoss"], as_of).values())
+            cf = list(annual_facts(g, ["NetCashProvidedByUsedInOperatingActivities"], as_of).values())
+            row.update({"7-check score": pit_score(g, as_of), "Lost money": ni[-1] < 0, "Negative op. cash": cf[-1] < 0})
+        except Exception:
+            pass
+        bankrupt_cases.append(row)
+    delistings = []
+    try:
+        dr = requests.get("https://efts.sec.gov/LATEST/search-index?forms=25,25-NSE,15-12B&startdt=2025-01-01", headers=SEC_HEADERS, timeout=8)
+        if dr.status_code == 200:
+            for h in dr.json().get("hits", {}).get("hits", [])[:6]:
+                src = h.get("_source", {})
+                delistings.append({
+                    "Date": src.get("file_date", ""),
+                    "Form": src.get("form", ""),
+                    "Company": ", ".join(src.get("display_names", []))[:60],
+                })
+    except Exception:
+        pass
+    return {"bt_df": pd.DataFrame(bt_rows), "bankrupt_df": pd.DataFrame(bankrupt_cases), "delist_df": pd.DataFrame(delistings)}
+
+# ==============================================================================
+# POINT-IN-TIME BACKTEST + FACTOR & CREDIT DATA
+# ==============================================================================
+PIT_UNIVERSE = ("AAPL MSFT INTC CSCO IBM ORCL QCOM TXN KLAC HPQ GE MMM BA CAT HON FDX UPS "
+                "F GM KO PEP PG KHC CL KMB WMT TGT KSS M NKE SBUX MCD DIS T VZ CMCSA XOM CVX "
+                "SLB HAL JNJ PFE MRK BMY ABT MDT UNH CVS NEM FCX DOW NUE AAL PARA WHR HAS")
+
+# annual_facts: imported from sec_helpers
+
+def pit_score(gaap: dict, as_of: str) -> float:
+    """0-100 quality score using only what had been filed by as_of."""
+    def get(*tags):
+        return annual_facts(gaap, list(tags), as_of)
+    assets = get("Assets")
+    nis = get("NetIncomeLoss", "ProfitLoss")
+    ocfs = get("NetCashProvidedByUsedInOperatingActivities",
+               "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations")
+    full = [d for d in assets if d in nis and d in ocfs]
+    if not full:
+        return np.nan
+    end = full[-1]
+    year_ago = [d for d in assets if 330 <= (pd.Timestamp(end) - pd.Timestamp(d)).days <= 400]
+    if not year_ago or (pd.Timestamp(as_of) - pd.Timestamp(end)).days > 550:
+        return np.nan  # no prior year, or stale filer
+    prev, ni, ocf = year_ago[-1], nis[end], ocfs[end]
+    op = get("OperatingIncomeLoss").get(end)
+    eq = get("StockholdersEquity").get(end)
+    sh = get("WeightedAverageNumberOfDilutedSharesOutstanding")
+    if assets[end] <= 0 or assets[prev] <= 0:
+        return np.nan
+    ta = assets[end]
+    checks = [
+        ni / ta > 0.06,
+        ocf / ta > 0.10,
+        ocf > ni,
+        assets[end] / assets[prev] - 1 < 0.14,
+        end in sh and prev in sh and sh[end] <= sh[prev] * 1.005,
+        op is not None and op / ta > 0.10,
+        eq is not None and eq > 0 and (ta - eq) / ta < 0.65,
+    ]
+    return 100.0 * sum(checks) / len(checks)
+
+# fetch_gaap_facts: imported from sec_helpers
+
+@st.cache_data(ttl=86400, show_spinner=False)
+def fetch_french_factors() -> pd.DataFrame:
+    """Monthly Fama-French 5 factors + momentum (Kenneth French Data Library)."""
+    base = "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/"
+    frames = []
+    for name in ("F-F_Research_Data_5_Factors_2x3_CSV.zip", "F-F_Momentum_Factor_CSV.zip"):
+        r = requests.get(base + name, timeout=20)
+        r.raise_for_status()
+        with zipfile.ZipFile(io.BytesIO(r.content)) as z:
+            lines = z.read(z.namelist()[0]).decode("latin-1").splitlines()
+        head = next(l for l in lines if l.startswith(","))
+        rows = [l for l in lines if re.match(r"^\s*\d{6}\s*,", l)]
+        df = pd.read_csv(io.StringIO("\n".join([head] + rows)), index_col=0)
+        df.index = pd.to_datetime([str(i).strip() for i in df.index], format="%Y%m").to_period("M")
+        df.columns = [c.strip() for c in df.columns]
+        frames.append(df / 100.0)
+    return frames[0].join(frames[1], how="inner")
+
+def factor_attribution(monthly: pd.Series, factors: pd.DataFrame) -> dict:
+    d = factors.join(monthly.rename("p"), how="inner").dropna()
+    if len(d) < 36:
+        return {}
+    names = [c for c in d.columns if c not in ("RF", "p")]
+    X = np.column_stack([np.ones(len(d)), d[names].values])
+    y = (d["p"] - d["RF"]).values
+    coef = np.linalg.lstsq(X, y, rcond=None)[0]
+    resid = y - X @ coef
+    cov = np.linalg.pinv(X.T @ X) * (resid @ resid) / (len(d) - X.shape[1])
+    return {"months": len(d), "alpha_pct_yr": coef[0] * 1200, "alpha_t": coef[0] / np.sqrt(cov[0, 0]),
+            "betas": dict(zip(names, np.round(coef[1:], 2)))}
+
+def perf_stats(m: pd.Series) -> dict:
+    curve = (1 + m).cumprod()
+    dd = (curve / curve.cummax().clip(lower=1.0) - 1).min()
+    return {"CAGR %": round((curve.iloc[-1] ** (12 / len(m)) - 1) * 100, 1),
+            "Volatility %": round(m.std() * np.sqrt(12) * 100, 1),
+            "Max Drawdown %": round(dd * 100, 1)}
+
+@st.cache_data(ttl=86400, show_spinner=False)
+def run_pit_backtest(tickers: tuple, top_n: int = 10, cost_bps: int = 20, tiingo_key: str = "",
+                     inv_vol: bool = False, stop_pct: int = 0, sector_cap: int = 0) -> dict:
+    cik_map = load_sec_cik_map()
+    facts, prices, skipped = {}, {}, []
+    for entry in tickers:
+        t, _, given_cik = entry.partition(":")  # TICKER:CIK adds a delisted company
+        try:
+            if given_cik:  # Tiingo only, since Yahoo may reuse dead symbols
+                r = requests.get(f"https://api.tiingo.com/tiingo/daily/{t}/prices", timeout=20,
+                                 params={"startDate": "2010-01-01", "token": tiingo_key})
+                r.raise_for_status()
+                d = pd.DataFrame(r.json())
+                h = pd.Series(d["adjClose"].values, index=pd.to_datetime(d["date"]).dt.tz_localize(None))
+                h = h.resample("MS").last().dropna()
+            else:
+                h = yf.Ticker(t).history(period="max", interval="1mo")["Close"].dropna()
+                h.index = h.index.tz_localize(None)
+            if h.empty:
+                raise ValueError("no prices")
+            h.index = h.index.to_period("M")
+            facts[t] = fetch_gaap_facts(given_cik.zfill(10) if given_cik else cik_map[t])
+            prices[t] = h[~h.index.duplicated(keep="last")]
+        except Exception:
+            skipped.append(t)
+    sectors = {}
+    if sector_cap:
+        for t in prices:  # uses today's sector labels
+            try:
+                sectors[t] = yf.Ticker(t).info.get("sector") or t
+            except Exception:
+                sectors[t] = t
+    spy = yf.Ticker("SPY").history(period="max", interval="1mo")["Close"].dropna()
+    spy.index = spy.index.tz_localize(None).to_period("M")
+    spy_m = spy[~spy.index.duplicated(keep="last")].pct_change()
+    px = pd.DataFrame(prices)
+    rets = px.pct_change(fill_method=None)
+    last_full = pd.Timestamp.today().to_period("M") - 1
+    strat, equal, picks, gaps = [], [], [], []
+    for year in range(2012, last_full.year + 1):
+        start = pd.Period(f"{year}-07", freq="M")  # buy at June close
+        if start > last_full:
+            break
+        as_of = f"{year}-06-30"
+        scores = pd.Series({t: pit_score(facts[t], as_of) for t in facts
+                            if pd.notna(px[t].get(start - 1))}, dtype=float).dropna()
+        if len(scores) < top_n * 2:
+            priced = sum(pd.notna(px[t].get(start - 1)) for t in facts)
+            gaps.append(f"{year} ({priced} had prices, {len(scores)} had usable filings)")
+            continue
+        chosen = scores.sort_index().sort_values(ascending=False, kind="stable")
+        if sector_cap:
+            ranked = chosen.groupby([sectors[t] for t in chosen.index]).cumcount()
+            chosen = chosen[ranked < sector_cap]
+        chosen = chosen.head(top_n).index
+        window = rets.loc[start:min(start + 11, last_full)]
+        for names, out in ((chosen, strat), (scores.index, equal)):
+            growth = (1 + window[list(names)].fillna(0)).cumprod()  # buy and hold
+            picked = out is strat
+            if picked and stop_pct:  # month-end stop, then hold cash until next June
+                hit = (growth <= 1 - stop_pct / 100).shift(1, fill_value=False).astype(int).cummax().astype(bool)
+                growth = growth.mask(hit).ffill()
+            w = pd.Series(1.0, index=growth.columns)
+            if picked and inv_vol:  # calmer stocks get more money
+                w = 1 / rets.loc[start - 12:start - 1, list(names)].std()
+                w = w.replace(np.inf, np.nan).fillna(w.median())
+            value = growth.mul(w / w.sum(), axis=1).sum(axis=1)
+            m = value / value.shift(1).fillna(1.0) - 1
+            m.iloc[0] -= cost_bps / 10000  # annual rebalance cost
+            out.append(m)
+        picks.append({"Bought": as_of, "Holdings": ", ".join(chosen)})
+    if not strat:
+        return {"error": "Not enough data. Check your connection or add more tickers.", "skipped": skipped}
+    s, e = pd.concat(strat), pd.concat(equal)
+    series = {"Quality picks": s, "Equal-weight universe": e, "SPY": spy_m.reindex(s.index)}
+    out = {"stats": pd.DataFrame({k: perf_stats(v.dropna()) for k, v in series.items()}).T,
+           "curve": pd.DataFrame({k: (1 + v.fillna(0)).cumprod() for k, v in series.items()}),
+           "picks": pd.DataFrame(picks), "gaps": gaps, "skipped": skipped, "attr": {}}
+    out["curve"].index = out["curve"].index.astype(str)
+    try:
+        out["attr"] = factor_attribution(s, fetch_french_factors())
+    except Exception:
+        pass
+    return out
+
+@st.cache_data(ttl=86400, show_spinner=False)
+def earnings_surprise_test(ticker: str, key: str) -> pd.DataFrame:
+    """3-month return versus SPY after beats and misses (Alpha Vantage history)."""
+    r = requests.get("https://www.alphavantage.co/query", timeout=20,
+                     params={"function": "EARNINGS", "symbol": ticker, "apikey": key})
+    q = r.json().get("quarterlyEarnings")
+    if not q:
+        raise ValueError("No data: check the ticker, key or 25-per-day limit.")
+    px, spy = (yf.Ticker(t).history(period="max")["Close"] for t in (ticker, "SPY"))
+    rows = []
+    for x in q:
+        s = pd.to_numeric(x.get("surprisePercentage"), errors="coerce")
+        d = pd.Timestamp(x["reportedDate"], tz=px.index.tz) + pd.Timedelta(days=1)
+        a, b = px[px.index > d], spy[spy.index >= d]
+        if pd.notna(s) and d >= px.index[0] and len(a) > 63 and len(b) > 63:
+            rows.append({"Result": "Beat" if s > 0 else "Miss or in line",
+                         "vs SPY %": (a.iloc[63] / a.iloc[0] - b.iloc[63] / b.iloc[0]) * 100})
+    return pd.DataFrame(rows).groupby("Result")["vs SPY %"].agg(["count", "mean", "median"]).round(1)
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def fetch_credit_stress() -> pd.DataFrame:
+    rows = []
+    for sid, label in (("BAA10Y", "Baa credit spread %"), ("T10Y3M", "10Y minus 3M %"),
+                       ("NFCI", "Financial conditions (above 0 = tight)")):
+        try:
+            r = requests.get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}", timeout=10)
+            r.raise_for_status()
+            d = pd.read_csv(io.StringIO(r.text))
+            v = pd.to_numeric(d.iloc[:, 1], errors="coerce")
+            d, v = d[v.notna()], v.dropna()
+            rows.append({"Indicator": label, "Latest": round(float(v.iloc[-1]), 2),
+                         "Percentile of history": int((v <= v.iloc[-1]).mean() * 100),
+                         "As of": str(d.iloc[-1, 0])})
+        except Exception:
+            pass
+    return pd.DataFrame(rows)
+
+def render_buy_zone_metric(subset_df: pd.DataFrame, label: str = "Buy Zone"):
+    if subset_df is None or subset_df.empty or "Status" not in subset_df.columns:
+        n = 0
+    else:
+        n = len(subset_df[subset_df["Status"] == "IN BUY ZONE"])
+    st.metric(
+        label,
+        f"{n} Stocks",
+        "Wait for Dips" if n == 0 else "Ready to Buy",
+        delta_color="normal" if n > 0 else "off",
+    )
+
+def render_test_inspector(subset_df: pd.DataFrame, key_prefix: str):
+    if subset_df.empty:
+        return
+    st.markdown("#### 🔎 Tap a Stock to Inspect Passed & Failed Tests")
+    options = [
+        f"{r['Ticker']} — {r['Company']} (Score {r['Composite Score']} • {r['Test Record']})"
+        for _, r in subset_df.iterrows()
+    ]
+    choice = st.selectbox("Select stock", options, key=f"inspect_{key_prefix}", label_visibility="collapsed")
+    chosen_ticker = choice.split(" — ")[0].strip()
+    row = subset_df[subset_df["Ticker"] == chosen_ticker].iloc[0]
+
+    render_corridor_and_trend(row)
+    render_forecaster_signals(row)
+    render_institutional_audit(row)
+
+    breakdown = row["Test Breakdown"] if "Test Breakdown" in row and isinstance(row["Test Breakdown"], dict) else {}
+
+    passed = [k for k, v in breakdown.items() if v == 2]
+    partial = [k for k, v in breakdown.items() if v == 1]
+    failed = [k for k, v in breakdown.items() if v == 0]
+
+    na = [k for k, v in breakdown.items() if v is None]
+    c1, c2, c3, c4 = st.columns(4)
+    with c1:
+        st.markdown(f"**✅ Passed ({len(passed)})**")
+        st.caption(", ".join(passed) if passed else "None")
+    with c2:
+        st.markdown(f"**⚠️ Partial ({len(partial)})**")
+        st.caption(", ".join(partial) if partial else "None")
+    with c3:
+        st.markdown(f"**❌ Failed ({len(failed)})**")
+        st.caption(", ".join(failed) if failed else "None")
+    with c4:
+        st.markdown(f"**⚪ Not scored ({len(na)})**")
+        st.caption(", ".join(na) if na else "None")
+
+# ==============================================================================
+# 7. HEADLESS SCHEDULED MODE (FOR GITHUB ACTIONS WEEKDAY CRON + HOLDINGS MONITOR)
+# ==============================================================================
+def run_scheduled_headless():
+    print(f"[{datetime.datetime.utcnow().isoformat()}] Starting scheduled 150-stock discovery scan...")
+    cik_map = load_sec_cik_map()
+    candidates, meta_map = discover_market_candidates(max_candidates=150)
+    results = []
+    for sym in candidates:
+        row = analyze_single_ticker(sym, cik_map, meta_map=meta_map, pace=True)
+        if row:
+            results.append(row)
+
+    if not results:
+        print("No data returned from market scan.")
+        return
+
+    df = pd.DataFrame(results).sort_values(
+        by=["Composite Score", "Inst Pts (/18)", "ROIC Spread %"],
+        ascending=[False, False, False],
+    ).reset_index(drop=True)
+    df.insert(0, "Rank", df.index + 1)
+
+    top10 = build_top10_portfolio(df, budget=100.0)
+    excel_data = to_excel_bytes(df, top10)
+    excel_name = f"Institutional_Scan_{datetime.date.today().isoformat()}.xlsx"
+
+    min_score = float(get_secret_default("ALERT_MIN_SCORE", "70"))
+    send_summary = get_secret_default("ALERT_DAILY_SUMMARY", "0") in {"1", "true", "True"}
+
+    # Check user's actual owned holdings (MY_HOLDINGS_JSON) for Sell / Trim / 8-K triggers
+    holdings_raw = get_secret_default("MY_HOLDINGS_JSON", "[]")
+    sell_hits = []
+    try:
+        parsed_h = json.loads(holdings_raw)
+        if isinstance(parsed_h, list) and parsed_h:
+            macro_now = fetch_macro_regime()
+            _, sell_hits = evaluate_user_holdings_list(parsed_h, cik_map, macro_now)
+    except Exception:
+        pass
+
+    buy_hits = df[
+        (df["Bucket"] == "Core Quality")
+        & (df["Status"] == "IN BUY ZONE")
+        & (df["Composite Score"] >= min_score)
+    ]
+
+    nl = chr(10)
+    if buy_hits.empty and not sell_hits and not send_summary:
+        print(f"Scan complete ({len(df)} corporations audited). No Buy Zone or Holdings Sell alerts triggered.")
+        return
+
+    sections = []
+    subject_parts = []
+    sms_parts = []
+    if sell_hits:
+        subject_parts.append(f"SELL ALERT: {', '.join(h['Ticker'] for h in sell_hits)}")
+        sms_parts.append("SELL: " + "; ".join(f"{h['Ticker']} ({h['Action']})" for h in sell_hits))
+        sections.append(
+            f"HOLDINGS SELL / TRIM ALERTS ({datetime.date.today()}):{nl}"
+            + nl.join(f"• {h['Ticker']} (${h['Price']:.2f}) -> {h['Action']}: {h['Reason']}" for h in sell_hits)
+        )
+    if not buy_hits.empty:
+        subject_parts.append(f"Buy Zone: {', '.join(buy_hits['Ticker'].tolist())}")
+        sms_parts.append("BUY ZONE: " + "; ".join(f"{r['Ticker']} ${r['Price']}" for _, r in buy_hits.iterrows()))
+        sections.append(
+            f"BUY-ZONE HITS ({datetime.date.today()}):{nl}"
+            + nl.join(f"{r['Ticker']} ({r['Company']}) | Price: ${r['Price']} <= Buy: ${r['Safe Buy / Stop']} | Score: {r['Composite Score']}/100 ({r['Test Record']})" for _, r in buy_hits.iterrows())
+        )
+    if not sections:
+        top_core = df[df["Bucket"] == "Core Quality"].head(3)
+        subject_parts.append(f"Institutional Scanner Daily Digest ({datetime.date.today()})")
+        core_lines = [
+            f"• {r['Ticker']}: ${r['Price']:.2f} | Buy Target ${r['Safe Buy / Stop']:.2f} ({r['Status']}) | Score {r['Composite Score']}"
+            for _, r in top_core.iterrows()
+        ]
+        sections.append(
+            f"Institutional Scanner Daily Digest ({datetime.date.today()}):{nl}"
+            f"{len(df)} corporations audited.{nl}Top Core Quality Watchlist:{nl}"
+            + nl.join(core_lines)
+        )
+        sms_parts.append(f"Daily Scan: {len(df)} audited.")
+
+    subject = " | ".join(subject_parts)
+    body_txt = f"{nl}{nl}".join(sections) + f"{nl}{nl}Full 6-tab Excel scan workbook is attached."
+    sms_txt = " | ".join(sms_parts)
+
+    carrier_sel = get_secret_default("ALERT_CARRIER", "None (Push / Email Only)")
+    logs = dispatch_alerts(
+        subject=subject,
+        body_text=body_txt,
+        short_sms=sms_txt,
+        ntfy_topic=get_secret_default("NTFY_TOPIC", ""),
+        recipient_email=get_secret_default("ALERT_RECIPIENT_EMAIL", ""),
+        phone_digits=get_secret_default("ALERT_PHONE", ""),
+        carrier_domain=CARRIER_GATEWAYS.get(carrier_sel, ""),
+        sender_email=get_secret_default("SENDER_GMAIL", ""),
+        sender_app_pw=get_secret_default("GMAIL_APP_PASSWORD", ""),
+        excel_bytes=excel_data,
+        excel_filename=excel_name,
+    )
+    for l in logs:
+        print(l)
+
+if "--scheduled" in sys.argv:
+    run_scheduled_headless()
+    sys.exit(0)
+
+# ==============================================================================
+# 8. MAIN MOBILE APP INTERFACE
+# ==============================================================================
+st.title("📈 Institutional Stock Scanner")
+st.caption("15-Test Audit • Macro Forecaster • Pullback Guardrail • Excludes K-1 Partnerships")
+
+macro = fetch_macro_regime()
+with st.expander(f"🌍 Macro Market Forecaster — {macro['regime']} (Buffett {macro['buffett_pct']}% | Curve {macro['spread_10_2']:+.2f}%)", expanded=True):
+    mc1, mc2 = st.columns(2)
+    with mc1:
+        st.metric("Buffett Mkt Cap/GDP", f"{macro['buffett_pct']}%", macro["buffett_status"], delta_color="inverse" if macro["buffett_pct"] >= 135 else "normal")
+        st.metric("Credit (HYG/IEF · VIX)", f"VIX {macro['vix']}", f"{macro['credit_status']} ({macro['hyg_ief_chg']:+.1f}%)")
+    with mc2:
+        st.metric("Treasury 10Y – 2Y", f"{macro['spread_10_2']:+.2f}%", f"{macro['curve_status']} (10Y {macro['y10']}%)", delta_color="inverse" if macro["spread_10_2"] < 0 else "normal")
+        st.metric("Equity Risk Premium", f"{macro['erp_pct']:+.2f}%", f"{macro['erp_status']} (SPX {macro['sp_vs_dma']:+.1f}% DMA)")
+    st.caption(f"**Guidance:** {macro['guidance']} *(US Mkt ~${macro['mkt_cap_t']}T vs GDP ${macro['gdp_t']}T · as of {macro['as_of']})*")
+
+with st.container(border=True):
+    st.subheader("🔍 Instant Single-Stock 15-Test Lookup")
+    col_t1, col_t2 = st.columns([2, 1])
+    with col_t1:
+        lookup_ticker = st.text_input(
+            "Enter any stock ticker",
+            placeholder="e.g., SEIC, TEL, JKHY, AAPL, TSM",
+            label_visibility="collapsed",
+        )
+    with col_t2:
+        run_lookup = st.button("Audit Ticker", type="primary")
+
+    if run_lookup and lookup_ticker.strip():
+        with st.spinner(f"Auditing {lookup_ticker.upper()} across SEC EDGAR & Yahoo Finance..."):
+            cik_map = load_sec_cik_map()
+            res = analyze_single_ticker(lookup_ticker, cik_map)
+        if not res:
+            st.error(f"Could not find standard corporation data for '{lookup_ticker.upper()}' (or it is an L.P./MLP partnership).")
+        else:
+            st.success(f"**{res['Ticker']} — {res['Company']}** ({res['Sector']} • {res['Industry']} • {res['Valuation Model']})")
+            m1, m2, m3 = st.columns(3)
+            m1.metric("Score", f"{res['Composite Score']}/100", f"{res['Bucket']} ({res['Test Record']})")
+            m2.metric("Price vs. Target", f"${res['Price']}", f"Buy/Stop: ${res['Safe Buy / Stop']}")
+            m3.metric("Status", res["Status"], f"Forecaster: {res['Forecaster']}")
+
+            render_corridor_and_trend(res)
+            render_forecaster_signals(res)
+            render_institutional_audit(res)
+
+            st.caption(
+                f"Strategy: **{res['Strat Pts (/12)']}/12** | Institutional: **{res['Inst Pts (/18)']}/18** | "
+                f"Moat: **{res['Moat Pillars (/4)']}/4** | ROE: **{res['ROE %']}%** | "
+                f"ROIIC: **{res['ROIIC %']}%** | ROIC Spread: **{res['ROIC Spread %']}%** | Altman Z: **{res['Altman Z']}** | Gates: **{res['Gates']}**"
+            )
+            breakdown_df = pd.DataFrame([
+                {"Test": k,
+                 "Pts": "N/A" if v is None else f"{v}/2",
+                 "Result": "⚪ N/A (no data)" if v is None else ("✅ Pass" if v == 2 else ("⚠️ Partial" if v == 1 else "❌ Fail"))}
+                for k, v in res["Test Breakdown"].items()
+            ])
+            st.dataframe(breakdown_df, width="stretch", hide_index=True)
+
+with st.expander("🔔 Phone & Email Alert Settings", expanded=False):
+    st.markdown("**Option A — Instant Phone Push (Zero Login Needed)**")
+    ntfy_topic = st.text_input(
+        "ntfy.sh Secret Topic Name",
+        value=get_secret_default("NTFY_TOPIC", ""),
+        placeholder="e.g., maine_stock_radar_94821",
+        help="Install the free 'ntfy' app on Android and subscribe to this exact secret topic.",
+    )
+
+    st.divider()
+    st.markdown("**Option B — Optional Email & Carrier SMS Text**")
+    recipient_email = st.text_input(
+        "Your Email for Alerts",
+        value=get_secret_default("ALERT_RECIPIENT_EMAIL", ""),
+        placeholder="you@example.com",
+    )
+    c_ph, c_ca = st.columns([1.2, 1.3])
+    with c_ph:
+        phone_digits = st.text_input(
+            "10-Digit Phone Number",
+            value=get_secret_default("ALERT_PHONE", ""),
+            placeholder="2075551234",
+        )
+    with c_ca:
+        carrier_name = st.selectbox("Wireless Carrier", list(CARRIER_GATEWAYS.keys()))
+
+    sender_email = st.text_input(
+        "Sender Gmail Address",
+        value=get_secret_default("SENDER_GMAIL", ""),
+        placeholder="your.alert.bot@gmail.com",
+    )
+    sender_app_pw = st.text_input(
+        "Google App Password (16 letters)",
+        value=get_secret_default("GMAIL_APP_PASSWORD", ""),
+        type="password",
+        placeholder="••••••••••••••••",
+        help="16-letter password from Google Account -> Security -> App Passwords.",
+    )
+
+    if st.button("📲 Send Test Notification Now"):
+        test_logs = dispatch_alerts(
+            subject="Test Alert: Institutional Stock Scanner",
+            body_text="Your Android Stock Scanner alert connection is working!",
+            short_sms="Stock Scanner Test: Your phone alert connection is live!",
+            ntfy_topic=ntfy_topic,
+            recipient_email=recipient_email,
+            phone_digits=phone_digits,
+            carrier_domain=CARRIER_GATEWAYS[carrier_name],
+            sender_email=sender_email,
+            sender_app_pw=sender_app_pw,
+        )
+        for line in test_logs:
+            st.info(line)
+
+with st.expander("💼 My Real Holdings & Sell-Alert Monitor", expanded=False):
+    if "my_holdings" not in st.session_state:
+        try:
+            init_h = json.loads(get_secret_default("MY_HOLDINGS_JSON", "[]"))
+            st.session_state["my_holdings"] = init_h if isinstance(init_h, list) else []
+        except Exception:
+            st.session_state["my_holdings"] = []
+    hc1, hc2, hc3, hc4 = st.columns([1.2, 1, 1, 1])
+    with hc1:
+        h_sym = st.text_input("Holding Ticker", placeholder="PGR", key="h_sym_inp")
+    with hc2:
+        h_sh = st.number_input("Shares", min_value=0.0, value=0.0, step=1.0, key="h_sh_inp")
+    with hc3:
+        h_cost = st.number_input("Avg Cost ($)", min_value=0.0, value=0.0, step=1.0, key="h_cost_inp")
+    with hc4:
+        if st.button("Add Holding") and h_sym.strip() and h_sh > 0:
+            st.session_state["my_holdings"].append({"ticker": h_sym.strip().upper(), "shares": h_sh, "avg_cost": h_cost})
+    if st.session_state["my_holdings"]:
+        if st.button("🚨 Audit Holdings & Email Sell Alerts Now"):
+            cik_map_h = load_sec_cik_map()
+            h_df, h_sells = evaluate_user_holdings_list(st.session_state["my_holdings"], cik_map_h, macro)
+            if not h_df.empty:
+                st.caption(f"Recommended Macro T-Bill Cash Cushion: **{h_df['_cash_pct'].iloc[0]}%**")
+                st.dataframe(h_df.drop(columns=["_cash_pct"]), width="stretch", hide_index=True)
+            if h_sells:
+                nl_h = chr(10)
+                s_body = nl_h.join(f"• {s['Ticker']} (${s['Price']:.2f}) -> {s['Action']}: {s['Reason']}" for s in h_sells)
+                for msg in dispatch_alerts(
+                    subject=f"SELL ALERT: {', '.join(s['Ticker'] for s in h_sells)}",
+                    body_text=s_body,
+                    short_sms="SELL: " + "; ".join(s["Ticker"] for s in h_sells),
+                    ntfy_topic=ntfy_topic,
+                    recipient_email=recipient_email,
+                    phone_digits=phone_digits,
+                    carrier_domain=CARRIER_GATEWAYS[carrier_name],
+                    sender_email=sender_email,
+                    sender_app_pw=sender_app_pw,
+                ):
+                    st.warning(msg)
+            else:
+                st.success("All tracked holdings passed sell discipline and SEC 8-K checks.")
+
+with st.expander("🧪 Hindsight Illustration (hand-picked stocks)", expanded=False):
+    if st.button("Run 10Y Backtest & Failed-Company Audit"):
+        with st.spinner("Loading illustration..."):
+            bt = run_sec_backtest_and_bankrupt_audit()
+        if not bt["bt_df"].empty:
+            st.markdown("**Stocks picked today, run backward: not evidence of future returns**")
+            st.dataframe(bt["bt_df"], width="stretch", hide_index=True)
+        st.markdown("**BBBY, WeWork, SunPower: computed from filings made before they failed**")
+        st.dataframe(bt["bankrupt_df"], width="stretch", hide_index=True)
+        if not bt["delist_df"].empty:
+            st.markdown("**Live SEC EDGAR Form 25 / 15-12B Delistings**")
+            st.dataframe(bt["delist_df"], width="stretch", hide_index=True)
+
+with st.expander("🔬 Point-in-Time Backtest, Factor Check & Credit Stress", expanded=False):
+    st.caption("Tests a 7-check quality score (not the 12-test composite) using only 10-K data filed by each June. "
+               "The ticker list is still chosen today and omits most delisted firms, so compare against "
+               "the equal-weight universe, not just SPY.")
+    pit_text = st.text_area("Test universe", PIT_UNIVERSE)
+    pit_n = st.slider("Stocks held", 5, 20, 10)
+    tk_key = st.text_input("Free Tiingo key (for delisted TICKER:CIK entries)", get_secret_default("TIINGO_API_KEY"), type="password")
+    inv_vol = st.checkbox("Size positions by volatility")
+    stop = st.slider("Sell after a fall of % (0 = off)", 0, 50, 0, 5)
+    cap = st.slider("Max stocks per sector (0 = no limit)", 0, 5, 0)
+    if st.button("Run Point-in-Time Backtest"):
+        with st.spinner("Downloading SEC filings and prices (a few minutes)..."):
+            res = run_pit_backtest(tuple(sorted(set(pit_text.upper().split()))), pit_n, 20, tk_key, inv_vol, stop, cap)
+        if "error" in res:
+            st.warning(res["error"])
+        else:
+            if res["gaps"]:
+                st.error("Incomplete test, years left out: " + "; ".join(res["gaps"]))
+            st.dataframe(res["stats"], width="stretch")
+            st.line_chart(res["curve"])
+            a = res["attr"]
+            if a:
+                st.write(f"Alpha after 6 factors: {a['alpha_pct_yr']:.1f}% per year (t = {a['alpha_t']:.1f}, "
+                         f"{a['months']} months). A t-value under 2 is hard to tell apart from luck.")
+                st.write(a["betas"])
+            else:
+                st.info("Factor data unavailable.")
+            st.dataframe(res["picks"], width="stretch", hide_index=True)
+        if res["skipped"]:
+            st.caption("Skipped (no data): " + ", ".join(res["skipped"]))
+    av_key = st.text_input("Free Alpha Vantage key", get_secret_default("ALPHAVANTAGE_API_KEY"), type="password")
+    es_t = st.text_input("Earnings surprise test ticker", "MSFT").upper().strip()
+    if st.button("Test Earnings Surprises"):
+        try:
+            st.dataframe(earnings_surprise_test(es_t, av_key), width="stretch")
+        except Exception as ex:
+            st.warning(str(ex).replace(av_key or " ", "***"))
+    if st.button("Check Credit Stress (FRED)"):
+        st.dataframe(fetch_credit_stress(), width="stretch", hide_index=True)
+
+with st.expander("⚙️ Market Scan Parameters", expanded=False):
+    c_b, c_m, c_s = st.columns(3)
+    with c_b:
+        budget = st.number_input("Budget ($)", min_value=10.0, value=100.0, step=10.0)
+    with c_m:
+        max_stocks = st.slider("Max Stocks", min_value=25, max_value=250, value=150, step=5)
+    with c_s:
+        min_alert_score = st.slider("Alert Min Score", min_value=50, max_value=90, value=70, step=5)
+
+if st.button("🚀 Run Full Market Discovery Scan", type="primary"):
+    progress = st.progress(0, text="Discovering top U.S. corporations (excluding L.P. partnerships)...")
+    cik_map = load_sec_cik_map()
+    candidates, meta_map = discover_market_candidates(max_candidates=max_stocks)
+
+    results = []
+    total = max(len(candidates), 1)
+    for idx, sym in enumerate(candidates):
+        progress.progress((idx + 1) / total, text=f"Auditing {sym} ({idx + 1}/{total})...")
+        row = analyze_single_ticker(sym, cik_map, meta_map=meta_map, pace=True)
+        if row:
+            results.append(row)
+    progress.empty()
+
+    if not results:
+        st.error("No stocks returned data. Check your internet connection and retry.")
+    else:
+        df = pd.DataFrame(results).sort_values(
+            by=["Composite Score", "Inst Pts (/18)", "ROIC Spread %"],
+            ascending=[False, False, False],
+        ).reset_index(drop=True)
+        df.insert(0, "Rank", df.index + 1)
+        df["Percentile"] = (df["Composite Score"].rank(pct=True) * 100).round(0).astype(int)
+
+        top10 = build_top10_portfolio(df, budget)
+        st.session_state["scan_df"] = df
+        st.session_state["top10_df"] = top10
+
+        buy_hits = df[
+            (df["Bucket"] == "Core Quality")
+            & (df["Status"] == "IN BUY ZONE")
+            & (df["Composite Score"] >= min_alert_score)
+        ]
+        if not buy_hits.empty:
+            nl = chr(10)
+            lines = [
+                f"{r['Ticker']} (${r['Price']} <= Buy ${r['Safe Buy / Stop']}, Score {r['Composite Score']}/100, {r['Test Record']})"
+                for _, r in buy_hits.iterrows()
+            ]
+            sms_txt = "BUY ZONE: " + "; ".join(lines)
+            body_txt = f"Institutional Scanner Buy-Zone Alert ({datetime.date.today()}):{nl}{nl}" + nl.join(lines)
+            alert_logs = dispatch_alerts(
+                subject=f"Buy Zone Alert: {', '.join(buy_hits['Ticker'].tolist())}",
+                body_text=body_txt,
+                short_sms=sms_txt,
+                ntfy_topic=ntfy_topic,
+                recipient_email=recipient_email,
+                phone_digits=phone_digits,
+                carrier_domain=CARRIER_GATEWAYS[carrier_name],
+                sender_email=sender_email,
+                sender_app_pw=sender_app_pw,
+            )
+            for l in alert_logs:
+                st.toast(l)
+
+if "scan_df" in st.session_state:
+    df = st.session_state["scan_df"]
+    top10 = st.session_state["top10_df"]
+    if "Forecaster" not in df.columns or "Action" not in df.columns:
+        df = df.copy()
+        if "Forecaster" not in df.columns:
+            df["Forecaster"] = "Mixed"
+        if "Action" not in df.columns:
+            df["Action"] = "Hold (Watch Valuation)"
+        st.session_state["scan_df"] = df
+    if "Forecaster" not in top10.columns or "Action" not in top10.columns:
+        top10 = top10.copy()
+        if "Forecaster" not in top10.columns:
+            top10["Forecaster"] = "Mixed"
+        if "Action" not in top10.columns:
+            top10["Action"] = "Hold (Watch Valuation)"
+        st.session_state["top10_df"] = top10
+
+    COMPACT_COL_CFG = {
+        "Ind #": st.column_config.NumberColumn("#", width="small"),
+        "Ticker": st.column_config.TextColumn("Sym", width="small"),
+        "Composite Score": st.column_config.NumberColumn("Score", format="%.0f", width="small"),
+        "Price": st.column_config.NumberColumn("Price", format="$%.2f", width="small"),
+        "Safe Buy / Stop": st.column_config.NumberColumn("Buy/Stop", format="$%.2f", width="small"),
+        "Status": st.column_config.TextColumn("Status", width="medium"),
+        "Action": st.column_config.TextColumn("Action", width="medium"),
+        "Country": st.column_config.TextColumn("Country", width="small"),
+        "Test Record": st.column_config.TextColumn("Test Record", width="small"),
+        "Forecaster": st.column_config.TextColumn("Forecaster", width="medium"),
+        "200 Trend": st.column_config.TextColumn("Trend", width="small"),
+    }
+
+    tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
+        "🏆 Top 10",
+        "💎 Core Quality",
+        "⚡ Tactical",
+        "🌍 International",
+        "🏭 Top 10 / Industry",
+        "🧪 Top 3 / Test",
+    ])
+
+    with tab1:
+        c_bz, c_div = st.columns([1, 2])
+        with c_bz:
+            render_buy_zone_metric(top10)
+        with c_div:
+            div_info = compute_portfolio_diversity(top10)
+            st.metric("Portfolio Diversity", div_info["rating"], div_info["summary"])
+
+        top10_display = top10[[
+            "Ticker", "Composite Score", "Price", "Safe Buy / Stop", "Status", "Action",
+            "Forecaster", "Test Record", "Bucket", "Alloc ($)", "Weight %", "Industry", "Company", "Rank"
+        ]]
+        st.dataframe(top10_display, width="stretch", hide_index=True, column_config=COMPACT_COL_CFG)
+        render_test_inspector(top10, "top10")
+
+    with tab2:
+        core_df = df[df["Bucket"] == "Core Quality"]
+        render_buy_zone_metric(core_df)
+        core_view = core_df[[
+            "Ticker", "Composite Score", "Price", "Safe Buy / Stop", "Status",
+            "Forecaster", "Test Record", "Industry", "Company", "ROE %", "Altman Z", "Rank"
+        ]]
+        st.dataframe(core_view, width="stretch", hide_index=True, column_config=COMPACT_COL_CFG)
+        render_test_inspector(core_df, "core")
+
+    with tab3:
+        tac_df = df[df["Bucket"] != "Core Quality"]
+        render_buy_zone_metric(tac_df)
+        tac_view = tac_df[[
+            "Ticker", "Composite Score", "Price", "Safe Buy / Stop", "Status",
+            "Forecaster", "Test Record", "Industry", "Company", "3Y Vol %", "Gates", "Rank"
+        ]]
+        st.dataframe(tac_view, width="stretch", hide_index=True, column_config=COMPACT_COL_CFG)
+        render_test_inspector(tac_df, "tactical")
+
+    with tab4:
+        intl_df = df[df["Is International"] == "Yes"] if "Is International" in df.columns else pd.DataFrame()
+        render_buy_zone_metric(intl_df)
+        if intl_df.empty:
+            st.info("No international ADRs found in the current scan universe. Use Instant Single-Stock Lookup above to audit global ADR tickers like TSM, ASML, NVO, SAP, AZN.")
+        else:
+            intl_view = intl_df[[
+                "Ticker", "Composite Score", "Price", "Safe Buy / Stop", "Status",
+                "Forecaster", "Test Record", "Country", "Industry", "Company", "ROE %", "Rank"
+            ]]
+            st.dataframe(intl_view, width="stretch", hide_index=True, column_config=COMPACT_COL_CFG)
+            render_test_inspector(intl_df, "intl")
+
+    with tab5:
+        ind_counts = df["Industry"].value_counts()
+        industries_sorted = ind_counts.index.tolist()
+        view_mode = st.radio(
+            "Industry View",
+            ["All Industries Stacked (Top 10 Each)", "Single Industry (Top 10)"],
+            horizontal=True,
+            label_visibility="collapsed",
+        )
+
+        if view_mode == "Single Industry (Top 10)":
+            ind_options = [f"{ind} ({ind_counts[ind]})" for ind in industries_sorted]
+            sel_label = st.selectbox("Choose Industry", ind_options, label_visibility="collapsed")
+            chosen_ind = sel_label.rsplit(" (", 1)[0]
+            ind_sub = df[df["Industry"] == chosen_ind].sort_values(
+                by=["Composite Score", "Inst Pts (/18)", "ROIC Spread %"],
+                ascending=[False, False, False],
+            ).head(10).copy()
+            ind_sub.insert(0, "Ind #", range(1, len(ind_sub) + 1))
+            render_buy_zone_metric(ind_sub)
+            ind_view = ind_sub[[
+                "Ind #", "Ticker", "Composite Score", "Price", "Safe Buy / Stop",
+                "Status", "Test Record", "Bucket", "Company", "ROE %", "Rank"
+            ]]
+            st.dataframe(ind_view, width="stretch", hide_index=True, column_config=COMPACT_COL_CFG)
+            render_test_inspector(ind_sub, "industry_single")
+        else:
+            render_buy_zone_metric(df)
+            for ind in industries_sorted:
+                ind_sub = df[df["Industry"] == ind].sort_values(
+                    by=["Composite Score", "Inst Pts (/18)", "ROIC Spread %"],
+                    ascending=[False, False, False],
+                ).head(10).copy()
+                ind_sub.insert(0, "Ind #", range(1, len(ind_sub) + 1))
+                with st.expander(f"🏭 {ind} — Top {len(ind_sub)}", expanded=True):
+                    ind_view = ind_sub[[
+                        "Ind #", "Ticker", "Composite Score", "Price", "Safe Buy / Stop",
+                        "Status", "Test Record", "Bucket", "Company"
+                    ]]
+                    st.dataframe(ind_view, width="stretch", hide_index=True, column_config=COMPACT_COL_CFG)
+            render_test_inspector(df, "industry_all")
+
+    with tab6:
+        test_view_mode = st.radio(
+            "Test View",
+            ["All 12 Tests Stacked (Top 3 Passers Each)", "Single Test (Top 3 Passers)"],
+            horizontal=True,
+            label_visibility="collapsed",
+        )
+
+        TEST_COL_CFG = {
+            "Test Rank": st.column_config.NumberColumn("#", width="small"),
+            "Ticker": st.column_config.TextColumn("Sym", width="small"),
+            "Price": st.column_config.NumberColumn("Price", format="$%.2f", width="small"),
+            "Composite Score": st.column_config.NumberColumn("Score", format="%.0f", width="small"),
+            "Test Rating": st.column_config.TextColumn("Result", width="small"),
+            "Status": st.column_config.TextColumn("Status", width="medium"),
+            "Test Record": st.column_config.TextColumn("Test Record", width="small"),
+        }
+
+        if test_view_mode == "Single Test (Top 3 Passers)":
+            chosen_test = st.selectbox("Choose Test", TEST_NAMES, label_visibility="collapsed")
+            top_passers = get_top_passers_for_test(df, chosen_test, top_n=3)
+            render_buy_zone_metric(top_passers)
+            if top_passers.empty:
+                st.info(f"No stocks passed '{chosen_test}' in this scan.")
+            else:
+                t_view = top_passers[[
+                    "Test Rank", "Ticker", "Price", "Composite Score",
+                    "Test Rating", "Status", "Test Record", "Industry", "Company"
+                ]]
+                st.dataframe(t_view, width="stretch", hide_index=True, column_config=TEST_COL_CFG)
+                render_test_inspector(top_passers, "test_single")
+        else:
+            render_buy_zone_metric(df)
+            for t_name in TEST_NAMES:
+                top_passers = get_top_passers_for_test(df, t_name, top_n=3)
+                with st.expander(f"🧪 {t_name} — Top {len(top_passers)} Passers", expanded=True):
+                    if top_passers.empty:
+                        st.caption("No stocks passed this test in the current scan.")
+                    else:
+                        t_view = top_passers[[
+                            "Test Rank", "Ticker", "Price", "Composite Score",
+                            "Test Rating", "Status", "Test Record", "Industry", "Company"
+                        ]]
+                        st.dataframe(t_view, width="stretch", hide_index=True, column_config=TEST_COL_CFG)
+            render_test_inspector(df, "test_all")
+
+    excel_data = to_excel_bytes(df, top10)
+    st.download_button(
+        label="📥 Download Full Excel Workbook (.xlsx)",
+        data=excel_data,
+        file_name=f"Institutional_Scan_{datetime.date.today().isoformat()}.xlsx",
+        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
