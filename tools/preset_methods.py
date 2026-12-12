@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Test a short, chosen-in-advance list of methods instead of searching 469.
+
+A wide search can find an 8-point spread by luck. A narrow list, fixed before
+the test, keeps the bar for "not luck" reachable. The six methods here are the
+standard published ones, not the winners of a search.
+
+Each method holds the best fifth for one year, equal weight, and pays 10 basis
+points a side on the names that change. The report gives the after-cost spread,
+the years beaten, a t statistic over the yearly spreads and a p value adjusted
+for the six tests.
+
+Usage:
+    python3 tools/preset_methods.py
+"""
+import importlib.util
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parent.parent
+REPORT = ROOT / "reports" / "preset_methods.md"
+
+BM, EY, GPA = "book/market", "earnings yield", "gross profit/assets"
+PIO, ACC, OHL = "Piotroski", "accruals", "Ohlson O"
+
+PRESETS = [
+    ("Book/market only", {BM: 1.0}),
+    ("Book/market + gross profit/assets", {BM: 1.0, GPA: 1.0}),
+    ("Book/market + earnings yield", {BM: 1.0, EY: 1.0}),
+    ("Piotroski + book/market", {PIO: 1.0, BM: 1.0}),
+    ("Book/market + gross profit/assets + accruals + Ohlson O",
+     {BM: 1.0, GPA: 1.0, ACC: 1.0, OHL: 1.0}),
+    ("Six-signal app mix", {BM: 1.0, EY: 1.0, PIO: 1.0, ACC: 1.0, GPA: 1.0, OHL: 1.0}),
+]
+
+
+def load_method_search():
+    spec = importlib.util.spec_from_file_location("method_search", ROOT / "tools" / "method_search.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def yearly_net(rows, spread_bps: float) -> list[float]:
+    """After-cost spread for each year, in fraction points."""
+    return [r[1] - r[2] - (r[4] * 2 * spread_bps / 10000.0) for r in rows]
+
+
+def t_stat(series: list[float]) -> tuple[float, float]:
+    a = np.asarray(series, dtype=float)
+    if len(a) < 3 or a.std(ddof=1) == 0:
+        return 0.0, 1.0
+    t = a.mean() / (a.std(ddof=1) / np.sqrt(len(a)))
+    # One-sided normal p: how often a true zero would reach this t or more.
+    from math import erfc, sqrt
+    p = 0.5 * erfc(t / sqrt(2))
+    return float(t), float(p)
+
+
+def main() -> None:
+    ms = load_method_search()
+    d = ms.load(ms.PANEL)
+    missing = set().union(*[set(w) for _, w in PRESETS]) - set(ms.SIGNALS)
+    if missing:
+        raise SystemExit(f"unknown signal column(s): {sorted(missing)}")
+
+    out = []
+    for name, weights in PRESETS:
+        rows, skipped = ms.yearly(d, ms.score_frame(d, weights))
+        if not rows:
+            continue
+        net = yearly_net(rows, ms.SPREAD_BPS)
+        before = ms.stats(rows, skipped)
+        t, p = t_stat(net)
+        out.append({
+            "method": name,
+            "net_spread": float(np.mean(net) * 100),
+            "all_years": before["net_spread"],
+            "beat": before["beat_net"],
+            "years": before["years"],
+            "turnover": before["turnover"],
+            "t": t,
+            "p": p,
+            "p_adj": min(1.0, p * len(PRESETS)),
+        })
+
+    df = pd.DataFrame(out).sort_values("t", ascending=False)
+    best = df.iloc[0]
+    lines = [
+        "# Six methods chosen in advance",
+        "",
+        f"Tested on {len(d):,} company-years over {d.ticker.nunique()} names, 2010-2025.",
+        "Best fifth, equal weight, one year, 10 basis points a side on names that change.",
+        "",
+        "| Method | Spread after costs a year | All years | Years beaten | Turnover | t | p | p after 6 tests |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for _, r in df.iterrows():
+        lines.append(
+            f"| {r.method} | {r.net_spread:+.1f} pts | {r.all_years:+.1f} pts | "
+            f"{r.beat}/{r.years} | {r.turnover:.0f}% | {r.t:+.2f} | {r.p:.3f} | {r.p_adj:.3f} |")
+    lines += [
+        "",
+        f"Best on this short list: **{best.method}**, {best.net_spread:+.1f} points a year "
+        f"after costs, t {best.t:+.2f}, p {best.p:.3f}, which becomes {best.p_adj:.3f} "
+        f"after six tests.",
+        "",
+        "A p after correction above 0.05 means the result could be luck even on this "
+        "short list. Six tests is a far lower bar than the 469-method search, but the "
+        "bar still has to be cleared, not assumed.",
+    ]
+    REPORT.parent.mkdir(parents=True, exist_ok=True)
+    REPORT.write_text("\n".join(lines) + "\n")
+    print(df.round(3).to_string(index=False))
+    print(f"\nwrote {REPORT.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()

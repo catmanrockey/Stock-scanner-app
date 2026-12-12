@@ -986,10 +986,11 @@ def _value_quality_test(f: Fundamentals):
 
     Six bands, two points each: book-to-market, earnings yield, Piotroski,
     accruals, gross profit / assets, and Ohlson O. Needs three or more of the
-    six. On 4,553 company-years from 2010 to 2025 (every S&P 500 member of its
-    year, delisted names included) the closest mix measured in the same search
-    beat the average member by about 5 points a year, in 11 of 16 years. The old
-    12.9 point figure came from companies that still trade today: it was too high.
+    six. On 4,553 company-years from 2010 to 2025, with the wider tag fallbacks
+    and delisted names included, the equal-weight six-signal mix measured about
+    zero against the average member. The four-signal subset (book/market, gross
+    profit/assets, accruals, Ohlson O) reached 4.5 points a year in 10 of 16
+    years, which is p 0.16 after six tests: promising, not proven.
     """
     checks = []
     pb = f.pb_val()
@@ -4115,9 +4116,10 @@ def scan_value_quality_rank(df: pd.DataFrame, top_n: int = 10) -> pd.DataFrame:
     Old-style tests use fixed cut-offs. This method puts every stock on a
     0-100 scale against today's scan, so a quiet market and a cheap market
     score the same. It needs all six numbers. On 4,553 company-years from 2010
-    to 2025 (delisted members included) the measured mix nearest this one beat the
-    average member by about 5 points a year, in 11 of 16 years. The best pair in
-    the same search reached 8.2 points in 12 of 16 years.
+    to 2025 (wider tag fallbacks, delisted members included) this equal-weight
+    six-signal mix measured about zero against the average member. The strongest
+    four-signal subset reached 4.5 points a year, in 10 of 16 years, p 0.16 after
+    six tests. Use it to rank, not as a promise of extra return.
     """
     if df is None or df.empty:
         return pd.DataFrame()
@@ -4681,10 +4683,10 @@ def render_value_verdict(item_data):
     st.caption("Bands: book-to-market 0.67 (P/B 1.5) and 0.33 (P/B 3); earnings yield 8% and 5%; "
                "Piotroski 7; Altman 3 and 1.8; Ohlson O -3.2 (3.8% distress) and -1.0; "
                "shareholder yield 4% and 2%. On 4,553 company-years from 2010 to 2025, with "
-               "delisted names included, the best value-plus-quality mix in the same search "
-               "(book/market, gross profit/assets, accruals, Ohlson O) put the top fifth 8.2 points "
-               "a year above the average member, in 12 of 16 years. Book/market with Piotroski and "
-               "accruals reached 5.0 points in 12 of 16 years. It is evidence, not a promise.")
+               "delisted names included, the value-plus-quality subset (book/market, gross "
+               "profit/assets, accruals, Ohlson O) put the top fifth 4.5 points a year above the "
+               "average member, in 10 of 16 years. After six tests that is p 0.16: it is a "
+               "ranking aid, not a proven edge.")
 
 
 def render_key_numbers(item_data):
@@ -6412,11 +6414,10 @@ if "scan_df" in st.session_state:
                                  width="stretch", hide_index=True)
                     st.caption("Every stock is scored against the other stocks in today's scan, not "
                                "against a fixed cut-off. Measured on 4,553 company-years "
-                               "(2010-2025, delisted names included): the best mix in the same search "
+                               "(2010-2025, delisted names included): the value-plus-quality subset "
                                "(book/market, gross profit/assets, accruals, Ohlson O) beat the average "
-                               "member by 8.2 points a year, in 12 of 16 years. Book/market with "
-                               "Piotroski and accruals reached 5.0 points in 12 of 16 years. "
-                               "It is evidence, not a promise.")
+                               "member by 4.5 points a year, in 10 of 16 years. After six tests that is "
+                               "p 0.16, so it is a ranking aid, not a proven edge.")
             vq_top = get_top_value_quality(df, top_n=3)
             with st.expander(f"💵 Value + Quality — Top {len(vq_top)} Passers", expanded=True):
                 if vq_top.empty:

@@ -43,20 +43,32 @@ INSTANT = {
     "curr_l": ["LiabilitiesCurrent"],
     "liab": ["Liabilities"],
     "equity": ["StockholdersEquity",
-               "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"],
+               "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
+               "CommonStockholdersEquity"],
+
     "cash": ["CashAndCashEquivalentsAtCarryingValue",
-             "CashCashEquivalentsAndShortTermInvestments"],
-    "debt": ["LongTermDebtNoncurrent", "LongTermDebt", "DebtAndCapitalLeaseObligations"],
+             "CashCashEquivalentsAndShortTermInvestments",
+             "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"],
+    "debt": ["LongTermDebtNoncurrent", "LongTermDebt", "DebtAndCapitalLeaseObligations",
+             "LongTermDebtAndCapitalLeaseObligations"],
     "debt_cur": ["LongTermDebtCurrent", "DebtCurrent", "ShortTermBorrowings"],
 }
 # Facts that cover a full year (income statement, cash flow).
 DURATION = {
     "rev": ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax",
-            "SalesRevenueNet"],
+            "SalesRevenueNet", "RevenueFromContractWithCustomerIncludingAssessedTax"],
     "gp": ["GrossProfit"],
+    # Gross profit is filled as revenue minus cost when the tag is missing.
+    "cost": ["CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold"],
     "ebit": ["OperatingIncomeLoss"],
+    # Used only when operating income is not tagged: EBIT = pre-tax income plus
+    # interest expense, so the definition does not change for a levered company.
+    "pretax": ["IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+               "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"],
+    "interest": ["InterestExpense", "InterestExpenseDebt", "InterestExpenseNonoperating"],
     "ni": ["NetIncomeLoss", "ProfitLoss"],
-    "cfo": ["NetCashProvidedByUsedInOperatingActivities"],
+    "cfo": ["NetCashProvidedByUsedInOperatingActivities",
+            "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"],
     "bb": ["PaymentsForRepurchaseOfCommonStock"],
     "div": ["PaymentsOfDividendsCommonStock", "PaymentsOfDividends"],
     "tax": ["IncomeTaxExpenseBenefit"],
@@ -106,6 +118,38 @@ def merged(tags: dict[str, list[str]], period: str, kind: str) -> dict[str, dict
             data.update(got)
         out[field] = data
     return out
+
+
+def fill_derived(fields: dict[str, dict[int, float]]) -> None:
+    """Fill a missing field from two others. Never overwrites a filed value.
+
+    Total liabilities is assets minus equity when the tag is absent, and the
+    reverse, because book value and total liabilities are the same identity. Gross
+    profit is revenue minus cost of revenue when the company only tags cost. Each
+    value comes straight from the filing; nothing is estimated.
+    """
+    assets = fields.get("assets", {})
+    liab = fields.setdefault("liab", {})
+    equity = fields.setdefault("equity", {})
+    for cik, a in assets.items():
+        if cik not in equity and cik in liab and np.isfinite(a) and np.isfinite(liab[cik]):
+            equity[cik] = a - liab[cik]
+        if cik not in liab and cik in equity and np.isfinite(a) and np.isfinite(equity[cik]):
+            liab[cik] = a - equity[cik]
+    rev = fields.get("rev", {})
+    cost = fields.get("cost", {})
+    gp = fields.setdefault("gp", {})
+    for cik, r in rev.items():
+        c = cost.get(cik)
+        if cik not in gp and c is not None and np.isfinite(r) and np.isfinite(c):
+            gp[cik] = r - c
+    ebit = fields.setdefault("ebit", {})
+    pretax = fields.get("pretax", {})
+    interest = fields.get("interest", {})
+    for cik, p in pretax.items():
+        if cik not in ebit and np.isfinite(p):
+            i = interest.get(cik, 0.0)
+            ebit[cik] = p + (i if np.isfinite(i) else 0.0)
 
 
 def price_series(ticker: str) -> pd.Series | None:
@@ -263,6 +307,8 @@ def main() -> None:
         prev = {**dur_p, "shares": shares_p}
         cur.update(instant)
         prev.update(instant_p)
+        fill_derived(cur)
+        fill_derived(prev)
 
         live = members[(members["start"] <= day) & (members["end"] >= day)]
         made = 0
