@@ -3909,6 +3909,182 @@ def _fmt_value(v, unit: str) -> str:
     return f"{x:,.2f}"
 
 
+def _api_json(url: str, params: dict, timeout: int = 15):
+    """GET a JSON API. Any failure returns None: the caller then shows nothing."""
+    try:
+        r = requests.get(url, params=params, timeout=timeout)
+        if r.status_code != 200:
+            return None
+        return r.json()
+    except Exception:
+        return None
+
+
+def analyst_source_keys() -> dict:
+    """Which outside data sources have a key on this deployment."""
+    return {name: get_secret_default(env, "").strip()
+            for name, env in (("FMP", "FMP_API_KEY"), ("Finnhub", "FINNHUB_API_KEY"),
+                              ("Business Quant", "BUSINESSQUANT_API_KEY"))}
+
+
+def _pick_num(items, names):
+    """First numeric value found under any of `names` in a dict."""
+    if not isinstance(items, dict):
+        return np.nan
+    for n in names:
+        x = _num(items.get(n))
+        if np.isfinite(x):
+            return float(x)
+    return np.nan
+
+
+@st.cache_data(ttl=86400, show_spinner=False)
+def analyst_snapshot(ticker: str) -> dict:
+    """Analyst estimates, targets, ratings and insider trades for one ticker.
+
+    Three optional sources: FMP (estimates, targets, ratings), Finnhub (recommendation
+    trends, insider trades, earnings surprises) and Business Quant (estimates). Each
+    call is skipped when its key is absent. Every value keeps its source label and its
+    as-of date; a value that a source did not return is left empty, never filled in.
+    """
+    keys = analyst_source_keys()
+    out = {"ticker": ticker, "sources": [k for k, v in keys.items() if v], "errors": [],
+           "rows": []}
+
+    def row(label, value, unit, source, as_of=""):
+        if np.isfinite(_num(value)):
+            # Whole numbers are counts: do not print them as 1.00.
+            text = (f"{int(value):,}" if (not unit and float(value).is_integer())
+                    else _fmt_value(value, unit))
+            out["rows"].append({"Metric": label, "Value": text,
+                                "Source": source, "As of": as_of})
+
+    if keys.get("FMP"):
+        est = _api_json("https://financialmodelingprep.com/stable/analyst-estimates",
+                        {"symbol": ticker, "period": "annual", "limit": 8, "apikey": keys["FMP"]})
+        if isinstance(est, list) and est:
+            today = pd.Timestamp.today().normalize()
+            future = sorted([e for e in est if isinstance(e, dict) and e.get("date")
+                             and pd.Timestamp(e["date"]) > today], key=lambda e: e["date"])
+            if future:
+                e = future[0]
+                row(f"EPS estimate, FY {str(e['date'])[:4]}", _pick_num(e, ["epsAvg", "eps"]), "$",
+                    "FMP", str(e["date"]))
+                row("Analysts giving that estimate", _pick_num(e, ["numAnalystsEps", "numAnalysts"]),
+                    "", "FMP", str(e["date"]))
+        else:
+            out["errors"].append("FMP estimates unavailable")
+        tgt = _api_json("https://financialmodelingprep.com/stable/price-target-consensus",
+                        {"symbol": ticker, "apikey": keys["FMP"]})
+        if isinstance(tgt, list) and tgt and isinstance(tgt[0], dict):
+            t = tgt[0]
+            row("Analyst price target", _pick_num(t, ["targetConsensus", "targetMedian"]), "$", "FMP")
+            row("Target range low", _pick_num(t, ["targetLow"]), "$", "FMP")
+            row("Target range high", _pick_num(t, ["targetHigh"]), "$", "FMP")
+        else:
+            out["errors"].append("FMP price target unavailable")
+        rat = _api_json("https://financialmodelingprep.com/stable/ratings-historical",
+                        {"symbol": ticker, "limit": 1, "apikey": keys["FMP"]})
+        if isinstance(rat, list) and rat and isinstance(rat[0], dict):
+            r0 = rat[0]
+            text = str(r0.get("rating") or r0.get("ratingRecommendation") or "").strip()
+            if text:
+                out["rows"].append({"Metric": "Latest analyst rating", "Value": text,
+                                    "Source": "FMP", "As of": str(r0.get("date", ""))})
+
+    if keys.get("Finnhub"):
+        rec = _api_json("https://finnhub.io/api/v1/stock/recommendation",
+                        {"symbol": ticker, "token": keys["Finnhub"]})
+        if isinstance(rec, list) and rec:
+            rec = sorted([r for r in rec if isinstance(r, dict)], key=lambda r: str(r.get("period", "")))
+            def pos(r):
+                b = _num(r.get("strongBuy")) + _num(r.get("buy"))
+                tot = b + _num(r.get("hold")) + _num(r.get("sell")) + _num(r.get("strongSell"))
+                return (b / tot * 100.0, tot) if (np.isfinite(b) and np.isfinite(tot) and tot > 0) else (np.nan, np.nan)
+            p_now, n_now = pos(rec[-1])
+            p_old, _ = pos(rec[max(0, len(rec) - 4)])
+            row("Analysts positive", p_now, "%", "Finnhub", str(rec[-1].get("period", "")))
+            if np.isfinite(p_now) and np.isfinite(p_old):
+                row("Change in positive share over 3 months", p_now - p_old, "", "Finnhub",
+                    str(rec[-1].get("period", "")))
+            row("Analysts covering", n_now, "", "Finnhub", str(rec[-1].get("period", "")))
+        ins = _api_json("https://finnhub.io/api/v1/stock/insider-transactions",
+                        {"symbol": ticker, "token": keys["Finnhub"]})
+        data = ins.get("data") if isinstance(ins, dict) else None
+        if isinstance(data, list) and data:
+            dates = [pd.Timestamp(d.get("transactionDate")) for d in data
+                     if isinstance(d, dict) and d.get("transactionDate")]
+            if dates:
+                end = max(dates)
+                start = end - pd.Timedelta(days=90)
+                window = [d for d in data if d.get("transactionDate")
+                          and start <= pd.Timestamp(d["transactionDate"]) <= end]
+                buys = sum(1 for d in window if _num(d.get("change")) > 0)
+                sells = sum(1 for d in window if _num(d.get("change")) < 0)
+                net = sum(_num(d.get("change")) for d in window if np.isfinite(_num(d.get("change"))))
+                row("Insider buys, last 90 days", buys, "", "Finnhub", end.date().isoformat())
+                row("Insider sells, last 90 days", sells, "", "Finnhub", end.date().isoformat())
+                row("Insider net shares, last 90 days", net, "", "Finnhub", end.date().isoformat())
+        sur = _api_json("https://finnhub.io/api/v1/stock/earnings",
+                        {"symbol": ticker, "token": keys["Finnhub"]})
+        if isinstance(sur, list) and sur:
+            q = sorted([x for x in sur if isinstance(x, dict)], key=lambda x: str(x.get("period", "")))[-4:]
+            beat = [x for x in q if np.isfinite(_num(x.get("actual"))) and np.isfinite(_num(x.get("estimate")))
+                    and _num(x["actual"]) > _num(x["estimate"])]
+            if q:
+                out["rows"].append({"Metric": f"Earnings beats, last {len(q)} quarters",
+                                    "Value": f"{len(beat)} of {len(q)}", "Source": "Finnhub",
+                                    "As of": str(q[-1].get("period", ""))})
+
+    if keys.get("Business Quant"):
+        bq = _api_json("https://data.businessquant.com/estimates",
+                       {"ticker": ticker, "mode": "eps", "api_key": keys["Business Quant"]})
+        items = bq.get("data") if isinstance(bq, dict) else (bq if isinstance(bq, list) else None)
+        if isinstance(items, list):
+            for e in items:
+                eps = _pick_num(e, ["eps", "epsConsensus", "eps_consensus"])
+                if np.isfinite(eps) and str(e.get("period") or e.get("fiscalYear") or ""):
+                    row(f"Business Quant EPS estimate {e.get('period') or e.get('fiscalYear')}",
+                        eps, "$", "Business Quant")
+                    break
+
+    if not out["rows"] and not keys.get("FMP") and not keys.get("Finnhub") and not keys.get("Business Quant"):
+        out["errors"].append("No outside key set")
+    return out
+
+
+def render_analyst_view(item_data):
+    """Outside analyst and insider data, with the source and date of every value."""
+    ticker = item_data.get("Ticker")
+    if not ticker:
+        return
+    keys = analyst_source_keys()
+    configured = [k for k, v in keys.items() if v]
+    st.markdown("**🏦 Analyst and insider data**")
+    if not configured:
+        st.caption("No outside source is set. Add FMP_API_KEY, FINNHUB_API_KEY or "
+                   "BUSINESSQUANT_API_KEY in Streamlit Secrets to fill this panel. "
+                   "The score does not use these fields.")
+        return
+    snap = analyst_snapshot(str(ticker))
+    if snap.get("rows"):
+        st.dataframe(pd.DataFrame(snap["rows"]), width="stretch", hide_index=True)
+        price = _num(item_data.get("Price"))
+        tgt = next((_num(r["Value"].replace("$", "")) for r in snap["rows"]
+                    if r["Metric"] == "Analyst price target"), np.nan)
+        if np.isfinite(tgt) and np.isfinite(price) and price > 0:
+            st.caption(f"Target is {(tgt / price - 1) * 100:+.1f}% versus the price of ${price:,.2f}. "
+                       "Published studies find targets are about 15% too high and only about 38% "
+                       "are met after 12 months, so treat this as one opinion.")
+    else:
+        st.caption(f"No data returned for {ticker} from {', '.join(configured)}. "
+                   "Check the key, the daily limit, or the ticker format.")
+    if snap.get("errors"):
+        st.caption("Not available: " + "; ".join(snap["errors"]) + ".")
+    st.caption(f"Sources in use: {', '.join(configured)}. Each value keeps its own date. "
+               "These fields do not change the quality score or the buy rule.")
+
+
 def render_key_numbers(item_data):
     """Every number the audit measured, with N/A where it is missing."""
     rows = [{"Metric": label, "Value": _fmt_value(item_data.get(key), unit)}
@@ -4885,6 +5061,7 @@ with st.container(border=True):
             st.caption(f"**Sector P/E used:** {res.get('Sector P/E')}")
             render_fair_value_methods(res)
             render_key_numbers(res)
+            render_analyst_view(res)
             render_peers(res)
             render_forecaster_signals(res)
             render_institutional_audit(res)
