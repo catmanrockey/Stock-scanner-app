@@ -52,6 +52,9 @@ def save_batch(key: str) -> int:
             time.sleep(5)
             continue
         if r.status_code == 429:
+            if "monthly" in r.text.lower():
+                log("monthly symbol limit reached; stopping")
+                return -2
             log("hour used up")
             return -1
         if r.status_code != 200:
@@ -107,6 +110,8 @@ def main() -> None:
         if saved > 0:
             publish()
         left = todo()
+        (ROOT / "cache" / "TIINGO_PROGRESS.txt").write_text(
+            f"{time.strftime('%Y-%m-%d %H:%M:%S')} saved={len(left) and 373 - len(left)} left={len(left)}\n")
         if not left:
             log("all done")
             return
