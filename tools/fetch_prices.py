@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""Download daily prices for the panel names and keep them in cache/.
+
+Files are skipped when they already exist, so the script resumes. Delisted
+names come from Tiingo (cache/tiingo2_<TICKER>.csv); the rest come from
+yfinance, which needs no key.
+
+Usage:
+    python3 tools/fetch_prices.py            # all panel names
+    python3 tools/fetch_prices.py 20         # just the first 20 missing
+"""
+import sys
+import time
+from pathlib import Path
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parent.parent
+CACHE = ROOT / "cache"
+PANEL = ROOT / "data" / "panel.csv"
+
+
+def have(ticker: str) -> bool:
+    return (CACHE / f"daily_{ticker}.csv").exists() or (CACHE / f"tiingo2_{ticker}.csv").exists()
+
+
+def main() -> None:
+    limit = int(sys.argv[1]) if len(sys.argv) > 1 else 10 ** 6
+    tickers = sorted(pd.read_csv(PANEL)["ticker"].dropna().unique())
+    todo = [t for t in tickers if not have(t)][:limit]
+    print(f"{len(todo)} to fetch of {len(tickers)} panel names", flush=True)
+    import yfinance as yf
+
+    done = 0
+    for t in todo:
+        try:
+            h = yf.Ticker(t).history(start="2009-01-01", auto_adjust=True)
+            if h is None or h.empty:
+                print(f"no rows {t}", flush=True)
+                continue
+            out = h[["Close"]].rename(columns={"Close": "adjClose"})
+            out.index = pd.to_datetime(out.index).tz_localize(None)
+            out.index.name = "date"
+            out.to_csv(CACHE / f"daily_{t}.csv")
+            done += 1
+            print(f"saved {t} ({len(out)} rows)", flush=True)
+        except Exception as exc:
+            print(f"fail {t}: {type(exc).__name__}", flush=True)
+        time.sleep(0.5)
+    print(f"finished, {done} saved", flush=True)
+
+
+if __name__ == "__main__":
+    main()
