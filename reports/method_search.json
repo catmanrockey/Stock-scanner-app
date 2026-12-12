@@ -1,0 +1,15 @@
+{
+  "best": {
+    "cagr": 37.809967984444114,
+    "universe": 24.551447799475866,
+    "spread": 13.258520184968248,
+    "beat": 13,
+    "years": 16,
+    "first": 13.226255451479108,
+    "second": 13.284325191334512,
+    "worst_half": 13.226255451479108,
+    "method": "accruals(1.5) + momentum(0.5) + Piotroski(1.5) + book/market(1.5) + Ohlson O(1.5)",
+    "kind": "random"
+  },
+  "p_value": 0.0
+}
