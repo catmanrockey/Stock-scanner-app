@@ -2632,6 +2632,127 @@ def calculate_liquidity_capacity(close_price: float, shares_out: float, hist_df)
         summary = f"Caution: ${adv_m:.1f}M average daily dollar volume. Micro-cap liquidity with elevated slippage risk."
     return {"adv_m": adv_m, "is_liquid": is_liquid, "tier": tier, "summary": summary}
 
+QUALITY_TAGS = {
+    "ni": ["NetIncomeLoss", "ProfitLoss"],
+    "ocf": ["NetCashProvidedByUsedInOperatingActivities"],
+    "capex": ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"],
+    "sh": ["WeightedAverageNumberOfDilutedSharesOutstanding"],
+    "assets": ["Assets"], "ca": ["AssetsCurrent"], "cl": ["LiabilitiesCurrent"],
+    "rev": ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "SalesRevenueNet"],
+    "cogs": ["CostOfRevenue", "CostOfGoodsAndServicesSold"],
+    "debt": ["LongTermDebtNoncurrent", "LongTermDebt"],
+    "ebit": ["OperatingIncomeLoss"],
+}
+
+
+def _ramp(x, low, high, points=20.0):
+    """Straight line from 0 points at `low` to `points` at `high`."""
+    if not np.isfinite(_num(x)):
+        return np.nan
+    return float(np.clip((x - low) / (high - low), 0.0, 1.0) * points)
+
+
+def quality_v2(us_gaap: dict, as_of: str) -> dict:
+    """Quality score built from filings only (0-100, five equal parts).
+
+    Parts: free cash flow on invested capital, gross profit on assets, return on
+    invested capital, Piotroski F-score, and low accruals. The weights and the
+    direction come from a 2014-2024 test of 133 S&P 500 names; each part had the
+    same sign in the build half and the hold-out half. Missing parts are not scored
+    as zero: the score is the average of the parts that the filings support, and a
+    score needs at least three parts.
+    """
+    empty = {"score": np.nan, "parts": {}, "gates": ["NO FILINGS"], "gate_txt": "NO FILINGS"}
+    if not us_gaap:
+        return empty
+    f = {k: annual_facts(us_gaap, tags, as_of) for k, tags in QUALITY_TAGS.items()}
+    ends = sorted(e for e in f["ni"] if e in f["assets"] and e in f["ocf"])
+    if not ends:
+        return empty
+    e0 = ends[-1]
+    e1 = ends[-2] if len(ends) > 1 else None
+    get = lambda d, e: (d or {}).get(e, np.nan)  # noqa: E731
+    assets, ni, ocf = get(f["assets"], e0), get(f["ni"], e0), get(f["ocf"], e0)
+    ca, cl = get(f["ca"], e0), get(f["cl"], e0)
+    rev, cogs = get(f["rev"], e0), get(f["cogs"], e0)
+    ebit, sh = get(f["ebit"], e0), get(f["sh"], e0)
+    capex = get(f["capex"], e0)
+    a1, n1, o1 = get(f["assets"], e1), get(f["ni"], e1), get(f["ocf"], e1)
+    ca1, cl1, ltd1 = get(f["ca"], e1), get(f["cl"], e1), get(f["debt"], e1)
+    rev1, cogs1, sh1 = get(f["rev"], e1), get(f["cogs"], e1), get(f["sh"], e1)
+    ltd = get(f["debt"], e0)
+
+    ic = assets - cl if (np.isfinite(assets) and np.isfinite(cl)) else np.nan
+    fcf = ocf - (capex if np.isfinite(capex) else 0.0)
+    roa = ni / assets if (np.isfinite(ni) and np.isfinite(assets) and assets > 0) else np.nan
+    roa1 = n1 / a1 if (np.isfinite(n1) and np.isfinite(a1) and a1 > 0) else np.nan
+    cr = ca / cl if (np.isfinite(ca) and np.isfinite(cl) and cl > 0) else np.nan
+    cr1 = ca1 / cl1 if (np.isfinite(ca1) and np.isfinite(cl1) and cl1 > 0) else np.nan
+    gm = (rev - cogs) / rev if (np.isfinite(rev) and rev > 0 and np.isfinite(cogs)) else np.nan
+    gm1 = (rev1 - cogs1) / rev1 if (np.isfinite(rev1) and rev1 > 0 and np.isfinite(cogs1)) else np.nan
+    turn = rev / assets if (np.isfinite(rev) and np.isfinite(assets) and assets > 0) else np.nan
+    turn1 = rev1 / a1 if (np.isfinite(rev1) and np.isfinite(a1) and a1 > 0) else np.nan
+    lev = ltd / assets if (np.isfinite(ltd) and np.isfinite(assets) and assets > 0) else np.nan
+    lev1 = ltd1 / a1 if (np.isfinite(ltd1) and np.isfinite(a1) and a1 > 0) else np.nan
+
+    f_score = int(sum([
+        bool(roa > 0), bool(ocf > 0),
+        bool(np.isfinite(roa1) and roa > roa1),
+        bool(ocf > ni),
+        bool(np.isfinite(lev1) and lev < lev1),
+        bool(np.isfinite(cr1) and cr > cr1),
+        bool(np.isfinite(sh1) and sh1 > 0 and np.isfinite(sh) and sh <= sh1 * 1.001),
+        bool(np.isfinite(gm1) and gm > gm1),
+        bool(np.isfinite(turn1) and turn > turn1),
+    ]))
+
+    parts = {
+        "FCF / invested capital": _ramp(fcf / ic if (np.isfinite(ic) and ic > 0) else np.nan, 0.0, 0.20),
+        "Gross profit / assets": _ramp((rev - cogs) / assets if (np.isfinite(rev) and np.isfinite(cogs)) else np.nan, 0.10, 0.50),
+        "ROIC": _ramp(ebit / ic if (np.isfinite(ebit) and np.isfinite(ic) and ic > 0) else np.nan, 0.0, 0.30),
+        "Piotroski F": round(f_score / 9.0 * 20.0, 1),
+        "Low accruals": _ramp(-(ni - ocf) / assets if (np.isfinite(ni) and np.isfinite(ocf) and np.isfinite(assets) and assets > 0) else np.nan, -0.10, 0.10),
+    }
+    known = {k: v for k, v in parts.items() if np.isfinite(_num(v))}
+    # Each part is worth 20 points, so five parts are worth 100.
+    score = round(float(np.mean(list(known.values())) * 5.0), 1) if len(known) >= 3 else np.nan
+
+    gates = []
+    if np.isfinite(sh) and np.isfinite(sh1) and sh1 > 0 and sh > sh1 * 1.02:
+        gates.append("SHARES UP >2%")
+    if np.isfinite(ltd) and np.isfinite(assets) and assets > 0 and ltd / assets > 0.60:
+        gates.append("DEBT >60% OF ASSETS")
+    return {"score": score, "parts": {k: (round(v, 1) if np.isfinite(_num(v)) else np.nan)
+                                       for k, v in parts.items()},
+            "gates": gates, "gate_txt": ", ".join(gates) if gates else "PASS"}
+
+
+def apply_quality_status(df: pd.DataFrame) -> pd.DataFrame:
+    """Let quality open a buy and let weak quality veto one.
+
+    A stock with a quality score of 65 or more, no quality gate, and a price no more
+    than 50% above fair value goes into the buy zone even without the discount. A
+    stock that is cheap but scores under 50 loses its buy zone. Everything else keeps
+    the status the audit gave it.
+    """
+    if df is None or df.empty or "Quality Score" not in df.columns:
+        return df
+    out = df.copy()
+    q = pd.to_numeric(out["Quality Score"], errors="coerce")
+    price = pd.to_numeric(out.get("Price"), errors="coerce")
+    fair = pd.to_numeric(out.get("Fair Value"), errors="coerce")
+    gate = out["Quality Gate"].astype(str) if "Quality Gate" in out.columns else pd.Series("PASS", index=out.index)
+    status = out["Status"].astype(str)
+    gate_ok = ~gate.str.contains("NO FILINGS", na=False) & (gate == "PASS")
+    strong = (q >= 65) & gate_ok & np.isfinite(price) & np.isfinite(fair) & (price <= fair * 1.5)
+    weak = q < 50
+    open_slot = status.str.startswith(("Tactical", "Cheap, but", "Wait (", "Near (", "At 52W"))
+    out.loc[open_slot & strong, "Status"] = "IN BUY ZONE"
+    out.loc[(status == "IN BUY ZONE") & weak, "Status"] = "Buy Zone (weak quality)"
+    out["Quality Rank %"] = (q.rank(pct=True) * 100).round(0)
+    return out
+
+
 def sell_discipline(row: dict) -> tuple[str, str]:
     """Sell / trim / hold rule. One rule for the audit and the re-price pass."""
     risk = row.get("_risk") if isinstance(row.get("_risk"), dict) else {}
@@ -3229,6 +3350,8 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             "csuite_summary": csuite_res["summary"],
         }
 
+        q2 = quality_v2(gaap, _s.as_of)
+
         return {
             "Ticker": ticker,
             "Company": name,
@@ -3308,6 +3431,9 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             "Is International": "Yes" if is_adr else "No",
             "Currency Note": ccy_note,
             "Gates": ", ".join(gates) if gates else "PASS",
+            "Quality Score": q2["score"],
+            "Quality Gate": q2["gate_txt"],
+            "Quality Parts": q2["parts"],
             "Test Breakdown": test_scores,
             "Test Detail Breakdown": _s.test_detail_rows(),
             "Forecaster Breakdown": forecaster_breakdown,
@@ -3670,7 +3796,7 @@ def to_excel_bytes(df: pd.DataFrame, top10: pd.DataFrame) -> bytes:
     buf = io.BytesIO()
     skip_cols = {"Test Breakdown", "Forecaster Breakdown", "Institutional Breakdown",
                  "Quant Edge", "_ret_tail", "_fundamentals", "Fair Value Methods",
-                 "Growth Inputs", "_risk"}
+                 "Growth Inputs", "_risk", "Quality Parts"}
     export_cols = [c for c in df.columns if c not in skip_cols]
     top10_export = [c for c in top10.columns if c not in skip_cols]
     ind_df = build_industry_top10_df(df)
@@ -3742,6 +3868,7 @@ def render_fair_value_methods(item_data):
 
 
 KEY_NUMBER_FIELDS = [
+    ("Quality score (0-100)", "Quality Score", ""),
     ("Price", "Price", "$"),
     ("52-week high", "52W High", "$"),
     ("52-week low", "52W Low", "$"),
@@ -4583,6 +4710,7 @@ def run_scheduled_headless():
     ).reset_index(drop=True)
     df.insert(0, "Rank", df.index + 1)
     df, pe_table = apply_live_sector_pe(df)
+    df = apply_quality_status(df)
     print("Live sector P/E:", pe_table or "none (fixed table used)")
 
     log_scan(df)
@@ -5072,6 +5200,7 @@ if st.button("🚀 Run Full Market Discovery Scan", type="primary"):
         df.insert(0, "Rank", df.index + 1)
         df["Percentile"] = (df["Composite Score"].rank(pct=True) * 100).round(0).astype(int)
         df, pe_table = apply_live_sector_pe(df)
+        df = apply_quality_status(df)
         st.session_state["sector_pe_table"] = pe_table
 
         log_scan(df)
