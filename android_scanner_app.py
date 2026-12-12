@@ -251,14 +251,31 @@ def _num(x, default=np.nan) -> float:
         return default
 
 
-def _revenue_cagr(values, years: int = 3) -> float:
-    """Yearly revenue growth from annual filings, as a fraction. NaN when unusable."""
-    if not values or len(values) < years + 1:
+def _revenue_cagr(facts: dict, years: int = 3) -> float:
+    """Yearly revenue growth from annual filings, as a fraction. NaN when unusable.
+
+    `facts` maps period end -> revenue. The gap between the two filings is
+    measured in days, so a missing year cannot turn into a fake yearly rate.
+    """
+    ends = sorted(facts) if facts else []
+    if len(ends) < 2:
         return np.nan
-    first, last = _num(values[-(years + 1)]), _num(values[-1])
-    if not (np.isfinite(first) and np.isfinite(last) and first > 0 and last > 0):
+    last = ends[-1]
+    try:
+        target = pd.Timestamp(last) - pd.DateOffset(years=years)
+        near = [e for e in ends[:-1] if abs((pd.Timestamp(e) - target).days) <= 100]
+    except (ValueError, TypeError):
         return np.nan
-    return float(np.clip((last / first) ** (1.0 / years) - 1.0, -1.0, 3.0))
+    if not near:
+        return np.nan
+    first = min(near, key=lambda e: abs((pd.Timestamp(e) - target).days))
+    a, b = _num(facts[first]), _num(facts[last])
+    if not (np.isfinite(a) and np.isfinite(b) and a > 0 and b > 0):
+        return np.nan
+    span = (pd.Timestamp(last) - pd.Timestamp(first)).days / 365.25
+    if span < years - 0.5:
+        return np.nan
+    return float(np.clip((b / a) ** (1.0 / span) - 1.0, -1.0, 3.0))
 
 
 def _money(x) -> str:
@@ -620,8 +637,12 @@ def fair_value_methods(f: Fundamentals) -> dict:
                      _fv_dcf_value(fcf_ps, growth, COST_OF_EQUITY), True))
         rows.append((f"Sector P/E ({sp['pe']:.0f}x median) x normalised EPS",
                      eps_n * sp["pe"] if np.isfinite(eps_n) else np.nan, True))
-        rows.append((f"Earnings power value (normalised EPS / {COST_OF_EQUITY * 100:.1f}% cost of equity)",
-                     eps_n / COST_OF_EQUITY if np.isfinite(eps_n) else np.nan, True))
+        # A no-growth value must use current earnings, so it is not counting growth twice.
+        eps_epv = _num(f.eps_ttm)
+        if not (np.isfinite(eps_epv) and eps_epv > 0):
+            eps_epv = eps_n
+        rows.append((f"Earnings power value (current EPS / {COST_OF_EQUITY * 100:.1f}% cost of equity)",
+                     eps_epv / COST_OF_EQUITY if np.isfinite(eps_epv) else np.nan, True))
         rows.append(("Graham floor (sqrt(22.5 x EPS x book value))",
                      _graham_number(_num(f.eps_ttm), _num(f.book_value_per_share)), False))
         label = "Median of DCF, sector P/E, earnings power and analyst target"
@@ -1989,8 +2010,9 @@ def fetch_sec_xbrl_metrics(ticker: str, cik: str, mkt_cap: float = np.nan) -> di
         def latest_annual_series(tags, n=5):
             return list(annual_facts(us_gaap, tags).values())[-n:]
 
-        revs = latest_annual_series(["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "SalesRevenueNet"], 5)
-        out["rev_cagr_3y"] = _revenue_cagr(revs, 3)
+        rev_all = annual_facts(us_gaap, ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "SalesRevenueNet"])
+        revs = list(rev_all.values())[-5:]
+        out["rev_cagr_3y"] = _revenue_cagr(rev_all, 3)
         op_inc = latest_annual_series(["OperatingIncomeLoss"], 5)
         if len(revs) >= 3 and len(op_inc) == len(revs) and all(x > 0 for x in revs):
             margins = [o / r for o, r in zip(op_inc, revs)]
@@ -3580,9 +3602,10 @@ def render_fair_value_methods(item_data):
     c3.metric("Spread between methods", f"{spread:.0f}%" if np.isfinite(spread) else "N/A")
     st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True,
                  column_config={"Value": st.column_config.NumberColumn("Value", format="$%.2f")})
-    st.caption("The score and the buy zone use the middle (median) of the methods marked "
-               "'Yes'. A wide spread means the value is less certain. Rows marked "
-               "'reference only' are shown but do not enter the median.")
+    st.caption("The score and the buy zone use the median of the methods marked 'Yes'. "
+               "With an even number of methods the median is the average of the middle two, "
+               "so the highest and the lowest value do not set it. A wide spread means the "
+               "value is less certain. Rows marked 'reference only' never enter the median.")
     gi = item_data.get("Growth Inputs") if "Growth Inputs" in item_data else None
     if isinstance(gi, dict) and gi:
         st.caption("**Growth inputs** — " + " · ".join(
