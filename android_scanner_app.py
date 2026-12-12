@@ -1185,28 +1185,38 @@ _TAVILY_SCALES = {"k": 1e3, "thousand": 1e3, "m": 1e6, "million": 1e6,
 
 
 def _tavily_read_number(text: str, kind: str):
-    """Read one number of the given kind. None when the text is not clear enough."""
-    m = _TAVILY_NUMBER_RE.search(str(text or ""))
-    if not m:
-        return None
-    try:
-        value = float(m.group(2).replace(",", ""))
-    except ValueError:
-        return None
-    if m.group(1):
-        value = -value
-    unit = (m.group(3) or "").lower()
-    if kind == "pct":
-        if unit == "%":
-            return value / 100.0
-        return value / 100.0 if abs(value) > 1.5 else value
-    if kind == "money":
-        scale = _TAVILY_SCALES.get(unit)
-        if scale:
-            return value * scale
-        return value if abs(value) >= 1e5 else None
-    if kind == "price":
-        return None if unit else (value if 0.5 <= abs(value) <= 100000 else None)
+    """Read one number of the given kind. None when the text is not clear enough.
+
+    A year between the label and the value is skipped ("Gross margin (2026)"),
+    and an impossible percent is refused, so a year can never become a margin.
+    """
+    for m in _TAVILY_NUMBER_RE.finditer(str(text or "")):
+        try:
+            value = float(m.group(2).replace(",", ""))
+        except ValueError:
+            continue
+        unit = (m.group(3) or "").lower()
+        if m.group(1):
+            value = -value
+        is_year = not m.group(1) and 1900 <= abs(value) <= 2100 and unit in ("", "k", "m", "b", "t")
+        if kind == "pct":
+            if is_year and unit != "%":
+                continue
+            pct = value / 100.0 if (unit == "%" or abs(value) > 1.5) else value
+            if abs(pct) <= 5.0:
+                return pct
+            continue
+        if kind == "money":
+            scale = _TAVILY_SCALES.get(unit)
+            if scale:
+                return value * scale
+            if abs(value) >= 1e5 and not is_year:
+                return value
+            continue
+        if kind == "price":
+            if not unit and 0.5 <= abs(value) <= 100000 and not is_year:
+                return value
+            continue
     return None
 
 
@@ -1278,7 +1288,7 @@ def tavily_estimate_score(res: dict, research: dict) -> dict:
         return {"note": f"The score could not be re-run with these values: {exc}"}
     return {"score": shadow.composite, "base": _num(res.get("Composite Score"), 0.0),
             "coverage": shadow.evidence_coverage * 100.0, "used": used, "wanted": wanted,
-            "conflicts": conflicts, "note": ""}
+            "total": len(missing), "conflicts": conflicts, "note": ""}
 
 
 def render_tavily_estimate(est: dict) -> None:
@@ -1294,7 +1304,7 @@ def render_tavily_estimate(est: dict) -> None:
     c1, c2, c3 = st.columns(3)
     c1.metric("Score with web data", f"{est['score']}/100", f"{delta:+.1f} vs now")
     c2.metric("Data coverage", f"{est['coverage']:.0f}%")
-    c3.metric("Inputs filled", f"{len(est['used'])} of {est['wanted']}")
+    c3.metric("Inputs read", f"{len(est['used'])} of {est.get('total', est['wanted'])} missing")
     st.dataframe(pd.DataFrame(est["used"]), width="stretch", hide_index=True)
     st.caption("Estimate only. These web numbers are not used in the score, the ranking "
                "or the alerts. Check every value in the latest 10-K.")
@@ -1620,7 +1630,7 @@ def load_superinvestor_13f_overlap() -> dict:
     try:
         r_map = requests.get("https://www.sec.gov/files/company_tickers.json", headers=SEC_HEADERS, timeout=10)
         if r_map.status_code != 200:
-            return overlap
+            return None   # None means "not checked", {} means "checked, no overlap"
         norm_to_sym = {}
         for v in r_map.json().values():
             nm = _norm_issuer_name(v.get("title", ""))
@@ -1683,7 +1693,7 @@ EIGHT_K_ITEMS = {
 
 @st.cache_data(ttl=43200, show_spinner=False)
 def fetch_sec_sub_8k_and_links(cik: str) -> dict:
-    out = {"k10_url": "", "def14a_url": "", "flags_8k": [], "high_8k": False}
+    out = {"k10_url": "", "def14a_url": "", "flags_8k": [], "high_8k": False, "checked": False}
     if not cik:
         return out
     try:
@@ -1691,6 +1701,7 @@ def fetch_sec_sub_8k_and_links(cik: str) -> dict:
         if sub.status_code != 200:
             return out
         rec = sub.json().get("filings", {}).get("recent", {})
+        out["checked"] = True
         forms = rec.get("form", [])
         dates = rec.get("filingDate", [])
         accs = rec.get("accessionNumber", [])
@@ -1817,6 +1828,7 @@ def fetch_sec_xbrl_metrics(ticker: str, cik: str, mkt_cap: float = np.nan) -> di
         "sec_ebit": np.nan,
         "q10_warning": "Clean",
         "q10_summary": "Normal 10-Q trend",
+        "sec_ok": False,
         # --- v15 factor inputs ---
         "roic_pct": np.nan,
         "f_score": np.nan,
@@ -1833,6 +1845,7 @@ def fetch_sec_xbrl_metrics(ticker: str, cik: str, mkt_cap: float = np.nan) -> di
         if r is None or r.status_code != 200:
             return out
         us_gaap = r.json().get("facts", {}).get("us-gaap", {})
+        out["sec_ok"] = True
 
         def latest_annual_series(tags, n=5):
             return list(annual_facts(us_gaap, tags).values())[-n:]
@@ -2207,9 +2220,12 @@ def calculate_dupont_decomposition(roe: float, roa: float, de_ratio: float, op_m
     return {"net_margin_pct": net_margin_pct, "asset_turnover": asset_turn, "equity_multiplier": eq_mult, "calc_roe_pct": calc_roe_pct, "driver": driver, "is_leverage_heavy": is_leverage_heavy, "summary": summary}
 
 def calculate_shareholder_yield(div_yield: float, dilution_cagr: float, net_debt: float, fcf_conv: float) -> dict:
-    div_pct = round(float(div_yield), 2)
+    div_known = np.isfinite(_num(div_yield))
+    div_pct = round(float(div_yield), 2) if div_known else 0.0
     bb_pct = round(float(max(0.0, -dilution_cagr if pd.notna(dilution_cagr) and dilution_cagr < 0 else 0.0)), 2)
-    debt_paydown_pct = 0.8 if (net_debt < 0 and fcf_conv > 1.0) else (0.4 if (pd.notna(dilution_cagr) and dilution_cagr < -1.0) else 0.0)
+    # No filing input gives a debt-paydown yield, so none is counted. The old
+    # flat 0.8/0.4 values were a guess and changed the total and the rating.
+    debt_paydown_pct = 0.0
     total_yield = round(div_pct + bb_pct + debt_paydown_pct, 2)
     if total_yield >= 8.0:
         rating = "Elite (>8%)"
@@ -2219,7 +2235,8 @@ def calculate_shareholder_yield(div_yield: float, dilution_cagr: float, net_debt
         rating = "Moderate (2–5%)"
     else:
         rating = "Low (<2%)"
-    summary = f"Div {div_pct:.1f}% + Buybacks {bb_pct:.1f}% + Debt Paydown {debt_paydown_pct:.1f}% = {total_yield:.1f}% Total Yield."
+    div_txt = f"{div_pct:.1f}%" if div_known else "N/A"
+    summary = f"Div {div_txt} + Buybacks {bb_pct:.1f}% = {total_yield:.1f}% Total Yield (debt paydown not counted)."
     return {"div_yield": div_pct, "buyback_yield": bb_pct, "debt_paydown": debt_paydown_pct, "total_yield": total_yield, "rating": rating, "summary": summary}
 
 def calculate_valuation_percentile(tk, gaap: dict, price: float) -> dict:
@@ -2497,6 +2514,10 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
         except (TypeError, ValueError):
             eps_growth = np.nan
         rev_growth = info.get("revenueGrowth")
+        try:  # None here raised inside np.isfinite later and dropped the whole ticker
+            rev_growth = float(np.clip(float(rev_growth), -0.95, 3.0))
+        except (TypeError, ValueError):
+            rev_growth = np.nan
         fcf = info.get("freeCashflow")
         net_inc = info.get("netIncomeToCommon")
         total_cash = info.get("totalCash")
@@ -2592,8 +2613,14 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
         if not shares_out and mkt_cap > 0 and price > 0:
             shares_out = mkt_cap / price
 
-        beta = info.get("beta") or 1.0
-        div_yield = float(info.get("dividendRate") or 0.0) / float(price) * 100.0
+        # No default beta: 1.0 is not a measured value and it was shown as one.
+        try:
+            beta = float(info.get("beta")) if pd.notna(info.get("beta")) else np.nan
+        except (TypeError, ValueError):
+            beta = np.nan
+        div_rate = info.get("dividendRate")
+        div_yield = (float(div_rate) / float(price) * 100.0
+                     if div_rate is not None and pd.notna(div_rate) else np.nan)
 
         # Reporting currency differs from the share price currency (foreign companies / ADRs):
         # convert every money amount, and take per-share figures from totals over the share
@@ -2660,7 +2687,7 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             if dn_v > 0:
                 up_dn_vol_ratio = round(up_v / dn_v, 2)
             elif up_v > 0:
-                up_dn_vol_ratio = 1.5
+                up_dn_vol_ratio = np.nan   # no down-volume day: the ratio is undefined
 
         # Analyst EPS revisions & Insider Form 4 cluster lookup
         eps_rev_net = 0
@@ -2754,7 +2781,8 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
         roic_spread = _s.roic_spread
         fcf_conv = _s.fcf_conv
         val_model = _s.val_model
-        fcf_conv_pct = round(_s.fcf_conv * 100, 0) if not _s.is_financial else 0.0
+        fcf_conv_pct = (round(_s.fcf_conv * 100, 0)
+                        if (not _s.is_financial and np.isfinite(_num(_s.fcf_conv))) else np.nan)
 
         # 5-Signal Individual Stock Rise/Fall Forecaster
         target_upside_pct = ((float(analyst_target) - float(price)) / float(price) * 100.0) if (analyst_target and analyst_target > 0) else (((fair_val - float(price)) / max(float(price), 0.01)) * 100.0)
@@ -2929,8 +2957,12 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
         except Exception:
             pass
         map_13f = load_superinvestor_13f_overlap()
-        funds_13f = ", ".join(map_13f.get(ticker, [])) or "None (6 tracked funds)"
-        flags_8k_txt = "; ".join(sec_links.get("flags_8k", [])) or "Clean (No Item 4.01/4.02/5.02)"
+        funds_13f = ("Not checked (SEC 13F list unavailable)" if map_13f is None
+                     else (", ".join(map_13f.get(ticker, [])) or "None (6 tracked funds)"))
+        if sec_links.get("checked") is False:
+            flags_8k_txt = "Not checked (SEC 8-K list unavailable)"
+        else:
+            flags_8k_txt = "; ".join(sec_links.get("flags_8k", [])) or "Clean (No Item 4.01/4.02/5.02)"
         if sec_links.get("high_8k") and sell_action != "Review / Exit Risk":
             sell_action = "Review / Exit Risk"
             sell_reason = f"High-severity SEC 8-K filed: {flags_8k_txt}"
@@ -2996,7 +3028,8 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             "Forecaster": f_verdict,
             "Action": sell_action,
             "Sell Reason": sell_reason,
-            "10-Q Inflection": f"{sec['q10_warning']}: {sec['q10_summary']}",
+            "10-Q Inflection": (f"{sec['q10_warning']}: {sec['q10_summary']}" if sec.get("sec_ok")
+                                else "Not checked (SEC XBRL unavailable)"),
             "8-K Red Flags": flags_8k_txt,
             "13F Overlap": funds_13f,
             "Short % Float": short_pct_val,
@@ -3213,6 +3246,12 @@ def build_top10_portfolio(df: pd.DataFrame, budget: float) -> pd.DataFrame:
         if uncapped.any() and deficit > 0:
             selected.loc[uncapped, "Weight"] += deficit * (selected.loc[uncapped, "Weight"] / selected.loc[uncapped, "Weight"].sum())
 
+    # When the 25% sector cap cannot be met (fewer than 4 sectors in the pool)
+    # the loop above gives up with part of the budget unallocated. Scale the
+    # weights back to 100% so the table does not hide half the money.
+    weight_sum = selected["Weight"].sum()
+    if 0 < weight_sum < 1.0 - 1e-6:
+        selected["Weight"] = selected["Weight"] / weight_sum
     selected["Weight %"] = (selected["Weight"] * 100).round(1)
     selected["Alloc ($)"] = (selected["Weight"] * budget).round(2)
     selected["Shares"] = (selected["Alloc ($)"] / selected["Price"].replace(0, np.nan)).round(4)
@@ -3355,9 +3394,10 @@ def to_excel_bytes(df: pd.DataFrame, top10: pd.DataFrame) -> bytes:
     return buf.getvalue()
 
 def render_corridor_and_trend(item_data):
-    hi_52 = float(item_data.get("52W High", item_data["Price"]))
-    lo_52 = float(item_data.get("52W Low", item_data["Price"]))
-    dma_val = float(item_data.get("200-DMA", item_data["Price"]))
+    px_now = _num(item_data.get("Price"), 0.0)
+    hi_52 = _num(item_data.get("52W High"), px_now)
+    lo_52 = _num(item_data.get("52W Low"), px_now)
+    dma_val = _num(item_data.get("200-DMA"), px_now)
     trend_txt = str(item_data.get("200 Trend", "Above 200-DMA" if item_data["Price"] >= dma_val else "Below 200-DMA"))
     is_bull = "Above" in trend_txt
 
@@ -3465,7 +3505,10 @@ def evaluate_user_holdings_list(holdings: list[dict], cik_map: dict, macro: dict
         pl_pct = ((val - cost) / cost * 100.0) if cost > 0 else 0.0
         action = res["Action"] if res else "Hold (Watch Valuation)"
         reason = res["Sell Reason"] if res else "Pending audit"
-        stop_at = float(get_secret_default("STOP_LOSS_PCT", "0") or 0)
+        try:
+            stop_at = float(str(get_secret_default("STOP_LOSS_PCT", "0")).strip().rstrip("%") or 0)
+        except (TypeError, ValueError):
+            stop_at = 0.0
         stopped = stop_at > 0 and pl_pct <= -stop_at
         if stopped:
             action, reason = "Stop-Loss Hit", f"Down {abs(pl_pct):.0f}% from your average cost (limit {stop_at:.0f}%)."
@@ -4223,15 +4266,30 @@ st.markdown(
 st.caption("15-Test Audit • Macro Forecaster • Pullback Guardrail • Excludes K-1 Partnerships")
 
 macro = fetch_macro_regime()
-with st.expander(f"🌍 Macro Market Forecaster — {macro['regime']} (Buffett {macro['buffett_pct']}% | Curve {macro['spread_10_2']:+.2f}%)", expanded=True):
+
+
+def _macro_fmt(key: str, template: str, dash: str = "N/A") -> str:
+    """Format one macro value, or show N/A when the feed gave nothing."""
+    value = _num(macro.get(key))
+    return template.format(value) if np.isfinite(value) else dash
+
+
+with st.expander(f"🌍 Macro Market Forecaster — {macro['regime']} (Buffett {_macro_fmt('buffett_pct', '{:.1f}%')} | Curve {_macro_fmt('spread_10_2', '{:+.2f}%')})", expanded=True):
+    buffett_now = _num(macro.get("buffett_pct"))
+    spread_now = _num(macro.get("spread_10_2"))
     mc1, mc2 = st.columns(2)
     with mc1:
-        st.metric("Buffett Mkt Cap/GDP", f"{macro['buffett_pct']}%", macro["buffett_status"], delta_color="inverse" if macro["buffett_pct"] >= 135 else "normal")
-        st.metric("Credit (HYG/IEF · VIX)", f"VIX {macro['vix']}", f"{macro['credit_status']} ({macro['hyg_ief_chg']:+.1f}%)")
+        st.metric("Buffett Mkt Cap/GDP", _macro_fmt("buffett_pct", "{:.1f}%"), macro["buffett_status"],
+                  delta_color="inverse" if (np.isfinite(buffett_now) and buffett_now >= 135) else "normal")
+        st.metric("Credit (HYG/IEF · VIX)", f"VIX {_macro_fmt('vix', '{:.1f}')}",
+                  f"{macro['credit_status']} ({_macro_fmt('hyg_ief_chg', '{:+.1f}%')})")
     with mc2:
-        st.metric("Treasury 10Y – 2Y", f"{macro['spread_10_2']:+.2f}%", f"{macro['curve_status']} (10Y {macro['y10']}%)", delta_color="inverse" if macro["spread_10_2"] < 0 else "normal")
-        st.metric("Equity Risk Premium", f"{macro['erp_pct']:+.2f}%", f"{macro['erp_status']} (SPX {macro['sp_vs_dma']:+.1f}% DMA)")
-    st.caption(f"**Guidance:** {macro['guidance']} *(US Mkt ~${macro['mkt_cap_t']}T vs GDP ${macro['gdp_t']}T · as of {macro['as_of']})*")
+        st.metric("Treasury 10Y – 2Y", _macro_fmt("spread_10_2", "{:+.2f}%"),
+                  f"{macro['curve_status']} (10Y {_macro_fmt('y10', '{:.2f}%')})",
+                  delta_color="inverse" if (np.isfinite(spread_now) and spread_now < 0) else "normal")
+        st.metric("Equity Risk Premium", _macro_fmt("erp_pct", "{:+.2f}%"),
+                  f"{macro['erp_status']} (SPX {_macro_fmt('sp_vs_dma', '{:+.1f}%')} DMA)")
+    st.caption(f"**Guidance:** {macro['guidance']} *(US Mkt ~{_macro_fmt('mkt_cap_t', '${:.1f}T')} vs GDP {_macro_fmt('gdp_t', '${:.1f}T')} · as of {macro['as_of']})*")
 
 with st.container(border=True):
     st.subheader("🔍 Instant Single-Stock 15-Test Lookup")
