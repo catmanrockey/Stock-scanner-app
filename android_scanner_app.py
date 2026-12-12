@@ -411,6 +411,7 @@ class ScoreResult:
     pre_evidence_score: float = 0.0
     fair_value_methods: list = field(default_factory=list)
     fair_value_growth: dict = field(default_factory=dict)
+    fair_gap_pct: float = np.nan   # price against fair value, separate from the buy zone
 
     def test_detail_rows(self) -> list:
         rows = []
@@ -635,7 +636,7 @@ def fair_value_methods(f: Fundamentals) -> dict:
                  if np.isfinite(_num(growth)) else "no growth data")
         rows.append((f"Discounted cash flow ({g_txt})",
                      _fv_dcf_value(fcf_ps, growth, COST_OF_EQUITY), True))
-        rows.append((f"Sector P/E ({sp['pe']:.0f}x median) x normalised EPS",
+        rows.append((f"Sector P/E table ({sp['pe']:.0f}x) x normalised EPS",
                      eps_n * sp["pe"] if np.isfinite(eps_n) else np.nan, True))
         # A no-growth value must use current earnings, so it is not counting growth twice.
         eps_epv = _num(f.eps_ttm)
@@ -892,7 +893,12 @@ def _score_nonfinancial(f: Fundamentals):
     fv = fair_value_methods(f)
     fair_val = fv["median"]
 
-    fcf_conv = (fcf / ni) if (np.isfinite(fcf) and np.isfinite(ni) and ni > 0) else np.nan
+    # Cash conversion is cash generated over reported profit. Operating cash flow is
+    # the right numerator; free cash flow is only a fallback when CFO is missing.
+    cfo = _num(f.cfo)
+    cash_gen = cfo if np.isfinite(cfo) else fcf
+    fcf_conv = ((cash_gen / ni)
+                if (np.isfinite(cash_gen) and np.isfinite(ni) and ni > 0) else np.nan)
     nd_ebitda = _num(f.net_debt_ebitda)
     if not np.isfinite(nd_ebitda):
         td, tc = _num(f.total_debt), _num(f.total_cash)
@@ -992,9 +998,10 @@ def score_stock(f: Fundamentals) -> ScoreResult:
     else:
         # No buy zone without a margin of safety, and no invented safe buy.
         safe_buy = np.nan
-        diff_pct = (((fair_val - price) / price) * 100.0
-                    if np.isfinite(fair_val) and price > 0 else np.nan)
+        diff_pct = np.nan
         status = "Tactical (no buy zone)" if np.isfinite(fair_val) else "No Valuation Basis"
+    fair_gap_pct = (((fair_val - price) / price) * 100.0
+                    if (np.isfinite(fair_val) and price > 0) else np.nan)
 
     n_scored = sum(1 for v in tests.values() if v is not None)
     if n_scored < (MIN_SCORED_TESTS_FIN if f.is_financial else MIN_SCORED_TESTS):
@@ -1021,6 +1028,7 @@ def score_stock(f: Fundamentals) -> ScoreResult:
         pre_evidence_score=round(known_score, 1),
         fair_value_methods=branch["fv"]["rows"],
         fair_value_growth=branch["fv"]["growth"],
+        fair_gap_pct=round(fair_gap_pct, 1) if np.isfinite(fair_gap_pct) else np.nan,
     )
 
 # ==============================================================================
@@ -3211,7 +3219,8 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             "Growth Inputs": _s.fair_value_growth,
             "Analyst Target": analyst_target,
             "Safe Buy / Stop": safe_buy,
-            "% Diff": round(diff_pct, 1),
+            "Fair Value Gap %": (_s.fair_gap_pct if np.isfinite(_num(_s.fair_gap_pct)) else np.nan),
+            "Buy Zone Gap %": (round(diff_pct, 1) if np.isfinite(_num(diff_pct)) else np.nan),
             "Status": status,
             "P/E": round(pe_val, 1) if np.isfinite(pe_val) else np.nan,
             "P/B": round(pb_val, 2) if np.isfinite(pb_val) else np.nan,
@@ -3228,7 +3237,7 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             "12-1M Mom %": mom_12_1m,
             "Asset Gr %": asset_growth_pct,
             "Accounting": acc_flag,
-            "FCF Conv %": fcf_conv_pct,
+            "Cash Conv %": fcf_conv_pct,
             "Altman Z": sec["altman_z"],
             "SEC SBC %": sec["sec_sbc_ocf"],
             "3Y Vol %": round(vol_3y, 1),
@@ -3915,12 +3924,19 @@ def tiingo_monthly(t: str, key: str):
     return adj, g["c"].last(), g["splitFactor"].prod()
 
 def pit_fair_value(gaap: dict, as_of: str, splits: pd.Series) -> float:
-    """FCF per share x 15 from filings made by as_of, on today's split basis."""
+    """Median of a filing DCF and a filing earnings-power value, on today's split basis.
+
+    The live rule uses several methods and the median. A past month has no analyst
+    estimate, so the backtest uses the two methods that a filing alone supports.
+    """
     ocf = annual_facts(gaap, ["NetCashProvidedByUsedInOperatingActivities"], as_of)
     capex = annual_facts(gaap, ["PaymentsToAcquirePropertyPlantAndEquipment",
                                 "PaymentsToAcquireProductiveAssets"], as_of)
     tag = "WeightedAverageNumberOfDilutedSharesOutstanding"
     sh = annual_facts(gaap, [tag], as_of)
+    ni = annual_facts(gaap, ["NetIncomeLoss", "ProfitLoss"], as_of)
+    rev = annual_facts(gaap, ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax",
+                              "SalesRevenueNet"], as_of)
     ends = [d for d in ocf if d in capex and d in sh]
     if not ends or (pd.Timestamp(as_of) - pd.Timestamp(ends[-1])).days > 550:
         return np.nan
@@ -3929,8 +3945,14 @@ def pit_fair_value(gaap: dict, as_of: str, splits: pd.Series) -> float:
                 if x.get("end") == end and x.get("filed", "9999") <= as_of)
     later = splits[(splits > 0) & (splits.index > pd.Period(filed, freq="M"))]
     shares = sh[end] * later.prod()
-    fcf = ocf[end] - capex[end]
-    return fcf / shares * 15.0 if fcf > 0 and shares > 0 else np.nan
+    if not (np.isfinite(shares) and shares > 0):
+        return np.nan
+    fcf_ps = (ocf[end] - capex[end]) / shares
+    growth = _revenue_cagr({d: v for d, v in rev.items() if d <= end}, 3)
+    dcf = _fv_dcf_value(fcf_ps, growth, COST_OF_EQUITY)
+    eps = (ni[end] / shares) if end in ni else np.nan
+    epv = (eps / COST_OF_EQUITY) if (np.isfinite(eps) and eps > 0) else np.nan
+    return _fv_median([dcf, epv])
 
 # ticker: (CIK confirmed against SEC filings or a CIK profile, last year it traded, bought out?)
 DELISTED = {"ATVI": (718877, 2023, True), "TWTR": (1418091, 2022, True), "CELG": (816284, 2019, True),
@@ -4074,10 +4096,9 @@ def buy_zone_rows(window_start, names, facts, raw, rets, last_full, as_of, kinds
                 fv = compute_pe_pb_fair_value(price, eps, bvps, roe, growth, kinds[t], target)["fair_val"]
                 hit = price <= fv * FINANCIAL_MOS and (price <= hi * 0.95 or growth >= 0.08)
             else:
-                if target > 0:
-                    fv = 0.55 * target + 0.45 * min(v, target * 1.25) if pd.notna(v) else target
-                else:
-                    fv = v
+                # Same rule as the live app: the middle of the values it has.
+                fv = (_fv_median([v, target]) if (pd.notna(v) and target > 0)
+                      else (v if pd.notna(v) else target))
                 hit = price <= fv * 0.78 and price <= hi * 0.90
             if hit:
                 hits.append(t)
