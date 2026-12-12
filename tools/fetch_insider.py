@@ -102,9 +102,14 @@ def main() -> None:
         if f"{y}q{q}" in done:
             continue
         d = one_quarter(y, q)
-        if d is not None and not d.empty:
-            parts.append(d)
-            print(f"{y}q{q}: {len(d)} rows", flush=True)
+        if d is None or d.empty:
+            # Not published yet, or the download failed. Do not mark it done:
+            # a marker written here makes the hole permanent.
+            print(f"{y}q{q}: no data yet, will retry next run", flush=True)
+            time.sleep(0.3)
+            continue
+        parts.append(d)
+        print(f"{y}q{q}: {len(d)} rows", flush=True)
         marker.parent.mkdir(parents=True, exist_ok=True)
         with marker.open("a") as fh:
             fh.write(f"{y}q{q}\n")

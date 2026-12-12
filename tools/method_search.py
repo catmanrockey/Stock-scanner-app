@@ -45,6 +45,11 @@ CLIP = {"bm": (-0.5, 5.0), "ey": (-2, 2), "gpa": (-1, 2), "sy": (-1, 2), "accrua
 
 def load(path: str | Path) -> pd.DataFrame:
     d = pd.read_csv(path).dropna(subset=["fwd"]).copy()
+    # An unapplied split can show book/market in the hundreds. That is a data
+    # error, not the cheapest stock: drop the value instead of clipping it to the top.
+    for col, hi in (("bm", 20.0), ("ey", 10.0), ("sy", 5.0)):
+        if col in d.columns:
+            d.loc[d[col] > hi, col] = np.nan
     for col, (lo, hi) in CLIP.items():
         d[col] = d[col].clip(lo, hi)
     return d
@@ -59,7 +64,10 @@ def score_frame(d: pd.DataFrame, weights: dict) -> pd.Series:
         if not higher:
             r = 1.0 - r
         parts.append(r * w)
-    return sum(parts) / sum(weights.values())
+    # A stock missing one signal must be dropped, not scored as if its percentile
+    # were zero. sell_rules and factor_check already drop it.
+    complete = pd.concat(parts, axis=1).notna().all(axis=1)
+    return (sum(parts) / sum(weights.values())).where(complete)
 
 
 def yearly(d: pd.DataFrame, score: pd.Series, frac: float = 0.2):
@@ -170,7 +178,8 @@ def main() -> None:
         extra = (f"Best method: {best['method']}.\n\n"
                  f"Shuffle test over 200 runs: the same ranking on scrambled returns reached "
                  f"{best['spread']:+.1f}% or better in {p_value * 100:.0f}% of runs. "
-                 f"Lower is better; under 5% means the edge is unlikely to be chance.")
+                 f"Lower is better; under 5% means the edge is unlikely to be chance, but this "
+                 f"p-value is not corrected for the {len(rows)} methods searched.")
         write_report(rows, extra)
         (ROOT / "reports" / "method_search.json").write_text(
             json.dumps({"best": best, "p_value": p_value}, indent=2))

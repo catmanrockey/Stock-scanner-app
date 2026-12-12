@@ -24,17 +24,48 @@ COLUMNS = ["date", "adjClose", "close", "splitFactor"]
 BATCH = 48
 HOUR = 3600
 MAX_PASSES = 24
+MIN_ROWS = 60  # the price loaders drop anything shorter, so a shorter file is useless
 
 
 def log(msg: str) -> None:
     print(time.strftime("%H:%M:%S"), msg, flush=True)
 
 
-def todo() -> list[str]:
+def _ok(path: Path) -> bool:
+    """A saved file counts only when it holds a usable history."""
+    if not path.exists():
+        return False
+    try:
+        with path.open() as fh:
+            return sum(1 for _ in fh) > MIN_ROWS
+    except OSError:
+        return False
+
+
+def _bad() -> set[str]:
+    path = CACHE / "tiingo_bad.txt"
+    return set(path.read_text().split()) if path.exists() else set()
+
+
+def _mark_bad(ticker: str, why: str) -> None:
+    log(f"{ticker}: {why}; skipped from now on")
+    try:
+        with (CACHE / "tiingo_bad.txt").open("a") as fh:
+            fh.write(ticker + chr(10))
+    except OSError:
+        pass
+
+
+def delisted_names() -> list[str]:
     members = pd.read_csv(CSV, dtype=str).fillna("")
     delisted = members[(members["end_date"] != "9999-12-31") & (members["ticker"] != "")]
-    return [t for t in delisted["ticker"].str.upper()
-            if not (CACHE / f"tiingo2_{t}.csv").exists()]
+    return list(delisted["ticker"].str.upper())
+
+
+def todo() -> list[str]:
+    bad = _bad()
+    return [t for t in delisted_names()
+            if t not in bad and not _ok(CACHE / f"tiingo2_{t}.csv")]
 
 
 def save_batch(key: str) -> int:
@@ -58,13 +89,21 @@ def save_batch(key: str) -> int:
             log("hour used up")
             return -1
         if r.status_code != 200:
-            log(f"{ticker}: HTTP {r.status_code}")
+            # Do not retry a dead ticker on every pass: it would block the queue.
+            _mark_bad(ticker, f"HTTP {r.status_code}")
             saved += 1
             time.sleep(2)
             continue
         rows = pd.DataFrame(r.json())
         if rows.empty or not set(COLUMNS) <= set(rows.columns):
-            log(f"{ticker}: no rows")
+            _mark_bad(ticker, "no rows")
+            saved += 1
+            time.sleep(2)
+            continue
+        if len(rows) <= MIN_ROWS:
+            _mark_bad(ticker, f"only {len(rows)} rows")
+            saved += 1
+            time.sleep(2)
             continue
         rows[COLUMNS].to_csv(CACHE / f"tiingo2_{ticker}.csv", index=False)
         saved += 1
@@ -89,8 +128,12 @@ def publish() -> None:
                         "🤖 Generated with Codebuff\n"
                         "Co-Authored-By: Codebuff <noreply@codebuff.com>"],
                        cwd=ROOT, check=True)
-        subprocess.run(["git", "push", "-q", "origin", "HEAD:main"], cwd=ROOT, check=True)
-        log("pushed")
+        # Push the branch we are on. Writing straight to main from any branch
+        # would publish half-finished work.
+        branch = subprocess.run(["git", "rev-parse", "--abbrev-ref", "HEAD"],
+                                cwd=ROOT, capture_output=True, text=True).stdout.strip() or "main"
+        subprocess.run(["git", "push", "-q", "origin", f"HEAD:{branch}"], cwd=ROOT, check=True)
+        log(f"pushed to {branch}")
     except subprocess.CalledProcessError as exc:
         log(f"publish failed: {exc}")
 
@@ -100,6 +143,7 @@ def main() -> None:
     if not key:
         sys.exit("TIINGO_API_KEY is not set")
     CACHE.mkdir(parents=True, exist_ok=True)
+    total = len(delisted_names())
     for pass_no in range(1, MAX_PASSES + 1):
         left = todo()
         log(f"pass {pass_no}: {len(left)} names left")
@@ -111,7 +155,7 @@ def main() -> None:
             publish()
         left = todo()
         (ROOT / "cache" / "TIINGO_PROGRESS.txt").write_text(
-            f"{time.strftime('%Y-%m-%d %H:%M:%S')} saved={len(left) and 373 - len(left)} left={len(left)}\n")
+            f"{time.strftime('%Y-%m-%d %H:%M:%S')} left={len(left)} of {total}\n")
         if not left:
             log("all done")
             return

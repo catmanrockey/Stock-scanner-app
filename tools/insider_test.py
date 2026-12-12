@@ -70,7 +70,10 @@ def main() -> None:
     px = load_monthly_prices()
     px = px.loc["2009-06-30":]
     ins = pd.read_csv(INSIDER)
-    ins["stamp"] = pd.to_datetime(ins["month"], format="%Y-%m", errors="coerce") + pd.offsets.MonthEnd(0)
+    # A Form 4 reaches the public up to two business days after the trade, so the
+    # signal is stamped at the first month end after that filing window.
+    ins["stamp"] = ((pd.to_datetime(ins["month"], format="%Y-%m", errors="coerce")
+                     + pd.offsets.MonthEnd(0)) + pd.offsets.BDay(2)) + pd.offsets.MonthEnd(0)
     ins = ins.dropna(subset=["stamp"])
     print(f"prices: {px.shape[1]} stocks, {px.shape[0]} months", flush=True)
     fwd = {k: px.shift(-k) / px - 1 for k in HORIZONS}

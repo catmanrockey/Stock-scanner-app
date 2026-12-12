@@ -12,6 +12,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: data-writes
+  cancel-in-progress: false
+
 jobs:
   prices:
     runs-on: ubuntu-latest
@@ -39,5 +43,6 @@ jobs:
             echo "No new prices today."
           else
             git commit -m "Update prices"
+            git pull --rebase --quiet origin main
             git push
           fi

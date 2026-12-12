@@ -1,4 +1,4 @@
-name: Weekday Stock Scanner Alerts 
+name: Weekday Stock Scanner Alerts
 on:
   schedule:
     - cron: "30 14 * * 1-5"
@@ -6,9 +6,18 @@ on:
     - cron: "30 19 * * 1-5"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
+# One scan at a time. Two overlapping runs would double-alert and fight over the log.
+concurrency:
+  group: scheduled-scan
+  cancel-in-progress: false
+
 jobs:
   run-market-scan:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -16,7 +25,8 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"
+          cache: pip
 
       - name: Install dependencies
         run: |
@@ -29,3 +39,21 @@ jobs:
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
         run: |
           python android_scanner_app.py --scheduled
+
+      # The runner disk is thrown away after each run, so the scan history and the
+      # "already alerted today" list must go back into the repo or they are lost.
+      - name: Keep the scan log and the alert log
+        if: always()
+        run: |
+          git config user.name "data bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in cache/scan_log.csv cache/sell_log.csv cache/alerted_*.txt; do
+            [ -e "$f" ] && git add "$f"
+          done
+          if git diff --staged --quiet; then
+            echo "Nothing new to save."
+          else
+            git commit -m "Save the weekday scan log"
+            git pull --rebase --quiet origin main
+            git push
+          fi

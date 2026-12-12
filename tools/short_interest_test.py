@@ -28,7 +28,10 @@ def month_end_reports() -> pd.DataFrame:
     d = pd.read_csv(SI)
     d["settlement"] = pd.to_datetime(d["settlement"], errors="coerce")
     d = d.dropna(subset=["settlement"])
-    d["stamp"] = d["settlement"] + pd.offsets.MonthEnd(0)
+    # FINRA publishes a report about eight business days after settlement. A
+    # signal is only usable at the first month end after it is public, so the
+    # test cannot trade on numbers it could not have seen.
+    d["stamp"] = (d["settlement"] + pd.offsets.BDay(8)) + pd.offsets.MonthEnd(0)
     # keep the latest report inside each month
     d = d.sort_values("settlement").groupby(["ticker", "stamp"], as_index=False).last()
     return d

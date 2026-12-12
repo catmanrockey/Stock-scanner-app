@@ -102,11 +102,24 @@ def _throttle() -> None:
     _last_call = time.monotonic()
 
 
-def sec_get(url: str, cache_name: str | None = None, timeout: int = 20) -> requests.Response | None:
-    """GET with throttle + retry. Disk-caches successful responses."""
-    if cache_name:
-        path = CACHE_DIR / cache_name
-        if path.exists():
+def sec_get(url: str, cache_name: str | None = None, timeout: int = 20,
+            max_age_days: float = 20.0) -> requests.Response | None:
+    """GET with throttle + retry. Disk-caches successful responses.
+
+    A cached file is used only while its sidecar `.date` file says it is younger
+    than `max_age_days`. A fresh 10-K would otherwise never reach a run that
+    already holds the old filing. The save is atomic, so a killed process cannot
+    leave a half-written JSON that every later run trusts.
+    """
+    path = CACHE_DIR / cache_name if cache_name else None
+    if path is not None and path.exists():
+        age = max_age_days + 1.0
+        try:
+            stamp = Path(str(path) + ".date").read_text().strip()
+            age = (datetime.date.today() - datetime.date.fromisoformat(stamp)).days
+        except (OSError, ValueError):
+            age = max_age_days + 1.0
+        if age <= max_age_days:
             r = requests.Response()
             r.status_code = 200
             r._content = path.read_bytes()
@@ -116,9 +129,13 @@ def sec_get(url: str, cache_name: str | None = None, timeout: int = 20) -> reque
         r = _session_get().get(url, timeout=timeout)
     except requests.RequestException:
         return None
-    if r.status_code == 200 and cache_name:
+    if r.status_code == 200 and path is not None:
         try:
-            (CACHE_DIR / cache_name).write_bytes(r.content)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = Path(str(path) + ".tmp")
+            tmp.write_bytes(r.content)
+            os.replace(tmp, path)
+            Path(str(path) + ".date").write_text(datetime.date.today().isoformat())
         except OSError:
             pass  # read-only deploy: keep the response, skip the save
     return r
@@ -174,6 +191,11 @@ def fetch_gaap_facts(cik: str) -> dict:
     try:
         return r.json().get("facts", {}).get("us-gaap", {}) or {}
     except (ValueError, KeyError):
+        # A damaged cache file must not poison every later run.
+        try:
+            (CACHE_DIR / f"facts_{cik}.json").unlink()
+        except OSError:
+            pass
         return {}
 
 # ==============================================================================
@@ -580,15 +602,16 @@ def _financial_eps(f: Fundamentals):
         elif _num(f.net_income, 0.0) > 0 and _num(f.shares_out, 0.0) > 0:
             trail = f.net_income / f.shares_out
         else:
-            trail = 0.0
+            # Unknown EPS stays unknown: a 0 would read as a loss and trip the gate.
+            trail = np.nan
     fwd = _num(f.eps_fwd)
-    if fwd > 0 and trail > 0:
+    if fwd > 0 and np.isfinite(trail) and trail > 0:
         eps = 0.65 * fwd + 0.35 * min(trail, fwd * 1.20)
     elif fwd > 0:
         eps = fwd
     else:
-        eps = float(trail or 0.0)
-        if bvps > 0 and eps > 0 and (eps / bvps) > 0.24:
+        eps = float(trail) if np.isfinite(trail) else np.nan
+        if bvps > 0 and np.isfinite(eps) and eps > 0 and (eps / bvps) > 0.24:
             eps = bvps * 0.24 + (eps - bvps * 0.24) * 0.25
     roe = _num(f.roe)
     norm_roe = min(roe, (eps / bvps) * 1.10) if (np.isfinite(roe) and bvps > 0 and eps > 0 and fwd > 0) else roe
@@ -880,9 +903,6 @@ def _score_financial(f: Fundamentals):
     eps, bvps, norm_roe = _financial_eps(f)
     pe_val, pb_val = f.pe_val(), f.pb_val()
     de = _num(f.de_ratio)
-    eps_g = _num(f.eps_growth)
-    if not np.isfinite(eps_g):
-        eps_g = np.nan
     bench = SUBSECTOR_BENCHMARKS.get(f.fin_subsector,
                                      SUBSECTOR_BENCHMARKS[DEFAULT_SUBSECTOR])
     fv = fair_value_methods(f)
@@ -894,7 +914,7 @@ def _score_financial(f: Fundamentals):
     fcf_conv = (cfo / ni) if (np.isfinite(cfo) and np.isfinite(ni) and ni > 0) else np.nan
 
     gates = []
-    if eps <= 0:
+    if np.isfinite(eps) and eps <= 0:
         gates.append("NEG_EARNINGS")
     if np.isfinite(de) and de > bench["max_de"] * 1.8:
         gates.append("EXCESS_LEVERAGE")
@@ -927,10 +947,11 @@ def _score_financial(f: Fundamentals):
     total_w = sum(weights.values()) or 1.0
     weights = {k: w / total_w for k, w in weights.items()}
 
+    vol = f.vol_or_proxy()
     ms = tests.get("Margin Stab")
     is_core = ((ms is None or ms >= 1)
                and (tests.get("Buffett Moat") or 0) >= 1
-               and f.vol_or_proxy() <= 40.0 and not gates)
+               and (not np.isfinite(vol) or vol <= 40.0) and not gates)
     mos = FINANCIAL_SMALL_MOS if f.cap_tier == "Small-Cap" else FINANCIAL_MOS
     return dict(tests=tests, gates=gates, fair_val=fair_val,
                 roic_spread=roic_spread,
@@ -1039,9 +1060,10 @@ def _score_nonfinancial(f: Fundamentals, sector_pe=None):
     total_w = sum(weights.values()) or 1.0
     weights = {k: w / total_w for k, w in weights.items()}
 
+    vol = f.vol_or_proxy()
     ms = tests.get("Margin Stab")
     is_core = ((ms is None or ms == 2) and (tests.get("Buffett Moat") or 0) >= 1
-               and f.vol_or_proxy() <= 42.0 and not gates)
+               and (not np.isfinite(vol) or vol <= 42.0) and not gates)
     mos = 0.75 if f.cap_tier == "Small-Cap" else 0.78
     return dict(tests=tests, gates=gates, fair_val=fair_val,
                 roic_spread=ctx["roic_spread"] if np.isfinite(ctx["roic_spread"])
@@ -1086,8 +1108,6 @@ def score_stock(f: Fundamentals, sector_pe=None) -> ScoreResult:
                 status = "IN BUY ZONE"
             elif price <= safe_buy and not np.isfinite(pct_hi):
                 status = "IN BUY ZONE (no 52W data)"
-            elif price <= safe_buy and pct_hi <= -0.10:
-                status = "IN BUY ZONE"
             elif price <= safe_buy:
                 # Cheap, but no dip yet. "At 52W High" would be a false claim.
                 status = "In Buy Zone (no dip)"
@@ -1103,7 +1123,8 @@ def score_stock(f: Fundamentals, sector_pe=None) -> ScoreResult:
             elif price <= safe_buy and pct_hi <= -0.10:
                 status = "IN BUY ZONE"
             elif price <= safe_buy:
-                status = "At 52W High (Watch)"
+                # Cheap but still near the high: say how near, do not claim the high.
+                status = f"Near 52W High ({abs(pct_hi) * 100:.0f}% off)"
             elif diff_pct >= -8.0:
                 status = f"Near ({abs(diff_pct):.0f}% dip)"
             else:
@@ -2218,7 +2239,9 @@ def fetch_sec_xbrl_metrics(ticker: str, cik: str, mkt_cap: float = np.nan) -> di
                 and ni2 and ocf):
             ta = assets_s[-1]
             wc = curr_a[-1] - curr_l[-1]
-            o = (-1.32 - 0.407 * float(np.log(ta)) + 6.03 * (liab[-1] / ta)
+            # Ohlson's size term uses total assets in millions. With plain dollars
+            # the whole score sat 5.6 points too low, so the -3.2 cutoff never fired.
+            o = (-1.32 - 0.407 * float(np.log(ta / 1e6)) + 6.03 * (liab[-1] / ta)
                  - 1.43 * (wc / ta)
                  + (0.0757 * (curr_l[-1] / curr_a[-1]) if curr_a[-1] > 0 else 0.0)
                  - 1.72 * (1.0 if liab[-1] > ta else 0.0)
@@ -3254,6 +3277,9 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             sec_sbc_ocf=sec["sec_sbc_ocf"],
             sec_dilution_cagr=sec["sec_dilution_cagr"],
             roiic_pct=sec["roiic_pct"],
+            # EBIT/EV is not a bank measure (deposits are funding, not debt), so
+            # the earnings-yield band stays out of the bank Value + Quality test.
+            ebit=(sec.get("sec_ebit", np.nan) if not is_fin_flag else np.nan),
             roic_pct=sec.get("roic_pct", np.nan),
             f_score=sec.get("f_score", np.nan),
             accruals_ratio=sec.get("accruals_ratio", np.nan),
@@ -4002,8 +4028,9 @@ def scan_value_quality_rank(df: pd.DataFrame, top_n: int = 10) -> pd.DataFrame:
     ) / 6.0 * 100.0
     out = df.loc[ok].copy()
     out["Method Score"] = score.round(1)
-    out = out.sort_values("Method Score", ascending=False).head(top_n)
-    out.insert(0, "Rank", range(1, len(out) + 1))
+    out = out.sort_values("Method Score", ascending=False).head(top_n).copy()
+    # The scan frame already has a Rank column: inserting a second one raises.
+    out["Rank"] = range(1, len(out) + 1)
     return out
 
 
@@ -4022,7 +4049,7 @@ def to_excel_bytes(df: pd.DataFrame, top10: pd.DataFrame) -> bytes:
     buf = io.BytesIO()
     skip_cols = {"Test Breakdown", "Forecaster Breakdown", "Institutional Breakdown",
                  "Quant Edge", "_ret_tail", "_fundamentals", "Fair Value Methods",
-                 "Growth Inputs", "_risk", "Quality Parts"}
+                 "Growth Inputs", "_risk", "Quality Parts", "Test Detail Breakdown"}
     export_cols = [c for c in df.columns if c not in skip_cols]
     top10_export = [c for c in top10.columns if c not in skip_cols]
     ind_df = build_industry_top10_df(df)
@@ -4659,12 +4686,15 @@ def evaluate_user_holdings_list(holdings: list[dict], cik_map: dict, macro: dict
         if not sym or shares <= 0:
             continue
         res = analyze_single_ticker(sym, cik_map)
-        cur_p = float(res["Price"]) if res else avg_cost
+        # No quote means no live value: showing the cost price as the market price
+        # would report a 0% P&L that never happened.
+        cur_p = float(res["Price"]) if res else np.nan
         val = cur_p * shares
         cost = avg_cost * shares
-        pl_pct = ((val - cost) / cost * 100.0) if cost > 0 else 0.0
-        action = res["Action"] if res else "Hold (Watch Valuation)"
-        reason = res["Sell Reason"] if res else "Pending audit"
+        pl_pct = ((val - cost) / cost * 100.0
+                  if (cost > 0 and np.isfinite(val)) else np.nan)
+        action = res["Action"] if res else "No Quote"
+        reason = res["Sell Reason"] if res else "Audit failed; no live price."
         try:
             stop_at = float(str(get_secret_default("STOP_LOSS_PCT", "0")).strip().rstrip("%") or 0)
         except (TypeError, ValueError):
@@ -5263,7 +5293,7 @@ def render_buy_zone_metric(subset_df: pd.DataFrame, label: str = "Buy Zone"):
     if subset_df is None or subset_df.empty or "Status" not in subset_df.columns:
         n = 0
     else:
-        n = len(subset_df[subset_df["Status"] == "IN BUY ZONE"])
+        n = len(subset_df[subset_df["Status"].astype(str).str.startswith("IN BUY ZONE")])
     st.metric(
         label,
         f"{n} Stocks",
@@ -5321,7 +5351,7 @@ def render_test_inspector(subset_df: pd.DataFrame, key_prefix: str):
 # 7. HEADLESS SCHEDULED MODE (FOR GITHUB ACTIONS WEEKDAY CRON + HOLDINGS MONITOR)
 # ==============================================================================
 def run_scheduled_headless():
-    print(f"[{datetime.datetime.utcnow().isoformat()}] Starting scheduled 150-stock discovery scan...")
+    print(f"[{datetime.datetime.now(datetime.timezone.utc).isoformat()}] Starting scheduled 150-stock discovery scan...")
     cik_map = load_sec_cik_map()
     candidates, meta_map = discover_market_candidates(max_candidates=150)
     results = []
@@ -5331,8 +5361,8 @@ def run_scheduled_headless():
             results.append(row)
 
     if not results:
-        print("No data returned from market scan.")
-        return
+        # A green run that scanned nothing hides a blocked data feed. Fail loudly.
+        raise SystemExit(f"Scan failed: 0 of {len(candidates)} audits returned data.")
 
     df = pd.DataFrame(results).sort_values(
         by=["Composite Score", "Inst Pts (/18)", "ROIC Spread %"],
@@ -5362,14 +5392,24 @@ def run_scheduled_headless():
         if isinstance(parsed_h, list) and parsed_h:
             macro_now = fetch_macro_regime()
             _, sell_hits = evaluate_user_holdings_list(parsed_h, cik_map, macro_now)
-    except Exception:
-        pass
+    except Exception as exc:
+        print("MY_HOLDINGS_JSON ignored:", exc)
 
     buy_hits = df[
         (df["Bucket"] == "Core Quality")
-        & (df["Status"] == "IN BUY ZONE")
+        & (df["Status"].astype(str).str.startswith("IN BUY ZONE"))
         & (df["Composite Score"] >= min_score)
     ]
+
+    # One alert per signal per day. Three crons a day would otherwise send the
+    # same email again each time.
+    alert_log = CACHE_DIR / f"alerted_{datetime.date.today().isoformat()}.txt"
+    try:
+        already = set(alert_log.read_text().split()) if alert_log.exists() else set()
+    except OSError:
+        already = set()
+    buy_hits = buy_hits[~buy_hits["Ticker"].map(lambda t: f"B:{t}").isin(already)]
+    sell_hits = [h for h in sell_hits if f"S:{h['Ticker']}:{h['Action']}" not in already]
 
     nl = chr(10)
     if buy_hits.empty and not sell_hits and not send_summary:
@@ -5427,6 +5467,15 @@ def run_scheduled_headless():
     )
     for l in logs:
         print(l)
+    if any(l.startswith(("Email sent", "Phone push sent", "SMS text sent")) for l in logs):
+        keys = [f"B:{t}" for t in buy_hits["Ticker"]] + [
+            f"S:{h['Ticker']}:{h['Action']}" for h in sell_hits]
+        try:
+            with alert_log.open("a") as fh:
+                for k in keys:
+                    fh.write(k + chr(10))
+        except OSError:
+            pass
 
 if "--scheduled" in sys.argv:
     run_scheduled_headless()
@@ -5845,7 +5894,7 @@ if st.button("🚀 Run Full Market Discovery Scan", type="primary"):
 
         buy_hits = df[
             (df["Bucket"] == "Core Quality")
-            & (df["Status"] == "IN BUY ZONE")
+            & (df["Status"].astype(str).str.startswith("IN BUY ZONE"))
             & (df["Composite Score"] >= min_alert_score)
         ]
         if not buy_hits.empty:

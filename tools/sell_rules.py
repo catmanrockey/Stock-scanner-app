@@ -105,6 +105,9 @@ def simulate(prices: pd.Series, entry: pd.Timestamp, rule: dict):
 
 def main() -> None:
     d = pd.read_csv(PANEL).dropna(subset=["fwd"]).copy()
+    for col, hi in (("bm", 20.0), ("ey", 10.0), ("sy", 5.0)):
+        if col in d.columns:
+            d.loc[d[col] > hi, col] = np.nan
     for col, (lo, hi) in CLIP.items():
         if col in d.columns:
             d[col] = d[col].clip(lo, hi)

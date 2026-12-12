@@ -26,6 +26,7 @@ FACTOR_COLS = ["mkt_rf", "smb", "hml", "rmw", "cma", "umd"]
 
 
 def load_prices(ticker: str):
+
     for name in (f"daily_{ticker}.csv", f"tiingo2_{ticker}.csv"):
         path = CACHE / name
         if not path.exists():
@@ -98,12 +99,15 @@ def main() -> None:
     f = pd.read_csv(FACTORS)
     f["year"] = f["yyyymm"] // 100
     f["month"] = f["yyyymm"] % 100
-    windows = {}
+    windows, risk_free = {}, {}
     for y in strat.index:
         m = f[((f.year == y) & (f.month >= 7)) | ((f.year == y + 1) & (f.month <= 6))]
         windows[y] = m[FACTOR_COLS].sum() / 100.0
+        risk_free[y] = m["rf"].sum() / 100.0
     df = pd.DataFrame(windows).T.join(strat.rename("strat"), how="inner").dropna()
-    df["excess"] = df["strat"] - 0  # factors are excess returns already
+    # The factors are excess returns, so the strategy must be excess too. Leaving
+    # the T-bill rate inside the intercept inflated alpha by about 1.4 points a year.
+    df["excess"] = df["strat"] - pd.Series(risk_free).reindex(df.index)
     beta, t, r2 = ols(df["excess"].values, df[FACTOR_COLS].values)
     lines = ["# Factor check", "",
              f"Years: {len(df)} ({df.index.min()}-{df.index.max()}). "

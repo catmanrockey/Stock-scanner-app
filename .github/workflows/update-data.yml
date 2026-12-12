@@ -11,6 +11,12 @@ on:
 permissions:
   contents: write
 
+# Both data workflows push to main. One group stops them from rejecting each
+# other's push and losing a day of data.
+concurrency:
+  group: data-writes
+  cancel-in-progress: false
+
 jobs:
   refresh:
     runs-on: ubuntu-latest
@@ -48,5 +54,6 @@ jobs:
             echo "No new data today."
           else
             git commit -m "Update market data"
+            git pull --rebase --quiet origin main
             git push
           fi
