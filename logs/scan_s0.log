@@ -15,3 +15,14 @@
 2026-12-12 20:57:18.836 No runtime found, using MemoryCacheStorageManager
 2026-12-12 20:57:18.836 No runtime found, using MemoryCacheStorageManager
 2026-12-12 20:57:18.958 No runtime found, using MemoryCacheStorageManager
+2026-12-12 20:58:19.372 No runtime found, using MemoryCacheStorageManager
+2026-12-12 20:58:20.163 No runtime found, using MemoryCacheStorageManager
+2026-12-12 20:58:20.757 No runtime found, using MemoryCacheStorageManager
+2026-12-12 20:58:21.413 No runtime found, using MemoryCacheStorageManager
+2026-12-12 20:58:21.620 No runtime found, using MemoryCacheStorageManager
+2026-12-12 20:58:23.911 No runtime found, using MemoryCacheStorageManager
+HTTP Error 404: {"quoteSummary":{"result":null,"error":{"code":"Not Found","description":"No fundamentals data found for symbol: FOX"}}}
+[2026-12-12T20:57:18.836446+00:00] Starting scheduled discovery scan...
+Scanning 173 names (S&P 500 slice 1 of 3).
+Live sector P/E: {'Communication Services': 22.75, 'Consumer Cyclical': 19.45, 'Consumer Defensive': 35.9, 'Financial Services': 15.5, 'Healthcare': 26.3, 'Industrials': 27.8, 'Real Estate': 32.7, 'Technology': 29.7, 'Utilities': 19.1}
+No alert channel configured yet.

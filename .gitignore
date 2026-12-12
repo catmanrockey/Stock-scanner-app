@@ -1,0 +1,11 @@
+# SEC filings cache: large, and rebuilt on demand
+cache/facts_*.json
+cache/facts_*.json.date
+cache/*.xlsx
+
+# Python
+__pycache__/
+*.pyc
+
+# Research frames cache
+/tmp/panel_frames/
