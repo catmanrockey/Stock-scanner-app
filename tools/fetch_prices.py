@@ -46,6 +46,10 @@ def main() -> None:
             if h is None or h.empty:
                 print(f"no rows {t}", flush=True)
                 continue
+            if len(h) < 200:
+                # A short or broken response must not replace a good file.
+                print(f"skip {t}: only {len(h)} rows", flush=True)
+                continue
             out = h[["Close"]].rename(columns={"Close": "adjClose"})
             out.index = pd.to_datetime(out.index).tz_localize(None)
             out.index.name = "date"

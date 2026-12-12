@@ -102,10 +102,10 @@ def main() -> None:
         if f"{y}q{q}" in done:
             continue
         d = one_quarter(y, q)
-        if d is None or d.empty:
-            # Not published yet, or the download failed. Do not mark it done:
-            # a marker written here makes the hole permanent.
-            print(f"{y}q{q}: no data yet, will retry next run", flush=True)
+        # Not published yet, a failed download, or a broken zip: do not mark it
+        # done, or the hole becomes permanent.
+        if d is None or len(d) < 100:
+            print(f"{y}q{q}: no usable data yet, will retry next run", flush=True)
             time.sleep(0.3)
             continue
         parts.append(d)

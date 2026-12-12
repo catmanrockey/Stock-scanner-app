@@ -103,13 +103,14 @@ def _throttle() -> None:
 
 
 def sec_get(url: str, cache_name: str | None = None, timeout: int = 20,
-            max_age_days: float = 20.0) -> requests.Response | None:
-    """GET with throttle + retry. Disk-caches successful responses.
+            max_age_days: float = 7.0) -> requests.Response | None:
+    """GET with throttle + retry. Disk-caches successful responses for a week.
 
     A cached file is used only while its sidecar `.date` file says it is younger
-    than `max_age_days`. A fresh 10-K would otherwise never reach a run that
-    already holds the old filing. The save is atomic, so a killed process cannot
-    leave a half-written JSON that every later run trusts.
+    than `max_age_days`. The file date survives a fresh clone; a file's own
+    modification time does not. A fresh 10-K would otherwise never reach a run
+    that already holds the old filing. The save is atomic, so a killed process
+    cannot leave a half-written JSON that every later run trusts.
     """
     path = CACHE_DIR / cache_name if cache_name else None
     if path is not None and path.exists():

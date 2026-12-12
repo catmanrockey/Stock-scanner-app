@@ -1,7 +1,9 @@
-name: Update market data
+name: Update filings and prices data
 
-# Keeps the data in this repo fresh, so the app and the research scripts read
-# the same files. Runs one time each day and can be started by hand.
+# Runs every day at 06:20 UTC. Adds new insider filings, new short interest
+# files and new factor months, clears the old file cache, and stamps the time.
+# One source can fail without stopping the others: tools/refresh_sources.py
+# logs each one and never exits non-zero.
 
 on:
   schedule:
@@ -11,10 +13,10 @@ on:
 permissions:
   contents: write
 
-# Both data workflows push to main. One group stops them from rejecting each
-# other's push and losing a day of data.
+# Every job that writes to main shares this group. Overlapping runs would reject
+# each other's push and lose that day's data.
 concurrency:
-  group: data-writes
+  group: repo-write
   cancel-in-progress: false
 
 jobs:
@@ -30,30 +32,26 @@ jobs:
           cache: pip
 
       - name: Install
-        run: pip install --quiet pandas requests
+        run: pip install --quiet pandas requests lxml
 
-      - name: Insider trades (new quarters only)
-        run: python tools/fetch_insider.py 2010
+      - name: Filings and factors
+        run: python tools/refresh_sources.py filings
 
-      - name: Short interest (new files only)
-        run: python tools/fetch_short_interest.py 2017
+      - name: Clear old cache files
+        run: python tools/refresh_sources.py prune
 
-      - name: Fama/French factors
-        run: python tools/fetch_factors.py
-
-      - name: Write a time stamp
-        run: |
-          date -u +'Last data check: %Y-%m-%d %H:%M UTC' > data/last_update.txt
+      - name: Write the time stamp
+        run: python tools/refresh_sources.py stamp
 
       - name: Commit
         run: |
           git config user.name "data bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/
+          git add data/ cache/
           if git diff --staged --quiet; then
             echo "No new data today."
           else
             git commit -m "Update market data"
-            git pull --rebase --quiet origin main
+            git pull --rebase --autostash
             git push
           fi
