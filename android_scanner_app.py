@@ -1637,11 +1637,17 @@ def read_scan_log() -> pd.DataFrame:
     return pd.read_csv(SCAN_LOG, dtype={"Date": str}) if SCAN_LOG.exists() else pd.DataFrame()
 
 def merge_scan_log(new: pd.DataFrame) -> None:
-    """One snapshot per day and scoring version. The first one saved is never overwritten."""
+    """One snapshot per name, day and scoring version; the first is kept.
+
+    The scan now runs in three parts a day, so the key must include the ticker.
+    With only (day, version) the second and third parts were dropped.
+    """
     old = read_scan_log()
     if not old.empty:
-        seen = set(zip(old["Date"], old["Version"]))
-        new = new[[k not in seen for k in zip(new["Date"], new["Version"])]]
+        seen = set(zip(old["Date"], old["Version"], old["Ticker"].astype(str).str.upper()))
+        keep = [k not in seen
+                for k in zip(new["Date"], new["Version"], new["Ticker"].astype(str).str.upper())]
+        new = new[keep]
     pd.concat([old, new], ignore_index=True).to_csv(SCAN_LOG, index=False)
 
 def log_scan(df: pd.DataFrame) -> None:
@@ -4715,6 +4721,54 @@ def render_institutional_audit(item_data):
     ]
     st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
 
+HOLDINGS_FILE = Path(__file__).with_name("holdings.json")
+
+
+def parse_holdings_text(text: str) -> tuple[list[dict], list[str]]:
+    """Read lines of 'TICKER shares average cost'. Returns the rows and the bad lines."""
+    rows: list[dict] = []
+    bad: list[str] = []
+    for line in str(text or "").splitlines():
+        clean = line.split("#")[0].strip().replace(",", " ").replace("$", "")
+        if not clean:
+            continue
+        parts = clean.split()
+        ticker = parts[0].upper().replace(".", "-") if parts else ""
+        try:
+            shares = float(parts[1])
+            cost = float(parts[2]) if len(parts) > 2 else 0.0
+        except (IndexError, ValueError):
+            bad.append(line.strip())
+            continue
+        if not ticker or not ticker.replace("-", "").isalnum() or shares <= 0:
+            bad.append(line.strip())
+            continue
+        rows.append({"ticker": ticker, "shares": shares, "avg_cost": cost})
+    return rows, bad
+
+
+def load_holdings() -> list[dict]:
+    """The saved holdings file first, then the MY_HOLDINGS_JSON secret."""
+    for raw in (HOLDINGS_FILE.read_text() if HOLDINGS_FILE.exists() else None,
+                get_secret_default("MY_HOLDINGS_JSON", "[]")):
+        try:
+            data = json.loads(raw or "[]")
+        except Exception:
+            continue
+        if isinstance(data, list) and data:
+            return [h for h in data if isinstance(h, dict) and h.get("ticker")]
+    return []
+
+
+def save_holdings(rows: list[dict]) -> str:
+    """Write the list to holdings.json, where the app and the tools both read it."""
+    try:
+        HOLDINGS_FILE.write_text(json.dumps(rows, indent=2) + chr(10))
+        return f"Saved {len(rows)} holding(s) to holdings.json."
+    except OSError as exc:
+        return f"Could not save the holdings: {exc}"
+
+
 def evaluate_user_holdings_list(holdings: list[dict], cik_map: dict, macro: dict) -> tuple[pd.DataFrame, list[dict]]:
     cash_pct = 30 if "Defensive" in macro["regime"] else (20 if "Caution" in macro["regime"] else (12 if "Balanced" in macro["regime"] else 5))
     rows = []
@@ -5716,11 +5770,33 @@ with st.expander("🔔 Phone & Email Alert Settings", expanded=False):
 
 with st.expander("💼 My Real Holdings & Sell-Alert Monitor", expanded=False):
     if "my_holdings" not in st.session_state:
-        try:
-            init_h = json.loads(get_secret_default("MY_HOLDINGS_JSON", "[]"))
-            st.session_state["my_holdings"] = init_h if isinstance(init_h, list) else []
-        except Exception:
+        st.session_state["my_holdings"] = load_holdings()
+    st.markdown("**Fastest way: paste one line for each holding, then press Save.**")
+    st.caption("Write the ticker, the number of shares, and your average cost. "
+               "Example: `PGR 25 180.50`. Commas are fine too.")
+    h_paste = st.text_area("Your holdings, one per line", value="", height=130,
+                           placeholder="PGR 25 180.50\nMSFT 10 380\nJPM 40 210.25",
+                           key="h_paste_inp")
+    hp1, hp2, _hp3 = st.columns([1, 1, 2])
+    with hp1:
+        if st.button("Save pasted holdings", type="primary"):
+            rows, skipped = parse_holdings_text(h_paste)
+            if rows:
+                st.session_state["my_holdings"] = rows
+                st.success(save_holdings(rows))
+            else:
+                st.warning("No line could be read. Use: TICKER shares average cost.")
+            if skipped:
+                st.warning("Skipped: " + "; ".join(skipped))
+    with hp2:
+        if st.button("Clear all holdings"):
             st.session_state["my_holdings"] = []
+            st.info(save_holdings([]))
+    if st.session_state["my_holdings"]:
+        st.caption("Saved now: " + ", ".join(
+            f"{h['ticker']} {h['shares']:g} @ ${h['avg_cost']:,.2f}"
+            for h in st.session_state["my_holdings"]))
+    st.markdown("**Or add them one at a time.**")
     hc1, hc2, hc3, hc4 = st.columns([1.2, 1, 1, 1])
     with hc1:
         h_sym = st.text_input("Holding Ticker", placeholder="PGR", key="h_sym_inp")
@@ -5730,7 +5806,10 @@ with st.expander("💼 My Real Holdings & Sell-Alert Monitor", expanded=False):
         h_cost = st.number_input("Avg Cost ($)", min_value=0.0, value=0.0, step=1.0, key="h_cost_inp")
     with hc4:
         if st.button("Add Holding") and h_sym.strip() and h_sh > 0:
-            st.session_state["my_holdings"].append({"ticker": h_sym.strip().upper(), "shares": h_sh, "avg_cost": h_cost})
+            st.session_state["my_holdings"].append({"ticker": h_sym.strip().upper().replace(".", "-"),
+                                                  "shares": float(h_sh),
+                                                  "avg_cost": float(h_cost)})
+            st.success(save_holdings(st.session_state["my_holdings"]))
     if st.session_state["my_holdings"]:
         if st.button("🚨 Audit Holdings & Email Sell Alerts Now"):
             cik_map_h = load_sec_cik_map()

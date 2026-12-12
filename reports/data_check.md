@@ -1,15 +1,17 @@
 # Data check
 
-Run 2026-12-12 20:31. 19 pass, 5 warn, 0 fail.
+Run 2026-12-12 21:16. 19 pass, 6 warn, 1 fail.
 
 | Check | Level | Detail |
 |---|---|---|
-| prices | PASS | 724 files read, 0 with duplicate dates |
+| prices | PASS | 764 files read, 0 with duplicate dates |
 | prices | PASS | 0 files hold a zero or negative price |
+| prices | FAIL | 5 files jump 60% or more on five days or more: yahoo:PARA(5), tiingo:CHK(5), tiingo:EP(22), tiingo:GME(6), tiingo:MI(5) |
 | prices | WARN | 3 files where adjusted and raw close disagree by more than 50x (['CHK', 'MI', 'NBR']) |
 | prices | PASS | 0 live names have no price for 45+ days |
-| prices x2 | WARN | 15 names in both sources, 6 disagree on total return by 2+ points (worst A +9.4%) |
+| prices x2 | WARN | 27 names in both sources, 7 disagree on total return by 2+ points (worst APH -17.7%) |
 | prices x2 | PASS | monthly returns match: worst correlation 0.994 |
+| prices x3 | WARN | Nasdaq and Tiingo raw close: 31 names, worst monthly correlation 0.145 (DD), 6 below 0.99 |
 | short | PASS | 1,839,379 reports, 0 duplicate (ticker, date) rows, 29613 tickers |
 | short | WARN | reports per year: 2017:1, 2018:22, 2019:24, 2020:24, 2021:22, 2022:23, 2023:24, 2024:22, 2025:24, 2026:21 |
 | short | WARN | 324,180 rows hold 999.99, FINRA's no-volume placeholder; the real days-to-cover range is 1.00 to 998.98 |
@@ -27,4 +29,4 @@ Run 2026-12-12 20:31. 19 pass, 5 warn, 0 fail.
 | panel | PASS | forward return -75.3% to +839.8% |
 | panel | PASS | signals inside their stated units |
 | panel | PASS | 0 of 80 sampled forward returns differ from the price files |
-| sec | PASS | 8 cached companyfacts files, 1 parsed for the balance sheet |
+| sec | PASS | 516 cached companyfacts files, 1 parsed for the balance sheet |

@@ -67,6 +67,7 @@ def main() -> None:
         sorted(glob.glob(str(CACHE / "tiingo2_*.csv")))
     dup_dates = zero_px = bad_split = 0
     bad_split_names: list[str] = []
+    jumpy: list[tuple[str, int]] = []
     stale = []
     series: dict[str, dict[str, pd.Series]] = {}
     for path in files:
@@ -84,6 +85,9 @@ def main() -> None:
             dup_dates += 1
         if (s <= 0).any():
             zero_px += 1
+        jumps = int((s.pct_change().abs() > 0.6).sum())
+        if jumps >= 5:
+            jumpy.append((f"{src}:{ticker}", jumps))
         if "adjClose" in raw.columns and "close" in raw.columns and len(raw) > 5:
             ratio = raw["adjClose"] / raw["close"].replace(0, np.nan)
             if ratio.notna().sum() > 5 and (ratio.max() / max(ratio.min(), 1e-9)) > 50:
@@ -98,6 +102,10 @@ def main() -> None:
         f"{len(files)} files read, {dup_dates} with duplicate dates")
     add("prices", "PASS" if not zero_px else "FAIL",
         f"{zero_px} files hold a zero or negative price")
+    add("prices", "PASS" if not jumpy else "FAIL",
+        f"{len(jumpy)} files jump 60% or more on five days or more: "
+        + ", ".join(f"{t}({n})" for t, n in jumpy[:6])
+        if jumpy else "no file jumps 60% or more on five days")
     add("prices", "PASS" if not bad_split else "WARN",
         f"{bad_split} files where adjusted and raw close disagree by more than 50x"
         + (f" ({bad_split_names})" if bad_split_names else ""))

@@ -9,3 +9,4 @@ __pycache__/
 
 # Research frames cache
 /tmp/panel_frames/
+holdings.json

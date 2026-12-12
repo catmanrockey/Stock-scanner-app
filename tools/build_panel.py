@@ -120,7 +120,10 @@ def price_series(ticker: str) -> pd.Series | None:
                           index=pd.to_datetime(d["date"], errors="coerce", utc=True)
                           .dt.tz_localize(None))
             s = s.dropna().sort_index()
-            if len(s) > 60:
+            # A series with many 60%+ daily jumps is a reused ticker or a broken
+            # feed, not a company. One jump can be a reverse split; five cannot.
+            jumps = int((s.pct_change().abs() > 0.6).sum())
+            if len(s) > 60 and jumps <= 5:
                 return s
         except Exception:
             continue
