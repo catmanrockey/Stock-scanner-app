@@ -1,9 +1,13 @@
-name: Backfill delisted prices
+name: Backfill prices
 
 # Free Tiingo allows about 50 calls an hour, so this job fetches one batch of 48
 # names each hour and commits them with the repository token. That is the same
 # work as running tools/tiingo_worker.py by hand, but it needs no open laptop and
 # no push credential of its own.
+#
+# Three of every four slots go to a delisted name, which has no price file yet.
+# The rest go to a live name that already has a Yahoo file, so the two sources
+# can be compared. The worker moves to live names on its own when none are left.
 #
 # One thing must be set once: a repository secret named TIINGO_API_KEY
 # (Settings > Secrets and variables > Actions > New repository secret).

@@ -2,15 +2,17 @@
 """Refresh the S&P 500 member lists from Wikipedia.
 
 The scanner's backtest needs to know which stocks were in the index on each
-date. Wikipedia keeps the current list; this script adds new members, closes
-the rows of companies that left, and fills the CIK from the SEC map.
+date. Wikipedia keeps the current list, with the date each name joined and its
+SEC CIK. This script rewrites the open rows of that list from the page, keeps
+the closed rows as history, and fills CIKs that are missing.
 
 Guards: the script writes nothing when the web page looks wrong (fewer than
-480 names) or when more than 25 names changed at once. That stops a bad page
-from wiping good history.
+480 names) or when more than 25 names left or joined at once. That stops a bad
+page from wiping good history.
 
 Usage:
     python3 tools/fetch_membership.py
+    python3 tools/fetch_membership.py --dry-run
 """
 import io
 import sys
@@ -40,16 +42,22 @@ def clean(series: pd.Series) -> pd.Series:
             .str.replace(r"[^A-Z0-9\-]", "", regex=True))
 
 
-def current_members() -> list[str]:
+def current_members() -> pd.DataFrame:
+    """Ticker, date joined and CIK for every name on the page."""
     html = requests.get(WIKI, headers={"User-Agent": UA}, timeout=60).text
-    tables = pd.read_html(io.StringIO(html))
-    for t in tables:
-        for col in ("Symbol", "Ticker symbol", "Ticker"):
-            if col in t.columns:
-                names = sorted(x for x in clean(t[col]).tolist() if x and x != "NAN")
-                if len(names) >= MIN_NAMES:
-                    return names
-    raise RuntimeError(f"no table with {MIN_NAMES}+ tickers")
+    for t in pd.read_html(io.StringIO(html)):
+        cols = {c.lower(): c for c in map(str, t.columns)}
+        if "symbol" not in cols or "date added" not in cols:
+            continue
+        d = pd.DataFrame({
+            "ticker": clean(t[cols["symbol"]]),
+            "start_date": pd.to_datetime(t[cols["date added"]], errors="coerce").dt.strftime("%Y-%m-%d"),
+            "cik": pd.to_numeric(t[cols.get("cik")], errors="coerce") if "cik" in cols else pd.NA,
+        }).dropna(subset=["start_date"])
+        d = d[(d["ticker"] != "") & (d["ticker"] != "NAN")].drop_duplicates("ticker")
+        if len(d) >= MIN_NAMES:
+            return d
+    raise RuntimeError(f"no table with {MIN_NAMES}+ tickers and a date")
 
 
 def cik_map() -> dict:
@@ -61,54 +69,51 @@ def cik_map() -> dict:
         return {}
 
 
-def update(path: Path, members: list[str], ciks: dict, today: str) -> str:
-    d = pd.read_csv(path)
+def update(path: Path, page: pd.DataFrame, ciks: dict, today: str) -> str:
+    d = pd.read_csv(path, dtype=str).fillna("")
     d["ticker"] = clean(d["ticker"])
-    d["start_date"] = d["start_date"].astype(str)
-    d["end_date"] = d["end_date"].astype(str)
-    live = set(d.loc[d["end_date"].str.startswith("9999"), "ticker"])
-    known = set(d["ticker"])
-    names = set(members)
-
-    add = sorted(names - live)
-    drop = sorted(live - names)
-    if len(add) + len(drop) > MAX:
-        raise RuntimeError(f"too many changes at once: +{len(add)} -{len(drop)} (limit {MAX})")
+    live_before = set(d.loc[d["end_date"].str.startswith("9999"), "ticker"])
+    names = set(page["ticker"])
+    gone = sorted(live_before - names)
+    came = sorted(names - live_before)
+    if len(gone) + len(came) > MAX:
+        raise RuntimeError(f"too many changes at once: +{len(came)} -{len(gone)} (limit {MAX})")
     if DRY:
-        print(f"{path.name} would add {add}", flush=True)
-        print(f"{path.name} would close {drop}", flush=True)
-        return f"{path.name}: dry run, +{len(add)} -{len(drop)}"
+        print(f"{path.name} would add {came}", flush=True)
+        print(f"{path.name} would close {gone}", flush=True)
+        return f"{path.name}: dry run, +{len(came)} -{len(gone)}"
 
-    new_rows = [{"ticker": t, "start_date": today, "end_date": OPEN, "cik": ciks.get(t)}
-                for t in add if t not in known]
-    if new_rows:
-        d = pd.concat([d, pd.DataFrame(new_rows)], ignore_index=True)
-    if drop:
-        mask = d["ticker"].isin(drop) & d["end_date"].str.startswith("9999")
-        d.loc[mask, "end_date"] = today
-    # A company that left and came back needs a second row, not a rewritten one.
-    back = [t for t in add if t in known and t not in live]
-    if back:
-        d = pd.concat([d, pd.DataFrame([{"ticker": t, "start_date": today, "end_date": OPEN,
-                                         "cik": ciks.get(t)} for t in back])], ignore_index=True)
-    if new_rows or drop or back:
-        d = d.drop_duplicates(["ticker", "start_date"])
-        d = d.sort_values(["ticker", "start_date"])
-        d.to_csv(path, index=False)
-    return f"{path.name}: +{len(add)} -{len(drop)} (now {len(live) + len(add) - len(back):.0f} live)"
+    # Rewrite every open row from the page. The page holds the real date each
+    # name joined, so a name that left and came back gets its true start date
+    # instead of the day this script first saw it.
+    closed = d[d["end_date"] != OPEN].copy()
+    new = page.copy()
+    new["end_date"] = OPEN
+    new["cik"] = new["cik"].astype("object")
+    # Keep the saved CIK when the page has none.
+    saved = dict(zip(live_before, d.loc[d["end_date"].str.startswith("9999"), "cik"]))
+    new["cik"] = [c if pd.notna(c) and str(c) != "<NA>" else saved.get(t)
+                  for t, c in zip(new["ticker"], new["cik"])]
+    out = pd.concat([closed, new], ignore_index=True)
+    missing = out["cik"].isna() | (out["cik"].astype(str) == "")
+    if missing.any() and ciks:
+        out.loc[missing, "cik"] = out.loc[missing, "ticker"].map(ciks)
+    out = out.drop_duplicates(["ticker", "start_date"]).sort_values(["ticker", "start_date"])
+    out.to_csv(path, index=False)
+    return (f"{path.name}: +{len(came)} -{len(gone)} "
+            f"(now {int((out['end_date'] == OPEN).sum())} live, {len(out)} rows)")
 
 
 def main() -> None:
-    members = current_members()
+    page = current_members()
     ciks = cik_map()
-    today = date.today().isoformat()
-    print(f"{len(members)} names on the page, {len(ciks)} CIKs from the SEC", flush=True)
+    print(f"{len(page)} names on the page, {len(ciks)} CIKs from the SEC", flush=True)
     for path in FILES:
         if not path.exists():
             print(f"skip {path.name}: not in the repo", flush=True)
             continue
         try:
-            print(update(path, members, ciks, today), flush=True)
+            print(update(path, page, ciks, date.today().isoformat()), flush=True)
         except Exception as exc:
             print(f"skip {path.name}: {exc}", flush=True)
 

@@ -56,8 +56,9 @@ def main() -> None:
             if h is None or h.empty:
                 print(f"no rows {t}", flush=True)
                 continue
-            if len(h) < 200:
-                # A short or broken response must not replace a good file.
+            # A short or broken response must not replace a good file, but a
+            # company that listed this year only has a few months so far.
+            if len(h) < (200 if refresh else 20):
                 print(f"skip {t}: only {len(h)} rows", flush=True)
                 continue
             out = h[["Close"]].rename(columns={"Close": "adjClose"})

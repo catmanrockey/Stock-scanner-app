@@ -109,18 +109,27 @@ def main() -> None:
     both = {t: v for t, v in series.items() if len(v) == 2}
     if both:
         worst = []
+        corrs = []
         for ticker, v in both.items():
             m = pd.concat([v["yahoo"].resample("ME").last(),
                            v["tiingo"].resample("ME").last()], axis=1).dropna()
             if len(m) < 24:
                 continue
-            r = (m.iloc[-1] / m.iloc[0] - 1).iloc[0] - (m.iloc[-1] / m.iloc[0] - 1).iloc[1]
-            worst.append((ticker, float(r), len(m)))
+            r = m.pct_change().dropna()
+            c = float(r.iloc[:, 0].corr(r.iloc[:, 1]))
+            corrs.append(c)
+            diff = ((m.iloc[-1] / m.iloc[0]) - 1)
+            worst.append((ticker, float(diff.iloc[0] - diff.iloc[1]), len(m), c))
         worst.sort(key=lambda x: abs(x[1]), reverse=True)
         big = [w for w in worst if abs(w[1]) > 0.02]
+        low = [w for w in worst if w[3] < 0.99]
         add("prices x2", "PASS" if not big else "WARN",
             f"{len(both)} names in both sources, {len(big)} disagree on total return by 2+ points"
             + (f" (worst {worst[0][0]} {worst[0][1]:+.1%})" if worst else ""))
+        add("prices x2", "PASS" if not low else "FAIL",
+            f"monthly returns match: worst correlation "
+            f"{min(corrs):.3f}" + (f" ({low[0][0]})" if low else "")
+            if corrs else "no name had 24 months in both sources")
     else:
         add("prices x2", "WARN", "no name is saved from both Yahoo and Tiingo, so returns cannot be cross-checked")
 

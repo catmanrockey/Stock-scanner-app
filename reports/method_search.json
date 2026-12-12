@@ -1,14 +1,14 @@
 {
   "best": {
-    "cagr": 22.7639361836276,
-    "universe": 16.863272749428294,
-    "spread": 5.900663434199305,
-    "beat": 12,
+    "cagr": 23.50244475113894,
+    "universe": 17.33844149160033,
+    "spread": 6.1640032595386085,
+    "beat": 11,
     "years": 16,
-    "first": 5.8961472287283545,
-    "second": 5.903416374726911,
-    "worst_half": 5.8961472287283545,
-    "method": "gross profit/assets(0.5) + book/market(1)",
+    "first": 5.8763267718721535,
+    "second": 6.438703998334749,
+    "worst_half": 5.8763267718721535,
+    "method": "book/market(1.5) + Piotroski(0.5) + gross profit/assets(0.5)",
     "kind": "random"
   },
   "p_value": 0.0

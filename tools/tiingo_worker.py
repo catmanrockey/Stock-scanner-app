@@ -62,15 +62,40 @@ def delisted_names() -> list[str]:
     return list(delisted["ticker"].str.upper())
 
 
+def live_names() -> list[str]:
+    """Names that still trade, so a second source can check the Yahoo file."""
+    members = pd.read_csv(CSV, dtype=str).fillna("")
+    live = members[members["end_date"] == "9999-12-31"]["ticker"].str.upper()
+    weight: dict[str, int] = {}
+    panel = ROOT / "data" / "panel.csv"
+    if panel.exists():
+        weight = pd.read_csv(panel).groupby("ticker").size().to_dict()
+    out = [t for t in sorted(set(live))
+           if t and (CACHE / f"daily_{t}.csv").exists()]
+    # The names with the most years in the panel are the ones worth a check first.
+    return sorted(out, key=lambda t: -weight.get(t, 0))
+
+
 def todo() -> list[str]:
+    """Every name still missing a Tiingo file: delisted first, then live."""
     bad = _bad()
-    return [t for t in delisted_names()
-            if t not in bad and not _ok(CACHE / f"tiingo2_{t}.csv")]
+    return ([t for t in delisted_names() if t not in bad and not _ok(CACHE / f"tiingo2_{t}.csv")]
+            + [t for t in live_names() if t not in bad and not _ok(CACHE / f"tiingo2_{t}.csv")])
+
+
+def next_batch() -> list[str]:
+    """Keep three of every four slots for a name that has no price at all."""
+    bad = _bad()
+    gone = [t for t in delisted_names() if t not in bad and not _ok(CACHE / f"tiingo2_{t}.csv")]
+    live = [t for t in live_names() if t not in bad and not _ok(CACHE / f"tiingo2_{t}.csv")]
+    room = max(0, BATCH - min(len(live), BATCH // 4))
+    out = gone[:room] + live[: BATCH - len(gone[:room])]
+    return out or gone[:BATCH]
 
 
 def save_batch(key: str) -> int:
     saved = 0
-    for ticker in todo():
+    for ticker in next_batch():
         if saved >= BATCH:
             break
         try:
@@ -157,10 +182,12 @@ def main() -> None:
     # work runs where a push credential already exists.
     once = "--once" in sys.argv[1:]
     CACHE.mkdir(parents=True, exist_ok=True)
-    total = len(delisted_names())
+    total = len(delisted_names()) + len(live_names())
     for pass_no in range(1, (1 if once else MAX_PASSES) + 1):
         left = todo()
-        log(f"pass {pass_no}: {len(left)} names left")
+        left_delisted = len(delisted_names())
+        log(f"pass {pass_no}: {len(left)} names left"
+            f" ({len([t for t in left if t in set(delisted_names())])} delisted)")
         if not left:
             log("all done")
             return
