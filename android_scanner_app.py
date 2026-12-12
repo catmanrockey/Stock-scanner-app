@@ -138,7 +138,7 @@ def fetch_gaap_facts(cik: str) -> dict:
 # ==============================================================================
 # INLINED scoring.py — single source of truth for the score
 # ==============================================================================
-SCORING_VERSION = "15T-2026.3"
+SCORING_VERSION = "15T-2026.4"
 
 TEST_NAMES = [
     # strategy half (first 6, max 12 points)
@@ -196,6 +196,8 @@ FAIR_VALUE_TERMINAL_GROWTH = 0.025
 # swamps every other method, so the DCF growth stays in a narrow band.
 FAIR_VALUE_GROWTH_MIN = -0.05
 FAIR_VALUE_GROWTH_MAX = 0.15
+# A live sector median P/E needs enough names to be a median, not one outlier.
+MIN_SECTOR_PE_NAMES = 5
 FINANCIAL_GROWTH_TARGET = 0.070  # 7.0% Financial EPS/BVPS growth bar
 FINANCIAL_MOS = 0.85  # 15% Financial Margin of Safety
 FINANCIAL_SMALL_MOS = 0.82
@@ -610,8 +612,12 @@ def _fv_growth_inputs(f: Fundamentals) -> dict:
             "Used in DCF": g}
 
 
-def fair_value_methods(f: Fundamentals) -> dict:
-    """Every fair-value method the data supports. The score uses the median."""
+def fair_value_methods(f: Fundamentals, sector_pe=None) -> dict:
+    """Every fair-value method the data supports. The score uses the median.
+
+    `sector_pe` is the live median P/E of the sector from this scan. Without it the
+    fixed SECTOR_PROFILE table is used, and the method label says which one ran.
+    """
     price = _num(f.price)
     rows = []  # (method, value, enters the median)
     if f.is_financial:
@@ -636,8 +642,13 @@ def fair_value_methods(f: Fundamentals) -> dict:
                  if np.isfinite(_num(growth)) else "no growth data")
         rows.append((f"Discounted cash flow ({g_txt})",
                      _fv_dcf_value(fcf_ps, growth, COST_OF_EQUITY), True))
-        rows.append((f"Sector P/E table ({sp['pe']:.0f}x) x normalised EPS",
-                     eps_n * sp["pe"] if np.isfinite(eps_n) else np.nan, True))
+        live_pe = _num(sector_pe)
+        if np.isfinite(live_pe) and live_pe > 0:
+            pe_used, pe_txt = live_pe, f"live median {live_pe:.1f}x"
+        else:
+            pe_used, pe_txt = sp["pe"], f"table {sp['pe']:.0f}x"
+        rows.append((f"Sector P/E ({pe_txt}) x normalised EPS",
+                     eps_n * pe_used if np.isfinite(eps_n) else np.nan, True))
         # A no-growth value must use current earnings, so it is not counting growth twice.
         eps_epv = _num(f.eps_ttm)
         if not (np.isfinite(eps_epv) and eps_epv > 0):
@@ -879,7 +890,7 @@ def _score_financial(f: Fundamentals):
                 eps_used=eps, norm_roe=norm_roe)
 
 
-def _score_nonfinancial(f: Fundamentals):
+def _score_nonfinancial(f: Fundamentals, sector_pe=None):
     price = _num(f.price)
     roe = _num(f.roe)
     roa = _num(f.roa)
@@ -890,7 +901,7 @@ def _score_nonfinancial(f: Fundamentals):
     pe_val, pb_val = f.pe_val(), f.pb_val()
     target = _num(f.analyst_target, 0.0)
 
-    fv = fair_value_methods(f)
+    fv = fair_value_methods(f, sector_pe)
     fair_val = fv["median"]
 
     # Cash conversion is cash generated over reported profit. Operating cash flow is
@@ -950,12 +961,13 @@ def _score_nonfinancial(f: Fundamentals):
                 eps_used=_num(f.eps_ttm), norm_roe=roe)
 
 
-def score_stock(f: Fundamentals) -> ScoreResult:
+def score_stock(f: Fundamentals, sector_pe=None) -> ScoreResult:
     price = _num(f.price)
     if not (np.isfinite(price) and price > 0):
         raise ValueError(f"{f.ticker}: price must be positive, got {f.price!r}")
 
-    branch = _score_financial(f) if f.is_financial else _score_nonfinancial(f)
+    branch = (_score_financial(f) if f.is_financial
+              else _score_nonfinancial(f, sector_pe))
     tests, gates = branch["tests"], branch["gates"]
     weights = branch["weights"]
     scored_weight = sum(weights[k] for k in weights if tests.get(k) is not None)
@@ -2614,6 +2626,42 @@ def calculate_liquidity_capacity(close_price: float, shares_out: float, hist_df)
         summary = f"Caution: ${adv_m:.1f}M average daily dollar volume. Micro-cap liquidity with elevated slippage risk."
     return {"adv_m": adv_m, "is_liquid": is_liquid, "tier": tier, "summary": summary}
 
+def sell_discipline(row: dict) -> tuple[str, str]:
+    """Sell / trim / hold rule. One rule for the audit and the re-price pass."""
+    risk = row.get("_risk") if isinstance(row.get("_risk"), dict) else {}
+    price = _num(row.get("Price"), 0.0)
+    fair = _num(row.get("Fair Value"))
+    upside = ((fair - price) / price * 100.0) if (np.isfinite(fair) and price > 0) else np.nan
+    gates = bool(risk.get("gates"))
+    debt_danger = bool(risk.get("debt_danger"))
+    acc_flag = str(risk.get("acc_flag", ""))
+    roic_spread = _num(risk.get("roic_spread"), 0.0)
+    rf_pct = _num(risk.get("rf_pct"), 0.0)
+    is_fin = bool(risk.get("is_fin"))
+    fcf_ev_yield = _num(row.get("FCF/EV %"), 0.0)
+    ev_ebit = _num(row.get("EV / EBIT"))
+    status = str(row.get("Status", ""))
+    if gates or roic_spread < 0 or acc_flag == "Red Flag" or debt_danger:
+        return ("Review / Exit Risk",
+                "Risk gate, negative ROIC spread, leverage strain, or accounting red flag warrants thesis review.")
+    fcf_trails = (not is_fin and fcf_ev_yield > 0 and fcf_ev_yield < rf_pct - 1.5
+                  and np.isfinite(ev_ebit) and ev_ebit > 26.0)
+    rich = np.isfinite(upside) and upside <= -20.0
+    if rich or fcf_trails:
+        if rich and fcf_trails:
+            return ("Trim / Overvalued",
+                    "Price sits >20% above fair value and FCF/EV yield trails 10Y Treasury yields — trim euphoria.")
+        if fcf_trails:
+            return ("Trim / Overvalued",
+                    "FCF/EV yield trails 10Y Treasury yields on a stretched EV/EBIT — watch bond competition.")
+        return ("Trim / Overvalued",
+                "Price sits >20% above fair value — trim excess valuation premium into strength.")
+    if status == "IN BUY ZONE" or (np.isfinite(upside) and upside >= 10.0 and roic_spread >= 8.0):
+        return ("Hold / Accumulate",
+                "Strong economic spread with valuation cushion at or near institutional accumulation levels.")
+    return "Hold (Watch Valuation)", "Moat intact; accumulate only at or below Safe Buy Target."
+
+
 # ==============================================================================
 # 4. 15-TEST SCORING ENGINE & SINGLE-STOCK AUDIT (WITH RATE-LIMIT PROTECTION)
 # ==============================================================================
@@ -2956,9 +3004,12 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
                         if (not _s.is_financial and np.isfinite(_num(_s.fcf_conv))) else np.nan)
 
         # 5-Signal Individual Stock Rise/Fall Forecaster
-        target_upside_pct = ((float(analyst_target) - float(price)) / float(price) * 100.0) if (analyst_target and analyst_target > 0) else (((fair_val - float(price)) / max(float(price), 0.01)) * 100.0 if np.isfinite(fair_val) else np.nan)
+        # The target signal reads the analyst target only. Using our own fair value
+        # here made the signal circular and tied it to a later re-pricing pass.
+        target_upside_pct = ((float(analyst_target) - float(price)) / float(price) * 100.0
+                             if (analyst_target and analyst_target > 0) else np.nan)
         if not np.isfinite(target_upside_pct):
-            f_rev_pts, f_rev_txt = 0, "N/A (no analyst target or fair value)"
+            f_rev_pts, f_rev_txt = 0, "N/A (no analyst target)"
         elif eps_rev_net > 0 or (eps_growth >= 0.10 and target_upside_pct >= 8.0):
             f_rev_pts, f_rev_txt = 1, f"Bullish (Target {target_upside_pct:+.1f}%)"
         elif eps_rev_net < -1 or target_upside_pct < -5.0 or eps_growth < -0.05:
@@ -3075,26 +3126,13 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
                        or (np.isfinite(int_cov) and int_cov < 3.0))
         debt_ok = ((np.isfinite(de_ratio) and de_ratio <= 0.90 and np.isfinite(int_cov) and int_cov >= 5.0)
                    if is_fin_flag else (np.isfinite(nd_ebitda_val) and nd_ebitda_val <= 2.2 and np.isfinite(int_cov) and int_cov >= 5.0))
-        upside_pct = ((float(fair_val) - float(price)) / max(float(price), 0.01)) * 100.0
-
-        if gates or roic_spread < 0 or acc_flag == "Red Flag" or debt_danger:
-            sell_action = "Review / Exit Risk"
-            sell_reason = "Risk gate, negative ROIC spread, leverage strain, or accounting red flag warrants thesis review."
-        elif upside_pct <= -20.0 or (not is_fin_flag and fcf_ev_yield > 0 and fcf_ev_yield < rf_pct - 1.5 and pd.notna(ev_ebit) and ev_ebit > 26.0):
-            fcf_trails = (not is_fin_flag and fcf_ev_yield > 0 and fcf_ev_yield < rf_pct - 1.5 and pd.notna(ev_ebit) and ev_ebit > 26.0)
-            sell_action = "Trim / Overvalued"
-            if upside_pct <= -20.0 and fcf_trails:
-                sell_reason = "Price sits >20% above fair value and FCF/EV yield trails 10Y Treasury yields — trim euphoria."
-            elif fcf_trails:
-                sell_reason = "FCF/EV yield trails 10Y Treasury yields on a stretched EV/EBIT — watch bond competition."
-            else:
-                sell_reason = "Price sits >20% above fair value — trim excess valuation premium into strength."
-        elif status == "IN BUY ZONE" or (upside_pct >= 10.0 and roic_spread >= 8.0):
-            sell_action = "Hold / Accumulate"
-            sell_reason = "Strong economic spread with valuation cushion at or near institutional accumulation levels."
-        else:
-            sell_action = "Hold (Watch Valuation)"
-            sell_reason = "Moat intact; accumulate only at or below Safe Buy Target."
+        sell_action, sell_reason = sell_discipline({
+            "Price": price, "Fair Value": fair_val, "EV / EBIT": ev_ebit,
+            "FCF/EV %": fcf_ev_yield, "Status": status, "Accounting": acc_flag,
+            "_risk": {"gates": bool(gates), "debt_danger": bool(debt_danger),
+                      "acc_flag": acc_flag, "roic_spread": float(roic_spread),
+                      "rf_pct": float(rf_pct), "is_fin": bool(is_fin_flag)},
+        })
 
         roiic_pts = 0 if pd.isna(roiic_pct) else (1 if roiic_pct >= 15.0 else (0 if roiic_pct >= 8.0 else -1))
         gp_pts = (1 if (np.isfinite(roe) and np.isfinite(op_margins) and roe >= 0.16 and op_margins >= 0.15) else (0 if np.isfinite(roe) and roe >= 0.11 else -1)) if is_fin_flag else (1 if (np.isfinite(gp_assets_pct) and np.isfinite(gross_margins) and gp_assets_pct >= 28.0 and gross_margins >= 0.35) else (0 if np.isfinite(gp_assets_pct) and gp_assets_pct >= 16.0 else -1))
@@ -3217,6 +3255,9 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             "Fair Value": round(float(fair_val), 2),
             "Fair Value Methods": _s.fair_value_methods,
             "Growth Inputs": _s.fair_value_growth,
+            "_risk": {"gates": bool(gates), "debt_danger": bool(debt_danger),
+                      "acc_flag": acc_flag, "roic_spread": float(roic_spread),
+                      "rf_pct": float(rf_pct), "is_fin": bool(is_fin_flag)},
             "Analyst Target": analyst_target,
             "Safe Buy / Stop": safe_buy,
             "Fair Value Gap %": (_s.fair_gap_pct if np.isfinite(_num(_s.fair_gap_pct)) else np.nan),
@@ -3477,6 +3518,72 @@ def build_top10_portfolio(df: pd.DataFrame, budget: float) -> pd.DataFrame:
         "_ret_tail",
     ]]
 
+def live_sector_pe_table(df: pd.DataFrame) -> dict:
+    """Median P/E per sector from this scan. A sector with too few names keeps the table."""
+    out = {}
+    if df is None or df.empty or "Sector" not in df.columns or "P/E" not in df.columns:
+        return out
+    for sector, grp in df.groupby("Sector"):
+        pe = pd.to_numeric(grp["P/E"], errors="coerce")
+        pe = pe[pe > 0].dropna()
+        if len(pe) >= MIN_SECTOR_PE_NAMES:
+            out[str(sector)] = round(float(pe.median()), 2)
+    return out
+
+
+def apply_live_sector_pe(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
+    """Re-price every row with the live sector P/E of this scan.
+
+    The audit is cached per ticker and cannot see its peers. This second pass reads
+    the saved inputs (`_fundamentals`), recomputes the valuation with the sector
+    median, and rebuilds every field that comes from it.
+    """
+    table = live_sector_pe_table(df)
+    if not table or "_fundamentals" not in df.columns:
+        return df, table
+    out = df.copy()
+    rf_default = np.nan
+    changed = 0
+    for i, row in out.iterrows():
+        fund = row.get("_fundamentals")
+        if not isinstance(fund, dict):
+            continue
+        # Rows cached before the risk flags existed keep their own sell action.
+        risk = row.get("_risk")
+        if not isinstance(risk, dict):
+            continue
+        sector = str(row.get("Sector") or fund.get("sector") or "")
+        if sector not in table:
+            continue
+        try:
+            s = score_stock(Fundamentals(**fund), sector_pe=table[sector])
+        except Exception:
+            continue
+        out.at[i, "Fair Value"] = s.fair_value
+        out.at[i, "Safe Buy / Stop"] = s.safe_buy
+        out.at[i, "Fair Value Gap %"] = s.fair_gap_pct
+        out.at[i, "Buy Zone Gap %"] = s.diff_pct
+        out.at[i, "Status"] = s.status
+        out.at[i, "Valuation Model"] = s.val_model
+        out.at[i, "Fair Value Methods"] = s.fair_value_methods
+        out.at[i, "Growth Inputs"] = s.fair_value_growth
+        rf_val = _num(risk.get("rf_pct"))
+        if not np.isfinite(rf_val):
+            if not np.isfinite(rf_default):
+                rf_default = _num(current_rf_pct(), 0.0)
+            rf_val = rf_default
+        act, why = sell_discipline({
+            "Price": row.get("Price"), "Fair Value": s.fair_value,
+            "EV / EBIT": row.get("EV / EBIT"), "FCF/EV %": row.get("FCF/EV %"),
+            "Status": s.status, "Accounting": row.get("Accounting"),
+            "_risk": {**risk, "rf_pct": rf_val},
+        })
+        out.at[i, "Action"] = act
+        out.at[i, "Sell Reason"] = why
+        changed += 1
+    return out, table
+
+
 def compute_portfolio_diversity(top10_df: pd.DataFrame) -> dict:
     if top10_df is None or top10_df.empty:
         return {"rating": "Concentrated", "summary": "No portfolio holdings selected.", "avg_corr": None}
@@ -3550,7 +3657,7 @@ def to_excel_bytes(df: pd.DataFrame, top10: pd.DataFrame) -> bytes:
     buf = io.BytesIO()
     skip_cols = {"Test Breakdown", "Forecaster Breakdown", "Institutional Breakdown",
                  "Quant Edge", "_ret_tail", "_fundamentals", "Fair Value Methods",
-                 "Growth Inputs"}
+                 "Growth Inputs", "_risk"}
     export_cols = [c for c in df.columns if c not in skip_cols]
     top10_export = [c for c in top10.columns if c not in skip_cols]
     ind_df = build_industry_top10_df(df)
@@ -4381,6 +4488,8 @@ def run_scheduled_headless():
         ascending=[False, False, False],
     ).reset_index(drop=True)
     df.insert(0, "Rank", df.index + 1)
+    df, pe_table = apply_live_sector_pe(df)
+    print("Live sector P/E:", pe_table or "none (fixed table used)")
 
     log_scan(df)
     top10 = build_top10_portfolio(df, budget=100.0)
@@ -4854,6 +4963,8 @@ if st.button("🚀 Run Full Market Discovery Scan", type="primary"):
         ).reset_index(drop=True)
         df.insert(0, "Rank", df.index + 1)
         df["Percentile"] = (df["Composite Score"].rank(pct=True) * 100).round(0).astype(int)
+        df, pe_table = apply_live_sector_pe(df)
+        st.session_state["sector_pe_table"] = pe_table
 
         log_scan(df)
         top10 = build_top10_portfolio(df, budget)
@@ -4919,6 +5030,16 @@ if "scan_df" in st.session_state:
         "Forecaster": st.column_config.TextColumn("Forecaster", width="medium"),
         "200 Trend": st.column_config.TextColumn("Trend", width="small"),
     }
+
+    pe_live = st.session_state.get("sector_pe_table") or {}
+    if pe_live:
+        st.caption("**Live sector P/E in use** — " + ", ".join(
+            f"{k} {v:.1f}x" for k, v in sorted(pe_live.items()))
+            + f". A sector needs {MIN_SECTOR_PE_NAMES} scanned names for a live median; "
+            "the other sectors use the fixed table.")
+    else:
+        st.caption(f"**Fixed sector P/E table in use** — no sector had {MIN_SECTOR_PE_NAMES} "
+                   "names in this scan, so no live median was possible.")
 
     tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs([
         "🏆 Top 10",
