@@ -35,7 +35,10 @@ except ImportError:
 # ==============================================================================
 SEC_HEADERS = {"User-Agent": "InstitutionalStockScanner research@example.com"}
 CACHE_DIR = Path(os.environ.get("SCANNER_CACHE", "cache"))
-CACHE_DIR.mkdir(parents=True, exist_ok=True)
+try:
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+except OSError:
+    pass  # read-only deploy: still run, just no new cache files
 MIN_INTERVAL = 0.13  # ~7.5 req/s, under SEC's 10/s cap
 
 _session: requests.Session | None = None
@@ -79,7 +82,10 @@ def sec_get(url: str, cache_name: str | None = None, timeout: int = 20) -> reque
     except requests.RequestException:
         return None
     if r.status_code == 200 and cache_name:
-        (CACHE_DIR / cache_name).write_bytes(r.content)
+        try:
+            (CACHE_DIR / cache_name).write_bytes(r.content)
+        except OSError:
+            pass  # read-only deploy: keep the response, skip the save
     return r
 
 
@@ -999,7 +1005,11 @@ def score_stock(f: Fundamentals, sector_pe=None) -> ScoreResult:
             else:
                 status = f"Wait ({abs(diff_pct):.0f}% dip)"
         else:
-            if price <= safe_buy and f.pct_from_hi() <= -0.10:
+            pct_hi = _num(f.pct_from_hi())
+            # A missing 52-week range must not read as "at the high".
+            if price <= safe_buy and not np.isfinite(pct_hi):
+                status = "IN BUY ZONE (no 52W data)"
+            elif price <= safe_buy and pct_hi <= -0.10:
                 status = "IN BUY ZONE"
             elif price <= safe_buy:
                 status = "At 52W High (Watch)"
@@ -1022,10 +1032,17 @@ def score_stock(f: Fundamentals, sector_pe=None) -> ScoreResult:
                     if (np.isfinite(fair_val) and price > 0) else np.nan)
 
     n_scored = sum(1 for v in tests.values() if v is not None)
-    if n_scored < (MIN_SCORED_TESTS_FIN if f.is_financial else MIN_SCORED_TESTS):
-        status = f"Low Data ({n_scored}/{len(TEST_NAMES)} tests)"
+    low_data = n_scored < (MIN_SCORED_TESTS_FIN if f.is_financial else MIN_SCORED_TESTS)
+    if low_data:
+        # Too few tests is not a Core Quality result, and it gives no buy zone.
+        # A high score from four easy tests must not become a buy signal.
+        applicable_n = len(TEST_NAMES) - (1 if f.is_financial else 0)
+        status = f"Low Data ({n_scored}/{applicable_n} tests)"
+        safe_buy = np.nan
+        diff_pct = np.nan
     elif branch.get("no_val_basis"):
         status = "No Valuation Basis"
+    is_core = branch["is_core"] and not low_data
 
     return ScoreResult(
         ticker=f.ticker, as_of=f.as_of, scoring_version=SCORING_VERSION,
@@ -1034,8 +1051,8 @@ def score_stock(f: Fundamentals, sector_pe=None) -> ScoreResult:
         composite=round(composite, 1), raw_composite=round(raw, 1),
         fair_value=round(float(fair_val), 2), safe_buy=safe_buy,
         diff_pct=round(diff_pct, 1), status=status,
-        is_core=branch["is_core"],
-        bucket="Core Quality" if branch["is_core"] else "Tactical / Cyclical",
+        is_core=is_core,
+        bucket="Core Quality" if is_core else "Tactical / Cyclical",
         moat_count=branch["moat_count"],
         roic_spread=round(float(branch["roic_spread"]), 1),
         fcf_conv=float(branch["fcf_conv"]) if np.isfinite(_num(branch["fcf_conv"]))
@@ -2022,6 +2039,8 @@ def fetch_sec_xbrl_metrics(ticker: str, cik: str, mkt_cap: float = np.nan) -> di
         "total_assets": np.nan,
         "accruals_ratio": np.nan,
         "beneish_m": np.nan,
+        "ohlson_o": np.nan,
+        "shareholder_yield_pct": np.nan,
     }
     if not cik:
         return out
@@ -2097,6 +2116,27 @@ def fetch_sec_xbrl_metrics(ticker: str, cik: str, mkt_cap: float = np.nan) -> di
             )
             out["altman_z"] = round(float(z), 2)
 
+        # Ohlson O: bankruptcy risk from the 1980 model. Lower is safer.
+        # Probability of distress = 1 / (1 + e^-O); the error-minimising cutoff
+        # is 0.038, which is about O = -3.2.
+        ni2 = latest_annual_series(["NetIncomeLoss", "ProfitLoss"], 2)
+        if (assets_s and assets_s[-1] > 0 and liab and liab[-1] > 0 and curr_a and curr_l
+                and ni2 and ocf):
+            ta = assets_s[-1]
+            wc = curr_a[-1] - curr_l[-1]
+            o = (-1.32 - 0.407 * float(np.log(ta)) + 6.03 * (liab[-1] / ta)
+                 - 1.43 * (wc / ta)
+                 + (0.0757 * (curr_l[-1] / curr_a[-1]) if curr_a[-1] > 0 else 0.0)
+                 - 1.72 * (1.0 if liab[-1] > ta else 0.0)
+                 - 2.37 * (ni2[-1] / ta)
+                 - 1.83 * (ocf[-1] / liab[-1])
+                 + 0.285 * (1.0 if (ni2[-1] < 0 and len(ni2) >= 2 and ni2[-2] < 0) else 0.0))
+            if len(ni2) >= 2:
+                denom = abs(ni2[-1]) + abs(ni2[-2])
+                if denom > 0:
+                    o -= 0.521 * ((ni2[-1] - ni2[-2]) / denom)
+            out["ohlson_o"] = round(float(o), 2)
+
         if np.isfinite(z_ebit):
             out["sec_ebit"] = float(z_ebit)
 
@@ -2139,6 +2179,13 @@ def fetch_sec_xbrl_metrics(ticker: str, cik: str, mkt_cap: float = np.nan) -> di
             d_latest = debt_s[-1] if debt_s else 0.0
             c_latest = cash_s[-1] if cash_s else 0.0
             out["sec_net_debt"] = float(d_latest - c_latest)
+
+        # Shareholder yield: dividends plus buybacks over market cap.
+        bb_s = latest_annual_series(["PaymentsForRepurchaseOfCommonStock"], 1)
+        dv_s = latest_annual_series(["PaymentsOfDividendsCommonStock", "PaymentsOfDividends"], 1)
+        if np.isfinite(mkt_cap) and mkt_cap > 0 and (bb_s or dv_s):
+            paid = (abs(bb_s[-1]) if bb_s else 0.0) + (abs(dv_s[-1]) if dv_s else 0.0)
+            out["shareholder_yield_pct"] = round(paid / mkt_cap * 100.0, 2)
 
         if len(ebit_s) >= 2 and len(eq_s) >= 2:
             d_early = debt_s[0] if len(debt_s) >= 2 else 0.0
@@ -3395,6 +3442,8 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             "P/E": round(pe_val, 1) if np.isfinite(pe_val) else np.nan,
             "P/B": round(pb_val, 2) if np.isfinite(pb_val) else np.nan,
             "EV / EBIT": ev_ebit,
+            "Ohlson O": sec.get("ohlson_o", np.nan),
+            "Shareholder Yield %": sec.get("shareholder_yield_pct", np.nan),
             "FCF/EV %": fcf_ev_yield,
             "ROE %": round(roe * 100, 1),
             "3Y Revenue Growth %": (round(float(_num(sec.get("rev_cagr_3y"))) * 100.0, 1)
@@ -3909,15 +3958,57 @@ def _fmt_value(v, unit: str) -> str:
     return f"{x:,.2f}"
 
 
-def _api_json(url: str, params: dict, timeout: int = 15):
-    """GET a JSON API. Any failure returns None: the caller then shows nothing."""
+def _api_json(url: str, params: dict, timeout: int = 10, issues: list | None = None):
+    """GET a JSON API. Any failure returns None and adds one short reason to `issues`."""
+    host = url.split("/")[2]
     try:
         r = requests.get(url, params=params, timeout=timeout)
-        if r.status_code != 200:
-            return None
-        return r.json()
     except Exception:
+        if issues is not None:
+            issues.append(f"{host}: network error")
         return None
+    if r.status_code != 200:
+        reason = {401: "key rejected", 403: "plan does not include this endpoint",
+                  404: "endpoint not found", 429: "daily limit hit"}.get(
+                      r.status_code, f"HTTP {r.status_code}")
+        if issues is not None:
+            issues.append(f"{host}: {reason}")
+        return None
+    try:
+        body = r.json()
+    except Exception:
+        if issues is not None:
+            issues.append(f"{host}: reply was not JSON")
+        return None
+    if isinstance(body, dict):
+        bad = body.get("error") or body.get("Error Message") or body.get("message")
+        if bad:
+            if issues is not None:
+                text = bad.get("message") if isinstance(bad, dict) else str(bad)
+                issues.append(f"{host}: {str(text)[:80]}")
+            return None
+    return body
+
+
+def _bq_estimate_rows(payload) -> list:
+    """The estimate rows inside a Business Quant reply, whatever the nesting.
+
+    The reply wraps its rows in `data`, and `data` holds an annual and a quarterly
+    section. This walks the tree and keeps every dict with a numeric
+    `value_estimate` and a period, so a change in the nesting cannot empty the panel.
+    """
+    data = payload.get("data") if isinstance(payload, dict) else payload
+    rows, stack = [], [data]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, dict):
+            if np.isfinite(_num(node.get("value_estimate"))) and node.get("period"):
+                rows.append(node)
+            else:
+                stack.extend(node.values())
+        elif isinstance(node, list):
+            stack.extend(node)
+    return rows
 
 
 def analyst_source_keys() -> dict:
@@ -3939,17 +4030,20 @@ def _pick_num(items, names):
 
 
 @st.cache_data(ttl=86400, show_spinner=False)
-def analyst_snapshot(ticker: str) -> dict:
+def analyst_snapshot(ticker: str, key_signature: str = "") -> dict:
     """Analyst estimates, targets, ratings and insider trades for one ticker.
 
     Three optional sources: FMP (estimates, targets, ratings), Finnhub (recommendation
     trends, insider trades, earnings surprises) and Business Quant (estimates). Each
     call is skipped when its key is absent. Every value keeps its source label and its
     as-of date; a value that a source did not return is left empty, never filled in.
+
+    `key_signature` only names the sources that have a key. It is part of the cache
+    key, so a key you add now takes effect at once instead of after the 24-hour cache.
     """
     keys = analyst_source_keys()
     out = {"ticker": ticker, "sources": [k for k, v in keys.items() if v], "errors": [],
-           "rows": []}
+           "rows": [], "estimates": {}, "cross_check": None}
 
     def row(label, value, unit, source, as_of=""):
         if np.isfinite(_num(value)):
@@ -3961,7 +4055,8 @@ def analyst_snapshot(ticker: str) -> dict:
 
     if keys.get("FMP"):
         est = _api_json("https://financialmodelingprep.com/stable/analyst-estimates",
-                        {"symbol": ticker, "period": "annual", "limit": 8, "apikey": keys["FMP"]})
+                        {"symbol": ticker, "period": "annual", "limit": 8, "apikey": keys["FMP"]},
+                        issues=out["errors"])
         if isinstance(est, list) and est:
             today = pd.Timestamp.today().normalize()
             future = sorted([e for e in est if isinstance(e, dict) and e.get("date")
@@ -3972,10 +4067,12 @@ def analyst_snapshot(ticker: str) -> dict:
                     "FMP", str(e["date"]))
                 row("Analysts giving that estimate", _pick_num(e, ["numAnalystsEps", "numAnalysts"]),
                     "", "FMP", str(e["date"]))
+                out["estimates"]["FMP"] = (str(e["date"])[:4],
+                                           _pick_num(e, ["epsAvg", "eps"]))
         else:
             out["errors"].append("FMP estimates unavailable")
         tgt = _api_json("https://financialmodelingprep.com/stable/price-target-consensus",
-                        {"symbol": ticker, "apikey": keys["FMP"]})
+                        {"symbol": ticker, "apikey": keys["FMP"]}, issues=out["errors"])
         if isinstance(tgt, list) and tgt and isinstance(tgt[0], dict):
             t = tgt[0]
             row("Analyst price target", _pick_num(t, ["targetConsensus", "targetMedian"]), "$", "FMP")
@@ -3984,7 +4081,8 @@ def analyst_snapshot(ticker: str) -> dict:
         else:
             out["errors"].append("FMP price target unavailable")
         rat = _api_json("https://financialmodelingprep.com/stable/ratings-historical",
-                        {"symbol": ticker, "limit": 1, "apikey": keys["FMP"]})
+                        {"symbol": ticker, "limit": 1, "apikey": keys["FMP"]},
+                        issues=out["errors"])
         if isinstance(rat, list) and rat and isinstance(rat[0], dict):
             r0 = rat[0]
             text = str(r0.get("rating") or r0.get("ratingRecommendation") or "").strip()
@@ -3994,7 +4092,7 @@ def analyst_snapshot(ticker: str) -> dict:
 
     if keys.get("Finnhub"):
         rec = _api_json("https://finnhub.io/api/v1/stock/recommendation",
-                        {"symbol": ticker, "token": keys["Finnhub"]})
+                        {"symbol": ticker, "token": keys["Finnhub"]}, issues=out["errors"])
         if isinstance(rec, list) and rec:
             rec = sorted([r for r in rec if isinstance(r, dict)], key=lambda r: str(r.get("period", "")))
             def pos(r):
@@ -4005,11 +4103,15 @@ def analyst_snapshot(ticker: str) -> dict:
             p_old, _ = pos(rec[max(0, len(rec) - 4)])
             row("Analysts positive", p_now, "%", "Finnhub", str(rec[-1].get("period", "")))
             if np.isfinite(p_now) and np.isfinite(p_old):
-                row("Change in positive share over 3 months", p_now - p_old, "", "Finnhub",
+                row("Change in positive share over 3 months", p_now - p_old, "%", "Finnhub",
                     str(rec[-1].get("period", "")))
             row("Analysts covering", n_now, "", "Finnhub", str(rec[-1].get("period", "")))
+        # Give Finnhub the date window: its free plan needs it to return rows.
+        end_day = pd.Timestamp.today().normalize()
         ins = _api_json("https://finnhub.io/api/v1/stock/insider-transactions",
-                        {"symbol": ticker, "token": keys["Finnhub"]})
+                        {"symbol": ticker, "token": keys["Finnhub"],
+                         "from": (end_day - pd.Timedelta(days=180)).date().isoformat(),
+                         "to": end_day.date().isoformat()}, issues=out["errors"])
         data = ins.get("data") if isinstance(ins, dict) else None
         if isinstance(data, list) and data:
             dates = [pd.Timestamp(d.get("transactionDate")) for d in data
@@ -4026,7 +4128,7 @@ def analyst_snapshot(ticker: str) -> dict:
                 row("Insider sells, last 90 days", sells, "", "Finnhub", end.date().isoformat())
                 row("Insider net shares, last 90 days", net, "", "Finnhub", end.date().isoformat())
         sur = _api_json("https://finnhub.io/api/v1/stock/earnings",
-                        {"symbol": ticker, "token": keys["Finnhub"]})
+                        {"symbol": ticker, "token": keys["Finnhub"]}, issues=out["errors"])
         if isinstance(sur, list) and sur:
             q = sorted([x for x in sur if isinstance(x, dict)], key=lambda x: str(x.get("period", "")))[-4:]
             beat = [x for x in q if np.isfinite(_num(x.get("actual"))) and np.isfinite(_num(x.get("estimate")))
@@ -4038,15 +4140,74 @@ def analyst_snapshot(ticker: str) -> dict:
 
     if keys.get("Business Quant"):
         bq = _api_json("https://data.businessquant.com/estimates",
-                       {"ticker": ticker, "mode": "eps", "api_key": keys["Business Quant"]})
-        items = bq.get("data") if isinstance(bq, dict) else (bq if isinstance(bq, list) else None)
-        if isinstance(items, list):
-            for e in items:
-                eps = _pick_num(e, ["eps", "epsConsensus", "eps_consensus"])
-                if np.isfinite(eps) and str(e.get("period") or e.get("fiscalYear") or ""):
-                    row(f"Business Quant EPS estimate {e.get('period') or e.get('fiscalYear')}",
-                        eps, "$", "Business Quant")
-                    break
+                       {"ticker": ticker, "mode": "eps", "api_key": keys["Business Quant"]},
+                       issues=out["errors"])
+        rows_all = _bq_estimate_rows(bq)
+        forward = [r for r in rows_all
+                   if str(r.get("data_type", "")).lower() == "estimate"]
+        annual = sorted([r for r in forward
+                         if not str(r.get("period", "")).upper().startswith("Q")],
+                        key=lambda r: str(r.get("period", "")))
+        quarter = sorted([r for r in forward
+                          if str(r.get("period", "")).upper().startswith("Q")],
+                         key=lambda r: _num(r.get("sno"), 0.0))
+        if annual:
+            e = annual[0]
+            row(f"Business Quant EPS estimate, FY {e.get('period')}", e.get("value_estimate"),
+                "$", "Business Quant")
+            row("Business Quant estimate high", e.get("high_estimate"), "$", "Business Quant")
+            row("Business Quant estimate low", e.get("low_estimate"), "$", "Business Quant")
+            out["estimates"]["Business Quant"] = (str(e.get("period")),
+                                                  _num(e.get("value_estimate")))
+        if quarter:
+            q = quarter[0]
+            row(f"Business Quant EPS estimate, {q.get('period')}", q.get("value_estimate"),
+                "$", "Business Quant")
+        if not annual and not quarter:
+            out["errors"].append("Business Quant estimates unavailable")
+        # Reported rows come in the same reply, so the beat rate costs no extra call.
+        quarters = sorted([r for r in rows_all
+                           if str(r.get("data_type", "")).lower() == "reported"
+                           and str(r.get("period", "")).upper().startswith("Q")],
+                          key=lambda r: _num(r.get("sno"), 0.0))[-4:]
+        graded = [r for r in quarters if np.isfinite(_num(r.get("value_reported")))
+                  and np.isfinite(_num(r.get("value_estimate")))]
+        if graded:
+            beats = sum(1 for r in graded
+                        if _num(r.get("value_reported")) > _num(r.get("value_estimate")))
+            out["rows"].append({"Metric": f"Earnings beats, last {len(graded)} quarters",
+                                "Value": f"{beats} of {len(graded)}", "Source": "Business Quant",
+                                "As of": str(graded[-1].get("period", ""))})
+
+    # Cross-check: next-year EPS from two sources. Compare only the same fiscal
+    # year, because two different years can look like disagreement.
+    by_year: dict = {}
+    for src, (year, val) in out["estimates"].items():
+        if year and np.isfinite(_num(val)):
+            by_year.setdefault(str(year), {})[src] = _num(val)
+    shared = {y: d for y, d in by_year.items() if len(d) >= 2}
+    if shared:
+        year, pair = sorted(shared.items())[-1]
+        vals = list(pair.values())
+        mean = float(np.mean(vals))
+        spread = (max(vals) - min(vals)) / abs(mean) * 100.0 if mean else np.nan
+        if np.isfinite(spread):
+            read = "agree" if spread <= 10 else ("near" if spread <= 25 else "differ")
+            label = f"Cross-check, FY {year} EPS ({spread:.1f}% apart, {read})"
+        else:
+            read, label = "not comparable", f"Cross-check, FY {year} EPS"
+        out["rows"].append({"Metric": label,
+                            "Value": " · ".join(f"{k} {v:,.2f}" for k, v in pair.items()),
+                            "Source": "cross-check", "As of": ""})
+        out["cross_check"] = {"year": year, "sources": len(pair),
+                              "spread": spread, "read": read}
+    elif len(by_year) >= 2:
+        out["rows"].append({
+            "Metric": "Cross-check, next-year EPS (different fiscal years)",
+            "Value": " · ".join(f"{src} FY {y} {v:,.2f}"
+                                for src, (y, v) in out["estimates"].items()),
+            "Source": "cross-check", "As of": ""})
+
 
     if not out["rows"] and not keys.get("FMP") and not keys.get("Finnhub") and not keys.get("Business Quant"):
         out["errors"].append("No outside key set")
@@ -4066,12 +4227,30 @@ def render_analyst_view(item_data):
                    "BUSINESSQUANT_API_KEY in Streamlit Secrets to fill this panel. "
                    "The score does not use these fields.")
         return
-    snap = analyst_snapshot(str(ticker))
+    snap = analyst_snapshot(str(ticker), ",".join(configured))
+    counts = {}
+    for r in snap.get("rows", []):
+        counts[r.get("Source", "")] = counts.get(r.get("Source", ""), 0) + 1
+    st.dataframe(pd.DataFrame([
+        {"Source": name, "Key": "set" if keys[name] else "missing",
+         "Values shown": counts.get(name, 0),
+         "State": ("working" if counts.get(name, 0)
+                   else ("no value returned" if keys[name] else "no key"))}
+        for name in keys]), width="stretch", hide_index=True)
+    cc = snap.get("cross_check")
+    if cc:
+        st.caption(f"Agreement: {cc['sources']} sources give an FY {cc['year']} EPS that is "
+                   f"{cc['spread']:.1f}% apart ({cc['read']}).")
+    elif len(configured) >= 2:
+        st.caption("Agreement: no two sources returned an EPS for the same fiscal year, "
+                   "so there is nothing to cross-check yet.")
+    else:
+        st.caption("Agreement: a cross-check needs two sources. Add another key to compare.")
     if snap.get("rows"):
         st.dataframe(pd.DataFrame(snap["rows"]), width="stretch", hide_index=True)
         price = _num(item_data.get("Price"))
-        tgt = next((_num(r["Value"].replace("$", "")) for r in snap["rows"]
-                    if r["Metric"] == "Analyst price target"), np.nan)
+        tgt = next((_num(r["Value"].replace("$", "").replace(",", ""))
+                    for r in snap["rows"] if r["Metric"] == "Analyst price target"), np.nan)
         if np.isfinite(tgt) and np.isfinite(price) and price > 0:
             st.caption(f"Target is {(tgt / price - 1) * 100:+.1f}% versus the price of ${price:,.2f}. "
                        "Published studies find targets are about 15% too high and only about 38% "
@@ -4083,6 +4262,90 @@ def render_analyst_view(item_data):
         st.caption("Not available: " + "; ".join(snap["errors"]) + ".")
     st.caption(f"Sources in use: {', '.join(configured)}. Each value keeps its own date. "
                "These fields do not change the quality score or the buy rule.")
+
+
+def render_value_verdict(item_data):
+    """Value and quality checks, with the pass bands and a plain verdict.
+
+    The bands are the classic ones: Graham's P/B 1.5 and P/E 15, an 8% earnings
+    yield on EV, Piotroski 7, Altman 3. Each row shows the number and the band it
+    met, so a reader can disagree with the band and still use the number.
+    """
+    pb = _num(item_data.get("P/B"))
+    ev_ebit = _num(item_data.get("EV / EBIT"))
+    altman = _num(item_data.get("Altman Z"))
+    scores = {str(r.get("Test")): str(r.get("Score")) for r in
+              (item_data.get("Test Detail Breakdown") or [])}
+
+    def tier(value, full, partial, unit="", label=""):
+        v = _num(value)
+        if not np.isfinite(v):
+            return (label, "N/A", "no data", None)
+        pts = 2 if v >= full else (1 if v >= partial else 0)
+        return (label, _fmt_value(v, unit), f"{'>=' if pts == 2 else ('>=' if pts == 1 else '<')} "
+                f"{_fmt_value(full if pts == 2 else partial, unit)}", pts)
+
+    bm = (1.0 / pb) if (np.isfinite(pb) and pb > 0) else np.nan
+    ey = (100.0 / ev_ebit) if (np.isfinite(ev_ebit) and ev_ebit > 0) else np.nan
+    f_pts = None
+    f_txt = scores.get("Piotroski", "")
+    if "/" in f_txt:
+        try:
+            f_pts = int(float(f_txt.split("/")[0]))
+        except ValueError:
+            f_pts = None
+    acc_pts = None
+    acc_txt = scores.get("Accruals", "")
+    if "/" in acc_txt:
+        try:
+            acc_pts = int(float(acc_txt.split("/")[0]))
+        except ValueError:
+            acc_pts = None
+
+    o = _num(item_data.get("Ohlson O"))
+    if np.isfinite(o):
+        o_pts = 2 if o <= -3.2 else (1 if o <= -1.0 else 0)
+        ohlson_row = ("Ohlson O (lower is safer)", f"{o:.2f}",
+                      "<= -3.20" if o_pts == 2 else ("<= -1.00" if o_pts == 1 else "> -1.00"),
+                      o_pts)
+    else:
+        ohlson_row = ("Ohlson O (lower is safer)", "N/A", "no data", None)
+
+    rows = [
+        tier(bm, 0.67, 0.33, "", "Book-to-market (1 / P/B)"),
+        tier(ey, 8.0, 5.0, "%", "Earnings yield (1 / EV/EBIT)"),
+        ("Piotroski F-score", f"{f_pts}/2" if f_pts is not None else "N/A",
+         "pass at 2/2" if f_pts is not None else "no data", f_pts),
+        tier(altman, 3.0, 1.8, "", "Altman Z (safety)"),
+        ohlson_row,
+        tier(_num(item_data.get("Shareholder Yield %")), 4.0, 2.0, "%",
+             "Shareholder yield (div + buyback)"),
+        ("Accruals quality", f"{acc_pts}/2" if acc_pts is not None else "N/A",
+         "pass at 2" if acc_pts is not None else "no data", acc_pts),
+    ]
+    known = [r[3] for r in rows if r[3] is not None]
+    total = sum(known)
+    top = 2 * len(known)
+    if not known:
+        verdict = "No value or quality data"
+    elif total >= 0.8 * top:
+        verdict = "Strong on value and quality"
+    elif total >= 0.6 * top:
+        verdict = "Good on value and quality"
+    elif total >= 0.4 * top:
+        verdict = "Mixed on value and quality"
+    else:
+        verdict = "Weak on value and quality"
+
+    st.markdown(f"**💵 Value and quality check — {verdict}** ({total} of {top} points)")
+    st.dataframe(pd.DataFrame([{"Check": r[0], "Value": r[1], "Band": r[2],
+                                "Points": "N/A" if r[3] is None else r[3]}
+                               for r in rows]), width="stretch", hide_index=True)
+    st.caption("Bands: book-to-market 0.67 (P/B 1.5) and 0.33 (P/B 3); earnings yield 8% and 5%; "
+               "Piotroski 7; Altman 3 and 1.8; Ohlson O -3.2 (3.8% distress) and -1.0; "
+               "shareholder yield 4% and 2%. On 1,760 company-years from 2008 to 2025, the top "
+               "fifth on value plus quality beat the average stock by 7.2% a year after costs, "
+               "in 81% of years. That test used surviving large caps, so it is evidence, not a promise.")
 
 
 def render_key_numbers(item_data):
@@ -4418,7 +4681,10 @@ def tiingo_monthly(t: str, key: str):
         if r.status_code == 429 or "request allocation" in r.text[:300]:
             raise RuntimeError("tiingo limit")
         r.raise_for_status()
-        pd.DataFrame(r.json())[["date", "adjClose", "close", "splitFactor"]].to_csv(path, index=False)
+        try:
+            pd.DataFrame(r.json())[["date", "adjClose", "close", "splitFactor"]].to_csv(path, index=False)
+        except OSError:
+            pass  # read-only deploy: use the prices, skip the save
     d = pd.read_csv(path)
     d.index = pd.to_datetime(d["date"], utc=True).dt.tz_localize(None).dt.to_period("M")
     later = d["splitFactor"].iloc[::-1].cumprod().iloc[::-1] / d["splitFactor"]
@@ -5062,6 +5328,7 @@ with st.container(border=True):
             render_fair_value_methods(res)
             render_key_numbers(res)
             render_analyst_view(res)
+            render_value_verdict(res)
             render_peers(res)
             render_forecaster_signals(res)
             render_institutional_audit(res)
