@@ -1,0 +1,65 @@
+name: Update Twelve Data prices
+
+# The fourth price source. The free plan allows 800 calls a day and 8 a minute,
+# and its history is short, so this job fills a table of recent prices that
+# tools/data_check.py uses to check the newer Yahoo and Nasdaq rows.
+#
+# Needs one repository secret: TWELVEDATA_API_KEY.
+# A run takes 150 names, about 20 minutes, so four days cover the whole index.
+
+on:
+  schedule:
+    - cron: "10 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: repo-write
+  cancel-in-progress: false
+
+jobs:
+  twelvedata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install --quiet pandas requests
+
+      # Print only the length. A zero means the secret is missing or misnamed.
+      - name: Check the key is there
+        env:
+          TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
+        run: |
+          if [ -z "$TWELVEDATA_API_KEY" ]; then
+            echo "TWELVEDATA_API_KEY is empty: add a repository secret with exactly that name."
+            exit 1
+          fi
+          echo "TWELVEDATA_API_KEY is set (${#TWELVEDATA_API_KEY} characters)."
+
+      - name: Fetch recent prices for 150 names
+        env:
+          TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
+        run: python tools/fetch_twelvedata.py 150
+
+      - name: Save the price files
+        if: always()
+        run: |
+          git config user.name "data bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add cache/td_*.csv
+          if git diff --staged --quiet; then
+            echo "Nothing new to save."
+          else
+            git commit -m "Save Twelve Data prices"
+            git pull --rebase --quiet origin main
+            git push
+          fi
