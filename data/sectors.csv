@@ -1,0 +1,603 @@
+ticker,sector,source
+A,Health Care,wikipedia
+AAL,Industrials,"sec Air Transportation, Scheduled"
+AAP,Consumer Discretionary,sec Retail-Auto & Home Supply Stores
+AAPL,Information Technology,wikipedia
+ABBV,Health Care,wikipedia
+ABMD,Health Care,sec Surgical & Medical Instruments & Apparat
+ABNB,Consumer Discretionary,wikipedia
+ABT,Health Care,wikipedia
+ACGL,Financials,wikipedia
+ACN,Information Technology,wikipedia
+ADBE,Information Technology,wikipedia
+ADI,Information Technology,wikipedia
+ADM,Consumer Staples,wikipedia
+ADP,Industrials,wikipedia
+ADSK,Information Technology,wikipedia
+AEE,Utilities,wikipedia
+AEP,Utilities,wikipedia
+AFL,Financials,wikipedia
+AGN,Health Care,sec Pharmaceutical Preparations
+AIG,Financials,wikipedia
+AIZ,Financials,wikipedia
+AJG,Financials,wikipedia
+AKAM,Information Technology,wikipedia
+ALB,Materials,wikipedia
+ALGN,Health Care,wikipedia
+ALK,Industrials,"sec Air Transportation, Scheduled"
+ALL,Financials,wikipedia
+ALLE,Industrials,wikipedia
+ALXN,Health Care,sec Pharmaceutical Preparations
+AMAT,Information Technology,wikipedia
+AMCR,Materials,wikipedia
+AMD,Information Technology,wikipedia
+AME,Industrials,wikipedia
+AMGN,Health Care,wikipedia
+AMP,Financials,wikipedia
+AMT,Real Estate,wikipedia
+AMZN,Consumer Discretionary,wikipedia
+ANET,Information Technology,wikipedia
+AON,Financials,wikipedia
+AOS,Industrials,wikipedia
+APA,Energy,wikipedia
+APD,Materials,wikipedia
+APH,Information Technology,wikipedia
+APO,Financials,wikipedia
+APP,Communication Services,wikipedia
+APTV,Consumer Discretionary,wikipedia
+ARE,Real Estate,wikipedia
+ARES,Financials,wikipedia
+ARG,Industrials,sec Wholesale-Industrial Machinery & Equipme
+ATI,Materials,sec Steel Pipe & Tubes
+ATO,Utilities,wikipedia
+AVB,Financials,sec Real Estate Investment Trusts
+AVGO,Information Technology,wikipedia
+AVP,Energy,"sec Perfumes, Cosmetics & Other Toilet Prepa"
+AVY,Materials,wikipedia
+AWK,Utilities,wikipedia
+AXON,Industrials,wikipedia
+AXP,Financials,wikipedia
+AYE,Utilities,sec Electric Services
+AYI,Utilities,sec Electric Lighting & Wiring Equipment
+AZO,Consumer Discretionary,wikipedia
+BA,Industrials,wikipedia
+BAC,Financials,wikipedia
+BALL,Materials,wikipedia
+BAX,Health Care,wikipedia
+BBWI,Consumer Discretionary,"sec Retail-Retail Stores, NEC"
+BBY,Consumer Discretionary,wikipedia
+BDX,Health Care,wikipedia
+BE,Industrials,wikipedia
+BEN,Financials,wikipedia
+BF-B,Consumer Staples,wikipedia
+BG,Consumer Staples,wikipedia
+BIIB,Health Care,wikipedia
+BKNG,Consumer Discretionary,wikipedia
+BKR,Energy,wikipedia
+BLK,Financials,wikipedia
+BMY,Health Care,wikipedia
+BNY,Financials,wikipedia
+BR,Industrials,wikipedia
+BRK-B,Financials,wikipedia
+BRO,Financials,wikipedia
+BSX,Health Care,wikipedia
+BWA,,sec unmapped
+BX,Financials,wikipedia
+BXP,Real Estate,wikipedia
+C,Financials,wikipedia
+CAG,Consumer Staples,sec Food and Kindred Products
+CAH,Health Care,wikipedia
+CARR,Industrials,wikipedia
+CASY,Consumer Staples,wikipedia
+CAT,Industrials,wikipedia
+CB,Financials,wikipedia
+CBOE,Financials,wikipedia
+CBRE,Real Estate,wikipedia
+CCI,Real Estate,wikipedia
+CCL,Consumer Discretionary,wikipedia
+CDNS,Information Technology,wikipedia
+CDW,Information Technology,wikipedia
+CE,Materials,"sec Plastic Material, Synth Resin/Rubber, Ce"
+CEG,Utilities,wikipedia
+CERN,Information Technology,sec Services-Computer Integrated Systems Des
+CF,Materials,wikipedia
+CFG,Financials,wikipedia
+CFN,Health Care,sec Surgical & Medical Instruments & Apparat
+CHD,Consumer Staples,wikipedia
+CHK,Energy,sec Crude Petroleum & Natural Gas
+CHRW,Industrials,wikipedia
+CHTR,Communication Services,wikipedia
+CI,Health Care,wikipedia
+CIEN,Information Technology,wikipedia
+CINF,Financials,wikipedia
+CL,Consumer Staples,wikipedia
+CLF,Materials,sec Metal Mining
+CLX,Consumer Staples,wikipedia
+CMA,Financials,sec National Commercial Banks
+CMCSA,Communication Services,wikipedia
+CME,Financials,wikipedia
+CMG,Consumer Discretionary,wikipedia
+CMI,Industrials,wikipedia
+CMS,Utilities,wikipedia
+CNC,Health Care,wikipedia
+CNP,Utilities,wikipedia
+CNX,Energy,sec Crude Petroleum & Natural Gas
+COF,Financials,wikipedia
+COHR,Information Technology,wikipedia
+COIN,Financials,wikipedia
+COL,,sec unmapped
+COO,Health Care,wikipedia
+COP,Energy,wikipedia
+COR,Health Care,wikipedia
+COST,Consumer Staples,wikipedia
+COTY,Energy,"sec Perfumes, Cosmetics & Other Toilet Prepa"
+CPAY,Financials,wikipedia
+CPB,Consumer Staples,sec Food and Kindred Products
+CPGX,Energy,sec Natural Gas Transmission
+CPRT,Industrials,wikipedia
+CPT,Real Estate,wikipedia
+CRH,Materials,wikipedia
+CRL,Health Care,wikipedia
+CRM,Information Technology,wikipedia
+CRWD,Information Technology,wikipedia
+CSC,Information Technology,sec Services-Computer Integrated Systems Des
+CSCO,Information Technology,wikipedia
+CSGP,Real Estate,wikipedia
+CSX,Industrials,wikipedia
+CTAS,Industrials,wikipedia
+CTLT,Health Care,sec Pharmaceutical Preparations
+CTRA,Energy,sec Crude Petroleum & Natural Gas
+CTSH,Information Technology,wikipedia
+CTVA,Materials,sec Agricultural Production-Crops
+CTXS,Information Technology,sec Services-Prepackaged Software
+CVH,Health Care,sec Hospital & Medical Service Plans
+CVNA,Consumer Discretionary,wikipedia
+CVS,Health Care,wikipedia
+CVX,Energy,wikipedia
+D,Utilities,wikipedia
+DAL,Industrials,wikipedia
+DASH,Consumer Discretionary,wikipedia
+DD,Industrials,wikipedia
+DDOG,Information Technology,wikipedia
+DE,Industrials,wikipedia
+DECK,Consumer Discretionary,wikipedia
+DELL,Information Technology,wikipedia
+DG,Consumer Staples,wikipedia
+DGX,Health Care,wikipedia
+DHI,Consumer Discretionary,wikipedia
+DHR,Health Care,wikipedia
+DIS,Communication Services,wikipedia
+DLPH,,sec unmapped
+DLR,Real Estate,wikipedia
+DLTR,Consumer Staples,wikipedia
+DNR,Energy,sec Crude Petroleum & Natural Gas
+DOC,Real Estate,wikipedia
+DOV,Industrials,wikipedia
+DOW,Materials,wikipedia
+DPS,Consumer Staples,sec Beverages
+DPZ,Consumer Discretionary,wikipedia
+DRE,Financials,sec Real Estate Investment Trusts
+DRI,Consumer Discretionary,wikipedia
+DTE,Utilities,wikipedia
+DUK,Utilities,wikipedia
+DVA,Health Care,wikipedia
+DVN,Energy,wikipedia
+DXC,Information Technology,sec Services-Computer Processing & Data Prep
+DXCM,Health Care,wikipedia
+EA,Information Technology,sec Services-Prepackaged Software
+EBAY,Consumer Discretionary,wikipedia
+ECHO,Communication Services,wikipedia
+ECL,Materials,wikipedia
+ED,Utilities,wikipedia
+EFX,Industrials,wikipedia
+EG,Financials,wikipedia
+EIX,Utilities,wikipedia
+EL,Consumer Staples,wikipedia
+ELV,Health Care,wikipedia
+EME,Industrials,wikipedia
+EMN,Materials,"sec Plastic Materials, Synth Resins & Nonvul"
+EMR,Industrials,wikipedia
+ENPH,Information Technology,sec Semiconductors & Related Devices
+EOG,Energy,wikipedia
+EPAM,Information Technology,sec Services-Computer Programming Services
+EQIX,Real Estate,wikipedia
+EQT,Energy,wikipedia
+ERIE,Financials,wikipedia
+ES,Utilities,wikipedia
+ESRX,Consumer Discretionary,sec Retail-Drug Stores and Proprietary Store
+ESS,Real Estate,wikipedia
+ETFC,Financials,"sec Savings Institution, Federally Chartered"
+ETN,Industrials,wikipedia
+ETR,Utilities,wikipedia
+EVRG,Utilities,wikipedia
+EW,Health Care,wikipedia
+EXC,Utilities,wikipedia
+EXE,Energy,wikipedia
+EXPD,Industrials,wikipedia
+EXPE,Consumer Discretionary,wikipedia
+EXR,Real Estate,wikipedia
+F,Consumer Discretionary,wikipedia
+FANG,Energy,wikipedia
+FAST,Industrials,wikipedia
+FCX,Materials,wikipedia
+FDS,Financials,wikipedia
+FDX,Industrials,wikipedia
+FDXF,Industrials,wikipedia
+FE,Utilities,wikipedia
+FERG,Industrials,wikipedia
+FFIV,Information Technology,wikipedia
+FHN,Financials,sec National Commercial Banks
+FICO,Information Technology,wikipedia
+FIS,Financials,wikipedia
+FISV,Financials,wikipedia
+FITB,Financials,wikipedia
+FIX,Industrials,wikipedia
+FL,Consumer Discretionary,sec Retail-Shoe Stores
+FLEX,Information Technology,wikipedia
+FLIR,,sec unmapped
+FLR,Industrials,sec Heavy Construction Other Than Bldg Const
+FLS,,sec unmapped
+FLT,,sec unmapped
+FMC,Materials,sec Chemicals & Allied Products
+FOX,Communication Services,wikipedia
+FOXA,Communication Services,wikipedia
+FRT,Real Estate,wikipedia
+FSLR,Information Technology,wikipedia
+FTNT,Information Technology,wikipedia
+FTV,Industrials,wikipedia
+GAS,Energy,sec Natural Gas Distribution
+GD,Industrials,wikipedia
+GDDY,Information Technology,wikipedia
+GE,Industrials,wikipedia
+GEHC,Health Care,wikipedia
+GEN,Information Technology,wikipedia
+GENZ,Health Care,"sec Biological Products, (No Diagnostic Subs"
+GEV,Industrials,wikipedia
+GHC,Industrials,sec General Industrial Machinery & Equipment
+GILD,Health Care,wikipedia
+GIS,Consumer Staples,wikipedia
+GL,Financials,wikipedia
+GLW,Information Technology,wikipedia
+GM,Consumer Discretionary,wikipedia
+GMCR,Consumer Staples,sec Miscellaneous Food Preparations & Kindre
+GNRC,Industrials,wikipedia
+GNW,Financials,sec Life Insurance
+GOOG,Communication Services,wikipedia
+GOOGL,Communication Services,wikipedia
+GPC,Consumer Discretionary,wikipedia
+GPN,Financials,wikipedia
+GRMN,Consumer Discretionary,wikipedia
+GS,Financials,wikipedia
+GT,,sec unmapped
+GWW,Industrials,wikipedia
+HAL,Energy,wikipedia
+HAS,Consumer Discretionary,wikipedia
+HBAN,Financials,wikipedia
+HBI,Consumer Discretionary,sec Retail-Apparel & Accessory Stores
+HCA,Health Care,wikipedia
+HD,Consumer Discretionary,wikipedia
+HES,Energy,sec Petroleum Refining
+HIG,Financials,wikipedia
+HII,Industrials,wikipedia
+HLT,Consumer Discretionary,wikipedia
+HOG,,sec unmapped
+HOLX,,sec unmapped
+HON,Industrials,wikipedia
+HONA,Industrials,wikipedia
+HOOD,Financials,wikipedia
+HP,Energy,sec Drilling Oil & Gas Wells
+HPE,Information Technology,wikipedia
+HPQ,Information Technology,wikipedia
+HRB,Consumer Discretionary,sec Services-Personal Services
+HRL,Consumer Staples,wikipedia
+HSIC,Health Care,wikipedia
+HSP,Health Care,sec Pharmaceutical Preparations
+HST,Real Estate,wikipedia
+HSY,Consumer Staples,wikipedia
+HUBB,Industrials,wikipedia
+HUM,Health Care,wikipedia
+HWM,Industrials,wikipedia
+IBKR,Financials,wikipedia
+IBM,Information Technology,wikipedia
+ICE,Financials,wikipedia
+IDXX,Health Care,wikipedia
+IEX,Industrials,wikipedia
+IFF,Materials,wikipedia
+ILMN,Health Care,wikipedia
+INCY,Health Care,wikipedia
+INTC,Information Technology,wikipedia
+INTU,Information Technology,wikipedia
+INVH,Real Estate,wikipedia
+IP,Materials,wikipedia
+IQV,Health Care,wikipedia
+IR,Industrials,wikipedia
+IRM,Real Estate,wikipedia
+ISRG,Health Care,wikipedia
+IT,Information Technology,wikipedia
+ITW,Industrials,wikipedia
+IVZ,Financials,wikipedia
+J,Industrials,wikipedia
+JBHT,Industrials,wikipedia
+JBL,Information Technology,wikipedia
+JCI,Industrials,wikipedia
+JEF,Financials,"sec Security Brokers, Dealers & Flotation Co"
+JKHY,Financials,wikipedia
+JNJ,Health Care,wikipedia
+JNPR,Communication Services,sec Computer Communications Equipment
+JOY,Energy,sec Mining Machinery & Equip (No Oil & Gas F
+JPM,Financials,wikipedia
+JWN,Consumer Discretionary,sec Retail-Family Clothing Stores
+K,,sec unmapped
+KDP,Consumer Staples,wikipedia
+KEY,Financials,wikipedia
+KEYS,Information Technology,wikipedia
+KHC,Consumer Staples,wikipedia
+KIM,Real Estate,wikipedia
+KKR,Financials,wikipedia
+KLAC,Information Technology,wikipedia
+KMB,Consumer Staples,wikipedia
+KMI,Energy,wikipedia
+KMX,Energy,sec Retail-Auto Dealers & Gasoline Stations
+KO,Consumer Staples,wikipedia
+KORS,,sec unmapped
+KR,Consumer Staples,wikipedia
+KRFT,Consumer Staples,sec Food and Kindred Products
+KSS,Consumer Discretionary,sec Retail-Department Stores
+KSU,Industrials,"sec Railroads, Line-Haul Operating"
+KVUE,Energy,"sec Perfumes, Cosmetics & Other Toilet Prepa"
+L,Financials,wikipedia
+LDOS,Industrials,wikipedia
+LEG,Consumer Staples,sec Household Furniture
+LEN,Consumer Discretionary,wikipedia
+LH,Health Care,wikipedia
+LHX,Industrials,wikipedia
+LII,Industrials,wikipedia
+LIN,Materials,wikipedia
+LITE,Information Technology,wikipedia
+LKQ,,sec unmapped
+LLY,Health Care,wikipedia
+LM,Financials,sec Investment Advice
+LMT,Industrials,wikipedia
+LNC,Financials,sec Life Insurance
+LNT,Utilities,wikipedia
+LOW,Consumer Discretionary,wikipedia
+LRCX,Information Technology,wikipedia
+LUK,Financials,"sec Security Brokers, Dealers & Flotation Co"
+LULU,Consumer Discretionary,wikipedia
+LUV,Industrials,wikipedia
+LVS,Consumer Discretionary,wikipedia
+LW,Consumer Staples,"sec Canned, Frozen & Preservd Fruit, Veg & F"
+LYB,Materials,wikipedia
+LYV,Communication Services,wikipedia
+M,Consumer Discretionary,sec Retail-Department Stores
+MA,Financials,wikipedia
+MAA,Real Estate,wikipedia
+MAR,Consumer Discretionary,wikipedia
+MAS,Industrials,wikipedia
+MCD,Consumer Discretionary,wikipedia
+MCHP,Information Technology,wikipedia
+MCK,Health Care,wikipedia
+MCO,Financials,wikipedia
+MDLZ,Consumer Staples,wikipedia
+MDT,Health Care,wikipedia
+MET,Financials,wikipedia
+META,Communication Services,wikipedia
+MGM,Consumer Discretionary,wikipedia
+MHS,Consumer Discretionary,sec Retail-Drug Stores and Proprietary Store
+MKC,Consumer Staples,wikipedia
+MLM,Materials,wikipedia
+MMM,Industrials,wikipedia
+MNST,Consumer Staples,wikipedia
+MO,Consumer Staples,wikipedia
+MOH,Health Care,sec Hospital & Medical Service Plans
+MOS,Materials,wikipedia
+MPC,Energy,wikipedia
+MPWR,Information Technology,wikipedia
+MRK,Health Care,wikipedia
+MRNA,Health Care,wikipedia
+MRSH,Financials,wikipedia
+MRVL,Information Technology,wikipedia
+MS,Financials,wikipedia
+MSCI,Financials,wikipedia
+MSFT,Information Technology,wikipedia
+MSI,Information Technology,wikipedia
+MTB,Financials,wikipedia
+MTD,Health Care,wikipedia
+MU,Information Technology,wikipedia
+MUR,Energy,sec Crude Petroleum & Natural Gas
+MWW,,sec unmapped
+MXIM,Information Technology,sec Semiconductors & Related Devices
+NBL,Energy,sec Crude Petroleum & Natural Gas
+NCLH,Consumer Discretionary,wikipedia
+NDAQ,Financials,wikipedia
+NDSN,Industrials,wikipedia
+NEE,Utilities,wikipedia
+NEM,Materials,wikipedia
+NFLX,Communication Services,wikipedia
+NI,Utilities,wikipedia
+NKE,Consumer Discretionary,wikipedia
+NOC,Industrials,wikipedia
+NOW,Information Technology,wikipedia
+NRG,Utilities,wikipedia
+NSC,Industrials,wikipedia
+NTAP,Information Technology,wikipedia
+NTRS,Financials,wikipedia
+NUE,Materials,wikipedia
+NVDA,Information Technology,wikipedia
+NVR,Consumer Discretionary,wikipedia
+NWL,,sec unmapped
+NWS,Communication Services,wikipedia
+NWSA,Communication Services,wikipedia
+NXPI,Information Technology,wikipedia
+O,Real Estate,wikipedia
+ODFL,Industrials,wikipedia
+OI,,sec unmapped
+OKE,Energy,wikipedia
+OKTA,Information Technology,wikipedia
+OMC,Communication Services,wikipedia
+ON,Information Technology,wikipedia
+ORCL,Information Technology,wikipedia
+ORLY,Consumer Discretionary,wikipedia
+OTIS,Industrials,wikipedia
+OXY,Energy,wikipedia
+P,Information Technology,wikipedia
+PANW,Information Technology,wikipedia
+PAYC,Information Technology,sec Services-Prepackaged Software
+PAYX,Industrials,wikipedia
+PBCT,Financials,"sec Savings Institution, Federally Chartered"
+PBI,Information Technology,"sec Office Machines, NEC"
+PCAR,Industrials,wikipedia
+PCG,Utilities,wikipedia
+PDCO,Health Care,"sec Wholesale-Medical, Dental & Hospital Equ"
+PEG,Utilities,wikipedia
+PEP,Consumer Staples,wikipedia
+PETM,Consumer Discretionary,"sec Retail-Retail Stores, NEC"
+PFE,Health Care,wikipedia
+PFG,Financials,wikipedia
+PG,Consumer Staples,wikipedia
+PGR,Financials,wikipedia
+PH,Industrials,wikipedia
+PHM,Consumer Discretionary,wikipedia
+PKG,Materials,wikipedia
+PLD,Real Estate,wikipedia
+PLTR,Information Technology,wikipedia
+PM,Consumer Staples,wikipedia
+PNC,Financials,wikipedia
+PNR,Industrials,wikipedia
+PNW,Utilities,wikipedia
+PODD,Health Care,wikipedia
+PPG,Materials,wikipedia
+PPL,Utilities,wikipedia
+PRGO,Health Care,sec Pharmaceutical Preparations
+PRU,Financials,wikipedia
+PSA,Real Estate,wikipedia
+PSX,Energy,wikipedia
+PTC,Information Technology,wikipedia
+PVH,,sec unmapped
+PWR,Industrials,wikipedia
+PXD,Energy,sec Crude Petroleum & Natural Gas
+PYPL,Financials,wikipedia
+Q,Information Technology,wikipedia
+QCOM,Information Technology,wikipedia
+QEP,Energy,sec Crude Petroleum & Natural Gas
+QRVO,Information Technology,sec Semiconductors & Related Devices
+RCL,Consumer Discretionary,wikipedia
+RDDT,Communication Services,wikipedia
+REG,Real Estate,wikipedia
+REGN,Health Care,wikipedia
+RF,Financials,wikipedia
+RJF,Financials,wikipedia
+RKT,Financials,wikipedia
+RL,Consumer Discretionary,wikipedia
+RMD,Health Care,wikipedia
+ROK,Industrials,wikipedia
+ROL,Industrials,wikipedia
+ROP,Information Technology,wikipedia
+ROST,Consumer Discretionary,wikipedia
+RSG,Industrials,wikipedia
+RTX,Industrials,wikipedia
+RVTY,Health Care,wikipedia
+SBAC,Real Estate,wikipedia
+SBUX,Consumer Discretionary,wikipedia
+SCHW,Financials,wikipedia
+SHW,Materials,wikipedia
+SJM,Consumer Staples,wikipedia
+SKYD,Communication Services,wikipedia
+SLB,Energy,wikipedia
+SMCI,Information Technology,wikipedia
+SN,Consumer Discretionary,wikipedia
+SNA,Industrials,wikipedia
+SNDK,Information Technology,wikipedia
+SNPS,Information Technology,wikipedia
+SO,Utilities,wikipedia
+SOLV,Health Care,wikipedia
+SPG,Real Estate,wikipedia
+SPGI,Financials,wikipedia
+SRE,Utilities,wikipedia
+STE,Health Care,wikipedia
+STLD,Materials,wikipedia
+STT,Financials,wikipedia
+STX,Information Technology,wikipedia
+STZ,Consumer Staples,wikipedia
+SW,Materials,wikipedia
+SWK,Industrials,wikipedia
+SWKS,Information Technology,wikipedia
+SYF,Financials,wikipedia
+SYK,Health Care,wikipedia
+SYY,Consumer Staples,wikipedia
+T,Communication Services,wikipedia
+TDG,Industrials,wikipedia
+TDY,Information Technology,wikipedia
+TEL,Information Technology,wikipedia
+TER,Information Technology,wikipedia
+TFC,Financials,wikipedia
+TGT,Consumer Staples,wikipedia
+TJX,Consumer Discretionary,wikipedia
+TKO,Communication Services,wikipedia
+TMO,Health Care,wikipedia
+TMUS,Communication Services,wikipedia
+TPL,Energy,wikipedia
+TPR,Consumer Discretionary,wikipedia
+TRGP,Energy,wikipedia
+TRMB,Information Technology,wikipedia
+TROW,Financials,wikipedia
+TRV,Financials,wikipedia
+TSCO,Consumer Discretionary,wikipedia
+TSLA,Consumer Discretionary,wikipedia
+TSN,Consumer Staples,wikipedia
+TT,Industrials,wikipedia
+TTWO,Communication Services,wikipedia
+TWLO,Information Technology,wikipedia
+TXN,Information Technology,wikipedia
+TXT,Industrials,wikipedia
+TYL,Information Technology,wikipedia
+UAL,Industrials,wikipedia
+UBER,Industrials,wikipedia
+UDR,Real Estate,wikipedia
+UHS,Health Care,wikipedia
+ULTA,Consumer Discretionary,wikipedia
+UNH,Health Care,wikipedia
+UNP,Industrials,wikipedia
+UPS,Industrials,wikipedia
+URI,Industrials,wikipedia
+USB,Financials,wikipedia
+V,Financials,wikipedia
+VEEV,Health Care,wikipedia
+VICI,Real Estate,wikipedia
+VLO,Energy,wikipedia
+VLTO,Industrials,wikipedia
+VMC,Materials,wikipedia
+VMRK,Real Estate,wikipedia
+VRSK,Industrials,wikipedia
+VRSN,Information Technology,wikipedia
+VRT,Industrials,wikipedia
+VRTX,Health Care,wikipedia
+VST,Utilities,wikipedia
+VTR,Real Estate,wikipedia
+VTRS,Health Care,wikipedia
+VYLR,Consumer Staples,wikipedia
+VZ,Communication Services,wikipedia
+WAB,Industrials,wikipedia
+WAT,Health Care,wikipedia
+WDAY,Information Technology,wikipedia
+WDC,Information Technology,wikipedia
+WEC,Utilities,wikipedia
+WELL,Real Estate,wikipedia
+WFC,Financials,wikipedia
+WM,Industrials,wikipedia
+WMB,Energy,wikipedia
+WMT,Consumer Staples,wikipedia
+WRB,Financials,wikipedia
+WSM,Consumer Discretionary,wikipedia
+WST,Health Care,wikipedia
+WTW,Financials,wikipedia
+WY,Real Estate,wikipedia
+WYNN,Consumer Discretionary,wikipedia
+XEL,Utilities,wikipedia
+XOM,Energy,wikipedia
+XYL,Industrials,wikipedia
+XYZ,Financials,wikipedia
+YUM,Consumer Discretionary,wikipedia
+ZBH,Health Care,wikipedia
+ZBRA,Information Technology,wikipedia
+ZTS,Health Care,wikipedia

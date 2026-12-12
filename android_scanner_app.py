@@ -3011,6 +3011,12 @@ def apply_quality_status(df: pd.DataFrame) -> pd.DataFrame:
     out.loc[(status == "IN BUY ZONE") & np.isfinite(price) & ~cheap_enough,
             "Status"] = "Wait (above safe buy)"
     out.loc[(out["Status"] == "IN BUY ZONE") & weak, "Status"] = "Buy Zone (weak quality)"
+    # A name with no quality score cannot be Core Quality. The label says so and
+    # the alert test (Bucket == "Core Quality") can no longer match it.
+    if "Bucket" in out.columns:
+        no_score = ~np.isfinite(q)
+        out.loc[no_score & (out["Bucket"].astype(str) == "Core Quality"), "Bucket"] = \
+            "Core (quality not scored)"
     out["Quality Rank %"] = (q.rank(pct=True) * 100).round(0)
     return out
 
@@ -3021,7 +3027,16 @@ def sell_discipline(row: dict) -> tuple[str, str]:
     price = _num(row.get("Price"), 0.0)
     fair = _num(row.get("Fair Value"))
     upside = ((fair - price) / price * 100.0) if (np.isfinite(fair) and price > 0) else np.nan
-    gate_list = [str(g) for g in (risk.get("gates") or [])]
+    # Gate names come from the row ("Gates": "BENEISH>-1.78, DEBT>60% OF ASSETS").
+    # risk["gates"] is sometimes a bool, so it is only a fallback.
+    gate_list = [g.strip() for g in str(row.get("Gates", "") or "").split(",")
+                 if g.strip() and g.strip().upper() != "PASS"]
+    if not gate_list:
+        raw_gates = risk.get("gates")
+        if isinstance(raw_gates, (list, tuple, set)):
+            gate_list = [str(g) for g in raw_gates]
+        elif raw_gates:
+            gate_list = ["risk gate"]
     # The Beneish M-score flags about 17 in 100 honest companies on its own, so
     # on its own it is a warning, not an exit. A second gate or a red flag still is.
     hard_gates = [g for g in gate_list if not g.upper().startswith("BENEISH")]
@@ -4844,19 +4859,55 @@ def save_holdings(rows: list[dict]) -> str:
         return f"Could not save the holdings: {exc}"
 
 
-def evaluate_user_holdings_list(holdings: list[dict], cik_map: dict, macro: dict) -> tuple[pd.DataFrame, list[dict]]:
-    # An unknown regime must not look like a risk-on one. It used to fall to 5%.
+def cash_cushion_pct(macro: dict) -> float:
+    """Cash to hold, from the regime and the live risk inputs.
+
+    The regime sets the base. A high VIX, a widening high-yield spread or an
+    inverted curve add cash on top, because a calm label can still hide stress.
+    The total is capped at 40%. A missing input never counts as calm: when the
+    regime itself is unknown the answer is 20%.
+    """
     regime_txt = str(macro.get("regime", ""))
     if "Defensive" in regime_txt:
-        cash_pct = 30
+        base = 30.0
     elif "Caution" in regime_txt:
-        cash_pct = 20
+        base = 20.0
     elif "Balanced" in regime_txt:
-        cash_pct = 12
+        base = 12.0
     elif "Risk-On" in regime_txt or "Favorable" in regime_txt:
-        cash_pct = 5
+        base = 5.0
     else:
-        cash_pct = 20
+        base = 20.0
+
+    vix = _num(macro.get("vix"))
+    hy = _num(macro.get("hyg_ief_chg"))
+    curve = _num(macro.get("spread_10_2"))
+
+    add = 0.0
+    if np.isfinite(vix):
+        if vix >= 30:
+            add += 8.0
+        elif vix >= 25:
+            add += 5.0
+        elif vix >= 20:
+            add += 2.0
+    if np.isfinite(hy):
+        if hy <= -3.0:
+            add += 8.0
+        elif hy <= -2.0:
+            add += 5.0
+        elif hy <= -0.75:
+            add += 2.0
+    if np.isfinite(curve):
+        if curve < 0:
+            add += 3.0
+        elif curve < 0.25:
+            add += 1.0
+    return float(np.clip(base + add, 0.0, 40.0))
+
+
+def evaluate_user_holdings_list(holdings: list[dict], cik_map: dict, macro: dict) -> tuple[pd.DataFrame, list[dict]]:
+    cash_pct = cash_cushion_pct(macro)
     rows = []
     sell_alerts = []
     for h in holdings:
@@ -5937,7 +5988,11 @@ with st.expander("💼 My Real Holdings & Sell-Alert Monitor", expanded=False):
 with st.expander("🔬 Backtest", expanded=False):
     st.caption("Tests a 7-check quality score (not the 16-test composite) using only 10-K data filed by each June. "
                "The ticker list is still chosen today and omits most delisted firms, so compare against "
-               "the equal-weight universe, not just SPY.")
+               "the equal-weight universe, not just SPY. "
+               "This panel loads its own prices from Yahoo, or from Tiingo when a name is delisted. "
+               "The research reports in reports/ read the saved price files in cache/ instead. "
+               "The two can differ by a fraction of a point a year, and a saved file that failed a "
+               "data check is dropped by the reports but still used here.")
     pit_text = st.text_area("Test universe", PIT_UNIVERSE)
     pit_n = st.slider("Stocks held", 5, 20, 10)
     tk_key = st.text_input("Free Tiingo key (for delisted TICKER:CIK entries)", get_secret_default("TIINGO_API_KEY"), type="password")

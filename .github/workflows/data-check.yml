@@ -1,0 +1,65 @@
+name: Nightly data check
+
+# Runs the source checker every night and fails the job when the report holds a
+# FAIL line, so a broken feed shows up as a red run instead of a quiet warning.
+# The report is committed back to main, which keeps a dated record.
+
+on:
+  schedule:
+    - cron: "15 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: repo-write
+  cancel-in-progress: false
+
+jobs:
+  data-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install --quiet pandas requests numpy
+
+      - name: Check every source
+        run: python tools/data_check.py
+
+      - name: Fail when the report holds a FAIL line
+        run: |
+          if grep -q "| FAIL |" reports/data_check.md; then
+            echo "The data check found a failure:"
+            grep "| FAIL |" reports/data_check.md
+            exit 1
+          fi
+          echo "No FAIL line in the data check report."
+
+      - name: Save the report
+        if: always()
+        run: |
+          git config user.name "data bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/data_check.md
+          if git diff --staged --quiet; then
+            echo "Nothing new to save."
+            exit 0
+          fi
+          git commit -m "Save the nightly data check"
+          for i in 1 2 3; do
+            if git pull --rebase --quiet --autostash origin main && git push; then
+              exit 0
+            fi
+            echo "push attempt $i failed; retrying"
+            sleep 5
+          done
+          echo "::error::could not push the data check report after three tries"
+          exit 1

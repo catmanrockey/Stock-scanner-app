@@ -25,12 +25,33 @@ most were checked against live output. Fixes are in the same commit.
 | 15 | Low | Six screen crashes on NaN price or score, a name with " - " in it, a text share count, an empty holding row | A page or a tab could die, or a 25-minute scan be lost at the end | Guards added in each place |
 | 16 | Low | Captions quoted 1,760 rows, 7.2% and 10.9 points | The screen claimed three times the measured edge | Captions and docstrings now quote 4,553 company-years and the measured 8.2 / 5.0 point results |
 
+## New tests run after the audit (same day)
+
+| Test | Result | Read |
+|---|---|---|
+| Costs and turnover, 10 bp a side | best method +10.8% before, +10.7% after on the years it holds; +8.2 / +8.1 on all 16 years; 54% turnover, 81 trades | cost is not our problem. Turnover is the number to watch |
+| Bootstrap of the yearly spread, 2,000 draws | +8.2% a year, 5-95% range +3.5 to +18.1, 99% of draws above zero | the edge is not a single lucky year |
+| Walk-forward, refit then test | +8.3% a year over 2017-2020, +14.7% over 2021-2025 | it holds in two unseen windows |
+| Deflated Sharpe after 469 methods tried | probability the true Sharpe is above zero is **46%** | it does **not** clear the bar for a search this wide. Do not sell it as established |
+| Sector-neutral ranking | +3.2% whole index against -2.7% best sector version | sector neutrality **loses** by 5.8 points. Keep the whole-index rank |
+
+What this means: the signals beat the average member in most years and in both
+holdout windows, but a search of 469 combinations is wide enough that an 8-point
+result can appear by chance. The honest claim is "these signals have beaten the
+average member in this sample", not "this method is superior to the market".
+
+Only 813 of 4,553 rows hold all six signals, so every test above rests on a
+smaller pool than the panel suggests. Raising that coverage is worth more than
+another method search.
+
 ## Still open, with the fix I recommend
 
-1. **No risk model.** Big firms rank stocks inside sectors and remove market,
-   size and value exposure first (MSCI Barra, Axioma). We still rank the raw
-   score across the whole index, so a run can lean on one sector. Next step: rank
-   inside GICS sector, then compare.
+1. **Signal coverage.** Only 813 rows carry all six signals. Widen the fallback
+   tags in the panel builder before adding new signals; every test gets stronger.
+2. **Fewer tried methods.** Search a short list chosen in advance, not 469. A
+   narrow search keeps the deflated Sharpe test winnable.
+3. **Paper-trade the live alerts.** Buy alerts are logged; a report that scores
+   them at 3, 6 and 12 months is the only test the real signal cannot cheat.
 2. **Point-in-time data.** Our fundamentals come from the latest filing. Compustat
    and FactSet keep every restatement. Our backtest uses first filed values
    through `annual_facts(filed<=date)`, which is the right idea, but restated

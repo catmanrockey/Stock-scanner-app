@@ -6,6 +6,11 @@ year. It requires every surviving method to beat the average stock in both
 halves of the sample, then runs a shuffle test to show how much of the result
 could be luck. Results are written and refreshed in reports/method_search.md.
 
+Costs: every yearly rebalance sells the names that left the basket and buys the
+names that joined. Each side pays 10 basis points (a large-cap spread). A name
+that stays in the basket pays nothing, so the charge is the turnover times 20
+basis points. The report shows the spread before and after that charge.
+
 Usage:
     python3 tools/method_search.py                 # quick pass, about a minute
     python3 tools/method_search.py --loops 40      # keep searching, write often
@@ -45,6 +50,9 @@ SIGNALS = {
 CLIP = {"bm": (-0.5, 5.0), "ey": (-50, 50), "gpa": (-1, 2), "sy": (-20, 20),
         "accruals": (-1, 1)}
 
+SPREAD_BPS = 10.0        # one side, one large-cap name
+MIN_HOLDINGS = 8         # a basket thinner than this is not a test
+
 
 def load(path: str | Path) -> pd.DataFrame:
     d = pd.read_csv(path).dropna(subset=["fwd"]).copy()
@@ -73,67 +81,115 @@ def score_frame(d: pd.DataFrame, weights: dict) -> pd.Series:
     return (sum(parts) / sum(weights.values())).where(complete)
 
 
-def yearly(d: pd.DataFrame, score: pd.Series, frac: float = 0.2):
+def yearly(d: pd.DataFrame, score: pd.Series, frac: float = 0.2,
+           min_holdings: int = MIN_HOLDINGS):
+    """(one row per year, years skipped for a thin basket).
+
+    A row is (year, basket return, universe return, holdings, turnover). Twelve
+    percent of the basket replaced counts as 12% turnover; the first year is a
+    full build, so its turnover is 1.0.
+    """
     tmp = d.assign(_s=score)
     out = []
-    for y, g in tmp.groupby("year"):
+    skipped = 0
+    prev: set = set()
+    for y in sorted(tmp["year"].unique()):
+        g = tmp[tmp["year"] == y]
         g = g[g["_s"].notna()]
         if len(g) < 8:
+            skipped += 1
             continue
         k = max(2, int(len(g) * frac))
+        if k < min_holdings:
+            skipped += 1
+            continue
         pick = g.nlargest(k, "_s")
-        out.append((y, pick.fwd.mean(), g.fwd.mean(), len(pick)))
-    return out
+        held = set(pick["ticker"].astype(str)) if "ticker" in pick.columns else set(pick.index)
+        turnover = 1.0 if not prev else 1.0 - len(held & prev) / max(len(held), 1)
+        prev = held
+        out.append((int(y), float(pick.fwd.mean()), float(g.fwd.mean()), int(len(pick)),
+                    float(turnover)))
+    return out, skipped
 
 
-def stats(rows):
+def _growth(returns: list[float]) -> float:
+    return float(np.prod([1 + r for r in returns]) ** (1 / len(returns)) - 1)
+
+
+def stats(rows, skipped: int = 0):
     if not rows:
         return None
-    p = np.prod([1 + r[1] for r in rows]) ** (1 / len(rows)) - 1
-    u = np.prod([1 + r[2] for r in rows]) ** (1 / len(rows)) - 1
+    gross = _growth([r[1] for r in rows])
+    univ = _growth([r[2] for r in rows])
+    charge = [r[4] * 2 * SPREAD_BPS / 10000.0 for r in rows]
+    net_rows = [r[1] - c for r, c in zip(rows, charge)]
+    net = _growth(net_rows)
     beat = sum(1 for r in rows if r[1] > r[2])
+    beat_net = sum(1 for r, n in zip(rows, net_rows) if n > r[2])
     first = [r for r in rows if r[0] <= 2017]
     second = [r for r in rows if r[0] >= 2018]
 
-    def sp(part):
+    def sp(part, after: bool):
         if not part:
             return 0.0
-        a = np.prod([1 + r[1] for r in part]) ** (1 / len(part)) - 1
-        b = np.prod([1 + r[2] for r in part]) ** (1 / len(part)) - 1
-        return (a - b) * 100
+        pick = [r[1] - (r[4] * 2 * SPREAD_BPS / 10000.0 if after else 0.0) for r in part]
+        return (_growth(pick) - _growth([r[2] for r in part])) * 100
 
-    return {"cagr": p * 100, "universe": u * 100, "spread": (p - u) * 100,
-            "beat": beat, "years": len(rows), "first": sp(first), "second": sp(second),
-            "worst_half": min(sp(first), sp(second))}
+    return {
+        "cagr": gross * 100, "universe": univ * 100, "spread": (gross - univ) * 100,
+        "net_cagr": net * 100, "net_spread": (net - univ) * 100,
+        "turnover": float(np.mean([r[4] for r in rows])) * 100,
+        "trades": int(sum(round(r[4] * r[3]) for r in rows)),
+        "beat": beat, "beat_net": beat_net, "years": len(rows), "skipped": skipped,
+        "first": sp(first, False), "second": sp(second, False),
+        "first_net": sp(first, True), "second_net": sp(second, True),
+        "worst_half": min(sp(first, False), sp(second, False)),
+        "worst_half_net": min(sp(first, True), sp(second, True)),
+    }
 
 
-def evaluate(d: pd.DataFrame, weights: dict):
-    return stats(yearly(d, score_frame(d, weights)))
+def evaluate(d: pd.DataFrame, weights: dict, min_holdings: int = MIN_HOLDINGS):
+    rows, skipped = yearly(d, score_frame(d, weights), min_holdings=min_holdings)
+    return stats(rows, skipped)
 
 
 def permutation_null(d: pd.DataFrame, weights: dict, runs: int, rng) -> np.ndarray:
-    """Shuffle next-year returns, keep the ranking. How big is the spread by luck?"""
+    """Shuffle next-year returns, keep the ranking. How big is the net spread by luck?"""
     spread = np.zeros(runs)
     base = d.copy()
     for i in range(runs):
         base["fwd"] = rng.permutation(base["fwd"].values)
-        s = stats(yearly(base, score_frame(base, weights)))
-        spread[i] = s["spread"] if s else 0.0
+        rows, skipped = yearly(base, score_frame(base, weights))
+        s = stats(rows, skipped)
+        spread[i] = s["net_spread"] if s else 0.0
     return spread
 
 
 def write_report(rows: list[dict], extra: str = "") -> None:
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(rows).to_csv(RESULTS, index=False)
-    top = sorted(rows, key=lambda r: r["worst_half"], reverse=True)[:15]
+    top = sorted(rows, key=lambda r: r["worst_half_net"], reverse=True)[:15]
+    skipped = max((r.get("skipped", 0) for r in rows), default=0)
     lines = ["# Method search", "",
              f"Updated {time.strftime('%Y-%m-%d %H:%M:%S')}.", "",
-             "Held: best fifth of the scan for one year, equal weight, no costs.",
+             "Held: best fifth of the scan for one year, equal weight, yearly rebalance.",
+             "Costs: 10 basis points a side on the names that change, so turnover x 20 bp.",
              "Ranked by the weaker half of the sample, so one hot stretch cannot win.",
-             "", "| Method | Spread a year | Years beaten | 2010-17 | 2018-25 |", "|---|---|---|---|---|"]
+             f"Years skipped for a basket under {MIN_HOLDINGS} names: {skipped}.",
+             "",
+             "| Method | Spread before | Spread after | Turnover a year | Trades | Years beaten (after) | 2010-17 | 2018-25 |",
+             "|---|---|---|---|---|---|---|---|"]
     for r in top:
-        lines.append(f"| {r['method']} | {r['spread']:+.1f}% | {r['beat']}/{r['years']} | "
-                     f"{r['first']:+.1f}% | {r['second']:+.1f}% |")
+        lines.append(f"| {r['method']} | {r['spread']:+.1f}% | {r['net_spread']:+.1f}% | "
+                     f"{r['turnover']:.0f}% | {r['trades']} | {r['beat_net']}/{r['years']} | "
+                     f"{r['first_net']:+.1f}% | {r['second_net']:+.1f}% |")
+    lines += ["", "## Ten best after costs", "",
+              "| Method | Spread after | Spread before | Cost paid | Years beaten (after) |",
+              "|---|---|---|---|---|"]
+    for r in sorted(rows, key=lambda r: r["net_spread"], reverse=True)[:10]:
+        paid = r["spread"] - r["net_spread"]
+        lines.append(f"| {r['method']} | {r['net_spread']:+.1f}% | {r['spread']:+.1f}% | "
+                     f"{paid:.1f} pts | {r['beat_net']}/{r['years']} |")
     lines += ["", extra]
     REPORT.write_text("\n".join(lines) + "\n")
 
@@ -150,7 +206,8 @@ def main() -> None:
     rows = []
 
     # 1. every subset of the six core signals, equal weight
-    core = ["book/market", "earnings yield", "gross profit/assets", "Piotroski", "accruals", "Ohlson O"]
+    core = ["book/market", "earnings yield", "gross profit/assets", "Piotroski",
+            "accruals", "Ohlson O"]
     for size in range(1, len(core) + 1):
         for combo in itertools.combinations(core, size):
             s = evaluate(d, {c: 1.0 for c in combo})
@@ -163,13 +220,13 @@ def main() -> None:
             names = random.sample(list(SIGNALS), random.randint(2, 6))
             weights = {n: random.choice([0.5, 1.0, 1.0, 1.5, 2.0]) for n in names}
             s = evaluate(d, weights)
-            if s and s["worst_half"] > 0:
+            if s and s["worst_half_net"] > 0:
                 label = " + ".join(f"{k}({v:g})" for k, v in weights.items())
                 rows.append({**s, "method": label, "kind": "random"})
         write_report(rows, f"Random round {loop + 1} of {args.loops} finished.")
 
     # 2. how much of the best result is luck?
-    best = max(rows, key=lambda r: r["worst_half"])
+    best = max(rows, key=lambda r: r["worst_half_net"])
     weights = {}
     for part in best["method"].split(" + "):
         name = part.split("(")[0]
@@ -177,10 +234,25 @@ def main() -> None:
             weights[name] = float(part.split("(")[1].rstrip(")")) if "(" in part else 1.0
     if len(weights) >= 2:
         null = permutation_null(d, weights, 200, rng)
-        p_value = float((null >= best["spread"]).mean())
-        extra = (f"Best method: {best['method']}.\n\n"
+        p_value = float((null >= best["net_spread"]).mean())
+        # The basket guard drops the early years, when the member list was thin.
+        # Say what the same method scores on every year, so the guard cannot
+        # be mistaken for performance.
+        loose = evaluate(d, weights, min_holdings=0)
+        guard_note = ""
+        if loose and loose["years"] > best["years"]:
+            guard_note = (f"On all {loose['years']} years, without the basket guard, this method "
+                          f"scored {loose['spread']:+.1f}% before costs and "
+                          f"{loose['net_spread']:+.1f}% after. The guard removes the years when "
+                          f"the member sample was thin, and that flatters the figure.\n\n")
+        extra = (f"Best method after costs: {best['method']}.\n\n"
+                 f"Spread {best['net_spread']:+.1f}% a year after costs "
+                 f"({best['spread']:+.1f}% before), turnover {best['turnover']:.0f}% a year, "
+                 f"{best['trades']} trades over {best['years']} years, "
+                 f"{best['beat_net']} of {best['years']} years beaten.\n\n"
+                 + guard_note +
                  f"Shuffle test over 200 runs: the same ranking on scrambled returns reached "
-                 f"{best['spread']:+.1f}% or better in {p_value * 100:.0f}% of runs. "
+                 f"{best['net_spread']:+.1f}% or better in {p_value * 100:.0f}% of runs. "
                  f"Lower is better; under 5% means the edge is unlikely to be chance, but this "
                  f"p-value is not corrected for the {len(rows)} methods searched.")
         write_report(rows, extra)
