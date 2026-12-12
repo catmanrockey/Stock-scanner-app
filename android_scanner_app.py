@@ -1011,7 +1011,13 @@ def score_stock(f: Fundamentals, sector_pe=None) -> ScoreResult:
         # No buy zone without a margin of safety, and no invented safe buy.
         safe_buy = np.nan
         diff_pct = np.nan
-        status = "Tactical (no buy zone)" if np.isfinite(fair_val) else "No Valuation Basis"
+        if not np.isfinite(fair_val):
+            status = "No Valuation Basis"
+        elif price <= fair_val * branch["mos"]:
+            # Cheap enough for a buy, but the quality tests did not pass, so no alert.
+            status = "Cheap, but not Core Quality"
+        else:
+            status = "Tactical (no buy zone)"
     fair_gap_pct = (((fair_val - price) / price) * 100.0
                     if (np.isfinite(fair_val) and price > 0) else np.nan)
 
