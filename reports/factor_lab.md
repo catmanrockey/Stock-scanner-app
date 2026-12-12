@@ -17,11 +17,11 @@ it sits in the same weak range as the published factors: value +0.04, quality +0
 | Fama-French size (SMB) | -1.5% | not built | - | - |
 
 
-313 tests on 4,553 company-years over 488 names, 2010-2025.
+2062 tests on 4,553 company-years over 488 names, 2010-2025.
 Best fifth held one year, equal weight, 10 basis points a side on names that change.
 
-A p after correction above 0.05 means the result could be luck. With 220 three-signal
-tests, the correction is severe: a top result needs a t near 4 to survive.
+A p after correction above 0.05 means the result could be luck. With hundreds of
+combinations, the correction is severe: a top result needs a t near 4 to survive.
 
 ## The published configurations
 
@@ -50,48 +50,62 @@ p after correction 0.383.
 
 | Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p | p after correction | Rank IC |
 |---|---|---|---|---|---|---|---|---|---|
-| book/market | +3.2 pts | 10/16 | +2.4 | +4.2 | 35% | +1.66 | 0.049 | 0.583 | +0.037 |
-| shareholder yield | +2.8 pts | 11/16 | +3.2 | +2.7 | 55% | +1.82 | 0.035 | 0.416 | +0.071 |
-| accruals | +2.7 pts | 10/16 | +2.5 | +3.1 | 57% | +1.80 | 0.036 | 0.428 | +0.029 |
+| book/market | +3.2 pts | 10/16 | +2.4 | +4.2 | 35% | +1.66 | 0.049 | 1.000 | +0.037 |
+| shareholder yield | +2.8 pts | 11/16 | +3.2 | +2.7 | 55% | +1.82 | 0.035 | 0.798 | +0.071 |
+| accruals | +2.7 pts | 10/16 | +2.5 | +3.1 | 57% | +1.80 | 0.036 | 0.820 | +0.029 |
 | earnings yield | +2.0 pts | 10/16 | +0.7 | +3.5 | 44% | +1.31 | 0.095 | 1.000 | +0.053 |
-| low PEG | +0.8 pts | 10/16 | +1.4 | +0.6 | 91% | +0.79 | 0.213 | 1.000 | +0.022 |
-| Ohlson O | +0.5 pts | 9/16 | -0.9 | +2.1 | 36% | +0.45 | 0.326 | 1.000 | -0.027 |
+| low net operating assets | +1.9 pts | 9/16 | +2.3 | +1.6 | 27% | +1.23 | 0.110 | 1.000 | +0.059 |
+| ROIC | +1.3 pts | 8/16 | +0.7 | +2.1 | 34% | +1.09 | 0.139 | 1.000 | +0.022 |
 
-Best single: **book/market**, +3.2 points, t +1.66, p after correction 0.583.
+Best single: **book/market**, +3.2 points, t +1.66, p after correction 1.000.
 
 ## Best pairs
 
 | Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p | p after correction | Rank IC |
 |---|---|---|---|---|---|---|---|---|---|
-| shareholder yield + low PEG | +3.9 pts | 12/16 | +3.4 | +4.7 | 87% | +2.39 | 0.008 | 0.560 | - |
+| shareholder yield + low PEG | +3.9 pts | 12/16 | +3.4 | +4.7 | 87% | +2.39 | 0.008 | 1.000 | - |
 | book/market + accruals | +3.9 pts | 11/16 | +3.1 | +4.8 | 47% | +2.00 | 0.023 | 1.000 | - |
-| earnings yield + low PEG | +3.8 pts | 12/16 | +2.7 | +5.1 | 84% | +2.43 | 0.008 | 0.499 | - |
+| earnings yield + low PEG | +3.8 pts | 12/16 | +2.7 | +5.1 | 84% | +2.43 | 0.008 | 1.000 | - |
+| book/market + cash flow/assets | +3.5 pts | 10/16 | +2.3 | +4.9 | 41% | +2.08 | 0.019 | 1.000 | - |
 | book/market + Ohlson O | +3.3 pts | 11/16 | +2.3 | +4.6 | 38% | +1.62 | 0.053 | 1.000 | - |
+| low PEG + low net operating assets | +3.1 pts | 10/16 | +4.9 | +1.7 | 84% | +1.86 | 0.031 | 1.000 | - |
 | book/market + gross profit/assets | +3.1 pts | 10/16 | +5.1 | +1.3 | 37% | +1.88 | 0.030 | 1.000 | - |
-| book/market + earnings yield | +3.0 pts | 9/16 | +2.4 | +3.7 | 41% | +1.69 | 0.045 | 1.000 | - |
-| accruals + shareholder yield | +2.7 pts | 8/16 | +2.8 | +2.8 | 56% | +1.38 | 0.083 | 1.000 | - |
-| book/market + Piotroski | +2.3 pts | 10/16 | +3.2 | +1.6 | 67% | +1.50 | 0.067 | 1.000 | - |
+| accruals + low net operating assets | +3.0 pts | 12/16 | +3.9 | +2.3 | 53% | +2.49 | 0.006 | 1.000 | - |
 
-Best pair: **shareholder yield + low PEG**, +3.9 points, t +2.39, p after correction 0.560.
+Best pair: **shareholder yield + low PEG**, +3.9 points, t +2.39, p after correction 1.000.
 
 ## Best triples
 
 | Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p | p after correction | Rank IC |
 |---|---|---|---|---|---|---|---|---|---|
-| Piotroski + shareholder yield + low PEG | +4.7 pts | 12/15 | +5.2 | +4.7 | 89% | +3.44 | 0.000 | 0.063 | - |
-| book/market + earnings yield + gross profit/assets | +3.8 pts | 11/16 | +4.3 | +3.5 | 43% | +2.53 | 0.006 | 1.000 | - |
-| book/market + accruals + shareholder yield | +3.7 pts | 11/16 | +4.0 | +3.6 | 52% | +1.93 | 0.027 | 1.000 | - |
-| gross profit/assets + shareholder yield + low PEG | +3.6 pts | 10/15 | +3.8 | +3.7 | 77% | +1.57 | 0.058 | 1.000 | - |
-| earnings yield + accruals + shareholder yield | +3.3 pts | 9/16 | +3.3 | +3.5 | 54% | +1.95 | 0.025 | 1.000 | - |
-| earnings yield + gross profit/assets + low PEG | +3.2 pts | 11/15 | +1.6 | +5.0 | 72% | +1.69 | 0.046 | 1.000 | - |
-| book/market + earnings yield + accruals | +3.2 pts | 11/16 | +2.5 | +4.1 | 48% | +2.05 | 0.020 | 1.000 | - |
-| book/market + Piotroski + accruals | +3.2 pts | 12/16 | +4.3 | +2.4 | 65% | +2.20 | 0.014 | 1.000 | - |
+| Piotroski + shareholder yield + low PEG | +4.7 pts | 12/15 | +5.2 | +4.7 | 89% | +3.44 | 0.000 | 0.507 | - |
+| book/market + accruals + low net operating assets | +4.6 pts | 11/16 | +3.9 | +5.4 | 48% | +2.36 | 0.009 | 1.000 | - |
+| shareholder yield + low PEG + ROIC | +4.3 pts | 12/16 | +2.9 | +6.0 | 83% | +2.95 | 0.002 | 1.000 | - |
+| book/market + accruals + free cash flow/assets | +4.3 pts | 11/16 | +4.0 | +4.7 | 54% | +2.75 | 0.003 | 1.000 | - |
+| book/market + accruals + gross margin | +4.2 pts | 11/16 | +5.0 | +3.6 | 45% | +3.01 | 0.001 | 1.000 | - |
+| earnings yield + low PEG + ROIC | +4.0 pts | 12/16 | +3.0 | +5.4 | 79% | +2.68 | 0.004 | 1.000 | - |
+| book/market + accruals + ROIC | +3.9 pts | 11/16 | +2.3 | +5.7 | 54% | +2.42 | 0.008 | 1.000 | - |
+| book/market + gross profit/assets + cash flow/assets | +3.9 pts | 11/16 | +4.6 | +3.4 | 38% | +2.94 | 0.002 | 1.000 | - |
 
-Best triple: **Piotroski + shareholder yield + low PEG**, +4.7 points, t +3.44, p after correction 0.063.
+Best triple: **Piotroski + shareholder yield + low PEG**, +4.7 points, t +3.44, p after correction 0.507.
+
+## Chosen on 2010-17, tested on 2018-25
+
+These five scored best in the first half. Their second-half number is the one that counts,
+because the choice was made before it was seen.
+
+| Method | 2010-17 | 2018-25 | Both halves positive |
+|---|---|---|---|
+| low PEG + one-month reversal + low net operating assets | +7.1 | -1.8 | **no** |
+| accruals + shareholder yield + one-month reversal | +6.3 | -0.1 | **no** |
+| book/market + shareholder yield + one-month reversal | +6.2 | -1.2 | **no** |
+| book/market + low PEG + one-month reversal | +6.1 | -0.4 | **no** |
+| low PEG + MAX lottery + gross margin | +6.1 | +0.1 | yes |
 
 ## How to read this
 
-- The best of 220 triples will look strong by construction. Only a corrected p below 0.05
+- The best of hundreds of combinations will look strong by construction. Only a corrected
+  p below 0.05
   means it is worth keeping.
 - A method that works in one half but loses in the other is marked unsteady. Do not use it.
 - The full list is in reports/factor_lab.csv, sorted by spread.

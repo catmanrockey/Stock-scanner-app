@@ -49,6 +49,7 @@ INSTANT = {
     "cash": ["CashAndCashEquivalentsAtCarryingValue",
              "CashCashEquivalentsAndShortTermInvestments",
              "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"],
+    "re_earn": ["RetainedEarningsAccumulatedDeficit"],
     "debt": ["LongTermDebtNoncurrent", "LongTermDebt", "DebtAndCapitalLeaseObligations",
              "LongTermDebtAndCapitalLeaseObligations"],
     "debt_cur": ["LongTermDebtCurrent", "DebtCurrent", "ShortTermBorrowings"],
@@ -72,6 +73,7 @@ DURATION = {
     "bb": ["PaymentsForRepurchaseOfCommonStock"],
     "div": ["PaymentsOfDividendsCommonStock", "PaymentsOfDividends"],
     "tax": ["IncomeTaxExpenseBenefit"],
+    "capex": ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"],
 }
 SHARES_TAG = ("dei", "EntityCommonStockSharesOutstanding", "shares")
 
@@ -186,19 +188,32 @@ def price_signals(s: pd.Series, day: pd.Timestamp, next_day: pd.Timestamp) -> di
     # is not close to the cut-off date, the row cannot be trusted.
     if before.empty or abs((before.index[-1] - day).days) > 10:
         return {"price": np.nan, "fwd": np.nan, "mom": np.nan, "prox": np.nan,
-                "vol": np.nan}
+                "vol": np.nan, "mom12_1": np.nan, "rev1m": np.nan, "max_ret": np.nan}
     start = last_on(s, day)
     prior = last_on(s, day - pd.DateOffset(years=1))
     window = s.loc[day - pd.DateOffset(years=1):day]
     later = s.loc[day:next_day]
     end = float(later.iloc[-1]) if not later.empty else np.nan
     rets = window.pct_change().dropna()
+    # Momentum that skips the last month. The last month tends to reverse, so
+    # the 12-1 version is the one most studies find works.
+    month_ago = last_on(s, day - pd.DateOffset(months=1))
+    mom12_1 = (month_ago / prior - 1.0) if (np.isfinite(prior) and prior > 0
+                                            and np.isfinite(month_ago)) else np.nan
+    # Short-term reversal: the return of the last month, usually used as a sell.
+    rev1m = (start / month_ago - 1.0) if (np.isfinite(month_ago) and month_ago > 0
+                                           and np.isfinite(start)) else np.nan
+    # Bali's MAX: the mean of the five best days. Lottery-like names underperform.
+    max_ret = float(rets.nlargest(5).mean()) if len(rets) >= 120 else np.nan
     return {
         "price": start,
         "fwd": (end / start - 1.0) if (np.isfinite(start) and start > 0 and np.isfinite(end)) else np.nan,
         "mom": (start / prior - 1.0) if (np.isfinite(prior) and prior > 0 and np.isfinite(start)) else np.nan,
         "prox": (start / float(window.max())) if (not window.empty and window.max() > 0 and np.isfinite(start)) else np.nan,
         "vol": float(rets.std() * np.sqrt(252)) if len(rets) >= 120 else np.nan,
+        "mom12_1": mom12_1,
+        "rev1m": rev1m,
+        "max_ret": max_ret,
     }
 
 
@@ -209,6 +224,18 @@ def pick(data: dict[str, dict[int, float]], field: str, cik: int) -> float:
 
 def ratio(a: float, b: float) -> float:
     return (a / b) if (np.isfinite(a) and np.isfinite(b) and b != 0) else np.nan
+
+
+def yr_growth(a: float, b: float) -> float:
+    """Year-over-year change, or NaN when the two years cannot belong together.
+
+    A real company can double or halve its size in a year. A jump of 100 times is
+    a bad frame value, not a company, so the row is dropped instead of ranking it.
+    """
+    r = ratio(a, b)
+    if not np.isfinite(r) or r < 0.01 or r > 20.0:
+        return np.nan
+    return float(r - 1.0)
 
 
 def f_score(cur: dict, prev: dict, cik: int) -> float:
@@ -366,6 +393,36 @@ def main() -> None:
             bm = ratio(pick(cur, "equity", cik), mcap)
             if not (np.isfinite(bm) and 0 < bm < 10):
                 bm = np.nan
+            # New measures, each from the filing, no estimate.
+            assets_p = pick(prev, "assets", cik)
+            sh_p = pick(prev, "shares", cik)
+            debt_p = np.nansum([pick(prev, "debt", cik), pick(prev, "debt_cur", cik)]) or 0.0
+            equity_now = pick(cur, "equity", cik)
+            # Asset growth: the fastest growers earn less (Cooper, Gulen, Schill).
+            asset_growth = yr_growth(assets, assets_p)
+            # Net operating assets, scaled by last year's assets (Hirshleifer).
+            noa = ratio((assets - cash) - (pick(cur, "liab", cik) - debt), assets_p) \
+                if (np.isfinite(ratio(assets, assets_p)) and 0.01 <= ratio(assets, assets_p) <= 20) \
+                else np.nan
+            # Net share issuance: companies that issue stock earn less.
+            shares_chg = yr_growth(sh, sh_p)
+            cfo_a = ratio(cfo, assets)
+            fcf_a = ratio(cfo - pick(cur, "capex", cik), assets) if np.isfinite(cfo) else np.nan
+            roic = ratio(ebit, equity_now + debt - cash) \
+                if (np.isfinite(equity_now) and equity_now + debt - cash > 0) else np.nan
+            gp_margin = ratio(gp, pick(cur, "rev", cik))
+            # Altman Z: higher is safer. Needs working capital and retained earnings.
+            wc = pick(cur, "curr_a", cik) - pick(cur, "curr_l", cik)
+            re_e = pick(cur, "re_earn", cik)
+            liab_now = pick(cur, "liab", cik)
+            sales = pick(cur, "rev", cik)
+            altman = np.nan
+            if (np.isfinite(wc) and np.isfinite(assets) and assets > 0
+                    and np.isfinite(liab_now) and liab_now > 0 and np.isfinite(sales)
+                    and np.isfinite(re_e) and np.isfinite(ebit)):
+                altman = (1.2 * wc / assets + 1.4 * re_e / assets + 3.3 * ebit / assets
+                          + 0.6 * mcap / liab_now + 1.0 * sales / assets)
+                altman = float(np.clip(altman, -50.0, 50.0)) if np.isfinite(altman) else np.nan
             rows.append({
                 "date": day.date().isoformat(), "year": year, "ticker": ticker,
                 "fwd": sig["fwd"],
@@ -379,6 +436,11 @@ def main() -> None:
                 "peg": peg,
                 "mom": sig["mom"], "prox": sig["prox"], "vol": sig["vol"],
                 "roa": ratio(ni, assets),
+                "mom12_1": sig["mom12_1"], "rev1m": sig["rev1m"],
+                "max_ret": sig["max_ret"],
+                "asset_growth": asset_growth, "noa": noa, "shares_chg": shares_chg,
+                "cfo_a": cfo_a, "fcf_a": fcf_a, "roic": roic,
+                "gp_margin": gp_margin, "altman": altman,
             })
             made += 1
         print(f"{year}: {made} rows from {len(live)} members", flush=True)

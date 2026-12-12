@@ -93,3 +93,25 @@ portfolio construction and data quality, not in the ideas.
    fail the run on any FAIL line.
 5. **Test the edge out of sample.** Split 2010-2017 from 2018-2025 (the reports
    already do this) and require both halves to work before a method is promoted.
+
+## Second round: 11 new equations, 2,062 tests
+
+The panel gained eleven signals that the app did not have: net operating assets,
+asset growth, share issuance, cash flow to assets, free cash flow to assets,
+ROIC, gross margin, Altman Z, momentum 12-1, one-month reversal and Bali MAX.
+Each one comes from a published study, and each is built from the same filings.
+
+| Question | Answer |
+|---|---|
+| Did any single new signal beat book/market (+3.2)? | No. Best new one is low net operating assets, +1.9 points, t 1.23 |
+| Did any new signal improve a pair? | Yes, a little. Book/market + cash flow/assets reached +3.5 |
+| Best of 2,062 tests | Piotroski + shareholder yield + low PEG, +4.7, t 3.44, p 0.507 after correction |
+| Did the best five chosen on 2010-17 survive 2018-25? | **No.** Four of five turned negative: -1.8, -0.1, -1.2, -0.4 |
+
+The holdout test is the important line. It shows that a method which looks
+strong in the first half can lose money in the second. That is why we do not
+promote a method on its full-sample score.
+
+What still holds in both halves: Piotroski + shareholder yield + low PEG (+5.2
+then +4.7), and book/market + accruals (+3.1 then +4.8). Both are worth a
+forward test. Neither is proven.

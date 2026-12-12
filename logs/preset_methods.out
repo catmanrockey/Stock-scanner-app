@@ -1,0 +1,9 @@
+                                                 method  net_spread  all_years  beat  years  turnover      t     p  p_adj
+Book/market + gross profit/assets + accruals + Ohlson O       5.244      4.497    10     16    46.093  1.922 0.027  0.164
+                      Book/market + gross profit/assets       3.393      3.094    10     16    36.710  1.883 0.030  0.179
+                           Book/market + earnings yield       3.810      2.975     9     16    41.075  1.693 0.045  0.272
+                                       Book/market only       4.233      3.222    10     16    35.414  1.658 0.049  0.292
+                                Piotroski + book/market       3.055      2.262    10     16    66.956  1.499 0.067  0.401
+                                     Six-signal app mix      -0.057      0.026     7     16    53.870 -0.033 0.513  1.000
+
+wrote reports/preset_methods.md

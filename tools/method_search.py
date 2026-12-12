@@ -44,11 +44,25 @@ SIGNALS = {
     "low PEG": ("peg", False),
     "low volatility": ("vol", False),
     "near 52w high": ("prox", True),
+    "momentum 12-1": ("mom12_1", True),
+    "one-month reversal": ("rev1m", False),
+    "MAX lottery": ("max_ret", False),
+    "low asset growth": ("asset_growth", False),
+    "low net operating assets": ("noa", False),
+    "low share issuance": ("shares_chg", False),
+    "cash flow/assets": ("cfo_a", True),
+    "free cash flow/assets": ("fcf_a", True),
+    "ROIC": ("roic", True),
+    "gross margin": ("gp_margin", True),
+    "Altman Z": ("altman", True),
 }
 # Units in data/panel.csv: book/market, gross profit/assets, accruals, ROA and
 # momentum are ratios; earnings yield and shareholder yield are percent.
 CLIP = {"bm": (-0.5, 5.0), "ey": (-50, 50), "gpa": (-1, 2), "sy": (-20, 20),
-        "accruals": (-1, 1)}
+        "accruals": (-1, 1), "mom12_1": (-0.9, 5.0), "rev1m": (-0.6, 1.0),
+        "max_ret": (0, 0.5), "asset_growth": (-0.9, 3.0), "noa": (-3, 3),
+        "shares_chg": (-0.9, 1.0), "cfo_a": (-1, 1), "fcf_a": (-1, 1),
+        "roic": (-2, 3), "gp_margin": (-1, 1), "altman": (-20, 20)}
 
 SPREAD_BPS = 10.0        # one side, one large-cap name
 MIN_HOLDINGS = 8         # a basket thinner than this is not a test

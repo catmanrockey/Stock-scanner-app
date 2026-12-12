@@ -1,0 +1,5 @@
+whole index: +0.1 pts/yr, 7/16 years
+sectors:     +0.6 pts/yr, 8/16 years
+winner: inside sectors by 0.5 pts/yr
+coverage: 4430 of 4553 rows have a sector; 16 names have none
+wrote reports/sector_test.md

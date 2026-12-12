@@ -2,7 +2,7 @@
 """Test every signal alone, every pair, every triple, and the published
 configurations that large investment firms use.
 
-The panel holds 12 signals over 4,553 company-years (488 names, 2010-2025,
+The panel holds 23 signals over 4,553 company-years (488 names, 2010-2025,
 delisted names included). This tool holds the best fifth for one year, equal
 weight, and pays 10 basis points a side on the names that change.
 
@@ -126,7 +126,7 @@ def main() -> None:
         "One signal alone": [(n,) for n in names],
         "Two signals together": list(itertools.combinations(names, 2)),
         "Three signals together": list(itertools.combinations(names, 3)),
-        "All twelve": [tuple(names)],
+        "All together": [tuple(names)],
     }
     sections = {}
     for title, combos in families.items():
@@ -158,6 +158,13 @@ def main() -> None:
     every = pd.concat(all_rows, ignore_index=True)
     CSV.parent.mkdir(parents=True, exist_ok=True)
     every.to_csv(CSV, index=False)
+
+    # Out-of-sample selection: pick the best five on 2010-2017, then look only at
+    # 2018-2025. This is the test that punishes a search, because the choice is made
+    # before the answer is seen.
+    hold = every.copy()
+    hold = hold[(hold["first"].notna()) & (hold.second.notna())]
+    picked = hold.sort_values("first", ascending=False).head(5)
 
     singles = sections["One signal alone"]
     best_single = singles.iloc[0]
@@ -219,8 +226,8 @@ def main() -> None:
         f"{len(every)} tests on {len(d):,} company-years over {d.ticker.nunique()} names, 2010-2025.",
         "Best fifth held one year, equal weight, 10 basis points a side on names that change.",
         "",
-        "A p after correction above 0.05 means the result could be luck. With 220 three-signal",
-        "tests, the correction is severe: a top result needs a t near 4 to survive.",
+        "A p after correction above 0.05 means the result could be luck. With hundreds of",
+        "combinations, the correction is severe: a top result needs a t near 4 to survive.",
         "",
         "## The published configurations",
         "",
@@ -251,9 +258,21 @@ def main() -> None:
         f"Best triple: **{best_triple.label}**, {best_triple.spread:+.1f} points, t {best_triple.t:+.2f}, "
         f"p after correction {best_triple.p_adj:.3f}.",
         "",
+        "## Chosen on 2010-17, tested on 2018-25",
+        "",
+        "These five scored best in the first half. Their second-half number is the one that counts,",
+        "because the choice was made before it was seen.",
+        "",
+        "| Method | 2010-17 | 2018-25 | Both halves positive |",
+        "|---|---|---|---|",
+        *[f"| {r.label} | {r['first']:+.1f} | {r.second:+.1f} | "
+          f"{'yes' if (r['first'] > 0 and r.second > 0) else '**no**'} |"
+          for _, r in picked.iterrows()],
+        "",
         "## How to read this",
         "",
-        "- The best of 220 triples will look strong by construction. Only a corrected p below 0.05",
+        "- The best of hundreds of combinations will look strong by construction. Only a corrected",
+        "  p below 0.05",
         "  means it is worth keeping.",
         "- A method that works in one half but loses in the other is marked unsteady. Do not use it.",
         "- The full list is in reports/factor_lab.csv, sorted by spread.",
