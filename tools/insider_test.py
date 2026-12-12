@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Do insider buys predict returns? Tested on the stocks we have prices for.
+
+Signal is read at the end of a month. Return is measured from that month end
+to 3, 6 or 12 months later. Every return is compared with the average of all
+stocks we hold prices for, so a rising market cannot make the signal look good.
+
+Overlapping events in the same month are first averaged into one number, so a
+single busy month cannot fake a high score. The t-stat is then computed over
+months, not over trades.
+
+Usage:
+    python3 tools/insider_test.py
+"""
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parent.parent
+CACHE = ROOT / "cache"
+INSIDER = ROOT / "data" / "insider_monthly.csv.gz"
+REPORT = ROOT / "reports" / "insider_test.md"
+HORIZONS = [3, 6, 12]
+
+
+def load_monthly_prices() -> pd.DataFrame:
+    series = {}
+    for path in sorted(CACHE.glob("daily_*.csv")) + sorted(CACHE.glob("tiingo2_*.csv")):
+        ticker = path.stem.split("_", 1)[1]
+        try:
+            d = pd.read_csv(path)
+            col = "adjClose" if "adjClose" in d.columns else "close"
+            s = pd.Series(pd.to_numeric(d[col], errors="coerce").values,
+                          index=pd.to_datetime(d["date"], errors="coerce", utc=True).dt.tz_localize(None))
+            s = s.dropna().sort_index()
+            if len(s) < 250:
+                continue
+            series.setdefault(ticker, s.resample("ME").last())
+        except Exception:
+            continue
+    return pd.DataFrame(series)
+
+
+def signals(ins: pd.DataFrame) -> dict[str, pd.Series]:
+    """Each signal is a boolean table: True means the stock is a pick that month."""
+    buy = ins["buy_dollars"]
+    sell = ins["sell_dollars"]
+    return {
+        "cluster buy: 2+ insiders": ins["n_buyers"] >= 2,
+        "cluster buy and net buying": (ins["n_buyers"] >= 2) & (buy > sell),
+        "big cluster buy: 2+ insiders and $250k": (ins["n_buyers"] >= 2) & (buy >= 250_000),
+        "single big buy: one insider, $1m+": (ins["n_buyers"] == 1) & (buy >= 1_000_000),
+        "any insider buy": ins["n_buyers"] >= 1,
+        "cluster sell: 2+ insiders": ins["n_sellers"] >= 2,
+    }
+
+
+def table_flags(ins: pd.DataFrame, flag: pd.Series, cols, index) -> pd.DataFrame:
+    out = pd.DataFrame(False, index=index, columns=cols)
+    d = ins.assign(flag=flag.values).dropna(subset=["stamp"])
+    d = d[d["flag"]]
+    for t, stamp in zip(d["ticker"], d["stamp"]):
+        if t in out.columns and stamp in out.index:
+            out.at[stamp, t] = True
+    return out
+
+
+def main() -> None:
+    px = load_monthly_prices()
+    px = px.loc["2009-06-30":]
+    ins = pd.read_csv(INSIDER)
+    ins["stamp"] = pd.to_datetime(ins["month"], format="%Y-%m", errors="coerce") + pd.offsets.MonthEnd(0)
+    ins = ins.dropna(subset=["stamp"])
+    print(f"prices: {px.shape[1]} stocks, {px.shape[0]} months", flush=True)
+    fwd = {k: px.shift(-k) / px - 1 for k in HORIZONS}
+    bench = {k: fwd[k].mean(axis=1) for k in HORIZONS}
+
+    rows = []
+    for name, flag in signals(ins).items():
+        mask = table_flags(ins, flag, px.columns, px.index)
+        row = {"signal": name}
+        for k in HORIZONS:
+            excess, months = [], []
+            for stamp in px.index:
+                picks = mask.loc[stamp]
+                if not picks.any():
+                    continue
+                vals = fwd[k].loc[stamp][picks].dropna()
+                if vals.empty:
+                    continue
+                excess.append(float((vals - bench[k].loc[stamp]).mean()))
+                months.append(stamp)
+            if len(excess) < 12:
+                row[f"{k}m"] = np.nan
+                row[f"{k}m_t"] = np.nan
+                row[f"{k}m_n"] = len(excess)
+                continue
+            arr = np.array(excess)
+            row[f"{k}m"] = arr.mean() * 100
+            row[f"{k}m_t"] = arr.mean() / (arr.std(ddof=1) / np.sqrt(len(arr)))
+            row[f"{k}m_n"] = len(arr)
+            if k == 12:
+                pairs = list(zip(months, excess))
+                first = [e for m, e in pairs if m.year <= 2017]
+                second = [e for m, e in pairs if m.year >= 2018]
+                row["first_half"] = np.mean(first) * 100 if first else np.nan
+                row["second_half"] = np.mean(second) * 100 if second else np.nan
+        row["trades"] = int(mask.values.sum())
+        rows.append(row)
+
+    res = pd.DataFrame(rows)
+    lines = ["# Insider signals", "",
+             f"Prices for {px.shape[1]} stocks. Excess return is against the average of those stocks, "
+             "so the market is removed.", "",
+             "| Signal | Trades | 3 months | 6 months | 12 months | t (12m) | 2010-17 | 2018-25 |",
+             "|---|---|---|---|---|---|---|---|"]
+    for _, r in res.iterrows():
+        def cell(k):
+            return "n/a" if pd.isna(r[f"{k}m"]) else f"{r[f'{k}m']:+.1f}%"
+        t12 = "n/a" if pd.isna(r["12m_t"]) else f"{r['12m_t']:+.2f}"
+        def half(v):
+            return "n/a" if pd.isna(v) else f"{v:+.1f}%"
+        lines.append(f"| {r['signal']} | {r['trades']} | {cell(3)} | {cell(6)} | {cell(12)} | "
+                     f"{t12} | {half(r.get('first_half'))} | {half(r.get('second_half'))} |")
+    lines += ["", "A t above 2 means the edge is probably not luck. Below 2 means it could be."]
+    REPORT.write_text("\n".join(lines) + "\n")
+    res.to_csv(ROOT / "reports" / "insider_test.csv", index=False)
+    print("\n".join(lines[6:]))
+
+
+if __name__ == "__main__":
+    main()
