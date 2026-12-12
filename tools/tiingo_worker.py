@@ -165,6 +165,13 @@ def main() -> None:
             log("all done")
             return
         saved = save_batch(key)
+        if saved < 0:
+            # A run that fetched nothing must not look like a normal green run.
+            msg = ("Tiingo monthly symbol limit reached" if saved == -2
+                   else "Tiingo hourly limit already used; nothing fetched this run")
+            log(msg)
+            if os.environ.get("GITHUB_ACTIONS"):
+                print(f"::warning::{msg}")
         if saved > 0:
             publish()
         left = todo()
