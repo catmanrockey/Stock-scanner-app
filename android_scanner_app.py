@@ -3531,6 +3531,34 @@ def live_sector_pe_table(df: pd.DataFrame) -> dict:
     return out
 
 
+def reprice_row_values(row, sector_pe) -> dict:
+    """The fields that change when one row is re-priced with a sector median P/E."""
+    get = getattr(row, "get", None)
+    fund = get("_fundamentals") if callable(get) else None
+    risk = get("_risk") if callable(get) else None
+    if not isinstance(fund, dict) or not isinstance(risk, dict):
+        return {}
+    try:
+        s = score_stock(Fundamentals(**fund), sector_pe=sector_pe)
+    except Exception:
+        return {}
+    rf_val = _num(risk.get("rf_pct"))
+    if not np.isfinite(rf_val):
+        rf_val = _num(current_rf_pct(), 0.0)
+    act, why = sell_discipline({
+        "Price": get("Price"), "Fair Value": s.fair_value,
+        "EV / EBIT": get("EV / EBIT"), "FCF/EV %": get("FCF/EV %"),
+        "Status": s.status, "Accounting": get("Accounting"),
+        "_risk": {**risk, "rf_pct": rf_val},
+    })
+    return {"Fair Value": s.fair_value, "Safe Buy / Stop": s.safe_buy,
+            "Fair Value Gap %": s.fair_gap_pct, "Buy Zone Gap %": s.diff_pct,
+            "Status": s.status, "Valuation Model": s.val_model,
+            "Fair Value Methods": s.fair_value_methods,
+            "Growth Inputs": s.fair_value_growth,
+            "Action": act, "Sell Reason": why}
+
+
 def apply_live_sector_pe(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     """Re-price every row with the live sector P/E of this scan.
 
@@ -3542,7 +3570,6 @@ def apply_live_sector_pe(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     if not table or "_fundamentals" not in df.columns:
         return df, table
     out = df.copy()
-    rf_default = np.nan
     changed = 0
     for i, row in out.iterrows():
         fund = row.get("_fundamentals")
@@ -3555,31 +3582,11 @@ def apply_live_sector_pe(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
         sector = str(row.get("Sector") or fund.get("sector") or "")
         if sector not in table:
             continue
-        try:
-            s = score_stock(Fundamentals(**fund), sector_pe=table[sector])
-        except Exception:
+        upd = reprice_row_values(row, table[sector])
+        if not upd:
             continue
-        out.at[i, "Fair Value"] = s.fair_value
-        out.at[i, "Safe Buy / Stop"] = s.safe_buy
-        out.at[i, "Fair Value Gap %"] = s.fair_gap_pct
-        out.at[i, "Buy Zone Gap %"] = s.diff_pct
-        out.at[i, "Status"] = s.status
-        out.at[i, "Valuation Model"] = s.val_model
-        out.at[i, "Fair Value Methods"] = s.fair_value_methods
-        out.at[i, "Growth Inputs"] = s.fair_value_growth
-        rf_val = _num(risk.get("rf_pct"))
-        if not np.isfinite(rf_val):
-            if not np.isfinite(rf_default):
-                rf_default = _num(current_rf_pct(), 0.0)
-            rf_val = rf_default
-        act, why = sell_discipline({
-            "Price": row.get("Price"), "Fair Value": s.fair_value,
-            "EV / EBIT": row.get("EV / EBIT"), "FCF/EV %": row.get("FCF/EV %"),
-            "Status": s.status, "Accounting": row.get("Accounting"),
-            "_risk": {**risk, "rf_pct": rf_val},
-        })
-        out.at[i, "Action"] = act
-        out.at[i, "Sell Reason"] = why
+        for key, val in upd.items():
+            out.at[i, key] = val
         changed += 1
     return out, table
 
@@ -3726,6 +3733,87 @@ def render_fair_value_methods(item_data):
     if isinstance(gi, dict) and gi:
         st.caption("**Growth inputs** — " + " · ".join(
             f"{k}: {_pct(v)}" for k, v in gi.items()))
+
+
+KEY_NUMBER_FIELDS = [
+    ("Price", "Price", "$"),
+    ("52-week high", "52W High", "$"),
+    ("52-week low", "52W Low", "$"),
+    ("200-day average", "200-DMA", "$"),
+    ("P/E", "P/E", "x"),
+    ("P/B", "P/B", "x"),
+    ("EV / EBIT", "EV / EBIT", "x"),
+    ("FCF / EV", "FCF/EV %", "%"),
+    ("ROE", "ROE %", "%"),
+    ("ROIC spread", "ROIC Spread %", "%"),
+    ("ROIIC", "ROIIC %", "%"),
+    ("Owner EPS", "Owner EPS", "$"),
+    ("Interest cover", "Interest Cov", "x"),
+    ("12-1 momentum", "12-1M Mom %", "%"),
+    ("Asset growth", "Asset Gr %", "%"),
+    ("Cash conversion", "Cash Conv %", "%"),
+    ("Altman Z", "Altman Z", ""),
+    ("Stock pay / operating cash", "SEC SBC %", "%"),
+    ("3-year revenue growth", "3Y Revenue Growth %", "%"),
+    ("Beta", "Beta", ""),
+    ("Dividend yield", "Div Yield %", "%"),
+    ("3-year volatility", "3Y Vol %", "%"),
+    ("Short % of float", "Short % Float", "%"),
+    ("Days to cover", "Days to Cover", ""),
+]
+
+
+def _fmt_value(v, unit: str) -> str:
+    x = _num(v)
+    if not np.isfinite(x):
+        return "N/A"
+    if unit == "$":
+        return f"${x:,.2f}"
+    if unit == "%":
+        return f"{x:,.1f}%"
+    if unit == "x":
+        return f"{x:,.2f}x"
+    return f"{x:,.2f}"
+
+
+def render_key_numbers(item_data):
+    """Every number the audit measured, with N/A where it is missing."""
+    rows = [{"Metric": label, "Value": _fmt_value(item_data.get(key), unit)}
+            for label, key, unit in KEY_NUMBER_FIELDS]
+    known = sum(1 for r in rows if r["Value"] != "N/A")
+    st.markdown(f"**📊 All numbers** ({known} of {len(rows)} measured, the rest show N/A)")
+    st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+
+
+def render_peers(item_data):
+    """Sector peers from the last scan, and the sector P/E they set.
+
+    Peers are the other companies in the same sector that your scan audited. Their
+    middle P/E is what the fair value uses when the sector has five or more names.
+    """
+    scan_df = st.session_state.get("scan_df")
+    sector = item_data.get("Sector")
+    if not isinstance(scan_df, pd.DataFrame) or scan_df.empty or "Sector" not in scan_df.columns:
+        st.markdown("**👥 Sector peers**")
+        st.caption("Peers need one market scan. Run a scan, then open a ticker to see its "
+                   "sector peers and the live sector P/E they set.")
+        return
+    peers = scan_df[(scan_df["Sector"] == sector)
+                    & (scan_df["Ticker"] != item_data.get("Ticker"))]
+    st.markdown(f"**👥 Sector peers — {sector}** ({len(peers)} in your last scan)")
+    if peers.empty:
+        st.caption("No other company in this sector was in the last scan.")
+        return
+    med = _num((st.session_state.get("sector_pe_table") or {}).get(sector))
+    own_pe = _num(item_data.get("P/E"))
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Peer median P/E", f"{med:.1f}x" if np.isfinite(med) else "N/A")
+    c2.metric("This stock P/E", f"{own_pe:.1f}x" if np.isfinite(own_pe) else "N/A")
+    c3.metric("Peers needed for a median", f"{MIN_SECTOR_PE_NAMES}")
+    cols = [c for c in ("Ticker", "Company", "Composite Score", "P/E", "Bucket", "Status")
+            if c in peers.columns]
+    view = peers.sort_values("Composite Score", ascending=False).head(8)[cols]
+    st.dataframe(view, width="stretch", hide_index=True)
 
 def render_forecaster_signals(item_data):
     fb = item_data.get("Forecaster Breakdown") if "Forecaster Breakdown" in item_data else None
@@ -4642,6 +4730,17 @@ with st.container(border=True):
         if not res:
             st.error(f"Could not find standard corporation data for '{lookup_ticker.upper()}' (or it is an L.P./MLP partnership).")
         else:
+            # Use the live sector P/E from the last scan when that sector had enough peers.
+            sector_pe_live = _num((st.session_state.get("sector_pe_table") or {}).get(res.get("Sector")))
+            if np.isfinite(sector_pe_live):
+                upd = reprice_row_values(res, sector_pe_live)
+                if upd:
+                    res.update(upd)
+                    res["Sector P/E"] = f"live median {sector_pe_live:.1f}x from your last scan"
+            if "Sector P/E" not in res:
+                res["Sector P/E"] = (f"fixed table ({_sp(res.get('Sector'))['pe']:.0f}x). "
+                                     "Run a scan and the lookup uses the live sector median.")
+
             st.success(f"**{res['Ticker']} — {res['Company']}** ({res['Sector']} • {res['Industry']} • {res['Valuation Model']})")
             m1, m2, m3 = st.columns(3)
             m1.metric("Score", f"{res['Composite Score']}/100", f"{res['Bucket']} ({res['Test Record']})")
@@ -4649,7 +4748,10 @@ with st.container(border=True):
             m3.metric("Status", res["Status"], f"Forecaster: {res['Forecaster']}")
 
             render_corridor_and_trend(res)
+            st.caption(f"**Sector P/E used:** {res.get('Sector P/E')}")
             render_fair_value_methods(res)
+            render_key_numbers(res)
+            render_peers(res)
             render_forecaster_signals(res)
             render_institutional_audit(res)
 
