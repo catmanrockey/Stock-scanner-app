@@ -35,6 +35,10 @@ jobs:
       - name: Fama/French factors
         run: python tools/fetch_factors.py
 
+      - name: Write a time stamp
+        run: |
+          date -u +'Last data check: %Y-%m-%d %H:%M UTC' > data/last_update.txt
+
       - name: Commit
         run: |
           git config user.name "data bot"

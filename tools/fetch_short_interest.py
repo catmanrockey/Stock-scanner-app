@@ -31,9 +31,16 @@ def settlement_dates(start_year: int):
     """The 15th and the last weekday of each month."""
     for y in range(start_year, date.today().year + 1):
         for m in range(1, 13):
-            for d in (date(y, m, 15), last_weekday(y, m)):
+            for d in (weekday_on_or_before(date(y, m, 15)), last_weekday(y, m)):
                 if d <= date.today():
                     yield d
+
+
+def weekday_on_or_before(d: date) -> date:
+    """FINRA moves a weekend date back to the Friday before it."""
+    while d.weekday() > 4:
+        d -= timedelta(days=1)
+    return d
 
 
 def last_weekday(y: int, m: int) -> date:

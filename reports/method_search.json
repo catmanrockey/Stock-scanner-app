@@ -1,15 +1,15 @@
 {
   "best": {
-    "cagr": 38.56009499870212,
-    "universe": 25.895643093606658,
-    "spread": 12.664451905095465,
-    "beat": 12,
+    "cagr": 37.49658758073131,
+    "universe": 24.551447799475866,
+    "spread": 12.945139781255444,
+    "beat": 13,
     "years": 16,
-    "first": 12.85755075964532,
-    "second": 12.474252911172169,
-    "worst_half": 12.474252911172169,
-    "method": "Piotroski(2) + earnings yield(2) + Ohlson O(1.5) + gross profit/assets(1) + book/market(0.5)",
-    "kind": "random"
+    "first": 14.163644352174277,
+    "second": 11.777437375129661,
+    "worst_half": 11.777437375129661,
+    "method": "book/market + Piotroski + accruals + Ohlson O",
+    "kind": "subset"
   },
-  "p_value": 0.005
+  "p_value": 0.0
 }

@@ -61,6 +61,12 @@ def stored_data_status() -> str:
             parts.append(f"{label} to {str(d[col].max())[:10]}")
         except Exception:
             pass
+    try:
+        stamp = (DATA_DIR / "last_update.txt").read_text().strip()
+        if stamp:
+            parts.append(stamp)
+    except Exception:
+        pass
     return " · ".join(parts)
 
 
