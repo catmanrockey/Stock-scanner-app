@@ -132,8 +132,14 @@ def publish() -> None:
         # would publish half-finished work.
         branch = subprocess.run(["git", "rev-parse", "--abbrev-ref", "HEAD"],
                                 cwd=ROOT, capture_output=True, text=True).stdout.strip() or "main"
-        subprocess.run(["git", "push", "-q", "origin", f"HEAD:{branch}"], cwd=ROOT, check=True)
-        log(f"pushed to {branch}")
+        try:
+            subprocess.run(["git", "push", "-q", "origin", f"HEAD:{branch}"],
+                           cwd=ROOT, check=True)
+            log(f"pushed to {branch}")
+        except subprocess.CalledProcessError:
+            # No GitHub credential in this shell. The files are committed, so a
+            # push from a machine that has one saves the whole batch.
+            log(f"saved locally; no push credential ({branch})")
     except subprocess.CalledProcessError as exc:
         log(f"publish failed: {exc}")
 

@@ -156,7 +156,9 @@ def annual_facts(us_gaap: dict, tags: list, as_of: str = "9999",
         per_tag: dict[str, float] = {}
         for _unit, rows in units.items():
             for x in sorted(rows, key=lambda v: v.get("filed", "")):
-                if not str(x.get("form", "")).startswith("10-K"):
+                # 20-F and 40-F are the annual report of a foreign filer. Their
+                # statements carry the same tags, so they count as a year.
+                if not str(x.get("form", "")).startswith(("10-K", "20-F", "40-F")):
                     continue
                 if x.get("filed", "9999") > as_of:
                     continue

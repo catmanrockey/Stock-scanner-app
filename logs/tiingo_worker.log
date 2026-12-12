@@ -104,3 +104,55 @@
 17:31:19 saved HES (3909 rows)
 17:31:21 hour used up
 17:31:21 234 left, sleeping 3600s
+18:58:41 pass 1: 260 names left
+18:58:41 ABK: no rows; skipped from now on
+18:58:43 ABS: no rows; skipped from now on
+18:58:45 ACE: no rows; skipped from now on
+18:58:48 saved ACT (1316 rows)
+18:58:50 ADS: no rows; skipped from now on
+18:58:52 ANSS: only 15 rows; skipped from now on
+18:58:54 BBBY: no rows; skipped from now on
+18:58:56 BIG: no rows; skipped from now on
+18:58:58 BMC: no rows; skipped from now on
+18:59:00 BRCM: only 19 rows; skipped from now on
+18:59:02 BS: no rows; skipped from now on
+18:59:04 saved BUD (4262 rows)
+18:59:07 CBE: no rows; skipped from now on
+18:59:09 CCE: no rows; skipped from now on
+18:59:11 saved CCR (778 rows)
+18:59:13 CDAY: only 3 rows; skipped from now on
+18:59:15 CEPH: no rows; skipped from now on
+18:59:17 CFC: no rows; skipped from now on
+18:59:19 COG: no rows; skipped from now on
+18:59:21 DF: only 5 rows; skipped from now on
+18:59:23 DISCA: only 27 rows; skipped from now on
+18:59:25 DJ: no rows; skipped from now on
+18:59:28 saved DLPH (712 rows)
+18:59:30 EK: HTTP 404; skipped from now on
+18:59:32 ENDP: HTTP 404; skipped from now on
+18:59:34 ESV: HTTP 404; skipped from now on
+18:59:36 saved FB (369 rows)
+18:59:38 FBHS: no rows; skipped from now on
+18:59:40 FII: only 8 rows; skipped from now on
+18:59:43 saved FLT (4022 rows)
+18:59:45 FNM: HTTP 404; skipped from now on
+18:59:47 FRC: HTTP 404; skipped from now on
+18:59:49 FRE: no rows; skipped from now on
+18:59:51 saved FSR (289 rows)
+18:59:53 GLK: no rows; skipped from now on
+18:59:55 GPS: no rows; skipped from now on
+18:59:57 GR: no rows; skipped from now on
+19:00:00 HFC: HTTP 404; skipped from now on
+19:00:02 saved HNZ (863 rows)
+19:00:06 saved HOG (4262 rows)
+19:00:08 saved HOLX (4089 rows)
+19:00:10 saved HOT (190 rows)
+19:00:12 saved HP (4262 rows)
+19:00:15 saved HRB (4262 rows)
+19:00:17 saved HRS (4262 rows)
+19:00:19 saved HSP (1427 rows)
+19:00:21 IGT: no rows; skipped from now on
+19:00:23 saved ILMN (4262 rows)
+fatal: could not read Username for 'https://github.com': No such device or address
+19:00:25 publish failed: Command '['git', 'push', '-q', 'origin', 'HEAD:freebuff/80c8917edef6a33d1b7bbb56']' returned non-zero exit status 128.
+19:00:25 212 left, sleeping 60s
