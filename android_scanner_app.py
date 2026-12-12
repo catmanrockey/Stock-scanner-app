@@ -192,6 +192,10 @@ COST_OF_EQUITY = 0.095  # 9.5% Financial Cost of Equity
 # and the buy zone use the middle (median) of them.
 FAIR_VALUE_DCF_YEARS = 5
 FAIR_VALUE_TERMINAL_GROWTH = 0.025
+# A 5-year forecast cannot use a single-quarter growth rate, and a high rate
+# swamps every other method, so the DCF growth stays in a narrow band.
+FAIR_VALUE_GROWTH_MIN = -0.05
+FAIR_VALUE_GROWTH_MAX = 0.15
 FINANCIAL_GROWTH_TARGET = 0.070  # 7.0% Financial EPS/BVPS growth bar
 FINANCIAL_MOS = 0.85  # 15% Financial Margin of Safety
 FINANCIAL_SMALL_MOS = 0.82
@@ -247,10 +251,26 @@ def _num(x, default=np.nan) -> float:
         return default
 
 
+def _revenue_cagr(values, years: int = 3) -> float:
+    """Yearly revenue growth from annual filings, as a fraction. NaN when unusable."""
+    if not values or len(values) < years + 1:
+        return np.nan
+    first, last = _num(values[-(years + 1)]), _num(values[-1])
+    if not (np.isfinite(first) and np.isfinite(last) and first > 0 and last > 0):
+        return np.nan
+    return float(np.clip((last / first) ** (1.0 / years) - 1.0, -1.0, 3.0))
+
+
 def _money(x) -> str:
     """'$12.34', or 'N/A' when the number is missing."""
     v = _num(x)
     return f"${v:,.2f}" if np.isfinite(v) else "N/A"
+
+
+def _pct(x) -> str:
+    """'+9.4%' from a fraction, or 'N/A' when the number is missing."""
+    v = _num(x)
+    return f"{v * 100:+.1f}%" if np.isfinite(v) else "N/A"
 
 
 def _sp(sector: str) -> dict:
@@ -303,6 +323,7 @@ class Fundamentals:
     current_ratio: float = np.nan
     eps_growth: float = np.nan
     rev_growth: float = np.nan
+    rev_cagr_3y: float = np.nan   # 3-year revenue growth from SEC annual filings
     fcf: float = np.nan
     net_income: float = np.nan
     total_debt: float = np.nan
@@ -372,6 +393,7 @@ class ScoreResult:
     evidence_adjustment: float = 1.0
     pre_evidence_score: float = 0.0
     fair_value_methods: list = field(default_factory=list)
+    fair_value_growth: dict = field(default_factory=dict)
 
     def test_detail_rows(self) -> list:
         rows = []
@@ -524,10 +546,10 @@ def _fv_norm_eps(f: Fundamentals) -> float:
 def _fv_dcf_value(fcf_per_share, growth, discount) -> float:
     """Present value of FCF/share for N years, then a growing perpetuity."""
     f0, r = _num(fcf_per_share), _num(discount)
-    if not (np.isfinite(f0) and f0 > 0 and np.isfinite(r)
+    if not (np.isfinite(f0) and f0 > 0 and np.isfinite(r) and np.isfinite(growth)
             and r > FAIR_VALUE_TERMINAL_GROWTH + 0.01):
         return np.nan
-    g = float(np.clip(_num(growth, 0.0), -0.20, 0.25))
+    g = float(np.clip(_num(growth), FAIR_VALUE_GROWTH_MIN, FAIR_VALUE_GROWTH_MAX))
     pv, cf = 0.0, f0
     for t in range(1, FAIR_VALUE_DCF_YEARS + 1):
         cf *= 1.0 + g
@@ -546,13 +568,38 @@ def _fv_median(values) -> float:
     return vals[mid] if len(vals) % 2 else 0.5 * (vals[mid - 1] + vals[mid])
 
 
+def _fv_growth_inputs(f: Fundamentals) -> dict:
+    """Growth estimates that need no invented number. `Used in DCF` is their median."""
+    ttm, fwd = _num(f.eps_ttm), _num(f.eps_fwd)
+    fwd_g = (fwd / ttm - 1.0) if (np.isfinite(ttm) and ttm > 0
+                                 and np.isfinite(fwd) and fwd > 0) else np.nan
+    roe, payout = _num(f.roe), _num(f.payout_ratio)
+    sus_g = (roe * (1.0 - payout)) if (np.isfinite(roe) and np.isfinite(payout)
+                                       and 0.0 <= payout <= 1.0) else np.nan
+    vals = sorted(v for v in (fwd_g, sus_g) if np.isfinite(v))
+    if not vals:
+        rev_g = _num(f.rev_growth)
+        vals = [rev_g] if np.isfinite(rev_g) else []
+    if vals:
+        mid = len(vals) // 2
+        g = vals[mid] if len(vals) % 2 else 0.5 * (vals[mid - 1] + vals[mid])
+        g = float(np.clip(g, FAIR_VALUE_GROWTH_MIN, FAIR_VALUE_GROWTH_MAX))
+    else:
+        g = np.nan
+    return {"3Y revenue (SEC filings)": _num(f.rev_cagr_3y),
+            "Forward EPS (next year vs trailing)": fwd_g,
+            "Sustainable (ROE x retained earnings)": sus_g,
+            "Used in DCF": g}
+
+
 def fair_value_methods(f: Fundamentals) -> dict:
     """Every fair-value method the data supports. The score uses the median."""
     price = _num(f.price)
     rows = []  # (method, value, enters the median)
     if f.is_financial:
         eps, bvps, norm_roe = _financial_eps(f)
-        val = compute_pe_pb_fair_value(price, eps, bvps, norm_roe, _num(f.eps_growth),
+        growth_in = _fv_growth_inputs(f)
+        val = compute_pe_pb_fair_value(price, eps, bvps, norm_roe, growth_in["Used in DCF"],
                                        f.fin_subsector, _num(f.analyst_target, 0.0))
         rows.append(("P/E model (target P/E x EPS)", val["pe_fair"], True))
         rows.append(("P/B model (justified P/B x book value)", val["pb_fair"], True))
@@ -560,15 +607,16 @@ def fair_value_methods(f: Fundamentals) -> dict:
     else:
         sp = _sp(f.sector)
         eps_n = _fv_norm_eps(f)
-        growth = _num(f.eps_growth)
-        if not np.isfinite(growth):
-            growth = _num(f.rev_growth)
+        growth_in = _fv_growth_inputs(f)
+        growth = growth_in["Used in DCF"]
         shares = _num(f.shares_out)
         fcf_ps = ((_num(f.fcf) / shares)
                   if (np.isfinite(_num(f.fcf)) and np.isfinite(shares) and shares > 0)
                   else np.nan)
-        rows.append((f"Discounted cash flow (FCF/share, {FAIR_VALUE_DCF_YEARS} yr growth, "
-                     f"then {FAIR_VALUE_TERMINAL_GROWTH * 100:.1f}%)",
+        g_txt = (f"{_pct(growth)} growth, {FAIR_VALUE_DCF_YEARS} yr, then "
+                 f"{FAIR_VALUE_TERMINAL_GROWTH * 100:.1f}%"
+                 if np.isfinite(_num(growth)) else "no growth data")
+        rows.append((f"Discounted cash flow ({g_txt})",
                      _fv_dcf_value(fcf_ps, growth, COST_OF_EQUITY), True))
         rows.append((f"Sector P/E ({sp['pe']:.0f}x median) x normalised EPS",
                      eps_n * sp["pe"] if np.isfinite(eps_n) else np.nan, True))
@@ -589,6 +637,7 @@ def fair_value_methods(f: Fundamentals) -> dict:
         "label": label,
         "count": len(used),
         "spread_pct": spread,
+        "growth": growth_in,
         "rows": [{"Method": m,
                   "Value": (round(float(v), 2)
                             if np.isfinite(_num(v)) and _num(v) > 0 else np.nan),
@@ -950,6 +999,7 @@ def score_stock(f: Fundamentals) -> ScoreResult:
         evidence_adjustment=evidence_adjustment,
         pre_evidence_score=round(known_score, 1),
         fair_value_methods=branch["fv"]["rows"],
+        fair_value_growth=branch["fv"]["growth"],
     )
 
 # ==============================================================================
@@ -1904,6 +1954,7 @@ def fetch_sec_xbrl_metrics(ticker: str, cik: str, mkt_cap: float = np.nan) -> di
         "sec_margin_std": np.nan,
         "sec_sbc_ocf": np.nan,
         "sec_dilution_cagr": np.nan,
+        "rev_cagr_3y": np.nan,   # fraction per year, from annual filings
         "altman_z": np.nan,
         "roiic_pct": np.nan,
         "gp_assets_pct": np.nan,
@@ -1939,6 +1990,7 @@ def fetch_sec_xbrl_metrics(ticker: str, cik: str, mkt_cap: float = np.nan) -> di
             return list(annual_facts(us_gaap, tags).values())[-n:]
 
         revs = latest_annual_series(["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "SalesRevenueNet"], 5)
+        out["rev_cagr_3y"] = _revenue_cagr(revs, 3)
         op_inc = latest_annual_series(["OperatingIncomeLoss"], 5)
         if len(revs) >= 3 and len(op_inc) == len(revs) and all(x > 0 for x in revs):
             margins = [o / r for o, r in zip(op_inc, revs)]
@@ -2832,6 +2884,7 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             roe=roe, roa=roa, gross_margin=gross_margins, op_margin=op_margins,
             de_ratio=de_ratio, current_ratio=curr_ratio,
             eps_growth=eps_growth, rev_growth=rev_growth,
+            rev_cagr_3y=sec.get("rev_cagr_3y", np.nan),
             fcf=fcf, net_income=net_inc, total_debt=total_debt,
             total_cash=total_cash, ebitda=ebitda,
             net_debt_ebitda=nd_ebitda_for_fund,
@@ -3133,6 +3186,7 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             "Price": round(float(price), 2),
             "Fair Value": round(float(fair_val), 2),
             "Fair Value Methods": _s.fair_value_methods,
+            "Growth Inputs": _s.fair_value_growth,
             "Analyst Target": analyst_target,
             "Safe Buy / Stop": safe_buy,
             "% Diff": round(diff_pct, 1),
@@ -3142,6 +3196,8 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             "EV / EBIT": ev_ebit,
             "FCF/EV %": fcf_ev_yield,
             "ROE %": round(roe * 100, 1),
+            "3Y Revenue Growth %": (round(float(_num(sec.get("rev_cagr_3y"))) * 100.0, 1)
+                                    if np.isfinite(_num(sec.get("rev_cagr_3y"))) else np.nan),
             "ROIC Spread %": round(roic_spread, 1),
             "ROIIC %": roiic_pct,
             "GP/Assets %": gp_assets_pct,
@@ -3462,7 +3518,8 @@ def build_test_top3_df(df: pd.DataFrame) -> pd.DataFrame:
 def to_excel_bytes(df: pd.DataFrame, top10: pd.DataFrame) -> bytes:
     buf = io.BytesIO()
     skip_cols = {"Test Breakdown", "Forecaster Breakdown", "Institutional Breakdown",
-                 "Quant Edge", "_ret_tail", "_fundamentals", "Fair Value Methods"}
+                 "Quant Edge", "_ret_tail", "_fundamentals", "Fair Value Methods",
+                 "Growth Inputs"}
     export_cols = [c for c in df.columns if c not in skip_cols]
     top10_export = [c for c in top10.columns if c not in skip_cols]
     ind_df = build_industry_top10_df(df)
@@ -3526,6 +3583,10 @@ def render_fair_value_methods(item_data):
     st.caption("The score and the buy zone use the middle (median) of the methods marked "
                "'Yes'. A wide spread means the value is less certain. Rows marked "
                "'reference only' are shown but do not enter the median.")
+    gi = item_data.get("Growth Inputs") if "Growth Inputs" in item_data else None
+    if isinstance(gi, dict) and gi:
+        st.caption("**Growth inputs** — " + " · ".join(
+            f"{k}: {_pct(v)}" for k, v in gi.items()))
 
 def render_forecaster_signals(item_data):
     fb = item_data.get("Forecaster Breakdown") if "Forecaster Breakdown" in item_data else None
@@ -4441,9 +4502,12 @@ with st.container(border=True):
 
             roiic_disp = f"{res['ROIIC %']}%" if pd.notna(res.get("ROIIC %")) else "N/A"
             alt_disp = f"{res['Altman Z']}" if pd.notna(res.get("Altman Z")) else "N/A"
+            rev3_disp = (f"{res['3Y Revenue Growth %']:+.1f}%"
+                         if pd.notna(res.get("3Y Revenue Growth %")) else "N/A")
             st.caption(
                 f"Strategy: **{res['Strat Pts (/12)']}/12** | Institutional: **{res['Inst Pts (/18)']}/18** | "
                 f"Moat: **{res['Moat Pillars (/5)']}/5** | ROE: **{res['ROE %']}%** | "
+                f"3Y Rev Growth (SEC): **{rev3_disp}** | "
                 f"ROIIC: **{roiic_disp}** | ROIC Spread: **{res['ROIC Spread %']}%** | Altman Z: **{alt_disp}** | Gates: **{res['Gates']}**"
             )
             st.markdown(
