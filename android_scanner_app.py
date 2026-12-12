@@ -1,5 +1,6 @@
 import io
 import base64
+import hashlib
 import os
 import re
 import sys
@@ -975,13 +976,80 @@ def get_secret_default(key: str, fallback: str = "") -> str:
 # ==============================================================================
 TAVILY_SEARCH_URL = "https://api.tavily.com/search"
 TAVILY_CACHE_TTL_SECONDS = 24 * 60 * 60
+# Current-figure sites only. SEC's raw .htm archives return cover-page text, not
+# statement figures, so SEC is not in this list.
+TAVILY_FINANCE_DOMAINS = ["stockanalysis.com", "macrotrends.net", "finance.yahoo.com"]
+# A result older than this many years counts as outdated, not current.
+TAVILY_MAX_AGE_YEARS = 2
+TAVILY_COVER_PAGE_MARKERS = (
+    "indicate by check mark if the registrant is a well-known seasoned issuer",
+    "indicate by check mark whether the registrant",
+    "indicate the number of shares outstanding",
+    "documents incorporated by reference",
+    "commission file number",
+    "securities registered pursuant to section 12",
+    "large accelerated filer",
+    "emerging growth company",
+)
+
+
+def _tavily_query(ticker: str, company: str, missing: list) -> str:
+    """Name the current year and TTM figures. Old filings do not match these words."""
+    year = datetime.date.today().year
+    focus = ", ".join(missing[:6])
+    return (f"{ticker.upper()} {company} {year} latest TTM financial ratios revenue "
+            f"net income {focus}")[:380]
+
+
+def _tavily_years(text: str) -> set:
+    return {int(y) for y in re.findall(r"\b((?:19|20)\d{2})\b", str(text or ""))}
+
+
+def _tavily_hidden_reason(item: dict) -> str:
+    """Say why a result can not answer the question: 'cover page', 'outdated' or ''."""
+    text = " ".join(str(item.get(k) or "") for k in ("title", "content"))
+    low = text.lower()
+    if sum(1 for m in TAVILY_COVER_PAGE_MARKERS if m in low) >= 2:
+        return "cover page"
+    cutoff = datetime.date.today().year - TAVILY_MAX_AGE_YEARS
+    years = _tavily_years(text) | _tavily_years(item.get("url"))
+    if years and max(years) < cutoff:
+        return "outdated"
+    published = re.match(r"\s*((?:19|20)\d{2})", str(item.get("published_date") or ""))
+    if published and int(published.group(1)) < cutoff:
+        return "outdated"
+    return ""
+
+
+def _tavily_request(payload: dict, key: str, timeout: int = 25):
+    """Post one search. Return (payload, "") or (None, error message)."""
+    try:
+        response = requests.post(
+            TAVILY_SEARCH_URL,
+            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+            json=payload, timeout=timeout,
+        )
+    except requests.RequestException as exc:
+        return None, f"Tavily connection error: {exc}"
+    if response.status_code != 200:
+        detail = "Tavily request failed"
+        try:
+            detail = response.json().get("detail", detail)
+        except Exception:
+            pass
+        return None, f"{detail} (HTTP {response.status_code})"
+    try:
+        return response.json(), ""
+    except Exception as exc:
+        return None, f"Tavily returned an unreadable response: {exc}"
 
 
 def tavily_research_missing_data(ticker: str, company: str, missing_inputs: str,
                                  api_key: str, max_results: int = 5) -> dict:
-    """Find public sources for missing inputs; never silently writes web values
-    into the scoring model. Web snippets require verification against filings.
-    One basic search request is made per ticker per 24h cache window.
+    """Find current public sources for missing inputs; never silently writes web
+    values into the scoring model. Web snippets require verification against
+    filings. Outdated filings and cover-page-only text are dropped. At most two
+    basic searches are made per ticker per 24h cache window.
     """
     key = (api_key or "").strip()
     if not key:
@@ -991,11 +1059,12 @@ def tavily_research_missing_data(ticker: str, company: str, missing_inputs: str,
         return {"ok": True, "message": "No missing inputs were listed by the scanner.", "results": []}
 
     # Keep the query focused to limit credit use and avoid searching for every
-    # individual field. The 24-hour cache is keyed by ticker + query, not API key.
-    focus = ", ".join(missing[:6])
-    query = (f'{ticker.upper()} {company} latest annual report financial statements '
-             f'and public filings for: {focus}. Prefer SEC filings and investor relations sources.')[:380]
-    cache_id = __import__("hashlib").sha256(f"{ticker.upper()}|{query}".encode()).hexdigest()[:24]
+    # individual field. The 24-hour cache is keyed by ticker + query + domains,
+    # not API key.
+    limit = max(1, min(int(max_results), 5))
+    query = _tavily_query(ticker, company, missing)
+    cache_id = hashlib.sha256(
+        f"{ticker.upper()}|{query}|{','.join(TAVILY_FINANCE_DOMAINS)}".encode()).hexdigest()[:24]
     cache_path = CACHE_DIR / f"tavily_{cache_id}.json"
     try:
         if cache_path.exists() and (time.time() - cache_path.stat().st_mtime) < TAVILY_CACHE_TTL_SECONDS:
@@ -1005,42 +1074,61 @@ def tavily_research_missing_data(ticker: str, company: str, missing_inputs: str,
     except Exception:
         pass
 
-    try:
-        response = requests.post(
-            TAVILY_SEARCH_URL,
-            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
-            json={"query": query, "topic": "finance", "search_depth": "basic",
-                  "max_results": max(1, min(int(max_results), 5)),
-                  "include_answer": False, "include_raw_content": False},
-            timeout=25,
-        )
-        if response.status_code != 200:
-            detail = "Tavily request failed"
-            try:
-                detail = response.json().get("detail", detail)
-            except Exception:
-                pass
-            return {"ok": False, "message": f"{detail} (HTTP {response.status_code})", "results": []}
-        payload = response.json()
-        results = []
-        for item in payload.get("results", []):
-            results.append({
+    results: list = []
+    hidden = 0
+    credits = 0
+    # First try the current-figure sites. If they have no usable page, one more
+    # basic search without the domain filter keeps small caps covered.
+    for include_domains in (list(TAVILY_FINANCE_DOMAINS), []):
+        payload = {"query": query, "topic": "finance", "search_depth": "basic",
+                   "max_results": limit * 2 if include_domains else max(limit, 5),
+                   "include_answer": False, "include_raw_content": False}
+        if include_domains:
+            payload["include_domains"] = include_domains
+        data, error = _tavily_request(payload, key)
+        if data is None:
+            if results:
+                break
+            return {"ok": False, "message": error, "results": []}
+        credits += int((data.get("usage") or {}).get("credits") or 0)
+        for item in data.get("results", []):
+            entry = {
                 "title": str(item.get("title") or "Untitled source")[:240],
                 "url": str(item.get("url") or ""),
                 "content": str(item.get("content") or "")[:1800],
                 "score": item.get("score"),
                 "published_date": item.get("published_date"),
-            })
-        result = {"ok": True, "message": "Research results found. Verify every figure in the original filing before using it.",
-                  "results": results, "cached": False,
-                  "credits": (payload.get("usage") or {}).get("credits")}
+            }
+            if _tavily_hidden_reason(entry):
+                hidden += 1
+                continue
+            results.append(entry)
+        if len(results) >= limit:
+            break
+
+    seen, unique = set(), []
+    for item in results:
+        url = item["url"]
+        if url and url in seen:
+            continue
+        seen.add(url)
+        unique.append(item)
+    results = unique[:limit]
+
+    if results:
+        message = ("Current research results found. Verify every figure in the "
+                   "latest 10-K or 10-Q before using it.")
+    else:
+        message = ("No current page with statement figures was found. "
+                   "Open the latest 10-K on SEC EDGAR directly.")
+    result = {"ok": True, "message": message, "results": results, "hidden": hidden,
+              "cached": False, "credits": credits or None}
+    if results:
         try:
             cache_path.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
         except Exception:
             pass
-        return result
-    except requests.RequestException as exc:
-        return {"ok": False, "message": f"Tavily connection error: {exc}", "results": []}
+    return result
 
 
 def render_tavily_research(result: dict) -> None:
@@ -1051,6 +1139,10 @@ def render_tavily_research(result: dict) -> None:
         st.warning(result.get("message", "Tavily research unavailable."))
         return
     st.caption(result.get("message", ""))
+    if result.get("hidden"):
+        st.caption(f"{result['hidden']} outdated or SEC cover-page result(s) were hidden.")
+    if not result.get("results"):
+        return
     if result.get("cached"):
         st.caption("Using the 24-hour cached search; no new Tavily request was made.")
     elif result.get("credits") is not None:
