@@ -133,6 +133,44 @@ def main() -> None:
     else:
         add("prices x2", "WARN", "no name is saved from both Yahoo and Tiingo, so returns cannot be cross-checked")
 
+    # --------------------------------------------------- Nasdaq, raw close
+    # Nasdaq quotes a split-adjusted close with no dividend adjustment, so it is
+    # compared with the Tiingo close, not with the dividend-adjusted series.
+    def raw_close(path: Path, col: str) -> pd.Series | None:
+        try:
+            d = pd.read_csv(path)
+            s = pd.Series(pd.to_numeric(d[col], errors="coerce").values,
+                          index=pd.to_datetime(d["date"], errors="coerce", utc=True)
+                          .dt.tz_localize(None))
+            return s.dropna().sort_index()
+        except Exception:
+            return None
+
+    pairs = []
+    for p in sorted(CACHE.glob("nasdaq_*.csv")):
+        ticker = p.stem.split("_", 1)[1]
+        q = CACHE / f"tiingo2_{ticker}.csv"
+        if not q.exists():
+            continue
+        a = raw_close(p, "close")
+        b = raw_close(q, "close")
+        if a is None or b is None:
+            continue
+        m = pd.concat([a.resample("ME").last(), b.resample("ME").last()], axis=1).dropna()
+        if len(m) < 24:
+            continue
+        r = m.pct_change().dropna()
+        pairs.append((ticker, float(r.iloc[:, 0].corr(r.iloc[:, 1])), len(m)))
+    if pairs:
+        pairs.sort(key=lambda x: x[1])
+        weak = [p for p in pairs if p[1] < 0.99]
+        add("prices x3", "PASS" if not weak else "WARN",
+            f"Nasdaq and Tiingo raw close: {len(pairs)} names, worst monthly "
+            f"correlation {pairs[0][1]:.3f} ({pairs[0][0]})"
+            + (f", {len(weak)} below 0.99" if weak else ""))
+    else:
+        add("prices x3", "WARN", "no name is saved from both Nasdaq and Tiingo yet")
+
     # -------------------------------------------------------- short interest
     try:
         si = pd.read_csv(DATA / "short_interest.csv.gz")

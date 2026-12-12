@@ -2417,6 +2417,46 @@ GLOBAL_ADR_META = {
     "SPOT": {"Company": "Spotify Technology", "Sector": "Communication", "Industry": "Entertainment", "Country": "Sweden"},
 }
 
+def _sp500_list(meta_map: dict) -> list[str]:
+    """Every name in the S&P 500, with its sector, from the live page.
+
+    The saved list is the fallback: it has no sector, but it still lets a scan
+    run when the page is down.
+    """
+    names: list[str] = []
+    try:
+        # Wikipedia answers 403 to the default Python header, so send a browser
+        # one. Without it the page read fails and the scan drops to 13 names.
+        import requests as _rq
+        html = _rq.get("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies",
+                       headers={"User-Agent": "Mozilla/5.0 (stock-scanner research)"},
+                       timeout=45).text
+        t = pd.read_html(io.StringIO(html))[0]
+        for _, r in t.iterrows():
+            sym = str(r.get("Symbol", "")).replace(".", "-").strip().upper()
+            comp = str(r.get("Security", "")).strip()
+            sec = str(r.get("GICS Sector", "Other")).strip()
+            ind = str(r.get("GICS Sub-Industry", "General")).strip()
+            if not sym or is_partnership_entity(comp, ind) or sym in names:
+                continue
+            names.append(sym)
+            meta_map.setdefault(sym, {"Company": comp, "Sector": sec,
+                                      "Industry": ind, "Country": "United States"})
+    except Exception:
+        pass
+    if len(names) < 480:
+        try:
+            d = pd.read_csv(Path(__file__).with_name("sp500_membership.csv"),
+                            dtype=str).fillna("")
+            for t in d[d["end_date"] == "9999-12-31"]["ticker"].str.upper():
+                t = str(t).replace(".", "-").strip()
+                if t and t not in names:
+                    names.append(t)
+        except Exception:
+            pass
+    return names
+
+
 @st.cache_data(ttl=3600, show_spinner=False)
 def discover_market_candidates(max_candidates: int = 150) -> tuple[list, dict]:
     meta_map = {k: dict(v) for k, v in GLOBAL_ADR_META.items()}
@@ -2461,27 +2501,23 @@ def discover_market_candidates(max_candidates: int = 150) -> tuple[list, dict]:
                             if t not in seen:
                                 seen.append(t)
             if seen:
+                # Add the index, so the scan always covers the S&P 500 and not
+                # only the names the screener happened to return first.
+                for sym in _sp500_list(meta_map):
+                    if sym not in seen:
+                        seen.append(sym)
                 return seen[:max_candidates], meta_map
         except Exception:
             pass
 
-    try:
-        sp500_df = pd.read_html("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies")[0]
-        clean = ["SEIC", "PGR", "ALL"] + list(GLOBAL_ADR_META.keys())
-        for _, r in sp500_df.iterrows():
-            sym = str(r.get("Symbol", "")).replace(".", "-").strip().upper()
-            comp = str(r.get("Security", "")).strip()
-            sec = str(r.get("GICS Sector", "Other")).strip()
-            ind = str(r.get("GICS Sub-Industry", "General")).strip()
-            if sym and not is_partnership_entity(comp, ind):
-                if sym not in clean:
-                    clean.append(sym)
-                if sym not in meta_map:
-                    meta_map[sym] = {"Company": comp, "Sector": sec, "Industry": ind, "Country": "United States"}
+    clean = ["SEIC", "PGR", "ALL"] + list(GLOBAL_ADR_META.keys())
+    for sym in _sp500_list(meta_map):
+        if sym not in clean:
+            clean.append(sym)
+    if len(clean) > 20:
         return clean[:max_candidates], meta_map
-    except Exception:
-        fallback = ["SEIC", "TEL", "JKHY", "STRL", "PGR", "ALL", "NYT", "FIX", "CINF", "AOS", "MU", "LLY", "MLI"] + list(GLOBAL_ADR_META.keys())
-        return fallback, meta_map
+    fallback = ["SEIC", "TEL", "JKHY", "STRL", "PGR", "ALL", "NYT", "FIX", "CINF", "AOS", "MU", "LLY", "MLI"] + list(GLOBAL_ADR_META.keys())
+    return fallback, meta_map
 
 # ==============================================================================
 # 3.9 QUANTITATIVE INSTITUTIONAL EDGE & FORENSIC MODELS
@@ -5355,9 +5391,17 @@ def render_test_inspector(subset_df: pd.DataFrame, key_prefix: str):
 # 7. HEADLESS SCHEDULED MODE (FOR GITHUB ACTIONS WEEKDAY CRON + HOLDINGS MONITOR)
 # ==============================================================================
 def run_scheduled_headless():
-    print(f"[{datetime.datetime.now(datetime.timezone.utc).isoformat()}] Starting scheduled 150-stock discovery scan...")
+    print(f"[{datetime.datetime.now(datetime.timezone.utc).isoformat()}] Starting scheduled discovery scan...")
     cik_map = load_sec_cik_map()
-    candidates, meta_map = discover_market_candidates(max_candidates=150)
+    candidates, meta_map = discover_market_candidates(max_candidates=520)
+    # The weekday job runs three times a day. Each run takes one third of the
+    # list, so no run hits the 40 minute limit and the whole index is covered by
+    # the last run. A single run of the app by hand takes a slice too.
+    hour = datetime.datetime.now(datetime.timezone.utc).hour
+    slice_no = 0 if hour < 16 else (1 if hour < 18 else 2)
+    if len(candidates) > 220:
+        candidates = [c for i, c in enumerate(candidates) if i % 3 == slice_no]
+    print(f"Scanning {len(candidates)} names (S&P 500 slice {slice_no + 1} of 3).")
     results = []
     for sym in candidates:
         row = analyze_single_ticker(sym, cik_map, meta_map=meta_map, pace=True)
