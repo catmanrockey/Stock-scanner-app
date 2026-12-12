@@ -1092,7 +1092,7 @@ if "--scheduled" not in sys.argv:
 
     st.markdown("""
     <style>
-        .block-container { padding-top: 1.0rem; padding-bottom: 2.5rem; padding-left: 0.7rem; padding-right: 0.7rem; max-width: 720px; }
+        .block-container { padding-top: calc(3.4rem + env(safe-area-inset-top, 0px)); padding-bottom: 2.5rem; padding-left: 0.7rem; padding-right: 0.7rem; max-width: 720px; }
         div[data-testid="stMetricValue"] { font-size: 1.25rem; }
         .stButton>button { width: 100%; border-radius: 10px; font-weight: 600; padding: 0.55rem 0.9rem; }
         div[data-testid="stDataFrame"] td, div[data-testid="stDataFrame"] th { padding: 4px 6px !important; font-size: 0.82rem !important; }
@@ -4328,6 +4328,8 @@ def render_value_verdict(item_data):
     top = 2 * len(known)
     if not known:
         verdict = "No value or quality data"
+    elif len(known) < 4:
+        verdict = "Too little data to judge"  # one or two numbers cannot carry a verdict
     elif total >= 0.8 * top:
         verdict = "Strong on value and quality"
     elif total >= 0.6 * top:
@@ -4337,7 +4339,8 @@ def render_value_verdict(item_data):
     else:
         verdict = "Weak on value and quality"
 
-    st.markdown(f"**💵 Value and quality check — {verdict}** ({total} of {top} points)")
+    st.markdown(f"**💵 Value and quality check — {verdict}** "
+                f"({total} of {top} points, {len(known)} of 7 checks)")
     st.dataframe(pd.DataFrame([{"Check": r[0], "Value": r[1], "Band": r[2],
                                 "Points": "N/A" if r[3] is None else r[3]}
                                for r in rows]), width="stretch", hide_index=True)
@@ -5249,7 +5252,7 @@ st.markdown(
     "<style>@import url('https://fonts.googleapis.com/css2?family=Bangers&display=swap');</style>"
     "<div style='display:flex;align-items:center;gap:12px'>"
     f"<img src='data:image/svg+xml;base64,{logo_b64}' width='72' alt='Masked cartoon cat'>"
-    "<div><div style='font-size:2.2rem;font-weight:800;line-height:1.1'>Stock Genie</div>"
+    "<div><div style='font-size:2.2rem;font-weight:800;line-height:1.3;padding-top:0.15em'>Stock Genie</div>"
     "<div style=\"font-family:Bangers,cursive;font-size:1.35rem;letter-spacing:2px;color:#8b4fd6\">"
     "Catman Softworks</div></div></div>",
     unsafe_allow_html=True,
