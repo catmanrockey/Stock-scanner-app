@@ -5399,6 +5399,9 @@ def run_scheduled_headless():
     # the last run. A single run of the app by hand takes a slice too.
     hour = datetime.datetime.now(datetime.timezone.utc).hour
     slice_no = 0 if hour < 16 else (1 if hour < 18 else 2)
+    override = os.environ.get("SCAN_SLICE", "").strip()
+    if override.isdigit():
+        slice_no = int(override) % 3
     if len(candidates) > 220:
         candidates = [c for i, c in enumerate(candidates) if i % 3 == slice_no]
     print(f"Scanning {len(candidates)} names (S&P 500 slice {slice_no + 1} of 3).")
