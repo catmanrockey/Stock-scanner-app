@@ -14,6 +14,7 @@ one half of the sample is marked.
 Usage:
     python3 tools/factor_lab.py
 """
+import argparse
 import importlib.util
 import itertools
 from math import erfc, sqrt
@@ -117,8 +118,15 @@ def fmt_table(df: pd.DataFrame, top: int = 15) -> list[str]:
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--panel", default="", help="use another panel file")
+    ap.add_argument("--tag", default="", help="suffix for the report and csv")
+    args = ap.parse_args()
     ms = load_method_search()
-    d = ms.load(ms.PANEL)
+    panel = Path(args.panel) if args.panel else ms.PANEL
+    d = ms.load(panel)
+    report = REPORT.with_name(f"factor_lab_{args.tag}.md") if args.tag else REPORT
+    csv_out = CSV.with_name(f"factor_lab_{args.tag}.csv") if args.tag else CSV
     names = list(ms.SIGNALS)
     all_rows = []
 
@@ -156,8 +164,8 @@ def main() -> None:
     all_rows.append(pre)
 
     every = pd.concat(all_rows, ignore_index=True)
-    CSV.parent.mkdir(parents=True, exist_ok=True)
-    every.to_csv(CSV, index=False)
+    csv_out.parent.mkdir(parents=True, exist_ok=True)
+    every.to_csv(csv_out, index=False)
 
     # Against the index fund. The spread above is against the average member, and the
     # average member is equal weight. The index fund is cap weight, so the two are not
@@ -166,6 +174,8 @@ def main() -> None:
     index_lines = ["| Method | Top fifth, after costs | Average member | S&P 500 index | vs index |",
                    "|---|---|---|---|---|"]
     try:
+        if args.tag:
+            raise ValueError("the index comparison is only built for the S&P 500 panel")
         ff = pd.read_csv(ROOT / "data" / "factors.csv")
         ff = ff[(ff.yyyymm >= 201001) & (ff.yyyymm <= 202512)].copy()
         ff["year"] = ff["yyyymm"] // 100
@@ -271,7 +281,8 @@ def main() -> None:
         *cross_lines,
         "",
         "",
-        f"{len(every)} tests on {len(d):,} company-years over {d.ticker.nunique()} names, 2010-2025.",
+        f"{len(every)} tests on {len(d):,} company-years over {d.ticker.nunique()} names, "
+        f"{int(d.year.min())}-{int(d.year.max())} of {panel.name}.",
         "Best fifth held one year, equal weight, 10 basis points a side on names that change.",
         "",
         "A p after correction above 0.05 means the result could be luck. With hundreds of",
@@ -332,9 +343,9 @@ def main() -> None:
         "- A method that works in one half but loses in the other is marked unsteady. Do not use it.",
         "- The full list is in reports/factor_lab.csv, sorted by spread.",
     ]
-    REPORT.write_text("\n".join(lines) + "\n")
+    report.write_text("\n".join(lines) + "\n")
     print(pre[["label", "spread", "beat", "years", "t", "p", "p_adj"]].round(3).to_string(index=False))
-    print(f"\n{len(every)} tests written to {CSV.relative_to(ROOT)}")
+    print(f"\n{len(every)} tests written to {csv_out.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

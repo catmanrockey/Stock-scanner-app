@@ -1,0 +1,35 @@
+2010: 0 rows from 0 members
+2011: 0 rows from 0 members
+2012: 141 rows from 442 members
+2013: 144 rows from 440 members
+2014: 152 rows from 433 members
+2015: 154 rows from 426 members
+2016: 158 rows from 424 members
+2017: 163 rows from 420 members
+2018: 174 rows from 417 members
+2019: 186 rows from 413 members
+2020: 213 rows from 410 members
+2021: 202 rows from 407 members
+2022: 202 rows from 405 members
+2023: 210 rows from 403 members
+2024: 214 rows from 401 members
+2025: 240 rows from 401 members
+
+2553 rows, 421 names of 950 in the list, 3289 company-years skipped for missing data
+      count   mean
+year              
+2012    141  0.319
+2013    144  0.279
+2014    152  0.040
+2015    154  0.041
+2016    158  0.226
+2017    163  0.132
+2018    174  0.007
+2019    186 -0.103
+2020    213  0.637
+2021    202 -0.112
+2022    202  0.173
+2023    210  0.115
+2024    214  0.082
+2025    240  0.273
+wrote data/panel_mid.csv
