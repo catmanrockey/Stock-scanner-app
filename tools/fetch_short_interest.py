@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Download FINRA short interest and keep a small table in data/.
+
+FINRA publishes a file twice a month, on the 15th and the last business day.
+Each file is about 2.7 MB and covers every listed stock. We keep four numbers
+per stock per date: shares sold short, days to cover, the change, and the
+settlement date. The raw file is not kept.
+
+Usage:
+    python3 tools/fetch_short_interest.py          # everything since 2017
+    python3 tools/fetch_short_interest.py 2026     # only this year
+"""
+import io
+import sys
+import time
+import urllib.request
+from datetime import date, timedelta
+from pathlib import Path
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "data" / "short_interest.csv.gz"
+BASE = "https://cdn.finra.org/equity/otcmarket/biweekly/shrt{stamp}.csv"
+AGENT = "Mozilla/5.0 (stock-scanner research)"
+COLS = ["symbolCode", "currentShortPositionQuantity", "daysToCoverQuantity",
+        "changePercent", "settlementDate"]
+
+
+def settlement_dates(start_year: int):
+    """The 15th and the last weekday of each month."""
+    for y in range(start_year, date.today().year + 1):
+        for m in range(1, 13):
+            for d in (date(y, m, 15), last_weekday(y, m)):
+                if d <= date.today():
+                    yield d
+
+
+def last_weekday(y: int, m: int) -> date:
+    d = date(y + (m == 12), (m % 12) + 1, 1) - timedelta(days=1)
+    while d.weekday() > 4:
+        d -= timedelta(days=1)
+    return d
+
+
+def one_file(day: date) -> pd.DataFrame | None:
+    stamp = day.strftime("%Y%m%d")
+    req = urllib.request.Request(BASE.format(stamp=stamp), headers={"User-Agent": AGENT})
+    try:
+        raw = urllib.request.urlopen(req, timeout=120).read()
+    except Exception:
+        return None
+    try:
+        d = pd.read_csv(io.BytesIO(raw), sep="|", usecols=COLS, dtype=str,
+                        engine="python", on_bad_lines="skip")
+    except Exception:
+        return None
+    d.columns = ["ticker", "short_shares", "days_to_cover", "change_pct", "settlement"]
+    d["ticker"] = d["ticker"].str.strip('"').str.upper().str.replace(".", "-", regex=False)
+    for c in ("short_shares", "days_to_cover", "change_pct"):
+        d[c] = pd.to_numeric(d[c], errors="coerce")
+    d["settlement"] = d["settlement"].str.strip('"')
+    d = d.dropna(subset=["short_shares"])
+    # Drop tiny and empty short positions: they are noise and they bloat the file.
+    return d[(d["short_shares"] >= 50_000) & (d["days_to_cover"] >= 0.5)]
+
+
+def main() -> None:
+    start = int(sys.argv[1]) if len(sys.argv) > 1 else 2017
+    old = pd.read_csv(OUT) if OUT.exists() else pd.DataFrame(columns=["ticker", "settlement"])
+    have = set(old["settlement"].astype(str)) if not old.empty else set()
+    parts = [old] if not old.empty else []
+    for day in settlement_dates(start):
+        stamp = day.strftime("%Y-%m-%d")
+        if stamp in have:
+            continue
+        d = one_file(day)
+        if d is None or d.empty:
+            continue
+        parts.append(d)
+        have.add(stamp)
+        OUT.parent.mkdir(parents=True, exist_ok=True)
+        allrows = pd.concat(parts, ignore_index=True).drop_duplicates(["ticker", "settlement"])
+        allrows.sort_values(["settlement", "ticker"]).to_csv(OUT, index=False, compression="gzip")
+        print(f"{stamp}: {len(d)} rows", flush=True)
+        time.sleep(0.5)
+    total = pd.read_csv(OUT)
+    print(f"saved {len(total)} rows, {total.ticker.nunique()} tickers, "
+          f"{total.settlement.min()} to {total.settlement.max()}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

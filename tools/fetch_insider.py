@@ -78,6 +78,8 @@ def one_quarter(y: int, q: int) -> pd.DataFrame | None:
     tr = tr[(tr["TRANS_PRICEPERSHARE"] > 0.01) & (tr["TRANS_PRICEPERSHARE"] < 1e4)
             & (tr["TRANS_SHARES"] > 0) & (tr["TRANS_SHARES"] < 1e9)]
     tr["month"] = tr["date"].dt.strftime("%Y-%m")
+    # A few filings carry a mistyped date far in the future. Drop them.
+    tr = tr[tr["date"] <= pd.Timestamp.today()]
     tr["ticker"] = tr["ISSUERTRADINGSYMBOL"].fillna("").str.upper().str.replace(".", "-", regex=False)
     tr = tr[(tr["ticker"] != "") & (tr["ticker"] != "NONE")]
     buys = tr[tr["TRANS_CODE"] == "P"].groupby(["ticker", "month"]).agg(

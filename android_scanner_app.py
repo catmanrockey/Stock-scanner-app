@@ -35,6 +35,35 @@ except ImportError:
 # ==============================================================================
 SEC_HEADERS = {"User-Agent": "InstitutionalStockScanner research@example.com"}
 CACHE_DIR = Path(os.environ.get("SCANNER_CACHE", "cache"))
+DATA_DIR = Path(os.environ.get("SCANNER_DATA", "data"))
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def stored_data_status() -> str:
+    """Say how fresh the saved tables in data/ are.
+
+    The daily GitHub Action refreshes these files and commits them, so the app
+    reads newer data after each deploy. If a file is missing the line is short.
+    """
+    parts = []
+    try:
+        f = pd.read_csv(DATA_DIR / "factors.csv", usecols=["yyyymm"])
+        m = int(f["yyyymm"].iloc[-1])
+        parts.append(f"factors to {m // 100}-{m % 100:02d}")
+    except Exception:
+        pass
+    for name, col, label in (
+        ("insider_monthly.csv.gz", "month", "insider trades"),
+        ("short_interest.csv.gz", "settlement", "short interest"),
+    ):
+        try:
+            d = pd.read_csv(DATA_DIR / name, usecols=[col])
+            parts.append(f"{label} to {str(d[col].max())[:10]}")
+        except Exception:
+            pass
+    return " · ".join(parts)
+
+
 try:
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
 except OSError:
@@ -5851,6 +5880,11 @@ if "scan_df" in st.session_state:
     else:
         st.caption(f"**Fixed sector P/E table in use** — no sector had {MIN_SECTOR_PE_NAMES} "
                    "names in this scan, so no live median was possible.")
+
+    data_line = stored_data_status()
+    if data_line:
+        st.caption(f"**Saved data in the repo** — {data_line}. The daily update refreshes "
+                   "these files.")
 
     tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs([
         "🏆 Top 10",

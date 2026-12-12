@@ -1,0 +1,48 @@
+name: Update market data
+
+# Keeps the data in this repo fresh, so the app and the research scripts read
+# the same files. Runs one time each day and can be started by hand.
+
+on:
+  schedule:
+    - cron: "20 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install --quiet pandas requests
+
+      - name: Insider trades (new quarters only)
+        run: python tools/fetch_insider.py 2010
+
+      - name: Short interest (new files only)
+        run: python tools/fetch_short_interest.py 2017
+
+      - name: Fama/French factors
+        run: python tools/fetch_factors.py
+
+      - name: Commit
+        run: |
+          git config user.name "data bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --staged --quiet; then
+            echo "No new data today."
+          else
+            git commit -m "Update market data"
+            git push
+          fi
