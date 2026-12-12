@@ -3830,6 +3830,31 @@ def get_top_passers_for_test(df: pd.DataFrame, test_name: str, top_n: int = 3) -
     passers.insert(0, "Test Rank", range(1, len(passers) + 1))
     return passers
 
+def get_top_value_quality(df: pd.DataFrame, top_n: int = 3) -> pd.DataFrame:
+    """Top passers of the value and quality check, by points, then score."""
+    rows = []
+    for _, r in df.iterrows():
+        try:
+            _, pts, top, verdict = value_quality_score(r)
+        except Exception:
+            continue
+        if top // 2 < 4:  # fewer than four of the seven checks: not judgeable
+            continue
+        rows.append({"Ticker": r.get("Ticker"), "Price": r.get("Price"),
+                     "Composite Score": r.get("Composite Score"),
+                     "Status": r.get("Status"), "Test Record": r.get("Test Record"),
+                     "Industry": r.get("Industry"), "Company": r.get("Company"),
+                     "VQ Points": pts, "VQ Top": top, "Verdict": verdict})
+    if not rows:
+        return pd.DataFrame()
+    out = pd.DataFrame(rows).sort_values(
+        by=["VQ Points", "Composite Score"], ascending=[False, False]
+    ).head(top_n).copy()
+    out["Test Rating"] = out["VQ Points"].astype(str) + "/" + out["VQ Top"].astype(str)
+    out.insert(0, "Test Rank", range(1, len(out) + 1))
+    return out
+
+
 def build_test_top3_df(df: pd.DataFrame) -> pd.DataFrame:
     rows = []
     for t_name in TEST_NAMES:
@@ -4264,8 +4289,8 @@ def render_analyst_view(item_data):
                "These fields do not change the quality score or the buy rule.")
 
 
-def render_value_verdict(item_data):
-    """Value and quality checks, with the pass bands and a plain verdict.
+def value_quality_score(item_data):
+    """(rows, points, top, verdict) for the value and quality check.
 
     The bands are the classic ones: Graham's P/B 1.5 and P/E 15, an 8% earnings
     yield on EV, Piotroski 7, Altman 3. Each row shows the number and the band it
@@ -4339,6 +4364,13 @@ def render_value_verdict(item_data):
     else:
         verdict = "Weak on value and quality"
 
+    return rows, total, top, verdict
+
+
+def render_value_verdict(item_data):
+    """Show the value and quality check with its pass bands."""
+    rows, total, top, verdict = value_quality_score(item_data)
+    known = [r[3] for r in rows if r[3] is not None]
     st.markdown(f"**💵 Value and quality check — {verdict}** "
                 f"({total} of {top} points, {len(known)} of 7 checks)")
     st.dataframe(pd.DataFrame([{"Check": r[0], "Value": r[1], "Band": r[2],
@@ -5844,12 +5876,26 @@ if "scan_df" in st.session_state:
         }
 
         if test_view_mode == "Single Test (Top 3 Passers)":
-            chosen_test = st.selectbox("Choose Test", TEST_NAMES, label_visibility="collapsed")
-            top_passers = get_top_passers_for_test(df, chosen_test, top_n=3)
-            render_buy_zone_metric(top_passers)
-            if top_passers.empty:
-                st.info(f"No stocks passed '{chosen_test}' in this scan.")
+            vq_label = "💵 Value + Quality"
+            chosen_test = st.selectbox("Choose Test", TEST_NAMES + [vq_label],
+                                       label_visibility="collapsed")
+            if chosen_test == vq_label:
+                top_passers = get_top_value_quality(df, top_n=3)
+                render_buy_zone_metric(top_passers)
+                if top_passers.empty:
+                    st.info("No stock had 4 or more of the 7 value and quality checks in this scan.")
+                else:
+                    st.dataframe(top_passers[["Test Rank", "Ticker", "Price", "Composite Score",
+                                              "Test Rating", "Status", "Test Record", "Industry",
+                                              "Company", "Verdict"]],
+                                 width="stretch", hide_index=True, column_config=TEST_COL_CFG)
+                top_passers = pd.DataFrame()
             else:
+                top_passers = get_top_passers_for_test(df, chosen_test, top_n=3)
+                render_buy_zone_metric(top_passers)
+            if top_passers.empty and chosen_test != vq_label:
+                st.info(f"No stocks passed '{chosen_test}' in this scan.")
+            elif not top_passers.empty:
                 t_view = top_passers[[
                     "Test Rank", "Ticker", "Price", "Composite Score",
                     "Test Rating", "Status", "Test Record", "Industry", "Company"
@@ -5858,6 +5904,15 @@ if "scan_df" in st.session_state:
                 render_test_inspector(top_passers, "test_single")
         else:
             render_buy_zone_metric(df)
+            vq_top = get_top_value_quality(df, top_n=3)
+            with st.expander(f"💵 Value + Quality — Top {len(vq_top)} Passers", expanded=True):
+                if vq_top.empty:
+                    st.caption("No stock had 4 or more of the 7 value and quality checks in this scan.")
+                else:
+                    vq_view = vq_top[["Test Rank", "Ticker", "Price", "Composite Score",
+                                      "Test Rating", "Status", "Test Record", "Industry",
+                                      "Company", "Verdict"]]
+                    st.dataframe(vq_view, width="stretch", hide_index=True, column_config=TEST_COL_CFG)
             for t_name in TEST_NAMES:
                 top_passers = get_top_passers_for_test(df, t_name, top_n=3)
                 with st.expander(f"🧪 {t_name} — Top {len(top_passers)} Passers", expanded=True):
