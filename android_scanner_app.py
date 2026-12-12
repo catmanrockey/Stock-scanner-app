@@ -20,7 +20,7 @@ import requests
 import streamlit as st
 import yfinance as yf
 from pathlib import Path
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, asdict, field
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
@@ -138,7 +138,7 @@ def fetch_gaap_facts(cik: str) -> dict:
 # ==============================================================================
 # INLINED scoring.py — single source of truth for the score
 # ==============================================================================
-SCORING_VERSION = "15T-2026.2"
+SCORING_VERSION = "15T-2026.3"
 
 TEST_NAMES = [
     # strategy half (first 6, max 12 points)
@@ -188,6 +188,10 @@ DATA_CONFIDENCE_HAIRCUT = 0.30
 MIN_SCORED_TESTS = 9        # fewer evaluable tests than this: the score is not comparable
 MIN_SCORED_TESTS_FIN = 8
 COST_OF_EQUITY = 0.095  # 9.5% Financial Cost of Equity
+# Fair value: every method that the data supports is computed, and the score
+# and the buy zone use the middle (median) of them.
+FAIR_VALUE_DCF_YEARS = 5
+FAIR_VALUE_TERMINAL_GROWTH = 0.025
 FINANCIAL_GROWTH_TARGET = 0.070  # 7.0% Financial EPS/BVPS growth bar
 FINANCIAL_MOS = 0.85  # 15% Financial Margin of Safety
 FINANCIAL_SMALL_MOS = 0.82
@@ -241,6 +245,12 @@ def _num(x, default=np.nan) -> float:
         return v if np.isfinite(v) else default
     except (TypeError, ValueError):
         return default
+
+
+def _money(x) -> str:
+    """'$12.34', or 'N/A' when the number is missing."""
+    v = _num(x)
+    return f"${v:,.2f}" if np.isfinite(v) else "N/A"
 
 
 def _sp(sector: str) -> dict:
@@ -361,6 +371,7 @@ class ScoreResult:
     evidence_coverage: float = 1.0
     evidence_adjustment: float = 1.0
     pre_evidence_score: float = 0.0
+    fair_value_methods: list = field(default_factory=list)
 
     def test_detail_rows(self) -> list:
         rows = []
@@ -502,6 +513,88 @@ def _graham_number(eps, bvps) -> float:
     if not (np.isfinite(e) and np.isfinite(b) and e > 0 and b > 0):
         return 0.0
     return float(np.sqrt(22.5 * e * b))
+
+
+def _fv_norm_eps(f: Fundamentals) -> float:
+    """Average of the positive EPS estimates (trailing and forward)."""
+    vals = [v for v in (_num(f.eps_ttm), _num(f.eps_fwd)) if np.isfinite(v) and v > 0]
+    return float(np.mean(vals)) if vals else np.nan
+
+
+def _fv_dcf_value(fcf_per_share, growth, discount) -> float:
+    """Present value of FCF/share for N years, then a growing perpetuity."""
+    f0, r = _num(fcf_per_share), _num(discount)
+    if not (np.isfinite(f0) and f0 > 0 and np.isfinite(r)
+            and r > FAIR_VALUE_TERMINAL_GROWTH + 0.01):
+        return np.nan
+    g = float(np.clip(_num(growth, 0.0), -0.20, 0.25))
+    pv, cf = 0.0, f0
+    for t in range(1, FAIR_VALUE_DCF_YEARS + 1):
+        cf *= 1.0 + g
+        pv += cf / (1.0 + r) ** t
+    end = cf * (1.0 + FAIR_VALUE_TERMINAL_GROWTH) / (r - FAIR_VALUE_TERMINAL_GROWTH)
+    pv += end / (1.0 + r) ** FAIR_VALUE_DCF_YEARS
+    return pv
+
+
+def _fv_median(values) -> float:
+    """Middle value of the usable estimates; the mean of the middle two when even."""
+    vals = sorted(float(v) for v in values if np.isfinite(_num(v)) and _num(v) > 0)
+    if not vals:
+        return np.nan
+    mid = len(vals) // 2
+    return vals[mid] if len(vals) % 2 else 0.5 * (vals[mid - 1] + vals[mid])
+
+
+def fair_value_methods(f: Fundamentals) -> dict:
+    """Every fair-value method the data supports. The score uses the median."""
+    price = _num(f.price)
+    rows = []  # (method, value, enters the median)
+    if f.is_financial:
+        eps, bvps, norm_roe = _financial_eps(f)
+        val = compute_pe_pb_fair_value(price, eps, bvps, norm_roe, _num(f.eps_growth),
+                                       f.fin_subsector, _num(f.analyst_target, 0.0))
+        rows.append(("P/E model (target P/E x EPS)", val["pe_fair"], True))
+        rows.append(("P/B model (justified P/B x book value)", val["pb_fair"], True))
+        label = "Median of P/E model, P/B model and analyst target"
+    else:
+        sp = _sp(f.sector)
+        eps_n = _fv_norm_eps(f)
+        growth = _num(f.eps_growth)
+        if not np.isfinite(growth):
+            growth = _num(f.rev_growth)
+        shares = _num(f.shares_out)
+        fcf_ps = ((_num(f.fcf) / shares)
+                  if (np.isfinite(_num(f.fcf)) and np.isfinite(shares) and shares > 0)
+                  else np.nan)
+        rows.append((f"Discounted cash flow (FCF/share, {FAIR_VALUE_DCF_YEARS} yr growth, "
+                     f"then {FAIR_VALUE_TERMINAL_GROWTH * 100:.1f}%)",
+                     _fv_dcf_value(fcf_ps, growth, COST_OF_EQUITY), True))
+        rows.append((f"Sector P/E ({sp['pe']:.0f}x median) x normalised EPS",
+                     eps_n * sp["pe"] if np.isfinite(eps_n) else np.nan, True))
+        rows.append((f"Earnings power value (normalised EPS / {COST_OF_EQUITY * 100:.1f}% cost of equity)",
+                     eps_n / COST_OF_EQUITY if np.isfinite(eps_n) else np.nan, True))
+        rows.append(("Graham floor (sqrt(22.5 x EPS x book value))",
+                     _graham_number(_num(f.eps_ttm), _num(f.book_value_per_share)), False))
+        label = "Median of DCF, sector P/E, earnings power and analyst target"
+    target = _num(f.analyst_target, 0.0)
+    if target > 0:
+        rows.append(("Analyst target", target, True))
+    used = [v for _, v, use in rows if use and np.isfinite(_num(v)) and _num(v) > 0]
+    median = _fv_median(used)
+    spread = (round((max(used) - min(used)) / median * 100.0, 1)
+              if len(used) >= 2 and np.isfinite(median) and median > 0 else np.nan)
+    return {
+        "median": median,
+        "label": label,
+        "count": len(used),
+        "spread_pct": spread,
+        "rows": [{"Method": m,
+                  "Value": (round(float(v), 2)
+                            if np.isfinite(_num(v)) and _num(v) > 0 else np.nan),
+                  "In median": "Yes" if use else "No (reference only)"}
+                 for m, v, use in rows],
+    }
 
 
 def _piotroski_test(f: Fundamentals, applicable: bool = True):
@@ -660,9 +753,8 @@ def _score_financial(f: Fundamentals):
         eps_g = np.nan
     bench = SUBSECTOR_BENCHMARKS.get(f.fin_subsector,
                                      SUBSECTOR_BENCHMARKS[DEFAULT_SUBSECTOR])
-    val = compute_pe_pb_fair_value(price, eps, bvps, norm_roe, eps_g,
-                                   f.fin_subsector, _num(f.analyst_target, 0.0))
-    fair_val = val["fair_val"]
+    fv = fair_value_methods(f)
+    fair_val = fv["median"]
     roic_spread = (norm_roe - COST_OF_EQUITY) * 100.0
 
     cfo, ni = _num(f.cfo), _num(f.net_income)
@@ -711,9 +803,8 @@ def _score_financial(f: Fundamentals):
                 roic_spread=roic_spread,
                 fcf_conv=fcf_conv,
                 moat_count=ctx["moat_count"], is_core=is_core, mos=mos,
-                val_model="P/E + P/B", weights=weights,
-                no_val_basis=(eps <= 0 and not (np.isfinite(bvps) and bvps > 0)
-                              and _num(f.analyst_target, 0.0) <= 0),
+                val_model=fv["label"], weights=weights, fv=fv,
+                no_val_basis=not np.isfinite(fair_val),
                 eps_used=eps, norm_roe=norm_roe)
 
 
@@ -728,17 +819,8 @@ def _score_nonfinancial(f: Fundamentals):
     pe_val, pb_val = f.pe_val(), f.pb_val()
     target = _num(f.analyst_target, 0.0)
 
-    if np.isfinite(fcf) and fcf > 0 and np.isfinite(shares) and shares > 0:
-        fcf_per_share = fcf / shares
-        fcf_val = fcf_per_share * 15.0
-        if target > 0:
-            fair_val = 0.55 * target + 0.45 * min(fcf_val, target * 1.25)
-        else:
-            fair_val = fcf_val
-    elif target > 0:
-        fair_val = target
-    else:
-        fair_val = price * 1.05   # placeholder only: no_val_basis below stops it driving a signal
+    fv = fair_value_methods(f)
+    fair_val = fv["median"]
 
     fcf_conv = (fcf / ni) if (np.isfinite(fcf) and np.isfinite(ni) and ni > 0) else np.nan
     nd_ebitda = _num(f.net_debt_ebitda)
@@ -787,8 +869,8 @@ def _score_nonfinancial(f: Fundamentals):
                 roic_spread=ctx["roic_spread"] if np.isfinite(ctx["roic_spread"])
                 else (roa - COST_OF_EQUITY) * 100.0,
                 fcf_conv=fcf_conv, moat_count=ctx["moat_count"], is_core=is_core,
-                mos=mos, val_model="FCF x 15", weights=weights,
-                no_val_basis=not ((fcf > 0 and shares > 0) or target > 0),
+                mos=mos, val_model=fv["label"], weights=weights, fv=fv,
+                no_val_basis=not np.isfinite(fair_val),
                 eps_used=_num(f.eps_ttm), norm_roe=roe)
 
 
@@ -814,7 +896,7 @@ def score_stock(f: Fundamentals) -> ScoreResult:
     composite = raw * GATE_PENALTY if gates else raw
 
     fair_val = branch["fair_val"]
-    if branch["is_core"]:
+    if branch["is_core"] and np.isfinite(fair_val) and fair_val > 0:
         safe_buy = round(fair_val * branch["mos"], 2)
         diff_pct = ((safe_buy - price) / price) * 100.0
         if f.is_financial:
@@ -838,9 +920,11 @@ def score_stock(f: Fundamentals) -> ScoreResult:
             else:
                 status = f"Wait ({abs(diff_pct):.0f}% dip)"
     else:
-        safe_buy = round(price * 0.925, 2)
-        diff_pct = -7.5
-        status = "Tactical (no buy zone)"
+        # No buy zone without a margin of safety, and no invented safe buy.
+        safe_buy = np.nan
+        diff_pct = (((fair_val - price) / price) * 100.0
+                    if np.isfinite(fair_val) and price > 0 else np.nan)
+        status = "Tactical (no buy zone)" if np.isfinite(fair_val) else "No Valuation Basis"
 
     n_scored = sum(1 for v in tests.values() if v is not None)
     if n_scored < (MIN_SCORED_TESTS_FIN if f.is_financial else MIN_SCORED_TESTS):
@@ -865,6 +949,7 @@ def score_stock(f: Fundamentals) -> ScoreResult:
         evidence_coverage=evidence_coverage,
         evidence_adjustment=evidence_adjustment,
         pre_evidence_score=round(known_score, 1),
+        fair_value_methods=branch["fv"]["rows"],
     )
 
 # ==============================================================================
@@ -1331,7 +1416,10 @@ def merge_scan_log(new: pd.DataFrame) -> None:
     pd.concat([old, new], ignore_index=True).to_csv(SCAN_LOG, index=False)
 
 def log_scan(df: pd.DataFrame) -> None:
-    extra = [c for c in df.columns if "target" in c.lower() or "fair" in c.lower()]
+    # "Fair Value Methods" is a list of rows, not a number, so keep it out of the CSV.
+    extra = [c for c in df.columns
+             if ("target" in c.lower() or "fair" in c.lower())
+             and c != "Fair Value Methods"]
     snap = df[["Rank", "Ticker", "Composite Score", "Price", "Bucket", "Status"] + extra].copy()
     snap.insert(0, "Date", datetime.date.today().isoformat())
     snap["Version"] = SCORING_VERSION
@@ -2785,8 +2873,10 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
                         if (not _s.is_financial and np.isfinite(_num(_s.fcf_conv))) else np.nan)
 
         # 5-Signal Individual Stock Rise/Fall Forecaster
-        target_upside_pct = ((float(analyst_target) - float(price)) / float(price) * 100.0) if (analyst_target and analyst_target > 0) else (((fair_val - float(price)) / max(float(price), 0.01)) * 100.0)
-        if eps_rev_net > 0 or (eps_growth >= 0.10 and target_upside_pct >= 8.0):
+        target_upside_pct = ((float(analyst_target) - float(price)) / float(price) * 100.0) if (analyst_target and analyst_target > 0) else (((fair_val - float(price)) / max(float(price), 0.01)) * 100.0 if np.isfinite(fair_val) else np.nan)
+        if not np.isfinite(target_upside_pct):
+            f_rev_pts, f_rev_txt = 0, "N/A (no analyst target or fair value)"
+        elif eps_rev_net > 0 or (eps_growth >= 0.10 and target_upside_pct >= 8.0):
             f_rev_pts, f_rev_txt = 1, f"Bullish (Target {target_upside_pct:+.1f}%)"
         elif eps_rev_net < -1 or target_upside_pct < -5.0 or eps_growth < -0.05:
             f_rev_pts, f_rev_txt = -1, f"Bearish (Target {target_upside_pct:+.1f}%)"
@@ -2804,7 +2894,7 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
         else:
             f_ins_pts, f_ins_txt = 0, "No Cluster"
 
-        if val_model == "P/E + P/B":
+        if _s.is_financial:
             if roe >= 0.14 and payout_ratio <= 0.65 and vol_3y <= 32.0:
                 f_acc_pts, f_acc_txt = 1, f"Quality (ROE {roe*100:.0f}%)"
             elif vol_3y > 42.0 or payout_ratio > 0.90:
@@ -3042,6 +3132,7 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             "Moat Pillars (/5)": moat_count,
             "Price": round(float(price), 2),
             "Fair Value": round(float(fair_val), 2),
+            "Fair Value Methods": _s.fair_value_methods,
             "Analyst Target": analyst_target,
             "Safe Buy / Stop": safe_buy,
             "% Diff": round(diff_pct, 1),
@@ -3371,7 +3462,7 @@ def build_test_top3_df(df: pd.DataFrame) -> pd.DataFrame:
 def to_excel_bytes(df: pd.DataFrame, top10: pd.DataFrame) -> bytes:
     buf = io.BytesIO()
     skip_cols = {"Test Breakdown", "Forecaster Breakdown", "Institutional Breakdown",
-                 "Quant Edge", "_ret_tail", "_fundamentals"}
+                 "Quant Edge", "_ret_tail", "_fundamentals", "Fair Value Methods"}
     export_cols = [c for c in df.columns if c not in skip_cols]
     top10_export = [c for c in top10.columns if c not in skip_cols]
     ind_df = build_industry_top10_df(df)
@@ -3412,8 +3503,29 @@ def render_corridor_and_trend(item_data):
     pos_pct = int(np.clip(((item_data["Price"] - lo_52) / span) * 100, 0, 100))
     st.progress(
         pos_pct / 100.0,
-        text=f"52W Position: {pos_pct}% (Low ${lo_52:.2f} ── Target ${item_data['Safe Buy / Stop']:.2f} [{item_data['Status']}] ── High ${hi_52:.2f})",
+        text=f"52W Position: {pos_pct}% (Low ${lo_52:.2f} ── Buy {_money(item_data.get('Safe Buy / Stop'))} [{item_data['Status']}] ── High ${hi_52:.2f})",
     )
+
+def render_fair_value_methods(item_data):
+    """Show every fair-value method. The score uses the median of the 'Yes' rows."""
+    rows = item_data.get("Fair Value Methods") if "Fair Value Methods" in item_data else None
+    if not isinstance(rows, list) or not rows:
+        return
+    fair = _num(item_data.get("Fair Value"))
+    used = [r["Value"] for r in rows
+            if r.get("In median") == "Yes" and pd.notna(r.get("Value"))]
+    spread = ((max(used) - min(used)) / fair * 100.0
+              if len(used) >= 2 and np.isfinite(fair) and fair > 0 else np.nan)
+    st.markdown(f"**💰 Fair value by method** — {item_data.get('Valuation Model', '')}")
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Fair value (median)", _money(fair))
+    c2.metric("Safe buy", _money(item_data.get("Safe Buy / Stop")))
+    c3.metric("Spread between methods", f"{spread:.0f}%" if np.isfinite(spread) else "N/A")
+    st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True,
+                 column_config={"Value": st.column_config.NumberColumn("Value", format="$%.2f")})
+    st.caption("The score and the buy zone use the middle (median) of the methods marked "
+               "'Yes'. A wide spread means the value is less certain. Rows marked "
+               "'reference only' are shown but do not enter the median.")
 
 def render_forecaster_signals(item_data):
     fb = item_data.get("Forecaster Breakdown") if "Forecaster Breakdown" in item_data else None
@@ -4109,6 +4221,7 @@ def render_test_inspector(subset_df: pd.DataFrame, key_prefix: str):
     row = subset_df[subset_df["Ticker"] == chosen_ticker].iloc[0]
 
     render_corridor_and_trend(row)
+    render_fair_value_methods(row)
     render_forecaster_signals(row)
     render_institutional_audit(row)
 
@@ -4209,13 +4322,13 @@ def run_scheduled_headless():
         sms_parts.append("BUY ZONE: " + "; ".join(f"{r['Ticker']} ${r['Price']}" for _, r in buy_hits.iterrows()))
         sections.append(
             f"BUY-ZONE HITS ({datetime.date.today()}):{nl}"
-            + nl.join(f"{r['Ticker']} ({r['Company']}) | Price: ${r['Price']} <= Buy: ${r['Safe Buy / Stop']} | Score: {r['Composite Score']}/100 ({r['Test Record']})" for _, r in buy_hits.iterrows())
+            + nl.join(f"{r['Ticker']} ({r['Company']}) | Price: ${r['Price']} <= Buy: {_money(r.get('Safe Buy / Stop'))} | Score: {r['Composite Score']}/100 ({r['Test Record']})" for _, r in buy_hits.iterrows())
         )
     if not sections:
         top_core = df[df["Bucket"] == "Core Quality"].head(3)
         subject_parts.append(f"Stock Genie Daily Digest ({datetime.date.today()})")
         core_lines = [
-            f"• {r['Ticker']}: ${r['Price']:.2f} | Buy Target ${r['Safe Buy / Stop']:.2f} ({r['Status']}) | Score {r['Composite Score']}"
+            f"• {r['Ticker']}: ${r['Price']:.2f} | Buy Target {_money(r.get('Safe Buy / Stop'))} ({r['Status']}) | Score {r['Composite Score']}"
             for _, r in top_core.iterrows()
         ]
         sections.append(
@@ -4318,10 +4431,11 @@ with st.container(border=True):
             st.success(f"**{res['Ticker']} — {res['Company']}** ({res['Sector']} • {res['Industry']} • {res['Valuation Model']})")
             m1, m2, m3 = st.columns(3)
             m1.metric("Score", f"{res['Composite Score']}/100", f"{res['Bucket']} ({res['Test Record']})")
-            m2.metric("Price vs. Target", f"${res['Price']}", f"Buy/Stop: ${res['Safe Buy / Stop']}")
+            m2.metric("Price vs. Target", f"${res['Price']}", f"Buy/Stop: {_money(res.get('Safe Buy / Stop'))}")
             m3.metric("Status", res["Status"], f"Forecaster: {res['Forecaster']}")
 
             render_corridor_and_trend(res)
+            render_fair_value_methods(res)
             render_forecaster_signals(res)
             render_institutional_audit(res)
 
