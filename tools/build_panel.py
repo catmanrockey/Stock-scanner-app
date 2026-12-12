@@ -238,6 +238,11 @@ def main() -> None:
     members["start"] = pd.to_datetime(members["start_date"], errors="coerce")
     members["end"] = pd.to_datetime(members["end_date"].replace("9999-12-31", "2100-01-01"),
                                     errors="coerce")
+    # A few saved rows hold the two dates the wrong way round. Swap them rather
+    # than dropping a real membership.
+    swapped = members["start"] > members["end"]
+    if swapped.any():
+        members.loc[swapped, ["start", "end"]] = members.loc[swapped, ["end", "start"]].values
 
     prices = {}
     rows, skipped = [], 0
@@ -299,6 +304,9 @@ def main() -> None:
             # A tiny enterprise value makes the yield meaningless.
             ey_val = (ratio(ebit, ev) * 100.0
                       if (np.isfinite(ev) and ev > 0 and ev >= 0.2 * mcap) else np.nan)
+            # A distressed name can post an enormous yield when EV collapses.
+            if np.isfinite(ey_val):
+                ey_val = float(np.clip(ey_val, -200.0, 200.0))
             # A growth rate near zero makes PEG explode. Only a real growth rate
             # gives a usable PEG.
             peg = ratio(mcap / ni, growth * 100.0) if (np.isfinite(ni) and ni > 0

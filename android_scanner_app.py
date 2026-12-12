@@ -4000,8 +4000,8 @@ def scan_value_quality_rank(df: pd.DataFrame, top_n: int = 10) -> pd.DataFrame:
     0-100 scale against today's scan, so a quiet market and a cheap market
     score the same. It needs all six numbers. On 4,362 company-years from 2010
     to 2025 (delisted members included) the top fifth beat the average member by
-    about 5 points a year, in 11 of 16 years. The simpler mix of accruals, gross
-    profit/assets, shareholder yield and book/market reached 6.6 points.
+    about 5 points a year, in 11 of 16 years. The simplest pair that worked,
+    book/market with gross profit/assets, reached 5.9 points in 12 of 16 years.
     """
     if df is None or df.empty:
         return pd.DataFrame()

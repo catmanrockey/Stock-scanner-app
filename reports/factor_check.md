@@ -1,16 +1,16 @@
 # Factor check
 
-Years: 15 (2010-2024). Strategy +19.9% a year, market excess +13.7%.
+Years: 15 (2010-2024). Strategy +20.1% a year, market excess +13.7%.
 
 | Term | Value | t |
 |---|---|---|
-| alpha | +3.9% | +0.64 |
-| mkt_rf | +107.0% | +3.17 |
-| smb | +38.4% | +0.98 |
-| hml | +7.5% | +0.37 |
-| rmw | +36.8% | +0.93 |
-| cma | +40.1% | +0.97 |
-| umd | -5.0% | -0.19 |
+| alpha | +4.5% | +0.71 |
+| mkt_rf | +103.8% | +2.97 |
+| smb | +44.0% | +1.08 |
+| hml | +17.0% | +0.81 |
+| rmw | +41.1% | +1.00 |
+| cma | +29.4% | +0.68 |
+| umd | -1.2% | -0.04 |
 
 R squared: 0.86.
 

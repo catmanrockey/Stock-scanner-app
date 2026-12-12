@@ -32,6 +32,9 @@ def month_end_reports() -> pd.DataFrame:
     # signal is only usable at the first month end after it is public, so the
     # test cannot trade on numbers it could not have seen.
     d["stamp"] = (d["settlement"] + pd.offsets.BDay(8)) + pd.offsets.MonthEnd(0)
+    # FINRA writes 999.99 when a stock had no trading volume, not a real value.
+    # Left in, those rows fill the top fifth of "days to cover" with dead names.
+    d.loc[d["days_to_cover"] >= 999, "days_to_cover"] = np.nan
     # keep the latest report inside each month
     d = d.sort_values("settlement").groupby(["ticker", "stamp"], as_index=False).last()
     return d

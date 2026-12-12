@@ -1,15 +1,15 @@
 {
   "best": {
-    "cagr": 23.288217934659116,
-    "universe": 16.645139332907565,
-    "spread": 6.643078601751551,
-    "beat": 13,
+    "cagr": 22.7639361836276,
+    "universe": 16.863272749428294,
+    "spread": 5.900663434199305,
+    "beat": 12,
     "years": 16,
-    "first": 7.093529724400138,
-    "second": 6.207494910483069,
-    "worst_half": 6.207494910483069,
-    "method": "accruals(1) + gross profit/assets(0.5) + shareholder yield(1.5) + book/market(2)",
+    "first": 5.8961472287283545,
+    "second": 5.903416374726911,
+    "worst_half": 5.8961472287283545,
+    "method": "gross profit/assets(0.5) + book/market(1)",
     "kind": "random"
   },
-  "p_value": 0.005
+  "p_value": 0.0
 }
