@@ -82,7 +82,8 @@ def main() -> None:
         if stamp in have:
             continue
         d = one_file(day)
-        if d is None or d.empty:
+        # A short or empty file is a broken download, not a real report.
+        if d is None or len(d) < 1000:
             continue
         parts.append(d)
         have.add(stamp)

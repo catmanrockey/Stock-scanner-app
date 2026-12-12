@@ -62,6 +62,9 @@ def main() -> None:
         d = d[["yyyymm"] + keep]
         out = d if out is None else out.merge(d, on="yyyymm", how="outer")
     out = out.sort_values("yyyymm")
+    if len(out) < 1100:
+        print(f"refusing to save: only {len(out)} months (expected 1100+)")
+        return
     out.to_csv(OUT, index=False)
     print(f"saved {len(out)} months, {out.yyyymm.min()} to {out.yyyymm.max()} -> {OUT}")
     print(out.tail(3).to_string(index=False))

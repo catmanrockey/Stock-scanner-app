@@ -102,11 +102,15 @@ def _throttle() -> None:
     _last_call = time.monotonic()
 
 
+SEC_CACHE_TTL_SECONDS = 7 * 24 * 60 * 60   # a saved filing is only trusted for a week
+
+
 def sec_get(url: str, cache_name: str | None = None, timeout: int = 20) -> requests.Response | None:
-    """GET with throttle + retry. Disk-caches successful responses."""
+    """GET with throttle + retry. Disk-caches successful responses for a week."""
     if cache_name:
         path = CACHE_DIR / cache_name
-        if path.exists():
+        # An old saved copy hides new filings, so ignore it after a week.
+        if path.exists() and (time.time() - path.stat().st_mtime) < SEC_CACHE_TTL_SECONDS:
             r = requests.Response()
             r.status_code = 200
             r._content = path.read_bytes()

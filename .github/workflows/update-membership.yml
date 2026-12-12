@@ -1,0 +1,51 @@
+name: Update S&P 500 list
+
+# Runs every Sunday at 08:00 UTC. Adds new S&P 500 members, closes the rows of
+# companies that left, and fills in the SEC CIK. The script writes nothing when
+# the web page looks wrong, so a bad page cannot wipe the history.
+
+on:
+  schedule:
+    - cron: "0 8 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: repo-write
+  cancel-in-progress: false
+
+jobs:
+  membership:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install --quiet pandas requests lxml
+
+      - name: Refresh the list
+        run: python tools/refresh_sources.py membership
+
+      - name: Write the time stamp
+        run: python tools/refresh_sources.py stamp
+
+      - name: Commit
+        run: |
+          git config user.name "data bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sp500_membership.csv sp500_membership_since2019.csv data/last_update.txt
+          if git diff --staged --quiet; then
+            echo "No membership change this week."
+          else
+            git commit -m "Update S&P 500 membership"
+            git pull --rebase --autostash
+            git push
+          fi

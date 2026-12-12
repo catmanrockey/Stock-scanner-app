@@ -1,21 +1,25 @@
 name: Update prices
 
-# Refreshes the daily price files in cache/ once a week, so the research
-# scripts and the app read prices that are not months old. Delisted names are
-# not touched: they come from Tiingo and their history never changes.
+# Runs every day at 22:30 UTC, after the US close. Refreshes the daily price
+# files in cache/ for the 140 panel names. Delisted names are left alone: they
+# come from Tiingo and their history never changes.
 
 on:
   schedule:
-    - cron: "40 7 * * 6"
+    - cron: "30 22 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: repo-write
+  cancel-in-progress: false
+
 jobs:
   prices:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
 
@@ -28,16 +32,20 @@ jobs:
         run: pip install --quiet pandas yfinance
 
       - name: Refresh prices
-        run: python tools/fetch_prices.py refresh
+        run: python tools/refresh_sources.py prices
+
+      - name: Write the time stamp
+        run: python tools/refresh_sources.py stamp
 
       - name: Commit
         run: |
           git config user.name "data bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add cache/
+          git add cache/ data/last_update.txt
           if git diff --staged --quiet; then
             echo "No new prices today."
           else
             git commit -m "Update prices"
+            git pull --rebase --autostash
             git push
           fi

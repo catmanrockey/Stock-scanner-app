@@ -102,7 +102,8 @@ def main() -> None:
         if f"{y}q{q}" in done:
             continue
         d = one_quarter(y, q)
-        if d is not None and not d.empty:
+        # A quarter with almost no rows is a broken zip, so try it again later.
+        if d is not None and len(d) >= 100:
             parts.append(d)
             print(f"{y}q{q}: {len(d)} rows", flush=True)
         marker.parent.mkdir(parents=True, exist_ok=True)
