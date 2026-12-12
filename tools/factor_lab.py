@@ -159,6 +159,54 @@ def main() -> None:
     CSV.parent.mkdir(parents=True, exist_ok=True)
     every.to_csv(CSV, index=False)
 
+    # Against the index fund. The spread above is against the average member, and the
+    # average member is equal weight. The index fund is cap weight, so the two are not
+    # the same question. This section answers the question a buyer asks: what would I
+    # have earned, after costs, against the S&P 500 itself?
+    index_lines = ["| Method | Top fifth, after costs | Average member | S&P 500 index | vs index |",
+                   "|---|---|---|---|---|"]
+    try:
+        ff = pd.read_csv(ROOT / "data" / "factors.csv")
+        ff = ff[(ff.yyyymm >= 201001) & (ff.yyyymm <= 202512)].copy()
+        ff["year"] = ff["yyyymm"] // 100
+        mkt = ff.groupby("year").apply(lambda g: float(np.prod(1 + (g.mkt_rf + g.rf) / 100) - 1))
+        mkt_geo = float(np.prod(1 + mkt.values) ** (1 / len(mkt)) - 1)
+        member = d.groupby("year")["fwd"].mean()
+        member_geo = float(np.prod(1 + member.values) ** (1 / len(member)) - 1)
+        index_lines.append(f"| S&P 500 index fund | - | - | {mkt_geo * 100:.1f}% | - |")
+        index_lines.append(f"| Average member, equal weight | - | {member_geo * 100:.1f}% | - | - |")
+        label_to_weights = dict(PRESETS)
+        # Two candidates that only exist in the lab: one holds in both halves, one
+        # is the best of all tests that uses the new signals.
+        label_to_weights["Piotroski + shareholder yield + low PEG"] = {
+            "Piotroski": 1.0, "shareholder yield": 1.0, "low PEG": 1.0}
+        label_to_weights["Earnings yield + low NOA + FCF/assets"] = {
+            "earnings yield": 1.0, "low net operating assets": 1.0,
+            "free cash flow/assets": 1.0}
+        for label in ["App four-signal mix", "Piotroski + shareholder yield + low PEG",
+                      "Earnings yield + low NOA + FCF/assets"]:
+            w = label_to_weights.get(label)
+            if not w:
+                continue
+            rows_l, _ = ms.yearly(d, ms.score_frame(d, w))
+            net = pd.Series({r[0]: r[1] - r[4] * 2 * ms.SPREAD_BPS / 10000.0 for r in rows_l})
+            avg = pd.Series({r[0]: r[2] for r in rows_l})
+            yrs = len(net)
+            g_net = float(np.prod(1 + net.values) ** (1 / yrs) - 1)
+            g_avg = float(np.prod(1 + avg.values) ** (1 / yrs) - 1)
+            g_idx = float(np.prod(1 + mkt.reindex(net.index).dropna().values) **
+                          (1 / len(mkt.reindex(net.index).dropna())) - 1)
+            index_lines.append(f"| {label} | {g_net * 100:.1f}% | {g_avg * 100:.1f}% | {g_idx * 100:.1f}% | "
+                               f"{(g_net - g_idx) * 100:+.1f} pts |")
+        index_lines += ["",
+                        "The gap over the index is real in this sample, but most of it is the equal-weight",
+                        "and small-size tilt, not stock picking. Adjust for market, size and value and the",
+                        "gap is about -1% (reports/factor_check.md). Part of the gap is also survivorship:",
+                        "145 of the 379 delisted members in our list have no price file, so their bad years",
+                        "are missing. Read the gap as an upper bound, not a promise."]
+    except Exception as exc:
+        index_lines = [f"index comparison not built: {exc}"]
+
     # Out-of-sample selection: pick the best five on 2010-2017, then look only at
     # 2018-2025. This is the test that punishes a search, because the choice is made
     # before the answer is seen.
@@ -257,6 +305,13 @@ def main() -> None:
         "",
         f"Best triple: **{best_triple.label}**, {best_triple.spread:+.1f} points, t {best_triple.t:+.2f}, "
         f"p after correction {best_triple.p_adj:.3f}.",
+        "",
+        "## Against the index fund itself",
+        "",
+        "Every other number here is against the average member, equal weight. A buyer asks a",
+        "different question: what would I have earned against the S&P 500 index fund?",
+        "",
+        *index_lines,
         "",
         "## Chosen on 2010-17, tested on 2018-25",
         "",

@@ -89,6 +89,25 @@ Best pair: **shareholder yield + low PEG**, +3.9 points, t +2.39, p after correc
 
 Best triple: **Piotroski + shareholder yield + low PEG**, +4.7 points, t +3.44, p after correction 0.507.
 
+## Against the index fund itself
+
+Every other number here is against the average member, equal weight. A buyer asks a
+different question: what would I have earned against the S&P 500 index fund?
+
+| Method | Top fifth, after costs | Average member | S&P 500 index | vs index |
+|---|---|---|---|---|
+| S&P 500 index fund | - | - | 14.1% | - |
+| Average member, equal weight | - | 15.2% | - | - |
+| App four-signal mix | 20.5% | 16.0% | 14.1% | +6.4 pts |
+| Piotroski + shareholder yield + low PEG | 17.7% | 13.0% | 13.9% | +3.8 pts |
+| Earnings yield + low NOA + FCF/assets | 18.8% | 15.5% | 14.1% | +4.7 pts |
+
+The gap over the index is real in this sample, but most of it is the equal-weight
+and small-size tilt, not stock picking. Adjust for market, size and value and the
+gap is about -1% (reports/factor_check.md). Part of the gap is also survivorship:
+145 of the 379 delisted members in our list have no price file, so their bad years
+are missing. Read the gap as an upper bound, not a promise.
+
 ## Chosen on 2010-17, tested on 2018-25
 
 These five scored best in the first half. Their second-half number is the one that counts,
