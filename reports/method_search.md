@@ -1,6 +1,6 @@
 # Method search
 
-Updated 2026-12-12 06:25:10.
+Updated 2026-12-12 15:06:29.
 
 Held: best fifth of the scan for one year, equal weight, no costs.
 Ranked by the weaker half of the sample, so one hot stretch cannot win.
