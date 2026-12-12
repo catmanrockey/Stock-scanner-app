@@ -198,7 +198,11 @@ def main() -> None:
                    else "Tiingo hourly limit already used; nothing fetched this run")
             log(msg)
             if os.environ.get("GITHUB_ACTIONS"):
-                print(f"::warning::{msg}")
+                # A green run must mean prices were saved. A run that fetched
+                # nothing says so in red, with the reason.
+                print(f"::error::{msg}")
+                if saved < 0:
+                    sys.exit(1)
         if saved > 0:
             publish()
         left = todo()
