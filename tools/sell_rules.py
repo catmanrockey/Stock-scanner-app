@@ -53,7 +53,8 @@ def load_prices(ticker: str) -> pd.Series | None:
             s = pd.Series(pd.to_numeric(d[col], errors="coerce").values,
                           index=pd.to_datetime(d["date"], errors="coerce", utc=True).dt.tz_localize(None))
             s = s.dropna().sort_index()
-            if len(s) > 60:
+            # Same guard as the panel builder: five 60% jumps is a broken series.
+            if len(s) > 60 and int((s.pct_change().abs() > 0.6).sum()) <= 5:
                 return s
         except Exception:
             continue

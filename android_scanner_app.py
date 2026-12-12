@@ -121,10 +121,21 @@ def sec_get(url: str, cache_name: str | None = None, timeout: int = 20,
         except (OSError, ValueError):
             age = max_age_days + 1.0
         if age <= max_age_days:
-            r = requests.Response()
-            r.status_code = 200
-            r._content = path.read_bytes()
-            return r
+            try:
+                content = path.read_bytes()
+                json.loads(content)      # a truncated file must not be served
+            except (OSError, ValueError):
+                # Drop the bad copy and its date, then fetch a fresh one below.
+                for bad in (path, Path(str(path) + ".date")):
+                    try:
+                        bad.unlink()
+                    except OSError:
+                        pass
+            else:
+                r = requests.Response()
+                r.status_code = 200
+                r._content = content
+                return r
     _throttle()
     try:
         r = _session_get().get(url, timeout=timeout)
@@ -204,7 +215,7 @@ def fetch_gaap_facts(cik: str) -> dict:
 # ==============================================================================
 # INLINED scoring.py — single source of truth for the score
 # ==============================================================================
-SCORING_VERSION = "15T-2026.4"
+SCORING_VERSION = "16T-2026.5"
 
 TEST_NAMES = [
     # strategy half (first 6, max 12 points)
@@ -306,6 +317,11 @@ SUBSECTOR_BENCHMARKS = {
         "pe_w": 0.40, "pb_w": 0.40, "analyst_w": 0.20, "max_de": 1.50, "cap_vs_pb": 1.60},
     "P&C Insurance": {"base_pe": 12.0, "min_pe": 9.5, "max_pe": 15.0,
         "pe_w": 0.35, "pb_w": 0.45, "analyst_w": 0.20, "max_de": 0.65, "cap_vs_pb": 1.75},
+    # Card networks and payment processors are asset-light and earn high
+    # multiples. Without their own row the fixed table valued Mastercard at 13x
+    # earnings, about 92% below its market price.
+    "Payments & Card Networks": {"base_pe": 26.0, "min_pe": 20.0, "max_pe": 34.0,
+        "pe_w": 0.75, "pb_w": 0.05, "analyst_w": 0.20, "max_de": 3.00, "cap_vs_pb": 40.00},
     "Diversified Financials": {"base_pe": 13.0, "min_pe": 10.0, "max_pe": 16.5,
         "pe_w": 0.50, "pb_w": 0.30, "analyst_w": 0.20, "max_de": 1.00, "cap_vs_pb": 2.00},
 }
@@ -970,10 +986,10 @@ def _value_quality_test(f: Fundamentals):
 
     Six bands, two points each: book-to-market, earnings yield, Piotroski,
     accruals, gross profit / assets, and Ohlson O. Needs three or more of the
-    six. On 4,362 company-years from 2010 to 2025 (every S&P 500 member of its
-    year, delisted names included) the top fifth by these signals beat the
-    average member by about 5 points a year, in 11 of 16 years. The old 12.9
-    point figure came from companies that still trade today: it was too high.
+    six. On 4,553 company-years from 2010 to 2025 (every S&P 500 member of its
+    year, delisted names included) the closest mix measured in the same search
+    beat the average member by about 5 points a year, in 11 of 16 years. The old
+    12.9 point figure came from companies that still trade today: it was too high.
     """
     checks = []
     pb = f.pb_val()
@@ -1263,7 +1279,11 @@ def classify_financial_subsector(ticker: str, industry: str) -> str:
         return "Life & Health Insurance"
     if t in {"JPM", "BAC", "USB", "MTB", "FITB"}:
         return "Banking & Custody"
+    if t in {"MA", "V", "AXP", "COF", "DFS", "PYPL", "FI", "FIS", "GPN", "JKHY"}:
+        return "Payments & Card Networks"
     ind = (industry or "").lower()
+    if any(k in ind for k in ("credit service", "payment", "transaction", "card")):
+        return "Payments & Card Networks"
     if "asset" in ind or "wealth" in ind or "capital" in ind:
         return "Asset & Wealth Management"
     if "broker" in ind:
@@ -1648,13 +1668,22 @@ def merge_scan_log(new: pd.DataFrame) -> None:
         keep = [k not in seen
                 for k in zip(new["Date"], new["Version"], new["Ticker"].astype(str).str.upper())]
         new = new[keep]
-    pd.concat([old, new], ignore_index=True).to_csv(SCAN_LOG, index=False)
+    merged = pd.concat([old, new], ignore_index=True)
+    if {"Rank", "Composite Score", "Date"} <= set(merged.columns):
+        # Rank is per slice inside each run, so a day held three rank 1 rows.
+        merged = merged.sort_values(["Date", "Composite Score"], ascending=[True, False])
+        merged["Rank"] = merged.groupby("Date").cumcount() + 1
+    merged.to_csv(SCAN_LOG, index=False)
 
 def log_scan(df: pd.DataFrame) -> None:
     # "Fair Value Methods" is a list of rows, not a number, so keep it out of the CSV.
     extra = [c for c in df.columns
              if ("target" in c.lower() or "fair" in c.lower())
              and c != "Fair Value Methods"]
+    # Keep the two fields the buy-zone rule needs, so a saved row can be
+    # re-scored and audited later without a new scan.
+    extra += [c for c in ("Quality Score", "Quality Gate", "Safe Buy / Stop")
+              if c in df.columns and c not in extra]
     snap = df[["Rank", "Ticker", "Composite Score", "Price", "Bucket", "Status"] + extra].copy()
     snap.insert(0, "Date", datetime.date.today().isoformat())
     snap["Version"] = SCORING_VERSION
@@ -2180,11 +2209,13 @@ def fetch_sec_xbrl_metrics(ticker: str, cik: str, mkt_cap: float = np.nan) -> di
             return list(annual_facts(us_gaap, tags).values())[-n:]
 
         rev_all = annual_facts(us_gaap, ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "SalesRevenueNet"])
-        revs = list(rev_all.values())[-5:]
         out["rev_cagr_3y"] = _revenue_cagr(rev_all, 3)
-        op_inc = latest_annual_series(["OperatingIncomeLoss"], 5)
-        if len(revs) >= 3 and len(op_inc) == len(revs) and all(x > 0 for x in revs):
-            margins = [o / r for o, r in zip(op_inc, revs)]
+        # Pair revenue and operating income by fiscal year end. Comparing list
+        # lengths pairs different years when one tag skips a year.
+        op_map = annual_facts(us_gaap, ["OperatingIncomeLoss"])
+        shared = [e for e in sorted(rev_all) if e in op_map and rev_all[e] > 0][-5:]
+        if len(shared) >= 3:
+            margins = [op_map[e] / rev_all[e] for e in shared]
             out["sec_margin_std"] = round(float(np.std(margins)) * 100, 2)
 
         sbc = latest_annual_series(["ShareBasedCompensation", "AllocatedShareBasedCompensationExpense"], 1)
@@ -2951,10 +2982,10 @@ def quality_v2(us_gaap: dict, as_of: str) -> dict:
 def apply_quality_status(df: pd.DataFrame) -> pd.DataFrame:
     """Let quality open a buy and let weak quality veto one.
 
-    A stock with a quality score of 65 or more, no quality gate, and a price no more
-    than 50% above fair value goes into the buy zone even without the discount. A
-    stock that is cheap but scores under 50 loses its buy zone. Everything else keeps
-    the status the audit gave it.
+    Quality opens a buy only at or below the safe buy price the audit already
+    uses. It used to accept any price up to 50% above fair value, which put 48 of
+    124 flagged names above their own fair value. A stock that is cheap but scores
+    under 50 loses its buy zone. Everything else keeps the status the audit gave it.
     """
     if df is None or df.empty or "Quality Score" not in df.columns:
         return df
@@ -2965,11 +2996,21 @@ def apply_quality_status(df: pd.DataFrame) -> pd.DataFrame:
     gate = out["Quality Gate"].astype(str) if "Quality Gate" in out.columns else pd.Series("PASS", index=out.index)
     status = out["Status"].astype(str)
     gate_ok = ~gate.str.contains("NO FILINGS", na=False) & (gate == "PASS")
-    strong = (q >= 65) & gate_ok & np.isfinite(price) & np.isfinite(fair) & (price <= fair * 1.5)
+    safe = pd.to_numeric(out.get("Safe Buy / Stop"), errors="coerce")
+    if safe.notna().any():
+        cheap_enough = safe.gt(0) & price.le(safe)
+    else:
+        cheap_enough = np.isfinite(fair) & price.le(fair)
+    strong = (q >= 65) & gate_ok & np.isfinite(price) & cheap_enough
     weak = q < 50
-    open_slot = status.str.startswith(("Tactical", "Cheap, but", "Wait (", "Near (", "At 52W"))
+    # "Wait (N% dip)" means the audit wants a lower price, so it is never reopened.
+    open_slot = status.str.startswith(("Tactical", "Cheap, but", "Near ("))
     out.loc[open_slot & strong, "Status"] = "IN BUY ZONE"
-    out.loc[(status == "IN BUY ZONE") & weak, "Status"] = "Buy Zone (weak quality)"
+    # A saved row from an older scoring version can claim a buy zone it no
+    # longer earns, because the old rule allowed 1.5x fair value.
+    out.loc[(status == "IN BUY ZONE") & np.isfinite(price) & ~cheap_enough,
+            "Status"] = "Wait (above safe buy)"
+    out.loc[(out["Status"] == "IN BUY ZONE") & weak, "Status"] = "Buy Zone (weak quality)"
     out["Quality Rank %"] = (q.rank(pct=True) * 100).round(0)
     return out
 
@@ -2980,7 +3021,11 @@ def sell_discipline(row: dict) -> tuple[str, str]:
     price = _num(row.get("Price"), 0.0)
     fair = _num(row.get("Fair Value"))
     upside = ((fair - price) / price * 100.0) if (np.isfinite(fair) and price > 0) else np.nan
-    gates = bool(risk.get("gates"))
+    gate_list = [str(g) for g in (risk.get("gates") or [])]
+    # The Beneish M-score flags about 17 in 100 honest companies on its own, so
+    # on its own it is a warning, not an exit. A second gate or a red flag still is.
+    hard_gates = [g for g in gate_list if not g.upper().startswith("BENEISH")]
+    gates = bool(hard_gates)
     debt_danger = bool(risk.get("debt_danger"))
     acc_flag = str(risk.get("acc_flag", ""))
     roic_spread = _num(risk.get("roic_spread"), 0.0)
@@ -2989,9 +3034,23 @@ def sell_discipline(row: dict) -> tuple[str, str]:
     fcf_ev_yield = _num(row.get("FCF/EV %"), 0.0)
     ev_ebit = _num(row.get("EV / EBIT"))
     status = str(row.get("Status", ""))
-    if gates or roic_spread < 0 or acc_flag == "Red Flag" or debt_danger:
-        return ("Review / Exit Risk",
-                "Risk gate, negative ROIC spread, leverage strain, or accounting red flag warrants thesis review.")
+    flags = []
+    if hard_gates:
+        flags.append("risk gate: " + ", ".join(hard_gates))
+    elif gate_list:
+        flags.append("Beneish M-score")
+    if roic_spread < 0:
+        flags.append(f"negative ROIC spread ({roic_spread:.1f}%)")
+    if acc_flag == "Red Flag":
+        flags.append("accruals red flag")
+    if debt_danger:
+        flags.append("leverage strain")
+    # One flag is common and is often a single-year artefact, so it is watched.
+    # Two independent flags is the exit signal.
+    if len(flags) >= 2:
+        return ("Review / Exit Risk", "Two or more red flags: " + "; ".join(flags) + ".")
+    if flags:
+        return ("Hold (Watch Risk)", "One red flag only: " + flags[0] + ".")
     fcf_trails = (not is_fin and fcf_ev_yield > 0 and fcf_ev_yield < rf_pct - 1.5
                   and np.isfinite(ev_ebit) and ev_ebit > 26.0)
     rich = np.isfinite(upside) and upside <= -20.0
@@ -3606,7 +3665,7 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             "10-K URL": sec_links.get("k10_url", ""),
             "DEF 14A URL": sec_links.get("def14a_url", ""),
             "Strat Pts (/12)": strat_pts,
-            "Inst Pts (/18)": inst_pts,
+            "Inst Pts (/20)": inst_pts,
             "Moat Pillars (/5)": moat_count,
             "Price": round(float(price), 2),
             "Fair Value": round(float(fair_val), 2),
@@ -3985,7 +4044,7 @@ def build_industry_top10_df(df: pd.DataFrame) -> pd.DataFrame:
     rows = []
     for ind, grp in df.groupby("Industry"):
         top_ind = grp.sort_values(
-            by=["Composite Score", "Inst Pts (/18)", "ROIC Spread %"],
+            by=["Composite Score", "Inst Pts (/20)", "ROIC Spread %"],
             ascending=[False, False, False],
         ).head(10).copy()
         top_ind.insert(0, "Ind Rank", range(1, len(top_ind) + 1))
@@ -4003,7 +4062,7 @@ def get_top_passers_for_test(df: pd.DataFrame, test_name: str, top_n: int = 3) -
         return 0 if v is None else v
     temp["Test Pts"] = temp["Test Breakdown"].apply(_pts)
     passers = temp[temp["Test Pts"] >= 1].sort_values(
-        by=["Test Pts", "Composite Score", "Inst Pts (/18)", "ROIC Spread %"],
+        by=["Test Pts", "Composite Score", "Inst Pts (/20)", "ROIC Spread %"],
         ascending=[False, False, False, False],
     ).head(top_n).copy()
     passers["Test Rating"] = passers["Test Pts"].map({2: "Full (2/2)", 1: "Part (1/2)"})
@@ -4040,10 +4099,10 @@ def scan_value_quality_rank(df: pd.DataFrame, top_n: int = 10) -> pd.DataFrame:
 
     Old-style tests use fixed cut-offs. This method puts every stock on a
     0-100 scale against today's scan, so a quiet market and a cheap market
-    score the same. It needs all six numbers. On 4,362 company-years from 2010
-    to 2025 (delisted members included) the top fifth beat the average member by
-    about 5 points a year, in 11 of 16 years. The simplest pair that worked,
-    book/market with gross profit/assets, reached 5.9 points in 12 of 16 years.
+    score the same. It needs all six numbers. On 4,553 company-years from 2010
+    to 2025 (delisted members included) the measured mix nearest this one beat the
+    average member by about 5 points a year, in 11 of 16 years. The best pair in
+    the same search reached 8.2 points in 12 of 16 years.
     """
     if df is None or df.empty:
         return pd.DataFrame()
@@ -4134,7 +4193,9 @@ def render_corridor_and_trend(item_data):
     )
 
     span = max(hi_52 - lo_52, 0.01)
-    pos_pct = int(np.clip(((item_data["Price"] - lo_52) / span) * 100, 0, 100))
+    _px = _num(item_data.get("Price"))
+    pos_pct = (int(np.clip(((_px - lo_52) / span) * 100, 0, 100))
+               if (np.isfinite(_px) and np.isfinite(span) and span > 0) else 0)
     st.progress(
         pos_pct / 100.0,
         text=f"52W Position: {pos_pct}% (Low ${lo_52:.2f} ── Buy {_money(item_data.get('Safe Buy / Stop'))} [{item_data['Status']}] ── High ${hi_52:.2f})",
@@ -4604,9 +4665,11 @@ def render_value_verdict(item_data):
                                for r in rows]), width="stretch", hide_index=True)
     st.caption("Bands: book-to-market 0.67 (P/B 1.5) and 0.33 (P/B 3); earnings yield 8% and 5%; "
                "Piotroski 7; Altman 3 and 1.8; Ohlson O -3.2 (3.8% distress) and -1.0; "
-               "shareholder yield 4% and 2%. On 1,760 company-years from 2010 to 2025, the top "
-               "fifth on value plus quality beat the average stock by 7.2% a year after costs, "
-               "in 81% of years. That test used surviving large caps, so it is evidence, not a promise.")
+               "shareholder yield 4% and 2%. On 4,553 company-years from 2010 to 2025, with "
+               "delisted names included, the best value-plus-quality mix in the same search "
+               "(book/market, gross profit/assets, accruals, Ohlson O) put the top fifth 8.2 points "
+               "a year above the average member, in 12 of 16 years. Book/market with Piotroski and "
+               "accruals reached 5.0 points in 12 of 16 years. It is evidence, not a promise.")
 
 
 def render_key_numbers(item_data):
@@ -4755,8 +4818,20 @@ def load_holdings() -> list[dict]:
             data = json.loads(raw or "[]")
         except Exception:
             continue
-        if isinstance(data, list) and data:
-            return [h for h in data if isinstance(h, dict) and h.get("ticker")]
+        if not isinstance(data, list):
+            continue
+        clean = []
+        for h in data:
+            if not isinstance(h, dict) or not h.get("ticker"):
+                continue
+            try:
+                clean.append({"ticker": str(h["ticker"]).upper().replace(".", "-"),
+                              "shares": float(h.get("shares") or 0),
+                              "avg_cost": float(h.get("avg_cost") or 0)})
+            except (TypeError, ValueError):
+                continue
+        if clean:
+            return clean
     return []
 
 
@@ -4770,7 +4845,18 @@ def save_holdings(rows: list[dict]) -> str:
 
 
 def evaluate_user_holdings_list(holdings: list[dict], cik_map: dict, macro: dict) -> tuple[pd.DataFrame, list[dict]]:
-    cash_pct = 30 if "Defensive" in macro["regime"] else (20 if "Caution" in macro["regime"] else (12 if "Balanced" in macro["regime"] else 5))
+    # An unknown regime must not look like a risk-on one. It used to fall to 5%.
+    regime_txt = str(macro.get("regime", ""))
+    if "Defensive" in regime_txt:
+        cash_pct = 30
+    elif "Caution" in regime_txt:
+        cash_pct = 20
+    elif "Balanced" in regime_txt:
+        cash_pct = 12
+    elif "Risk-On" in regime_txt or "Favorable" in regime_txt:
+        cash_pct = 5
+    else:
+        cash_pct = 20
     rows = []
     sell_alerts = []
     for h in holdings:
@@ -5404,8 +5490,8 @@ def render_test_inspector(subset_df: pd.DataFrame, key_prefix: str):
         for _, r in subset_df.iterrows()
     ]
     choice = st.selectbox("Select stock", options, key=f"inspect_{key_prefix}", label_visibility="collapsed")
-    chosen_ticker = choice.split(" — ")[0].strip()
-    row = subset_df[subset_df["Ticker"] == chosen_ticker].iloc[0]
+    # Index by position: a company name can hold " — ", which broke the lookup.
+    row = subset_df.reset_index(drop=True).iloc[list(options).index(choice)]
 
     render_corridor_and_trend(row)
     render_fair_value_methods(row)
@@ -5451,13 +5537,25 @@ def run_scheduled_headless():
     # The weekday job runs three times a day. Each run takes one third of the
     # list, so no run hits the 40 minute limit and the whole index is covered by
     # the last run. A single run of the app by hand takes a slice too.
+    # The cron string decides the third. Choosing by wall-clock hour went wrong
+    # when GitHub started the 20:05 run at 20:58, and that third was skipped.
+    slot = os.environ.get("SCAN_SLOT", "").strip()
     hour = datetime.datetime.now(datetime.timezone.utc).hour
-    slice_no = 0 if hour < 16 else (1 if hour < 18 else 2)
+    if slot.startswith("30 14"):
+        slice_no = 0
+    elif slot.startswith("0 17") or slot.startswith("00 17"):
+        slice_no = 1
+    elif slot.startswith("30 19"):
+        slice_no = 2
+    else:
+        slice_no = 0 if hour < 16 else (1 if hour < 18 else 2)
     override = os.environ.get("SCAN_SLICE", "").strip()
     if override.isdigit():
         slice_no = int(override) % 3
-    if len(candidates) > 220:
-        candidates = [c for i, c in enumerate(candidates) if i % 3 == slice_no]
+    if len(candidates) < 450:
+        # A short list means the member page and the saved list both failed.
+        raise SystemExit(f"Scan failed: only {len(candidates)} candidates, expected the S&P 500.")
+    candidates = [c for i, c in enumerate(candidates) if i % 3 == slice_no]
     print(f"Scanning {len(candidates)} names (S&P 500 slice {slice_no + 1} of 3).")
     results = []
     for sym in candidates:
@@ -5470,7 +5568,7 @@ def run_scheduled_headless():
         raise SystemExit(f"Scan failed: 0 of {len(candidates)} audits returned data.")
 
     df = pd.DataFrame(results).sort_values(
-        by=["Composite Score", "Inst Pts (/18)", "ROIC Spread %"],
+        by=["Composite Score", "Inst Pts (/20)", "ROIC Spread %"],
         ascending=[False, False, False],
     ).reset_index(drop=True)
     df.insert(0, "Rank", df.index + 1)
@@ -5489,16 +5587,17 @@ def run_scheduled_headless():
         min_score = 70.0
     send_summary = get_secret_default("ALERT_DAILY_SUMMARY", "0") in {"1", "true", "True"}
 
-    # Check user's actual owned holdings (MY_HOLDINGS_JSON) for Sell / Trim / 8-K triggers
-    holdings_raw = get_secret_default("MY_HOLDINGS_JSON", "[]")
+    # Check the user's holdings once a day, not once per slice. The app writes
+    # holdings.json, so it is read here as well as the MY_HOLDINGS_JSON secret.
     sell_hits = []
-    try:
-        parsed_h = json.loads(holdings_raw)
-        if isinstance(parsed_h, list) and parsed_h:
-            macro_now = fetch_macro_regime()
-            _, sell_hits = evaluate_user_holdings_list(parsed_h, cik_map, macro_now)
-    except Exception as exc:
-        print("MY_HOLDINGS_JSON ignored:", exc)
+    if slice_no == 0:
+        parsed_h = load_holdings()
+        if parsed_h:
+            try:
+                macro_now = fetch_macro_regime()
+                _, sell_hits = evaluate_user_holdings_list(parsed_h, cik_map, macro_now)
+            except Exception as exc:
+                print("holdings check skipped:", exc)
 
     buy_hits = df[
         (df["Bucket"] == "Core Quality")
@@ -5683,7 +5782,7 @@ with st.container(border=True):
             rev3_disp = (f"{res['3Y Revenue Growth %']:+.1f}%"
                          if pd.notna(res.get("3Y Revenue Growth %")) else "N/A")
             st.caption(
-                f"Strategy: **{res['Strat Pts (/12)']}/12** | Institutional: **{res['Inst Pts (/18)']}/18** | "
+                f"Strategy: **{res['Strat Pts (/12)']}/12** | Institutional: **{res['Inst Pts (/20)']}/20** | "
                 f"Moat: **{res['Moat Pillars (/5)']}/5** | ROE: **{res['ROE %']}%** | "
                 f"3Y Rev Growth (SEC): **{rev3_disp}** | "
                 f"ROIIC: **{roiic_disp}** | ROIC Spread: **{res['ROIC Spread %']}%** | Altman Z: **{alt_disp}** | Gates: **{res['Gates']}**"
@@ -5986,7 +6085,9 @@ with st.expander("⚙️ Market Scan Parameters", expanded=False):
     with c_b:
         budget = st.number_input("Budget ($)", min_value=10.0, value=100.0, step=10.0)
     with c_m:
-        max_stocks = st.slider("Max Stocks", min_value=25, max_value=250, value=150, step=5)
+        # 520 covers the whole index. The old cap of 250 meant a manual scan
+        # could never see the S&P 500 even though the scheduled one does.
+        max_stocks = st.slider("Max Stocks", min_value=25, max_value=520, value=520, step=5)
     with c_s:
         min_alert_score = st.slider("Alert Min Score", min_value=50, max_value=90, value=70, step=5)
 
@@ -6008,11 +6109,12 @@ if st.button("🚀 Run Full Market Discovery Scan", type="primary"):
         st.error("No stocks returned data. Check your internet connection and retry.")
     else:
         df = pd.DataFrame(results).sort_values(
-            by=["Composite Score", "Inst Pts (/18)", "ROIC Spread %"],
+            by=["Composite Score", "Inst Pts (/20)", "ROIC Spread %"],
             ascending=[False, False, False],
         ).reset_index(drop=True)
         df.insert(0, "Rank", df.index + 1)
-        df["Percentile"] = (df["Composite Score"].rank(pct=True) * 100).round(0).astype(int)
+        # A single NaN score must not throw away a long scan at the last step.
+        df["Percentile"] = (df["Composite Score"].rank(pct=True) * 100).round(0).fillna(-1).astype(int)
         df, pe_table = apply_live_sector_pe(df)
         df = apply_quality_status(df)
         st.session_state["sector_pe_table"] = pe_table
@@ -6170,7 +6272,7 @@ if "scan_df" in st.session_state:
             sel_label = st.selectbox("Choose Industry", ind_options, label_visibility="collapsed")
             chosen_ind = sel_label.rsplit(" (", 1)[0]
             ind_sub = df[df["Industry"] == chosen_ind].sort_values(
-                by=["Composite Score", "Inst Pts (/18)", "ROIC Spread %"],
+                by=["Composite Score", "Inst Pts (/20)", "ROIC Spread %"],
                 ascending=[False, False, False],
             ).head(10).copy()
             ind_sub.insert(0, "Ind #", range(1, len(ind_sub) + 1))
@@ -6185,7 +6287,7 @@ if "scan_df" in st.session_state:
             render_buy_zone_metric(df)
             for ind in industries_sorted:
                 ind_sub = df[df["Industry"] == ind].sort_values(
-                    by=["Composite Score", "Inst Pts (/18)", "ROIC Spread %"],
+                    by=["Composite Score", "Inst Pts (/20)", "ROIC Spread %"],
                     ascending=[False, False, False],
                 ).head(10).copy()
                 ind_sub.insert(0, "Ind #", range(1, len(ind_sub) + 1))
@@ -6254,9 +6356,12 @@ if "scan_df" in st.session_state:
                                            "Method Score", "Status", "Industry", "Company"]],
                                  width="stretch", hide_index=True)
                     st.caption("Every stock is scored against the other stocks in today's scan, not "
-                               "against a fixed cut-off. Measured on 1,760 company-years (2010-2025): "
-                               "the top fifth beat the average stock by 10.9 points a year, in 12 of "
-                               "16 years. Surviving large caps only, so it is evidence, not a promise.")
+                               "against a fixed cut-off. Measured on 4,553 company-years "
+                               "(2010-2025, delisted names included): the best mix in the same search "
+                               "(book/market, gross profit/assets, accruals, Ohlson O) beat the average "
+                               "member by 8.2 points a year, in 12 of 16 years. Book/market with "
+                               "Piotroski and accruals reached 5.0 points in 12 of 16 years. "
+                               "It is evidence, not a promise.")
             vq_top = get_top_value_quality(df, top_n=3)
             with st.expander(f"💵 Value + Quality — Top {len(vq_top)} Passers", expanded=True):
                 if vq_top.empty:

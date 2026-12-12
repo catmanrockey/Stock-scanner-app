@@ -1,27 +1,27 @@
-2026-12-12 21:05:03.613 WARNING streamlit.runtime.caching.cache_data_api: No runtime found, using MemoryCacheStorageManager
-2026-12-12 21:05:03.635 No runtime found, using MemoryCacheStorageManager
-2026-12-12 21:05:03.637 No runtime found, using MemoryCacheStorageManager
-2026-12-12 21:05:03.639 No runtime found, using MemoryCacheStorageManager
-2026-12-12 21:05:03.639 No runtime found, using MemoryCacheStorageManager
-2026-12-12 21:05:03.640 No runtime found, using MemoryCacheStorageManager
-2026-12-12 21:05:03.642 No runtime found, using MemoryCacheStorageManager
-2026-12-12 21:05:03.645 No runtime found, using MemoryCacheStorageManager
-2026-12-12 21:05:03.646 No runtime found, using MemoryCacheStorageManager
-2026-12-12 21:05:03.657 No runtime found, using MemoryCacheStorageManager
-2026-12-12 21:05:03.660 No runtime found, using MemoryCacheStorageManager
-2026-12-12 21:05:03.661 No runtime found, using MemoryCacheStorageManager
-2026-12-12 21:05:03.662 No runtime found, using MemoryCacheStorageManager
-2026-12-12 21:05:03.664 No runtime found, using MemoryCacheStorageManager
-2026-12-12 21:05:03.664 No runtime found, using MemoryCacheStorageManager
-2026-12-12 21:05:03.665 No runtime found, using MemoryCacheStorageManager
-2026-12-12 21:05:03.823 No runtime found, using MemoryCacheStorageManager
-2026-12-12 21:06:04.232 No runtime found, using MemoryCacheStorageManager
-2026-12-12 21:06:05.143 No runtime found, using MemoryCacheStorageManager
-2026-12-12 21:06:05.770 No runtime found, using MemoryCacheStorageManager
-2026-12-12 21:06:06.463 No runtime found, using MemoryCacheStorageManager
-2026-12-12 21:06:06.585 No runtime found, using MemoryCacheStorageManager
-2026-12-12 21:06:08.816 No runtime found, using MemoryCacheStorageManager
-[2026-12-12T21:05:03.664791+00:00] Starting scheduled discovery scan...
+2026-12-12 21:20:45.516 WARNING streamlit.runtime.caching.cache_data_api: No runtime found, using MemoryCacheStorageManager
+2026-12-12 21:20:45.531 No runtime found, using MemoryCacheStorageManager
+2026-12-12 21:20:45.532 No runtime found, using MemoryCacheStorageManager
+2026-12-12 21:20:45.534 No runtime found, using MemoryCacheStorageManager
+2026-12-12 21:20:45.534 No runtime found, using MemoryCacheStorageManager
+2026-12-12 21:20:45.535 No runtime found, using MemoryCacheStorageManager
+2026-12-12 21:20:45.535 No runtime found, using MemoryCacheStorageManager
+2026-12-12 21:20:45.536 No runtime found, using MemoryCacheStorageManager
+2026-12-12 21:20:45.537 No runtime found, using MemoryCacheStorageManager
+2026-12-12 21:20:45.544 No runtime found, using MemoryCacheStorageManager
+2026-12-12 21:20:45.547 No runtime found, using MemoryCacheStorageManager
+2026-12-12 21:20:45.548 No runtime found, using MemoryCacheStorageManager
+2026-12-12 21:20:45.548 No runtime found, using MemoryCacheStorageManager
+2026-12-12 21:20:45.550 No runtime found, using MemoryCacheStorageManager
+2026-12-12 21:20:45.550 No runtime found, using MemoryCacheStorageManager
+2026-12-12 21:20:45.551 No runtime found, using MemoryCacheStorageManager
+2026-12-12 21:20:45.701 No runtime found, using MemoryCacheStorageManager
+2026-12-12 21:21:46.137 No runtime found, using MemoryCacheStorageManager
+2026-12-12 21:21:46.642 No runtime found, using MemoryCacheStorageManager
+2026-12-12 21:21:47.292 No runtime found, using MemoryCacheStorageManager
+2026-12-12 21:21:47.952 No runtime found, using MemoryCacheStorageManager
+2026-12-12 21:21:48.046 No runtime found, using MemoryCacheStorageManager
+2026-12-12 21:21:50.939 No runtime found, using MemoryCacheStorageManager
+[2026-12-12T21:20:45.551271+00:00] Starting scheduled discovery scan...
 Scanning 173 names (S&P 500 slice 2 of 3).
 Live sector P/E: {'Basic Materials': 16.9, 'Consumer Cyclical': 22.45, 'Consumer Defensive': 20.3, 'Energy': 10.35, 'Financial Services': 11.15, 'Healthcare': 31.0, 'Industrials': 22.6, 'Real Estate': 33.55, 'Technology': 30.0, 'Utilities': 18.65}
 No alert channel configured yet.

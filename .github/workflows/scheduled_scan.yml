@@ -9,9 +9,10 @@ on:
 permissions:
   contents: write
 
-# One scan at a time. Two overlapping runs would double-alert and fight over the log.
+# One scan at a time, and never next to a data job that also pushes: the whole
+# repository uses one write group so two jobs cannot fight over a push.
 concurrency:
-  group: scheduled-scan
+  group: repo-write
   cancel-in-progress: false
 
 jobs:
@@ -32,11 +33,24 @@ jobs:
         run: |
           pip install -r requirements.txt
 
-      - name: Run the S&P 500 scan and send email alerts
+      # Every setting the headless run reads must be passed here. Before this,
+      # only the email three were exported, so phone push and holdings alerts
+      # could never fire from GitHub even when the secret was saved.
+      - name: Run the S&P 500 scan and send alerts
         env:
           ALERT_RECIPIENT_EMAIL: ${{ secrets.ALERT_RECIPIENT_EMAIL }}
           SENDER_GMAIL: ${{ secrets.SENDER_GMAIL }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          ALERT_PHONE: ${{ secrets.ALERT_PHONE }}
+          ALERT_CARRIER: ${{ secrets.ALERT_CARRIER }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          ALERT_MIN_SCORE: ${{ secrets.ALERT_MIN_SCORE }}
+          ALERT_DAILY_SUMMARY: ${{ secrets.ALERT_DAILY_SUMMARY }}
+          MY_HOLDINGS_JSON: ${{ secrets.MY_HOLDINGS_JSON }}
+          SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
+          # The cron string picks the third of the index. A run that starts late
+          # still takes its own part instead of repeating the one before it.
+          SCAN_SLOT: ${{ github.event.schedule }}
         run: |
           python android_scanner_app.py --scheduled
 
@@ -52,8 +66,15 @@ jobs:
           done
           if git diff --staged --quiet; then
             echo "Nothing new to save."
-          else
-            git commit -m "Save the weekday scan log"
-            git pull --rebase --quiet origin main
-            git push
+            exit 0
           fi
+          git commit -m "Save the weekday scan log"
+          for i in 1 2 3; do
+            if git pull --rebase --quiet --autostash origin main && git push; then
+              exit 0
+            fi
+            echo "push attempt $i failed; retrying"
+            sleep 5
+          done
+          echo "::error::could not push the scan log after three tries"
+          exit 1

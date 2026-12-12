@@ -1,12 +1,12 @@
 # Data check
 
-Run 2026-12-12 21:16. 19 pass, 6 warn, 1 fail.
+Run 2026-12-12 21:52. 19 pass, 7 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
 | prices | PASS | 764 files read, 0 with duplicate dates |
 | prices | PASS | 0 files hold a zero or negative price |
-| prices | FAIL | 5 files jump 60% or more on five days or more: yahoo:PARA(5), tiingo:CHK(5), tiingo:EP(22), tiingo:GME(6), tiingo:MI(5) |
+| prices | WARN | 5 files jump 60% or more on five days or more: yahoo:PARA(5), tiingo:CHK(5), tiingo:EP(22), tiingo:GME(6), tiingo:MI(5) |
 | prices | WARN | 3 files where adjusted and raw close disagree by more than 50x (['CHK', 'MI', 'NBR']) |
 | prices | PASS | 0 live names have no price for 45+ days |
 | prices x2 | WARN | 27 names in both sources, 7 disagree on total return by 2+ points (worst APH -17.7%) |
@@ -25,7 +25,7 @@ Run 2026-12-12 21:16. 19 pass, 6 warn, 1 fail.
 | list | PASS | 0 repeated tickers (), 25 rows without a CIK |
 | list | PASS | 502 names are marked as current members; the index holds 500 |
 | list | WARN | members per July: 494 to 524 |
-| panel | PASS | 4,441 rows, 468 names, 0 duplicate (ticker, year) |
+| panel | PASS | 4,553 rows, 488 names, 0 duplicate (ticker, year) |
 | panel | PASS | forward return -75.3% to +839.8% |
 | panel | PASS | signals inside their stated units |
 | panel | PASS | 0 of 80 sampled forward returns differ from the price files |

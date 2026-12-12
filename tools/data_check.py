@@ -102,7 +102,9 @@ def main() -> None:
         f"{len(files)} files read, {dup_dates} with duplicate dates")
     add("prices", "PASS" if not zero_px else "FAIL",
         f"{zero_px} files hold a zero or negative price")
-    add("prices", "PASS" if not jumpy else "FAIL",
+    # A real squeeze (GME) and a real takeover (PARA) also jump. The panel
+    # builder drops a series with more than five, so this is a review list.
+    add("prices", "PASS" if not jumpy else "WARN",
         f"{len(jumpy)} files jump 60% or more on five days or more: "
         + ", ".join(f"{t}({n})" for t, n in jumpy[:6])
         if jumpy else "no file jumps 60% or more on five days")

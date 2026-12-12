@@ -172,3 +172,349 @@ Date,Rank,Ticker,Composite Score,Price,Bucket,Status,Fair Value,Analyst Target,F
 2026-12-12,171,F,14.3,11.67,Tactical / Cyclical,"Cheap, but not Core Quality",19.64,15.01632,68.3,15T-2026.4
 2026-12-12,172,APO,12.9,110.85,Tactical / Cyclical,Tactical (no buy zone),68.86,146.2857,-37.9,15T-2026.4
 2026-12-12,173,KKR,9.2,90.1,Tactical / Cyclical,Tactical (no buy zone),90.63,121.76545,0.6,15T-2026.4
+2026-12-12,1,EXPD,83.7,201.22,Core Quality,IN BUY ZONE,178.13,206.5,-11.5,15T-2026.4
+2026-12-12,2,COST,81.3,1048.88,Core Quality,IN BUY ZONE,960.87,1109.0555,-8.4,15T-2026.4
+2026-12-12,3,GRMN,78.1,275.48,Core Quality,IN BUY ZONE,205.16,300.75,-25.5,15T-2026.4
+2026-12-12,4,ALLE,77.0,186.15,Core Quality,IN BUY ZONE,183.64,198.36365,-1.4,15T-2026.4
+2026-12-12,5,AAPL,74.8,338.65,Core Quality,IN BUY ZONE,234.3,349.41104,-30.8,15T-2026.4
+2026-12-12,6,RMD,74.8,237.14,Tactical / Cyclical,IN BUY ZONE,245.45,264.33472,3.5,15T-2026.4
+2026-12-12,7,STX,74.8,509.54,Tactical / Cyclical,Tactical (no buy zone),610.57,975.875,19.8,15T-2026.4
+2026-12-12,8,COP,74.8,128.37,Core Quality,Wait (9% dip),149.97,153.5,16.8,15T-2026.4
+2026-12-12,9,CL,73.9,96.65,Core Quality,IN BUY ZONE,103.04,102.05,6.6,15T-2026.4
+2026-12-12,10,TPR,72.2,120.92,Tactical / Cyclical,IN BUY ZONE,164.96,164.25,36.4,15T-2026.4
+2026-12-12,11,JKHY,71.7,153.46,Core Quality,IN BUY ZONE,166.17,200.6842,8.3,15T-2026.4
+2026-12-12,12,SEIC,70.6,101.58,Core Quality,IN BUY ZONE,116.1,123.125,14.3,15T-2026.4
+2026-12-12,13,WAT,70.5,460.78,Tactical / Cyclical,Tactical (no buy zone),248.46,509.65207,-46.1,15T-2026.4
+2026-12-12,14,UNH,70.2,341.69,Core Quality,IN BUY ZONE,505.42,471.96268,47.9,15T-2026.4
+2026-12-12,15,SN,69.3,241.23,Tactical / Cyclical,Tactical (no buy zone),98.78,252.08214,-59.1,15T-2026.4
+2026-12-12,16,TEL,69.3,206.2,Core Quality,IN BUY ZONE,225.05,258.3684,9.1,15T-2026.4
+2026-12-12,17,AMGN,68.4,472.32,Tactical / Cyclical,Tactical (no buy zone),389.68,445.0457,-17.5,15T-2026.4
+2026-12-12,18,ITW,67.8,274.45,Core Quality,IN BUY ZONE,243.61,288.26358,-11.2,15T-2026.4
+2026-12-12,19,AIZ,67.6,300.1,Core Quality,Near (7% dip),329.66,357.83334,9.9,15T-2026.4
+2026-12-12,20,FTNT,67.3,173.11,Tactical / Cyclical,Tactical (no buy zone),93.19,149.81812,-46.2,15T-2026.4
+2026-12-12,21,CTSH,67.2,61.42,Tactical / Cyclical,IN BUY ZONE,89.66,70.15556,46.0,15T-2026.4
+2026-12-12,22,ABBV,66.8,290.78,Tactical / Cyclical,IN BUY ZONE,267.59,319.55557,-8.0,15T-2026.4
+2026-12-12,23,MDT,66.4,91.3,Core Quality,Buy Zone (weak quality),117.69,108.0,28.9,15T-2026.4
+2026-12-12,24,MPWR,65.9,1361.21,Tactical / Cyclical,Tactical (no buy zone),608.25,1831.3572,-55.3,15T-2026.4
+2026-12-12,25,MAR,65.9,417.82,Tactical / Cyclical,Tactical (no buy zone),240.59,425.23077,-42.4,15T-2026.4
+2026-12-12,26,ADSK,65.2,229.44,Tactical / Cyclical,IN BUY ZONE,319.42,308.4203,39.2,15T-2026.4
+2026-12-12,27,HAS,64.3,118.85,Tactical / Cyclical,IN BUY ZONE,130.9,128.46153,10.1,15T-2026.4
+2026-12-12,28,BMY,63.8,59.9,Core Quality,IN BUY ZONE,70.85,65.375,18.3,15T-2026.4
+2026-12-12,29,CHD,63.3,111.59,Tactical / Cyclical,IN BUY ZONE,96.45,112.16667,-13.6,15T-2026.4
+2026-12-12,30,CINF,63.3,176.46,Core Quality,Wait (45% dip),114.29,192.83333,-35.2,15T-2026.4
+2026-12-12,31,HWM,62.5,234.27,Tactical / Cyclical,Tactical (no buy zone),122.07,295.8095,-47.9,15T-2026.4
+2026-12-12,32,VRTX,62.5,521.38,Tactical / Cyclical,Tactical (no buy zone),345.03,595.7857,-33.8,15T-2026.4
+2026-12-12,33,SYF,62.5,62.47,Core Quality,IN BUY ZONE,95.62,85.375,53.1,15T-2026.4
+2026-12-12,34,WMT,62.0,124.17,Core Quality,Wait (57% dip),68.27,136.80489,-45.0,15T-2026.4
+2026-12-12,35,ROP,62.0,467.47,Tactical / Cyclical,Tactical (no buy zone),430.36,471.8207,-7.9,15T-2026.4
+2026-12-12,36,CME,61.5,314.63,Core Quality,Wait (53% dip),172.99,321.9375,-45.0,15T-2026.4
+2026-12-12,37,GOOG,61.1,264.8,Core Quality,IN BUY ZONE,388.62,388.625,46.8,15T-2026.4
+2026-12-12,38,FITB,61.1,46.32,Tactical / Cyclical,Tactical (no buy zone),52.83,61.34524,14.1,15T-2026.4
+2026-12-12,39,CVX,59.9,198.47,Core Quality,Wait (11% dip),226.99,243.16667,14.4,15T-2026.4
+2026-12-12,40,PKG,59.8,240.99,Core Quality,Wait (38% dip),192.76,277.7,-20.0,15T-2026.4
+2026-12-12,41,SBUX,59.3,102.76,Tactical / Cyclical,Tactical (no buy zone),63.16,111.58065,-38.5,15T-2026.4
+2026-12-12,42,ECL,59.2,303.04,Tactical / Cyclical,Tactical (no buy zone),134.33,345.0,-55.7,15T-2026.4
+2026-12-12,43,FAST,58.8,52.41,Tactical / Cyclical,Tactical (no buy zone),26.93,50.91538,-48.6,15T-2026.4
+2026-12-12,44,DGX,58.7,264.44,Tactical / Cyclical,Tactical (no buy zone),226.52,258.625,-14.3,15T-2026.4
+2026-12-12,45,WTW,58.4,350.25,Tactical / Cyclical,Tactical (no buy zone),384.16,384.1579,9.7,15T-2026.4
+2026-12-12,46,FFIV,58.2,398.95,Tactical / Cyclical,IN BUY ZONE,350.08,439.66666,-12.2,15T-2026.4
+2026-12-12,47,STE,57.8,251.33,Tactical / Cyclical,Tactical (no buy zone),240.85,281.42856,-4.2,15T-2026.4
+2026-12-12,48,AXP,57.3,300.52,Core Quality,Wait (15% dip),301.11,364.33167,0.2,15T-2026.4
+2026-12-12,49,PH,57.2,935.62,Core Quality,IN BUY ZONE,764.65,1142.9316,-18.3,15T-2026.4
+2026-12-12,50,REGN,57.2,1041.1,Tactical / Cyclical,Tactical (no buy zone),816.5,1010.69464,-21.6,15T-2026.4
+2026-12-12,51,LII,56.9,358.58,Tactical / Cyclical,IN BUY ZONE,316.8,370.76923,-11.7,15T-2026.4
+2026-12-12,52,IR,56.1,85.06,Tactical / Cyclical,Tactical (no buy zone),78.1,97.136,-8.2,15T-2026.4
+2026-12-12,53,HON,55.8,227.76,Core Quality,Wait (16% dip),244.61,256.26086,7.4,15T-2026.4
+2026-12-12,54,IBM,55.8,275.3,Core Quality,Wait (17% dip),293.35,273.52042,6.6,15T-2026.4
+2026-12-12,55,GLW,55.7,101.88,Tactical / Cyclical,Tactical (no buy zone),65.13,169.94444,-36.1,15T-2026.4
+2026-12-12,56,LOW,55.7,228.63,Tactical / Cyclical,Tactical (no buy zone),219.19,250.39394,-4.1,15T-2026.4
+2026-12-12,57,DVN,55.6,40.91,Tactical / Cyclical,IN BUY ZONE,51.85,58.85714,26.7,15T-2026.4
+2026-12-12,58,APTV,55.4,36.34,Tactical / Cyclical,"Cheap, but not Core Quality",74.69,55.94737,105.5,15T-2026.4
+2026-12-12,59,RTX,54.8,206.04,Tactical / Cyclical,Tactical (no buy zone),174.46,227.66667,-15.3,15T-2026.4
+2026-12-12,60,LHX,54.8,265.89,Tactical / Cyclical,Tactical (no buy zone),334.01,329.0,25.6,15T-2026.4
+2026-12-12,61,BDX,54.3,209.73,Tactical / Cyclical,Tactical (no buy zone),241.37,228.46667,15.1,15T-2026.4
+2026-12-12,62,ETN,54.1,320.37,Core Quality,Wait (32% dip),279.76,456.84616,-12.7,15T-2026.4
+2026-12-12,63,ZBRA,54.1,307.62,Tactical / Cyclical,Tactical (no buy zone),387.48,410.86188,26.0,15T-2026.4
+2026-12-12,64,PNR,53.9,68.68,Core Quality,Wait (12% dip),77.25,74.8,12.5,15T-2026.4
+2026-12-12,65,TMUS,53.7,158.27,Tactical / Cyclical,"Cheap, but not Core Quality",250.08,221.2,58.0,15T-2026.4
+2026-12-12,66,TSM,53.7,330.97,Tactical / Cyclical,Low Data (8/16 tests),296.7,590.09296,-10.4,15T-2026.4
+2026-12-12,67,CASY,53.1,739.94,Core Quality,Wait (62% dip),364.97,785.86365,-50.7,15T-2026.4
+2026-12-12,68,AVY,53.1,181.7,Core Quality,Wait (14% dip),201.03,204.5,10.6,15T-2026.4
+2026-12-12,69,MET,53.0,88.72,Tactical / Cyclical,"Cheap, but not Core Quality",111.71,111.70588,25.9,15T-2026.4
+2026-12-12,70,FOX,52.9,63.19,Tactical / Cyclical,"Cheap, but not Core Quality",95.78,,51.6,15T-2026.4
+2026-12-12,71,HSIC,52.4,86.68,Tactical / Cyclical,Tactical (no buy zone),100.04,96.86667,15.4,15T-2026.4
+2026-12-12,72,AMD,52.3,420.28,Tactical / Cyclical,Tactical (no buy zone),219.96,646.19183,-47.7,15T-2026.4
+2026-12-12,73,LVS,52.1,37.85,Tactical / Cyclical,IN BUY ZONE,51.3,49.14737,35.5,15T-2026.4
+2026-12-12,74,CVS,51.9,80.16,Core Quality,IN BUY ZONE,132.48,109.19077,65.3,15T-2026.4
+2026-12-12,75,GEHC,51.6,78.41,Core Quality,Near (6% dip),94.27,89.25857,20.2,15T-2026.4
+2026-12-12,76,FISV,51.5,48.66,Tactical / Cyclical,"Cheap, but not Core Quality",65.49,65.48552,34.6,15T-2026.4
+2026-12-12,77,GNRC,51.4,205.56,Tactical / Cyclical,Tactical (no buy zone),202.94,289.22223,-1.3,15T-2026.4
+2026-12-12,78,VEEV,51.4,264.62,Tactical / Cyclical,IN BUY ZONE,204.44,319.47644,-22.7,15T-2026.4
+2026-12-12,79,BIIB,51.3,301.84,Tactical / Cyclical,Tactical (no buy zone),188.98,286.50812,-37.4,15T-2026.4
+2026-12-12,80,VRSN,51.0,324.75,Tactical / Cyclical,IN BUY ZONE,260.79,347.4,-19.7,15T-2026.4
+2026-12-12,81,ELV,51.0,369.68,Tactical / Cyclical,"Cheap, but not Core Quality",595.17,482.38095,61.0,15T-2026.4
+2026-12-12,82,TXT,51.0,81.06,Tactical / Cyclical,"Cheap, but not Core Quality",105.44,101.4,30.1,15T-2026.4
+2026-12-12,83,SNDK,50.7,85.59,Tactical / Cyclical,"Cheap, but not Core Quality",239.04,235.98958,179.3,15T-2026.4
+2026-12-12,84,MSCI,50.5,640.46,Tactical / Cyclical,Tactical (no buy zone),501.8,700.55554,-21.7,15T-2026.4
+2026-12-12,85,LYV,50.4,195.93,Tactical / Cyclical,Tactical (no buy zone),87.91,204.33333,-55.1,15T-2026.4
+2026-12-12,86,CNC,50.0,60.89,Tactical / Cyclical,"Cheap, but not Core Quality",93.49,76.11111,53.5,15T-2026.4
+2026-12-12,87,DOV,49.7,195.6,Core Quality,Wait (21% dip),196.9,234.65,0.7,15T-2026.4
+2026-12-12,88,EFX,49.5,175.83,Core Quality,IN BUY ZONE,202.34,206.8,15.1,15T-2026.4
+2026-12-12,89,APD,48.2,294.32,Tactical / Cyclical,Tactical (no buy zone),152.4,345.9091,-48.2,15T-2026.4
+2026-12-12,90,TFC,47.5,42.15,Tactical / Cyclical,"Cheap, but not Core Quality",55.17,52.91579,30.9,15T-2026.4
+2026-12-12,91,NTRS,47.3,154.38,Tactical / Cyclical,Tactical (no buy zone),180.75,180.75,17.1,15T-2026.4
+2026-12-12,92,BALL,46.9,64.75,Tactical / Cyclical,Tactical (no buy zone),43.76,73.38462,-32.4,15T-2026.4
+2026-12-12,93,XYZ,46.3,74.63,Tactical / Cyclical,Tactical (no buy zone),64.61,101.16156,-13.4,15T-2026.4
+2026-12-12,94,JCI,46.1,134.19,Core Quality,Wait (18% dip),140.97,173.14285,5.1,15T-2026.4
+2026-12-12,95,NVR,45.8,5318.78,Core Quality,Wait (10% dip),6125.47,6229.6665,15.2,15T-2026.4
+2026-12-12,96,MKC,44.0,48.46,Core Quality,Wait (10% dip),56.15,54.09786,15.9,15T-2026.4
+2026-12-12,97,DDOG,43.7,165.35,Tactical / Cyclical,Tactical (no buy zone),67.73,268.23645,-59.0,15T-2026.4
+2026-12-12,98,IBKR,43.1,77.12,Tactical / Cyclical,Tactical (no buy zone),54.08,103.225,-29.9,15T-2026.4
+2026-12-12,99,UAL,43.0,113.19,Tactical / Cyclical,"Cheap, but not Core Quality",151.52,151.52174,33.9,15T-2026.4
+2026-12-12,100,CRL,42.5,326.71,Tactical / Cyclical,Tactical (no buy zone),204.7,355.26666,-37.3,15T-2026.4
+2026-12-12,101,Q,42.4,106.23,Tactical / Cyclical,Tactical (no buy zone),104.17,170.8,-1.9,15T-2026.4
+2026-12-12,102,MMM,42.3,186.55,Tactical / Cyclical,Tactical (no buy zone),212.43,193.89647,13.9,15T-2026.4
+2026-12-12,103,CEG,42.3,225.93,Tactical / Cyclical,Tactical (no buy zone),246.78,336.8626,9.2,15T-2026.4
+2026-12-12,104,HUM,41.3,414.77,Tactical / Cyclical,Tactical (no buy zone),450.2,521.2,8.5,15T-2026.4
+2026-12-12,105,OXY,41.3,50.11,Tactical / Cyclical,"Cheap, but not Core Quality",69.21,70.03571,38.1,15T-2026.4
+2026-12-12,106,WRB,40.9,73.28,Tactical / Cyclical,Tactical (no buy zone),65.37,70.88235,-10.8,15T-2026.4
+2026-12-12,107,HLT,40.8,365.18,Tactical / Cyclical,Tactical (no buy zone),167.95,375.51852,-54.0,15T-2026.4
+2026-12-12,108,ORCL,40.8,97.18,Tactical / Cyclical,"Cheap, but not Core Quality",224.33,224.32585,130.8,15T-2026.4
+2026-12-12,109,DEO,40.5,101.62,Tactical / Cyclical,Low Data (6/16 tests),111.96,110.71429,10.2,15T-2026.4
+2026-12-12,110,TDG,40.0,1285.67,Tactical / Cyclical,Tactical (no buy zone),930.66,1453.8,-27.6,15T-2026.4
+2026-12-12,111,NWS,39.8,29.32,Tactical / Cyclical,IN BUY ZONE,29.92,,2.0,15T-2026.4
+2026-12-12,112,EVRG,39.7,81.48,Tactical / Cyclical,Tactical (no buy zone),86.59,92.67857,6.3,15T-2026.4
+2026-12-12,113,KIM,39.7,24.91,Tactical / Cyclical,Tactical (no buy zone),20.61,27.30682,-17.3,15T-2026.4
+2026-12-12,114,SO,39.7,92.47,Tactical / Cyclical,Tactical (no buy zone),88.96,98.45,-3.8,15T-2026.4
+2026-12-12,115,ETR,39.0,100.44,Tactical / Cyclical,Tactical (no buy zone),90.56,121.7619,-9.8,15T-2026.4
+2026-12-12,116,KEY,39.0,17.91,Tactical / Cyclical,"Cheap, but not Core Quality",24.89,24.895,39.0,15T-2026.4
+2026-12-12,117,RDDT,37.9,94.78,Tactical / Cyclical,"Cheap, but not Core Quality",138.76,142.122,46.4,15T-2026.4
+2026-12-12,118,NFLX,37.7,61.89,Tactical / Cyclical,IN BUY ZONE,82.96,83.80909,34.0,15T-2026.4
+2026-12-12,119,KLAC,37.6,142.1,Tactical / Cyclical,IN BUY ZONE,108.84,212.11539,-23.4,15T-2026.4
+2026-12-12,120,LYB,37.1,47.41,Tactical / Cyclical,"Cheap, but not Core Quality",79.5,70.38889,67.7,15T-2026.4
+2026-12-12,121,XEL,37.1,75.51,Tactical / Cyclical,Tactical (no buy zone),84.58,90.92105,12.0,15T-2026.4
+2026-12-12,122,IVZ,37.0,27.75,Tactical / Cyclical,"Cheap, but not Core Quality",35.67,35.66667,28.5,15T-2026.4
+2026-12-12,123,GM,36.3,84.13,Tactical / Cyclical,"Cheap, but not Core Quality",145.11,102.08333,72.5,15T-2026.4
+2026-12-12,124,CBRE,36.0,135.02,Tactical / Cyclical,Tactical (no buy zone),139.29,170.25,3.2,15T-2026.4
+2026-12-12,125,D,35.3,63.72,Tactical / Cyclical,Tactical (no buy zone),65.41,70.83333,2.7,15T-2026.4
+2026-12-12,126,TSLA,35.3,349.17,Tactical / Cyclical,Tactical (no buy zone),31.06,409.7393,-91.1,15T-2026.4
+2026-12-12,127,TSN,35.2,62.74,Tactical / Cyclical,"Cheap, but not Core Quality",86.43,68.40769,37.8,15T-2026.4
+2026-12-12,128,CCL,35.0,29.46,Tactical / Cyclical,Tactical (no buy zone),33.5,34.04444,13.7,15T-2026.4
+2026-12-12,129,AWK,34.7,157.89,Tactical / Cyclical,Tactical (no buy zone),118.22,141.4,-25.1,15T-2026.4
+2026-12-12,130,DTE,34.7,132.18,Tactical / Cyclical,Tactical (no buy zone),139.22,152.10715,5.3,15T-2026.4
+2026-12-12,131,NRG,34.7,96.77,Tactical / Cyclical,"Cheap, but not Core Quality",150.23,154.35294,55.2,15T-2026.4
+2026-12-12,132,NI,34.0,42.02,Tactical / Cyclical,Tactical (no buy zone),40.19,48.40625,-4.3,15T-2026.4
+2026-12-12,133,IRM,33.8,102.46,Tactical / Cyclical,Tactical (no buy zone),69.91,137.75,-31.8,15T-2026.4
+2026-12-12,134,CCI,33.3,85.61,Tactical / Cyclical,Tactical (no buy zone),72.7,94.60909,-15.1,15T-2026.4
+2026-12-12,135,CPT,33.2,96.65,Tactical / Cyclical,Tactical (no buy zone),110.57,108.51136,14.4,15T-2026.4
+2026-12-12,136,BXP,32.7,63.02,Tactical / Cyclical,Tactical (no buy zone),72.85,72.25,15.6,15T-2026.4
+2026-12-12,137,DE,32.4,629.22,Tactical / Cyclical,Tactical (no buy zone),489.84,703.3165,-22.2,15T-2026.4
+2026-12-12,138,UDR,31.7,36.53,Tactical / Cyclical,Tactical (no buy zone),34.04,40.16667,-6.8,15T-2026.4
+2026-12-12,139,AMCR,31.3,42.69,Tactical / Cyclical,Tactical (no buy zone),48.41,49.2325,13.4,15T-2026.4
+2026-12-12,140,SW,31.3,39.52,Tactical / Cyclical,Tactical (no buy zone),42.65,53.48125,7.9,15T-2026.4
+2026-12-12,141,PPL,30.9,32.78,Tactical / Cyclical,Tactical (no buy zone),36.66,40.27778,11.8,15T-2026.4
+2026-12-12,142,PNW,30.7,96.95,Tactical / Cyclical,Tactical (no buy zone),104.36,106.75,7.6,15T-2026.4
+2026-12-12,143,HDB,30.7,28.59,Tactical / Cyclical,Tactical (no buy zone),22.55,31.8,-21.1,15T-2026.4
+2026-12-12,144,DLR,30.5,162.65,Tactical / Cyclical,Tactical (no buy zone),154.71,222.39394,-4.9,15T-2026.4
+2026-12-12,145,MCHP,30.4,59.5,Tactical / Cyclical,"Cheap, but not Core Quality",77.2,85.08,29.7,15T-2026.4
+2026-12-12,146,EXC,30.3,43.6,Tactical / Cyclical,Tactical (no buy zone),48.24,48.23529,10.6,15T-2026.4
+2026-12-12,147,SAP,29.8,196.43,Tactical / Cyclical,Low Data (8/16 tests),211.27,284.75,7.6,15T-2026.4
+2026-12-12,148,OMC,29.0,89.95,Tactical / Cyclical,"Cheap, but not Core Quality",120.03,103.58333,33.4,15T-2026.4
+2026-12-12,149,WELL,28.1,251.32,Tactical / Cyclical,Tactical (no buy zone),176.99,266.7619,-29.6,15T-2026.4
+2026-12-12,150,ALB,28.0,78.61,Tactical / Cyclical,"Cheap, but not Core Quality",114.68,134.2181,45.9,15T-2026.4
+2026-12-12,151,BRO,27.2,73.1,Tactical / Cyclical,Tactical (no buy zone),76.44,76.44444,4.6,15T-2026.4
+2026-12-12,152,GS,26.1,792.53,Tactical / Cyclical,"Cheap, but not Core Quality",1013.86,1013.8571,27.9,15T-2026.4
+2026-12-12,153,MRVL,25.8,148.86,Tactical / Cyclical,Tactical (no buy zone),98.11,254.33058,-34.1,15T-2026.4
+2026-12-12,154,GPN,25.4,86.78,Tactical / Cyclical,"Cheap, but not Core Quality",171.21,109.61765,97.3,15T-2026.4
+2026-12-12,155,AON,25.1,321.61,Tactical / Cyclical,Tactical (no buy zone),370.89,370.89474,15.3,15T-2026.4
+2026-12-12,156,ESS,25.0,268.45,Tactical / Cyclical,Tactical (no buy zone),243.73,296.14,-9.2,15T-2026.4
+2026-12-12,157,PCG,24.5,13.59,Tactical / Cyclical,"Cheap, but not Core Quality",18.09,18.09375,33.1,15T-2026.4
+2026-12-12,158,VICI,24.1,23.84,Tactical / Cyclical,Tactical (no buy zone),26.01,29.48958,9.1,15T-2026.4
+2026-12-12,159,MAA,24.0,115.14,Tactical / Cyclical,Tactical (no buy zone),104.98,129.52,-8.8,15T-2026.4
+2026-12-12,160,VMRK,23.4,66.17,Tactical / Cyclical,Tactical (no buy zone),20.26,72.59048,-69.4,15T-2026.4
+2026-12-12,161,TKO,22.8,214.55,Tactical / Cyclical,Tactical (no buy zone),157.93,232.63158,-26.4,15T-2026.4
+2026-12-12,162,IP,22.7,30.31,Tactical / Cyclical,"Cheap, but not Core Quality",43.59,38.60632,43.8,15T-2026.4
+2026-12-12,163,PLD,22.6,125.28,Tactical / Cyclical,Tactical (no buy zone),98.01,152.5,-21.8,15T-2026.4
+2026-12-12,164,PEG,22.5,71.92,Tactical / Cyclical,Tactical (no buy zone),77.82,81.65789,8.2,15T-2026.4
+2026-12-12,165,MS,21.2,162.16,Tactical / Cyclical,"Cheap, but not Core Quality",209.82,209.81818,29.4,15T-2026.4
+2026-12-12,166,WY,19.2,20.29,Tactical / Cyclical,Tactical (no buy zone),12.66,26.63636,-37.6,15T-2026.4
+2026-12-12,167,ARES,17.7,129.74,Tactical / Cyclical,Tactical (no buy zone),48.4,148.19048,-62.7,15T-2026.4
+2026-12-12,168,C,15.7,107.68,Tactical / Cyclical,"Cheap, but not Core Quality",150.43,148.84782,39.7,15T-2026.4
+2026-12-12,169,SKYD,13.2,7.06,Tactical / Cyclical,Low Data (7/16 tests),5.03,8.86389,-28.7,15T-2026.4
+2026-12-12,170,FDXF,11.1,121.21,Tactical / Cyclical,Tactical (no buy zone),118.98,144.3125,-1.8,15T-2026.4
+2026-12-12,171,BA,10.8,159.87,Tactical / Cyclical,Tactical (no buy zone),154.8,233.07407,-3.2,15T-2026.4
+2026-12-12,172,BTI,8.5,57.57,Tactical / Cyclical,Low Data (8/16 tests),55.13,70.03333,-4.2,15T-2026.4
+2026-12-12,173,RKT,3.9,15.54,Tactical / Cyclical,Tactical (no buy zone),8.25,15.85833,-46.9,15T-2026.4
+2026-12-12,1,MU,84.1,756.75,Tactical / Cyclical,IN BUY ZONE,1107.05,1431.6888,46.3,15T-2026.4
+2026-12-12,2,ASML,83.6,1313.11,Tactical / Cyclical,IN BUY ZONE,919.42,2066.925,-30.0,15T-2026.4
+2026-12-12,3,APA,82.8,39.98,Tactical / Cyclical,IN BUY ZONE,63.45,49.92593,58.7,15T-2026.4
+2026-12-12,4,TRV,82.0,379.68,Core Quality,Wait (15% dip),377.54,377.54166,-0.6,15T-2026.4
+2026-12-12,5,APH,81.3,74.54,Core Quality,Wait (31% dip),66.14,105.78947,-11.3,15T-2026.4
+2026-12-12,6,MAS,81.3,83.09,Tactical / Cyclical,IN BUY ZONE,72.46,83.0,-12.8,15T-2026.4
+2026-12-12,7,EOG,81.2,140.0,Tactical / Cyclical,IN BUY ZONE,167.22,166.2,19.4,15T-2026.4
+2026-12-12,8,CTAS,79.9,223.09,Core Quality,Wait (59% dip),117.29,219.5625,-47.4,15T-2026.4
+2026-12-12,9,EME,79.4,639.48,Core Quality,IN BUY ZONE,786.33,865.8,23.0,15T-2026.4
+2026-12-12,10,ROST,78.9,190.33,Core Quality,IN BUY ZONE,165.26,264.8421,-13.2,15T-2026.4
+2026-12-12,11,MTD,78.5,1669.49,Tactical / Cyclical,IN BUY ZONE,1181.49,1785.3572,-29.2,15T-2026.4
+2026-12-12,12,WSM,78.1,182.39,Tactical / Cyclical,IN BUY ZONE,220.85,245.66667,21.1,15T-2026.4
+2026-12-12,13,MO,78.1,75.41,Tactical / Cyclical,Tactical (no buy zone),89.22,74.42857,18.3,15T-2026.4
+2026-12-12,14,PFG,77.4,89.64,Core Quality,IN BUY ZONE,109.62,109.61538,22.3,15T-2026.4
+2026-12-12,15,MNST,76.5,42.74,Tactical / Cyclical,Tactical (no buy zone),21.26,50.33333,-50.3,15T-2026.4
+2026-12-12,16,VRT,76.2,172.29,Tactical / Cyclical,IN BUY ZONE,180.31,321.05267,4.7,15T-2026.4
+2026-12-12,17,RL,76.2,390.64,Core Quality,IN BUY ZONE,440.58,447.64706,12.8,15T-2026.4
+2026-12-12,18,ACN,75.8,238.93,Core Quality,IN BUY ZONE,340.67,246.5636,42.6,15T-2026.4
+2026-12-12,19,GWW,74.8,1425.41,Core Quality,Wait (51% dip),900.37,1498.4286,-36.8,15T-2026.4
+2026-12-12,20,GL,74.6,147.35,Tactical / Cyclical,"Cheap, but not Core Quality",199.8,184.81818,35.6,15T-2026.4
+2026-12-12,21,WST,73.9,366.52,Tactical / Cyclical,Tactical (no buy zone),207.85,465.9375,-43.3,15T-2026.4
+2026-12-12,22,LULU,73.3,95.68,Tactical / Cyclical,IN BUY ZONE,121.95,96.68621,27.5,15T-2026.4
+2026-12-12,23,V,73.1,429.4,Core Quality,Wait (75% dip),124.59,458.28842,-71.0,15T-2026.4
+2026-12-12,24,DXCM,73.1,77.64,Tactical / Cyclical,IN BUY ZONE,70.7,97.26923,-8.9,15T-2026.4
+2026-12-12,25,NDSN,72.1,325.99,Core Quality,Wait (37% dip),264.27,352.875,-18.9,15T-2026.4
+2026-12-12,26,FDS,71.6,308.14,Core Quality,IN BUY ZONE,295.53,314.75,-4.1,15T-2026.4
+2026-12-12,27,ABNB,71.2,189.61,Tactical / Cyclical,IN BUY ZONE,159.04,208.3795,-16.1,15T-2026.4
+2026-12-12,28,AOS,71.0,64.28,Tactical / Cyclical,IN BUY ZONE,74.7,66.8,16.2,15T-2026.4
+2026-12-12,29,PGR,70.9,223.23,Core Quality,Wait (20% dip),208.9,234.2857,-6.4,15T-2026.4
+2026-12-12,30,ADP,70.5,311.3,Core Quality,Wait (14% dip),343.05,314.0588,10.2,15T-2026.4
+2026-12-12,31,NUE,70.4,251.41,Core Quality,Wait (26% dip),237.23,305.5,-5.6,15T-2026.4
+2026-12-12,32,AMP,70.3,466.84,Core Quality,Near (1% dip),542.73,542.7273,16.3,15T-2026.4
+2026-12-12,33,TXN,70.2,275.85,Tactical / Cyclical,Tactical (no buy zone),210.22,342.2414,-23.8,15T-2026.4
+2026-12-12,34,IT,70.2,178.99,Tactical / Cyclical,IN BUY ZONE,308.4,201.84615,72.3,15T-2026.4
+2026-12-12,35,FSLR,70.1,144.56,Tactical / Cyclical,"Cheap, but not Core Quality",213.1,244.20467,47.4,15T-2026.4
+2026-12-12,36,ANET,69.8,189.56,Tactical / Cyclical,Tactical (no buy zone),102.37,249.30179,-46.0,15T-2026.4
+2026-12-12,37,DELL,69.4,300.8,Tactical / Cyclical,IN BUY ZONE,444.85,477.24,47.9,15T-2026.4
+2026-12-12,38,PAYX,69.3,110.62,Core Quality,IN BUY ZONE,123.73,117.5,11.8,15T-2026.4
+2026-12-12,39,GD,69.3,372.24,Core Quality,Wait (21% dip),379.19,418.87183,1.9,15T-2026.4
+2026-12-12,40,P,68.3,105.23,Tactical / Cyclical,Tactical (no buy zone),43.28,150.72221,-58.9,15T-2026.4
+2026-12-12,41,USB,68.1,52.49,Core Quality,IN BUY ZONE,68.61,68.61364,30.7,15T-2026.4
+2026-12-12,42,LMT,68.0,610.34,Core Quality,Wait (19% dip),632.51,665.9167,3.6,15T-2026.4
+2026-12-12,43,ULTA,67.9,637.04,Core Quality,IN BUY ZONE,618.41,696.2,-2.9,15T-2026.4
+2026-12-12,44,NXPI,67.9,252.0,Tactical / Cyclical,"Cheap, but not Core Quality",349.18,300.89285,38.6,15T-2026.4
+2026-12-12,45,KEYS,67.9,295.84,Tactical / Cyclical,Tactical (no buy zone),288.58,388.16666,-2.5,15T-2026.4
+2026-12-12,46,CAT,67.9,530.0,Tactical / Cyclical,Tactical (no buy zone),459.69,798.2219,-13.3,15T-2026.4
+2026-12-12,47,INTU,67.4,277.49,Tactical / Cyclical,IN BUY ZONE,500.02,356.20844,80.2,15T-2026.4
+2026-12-12,48,TDY,66.6,656.27,Tactical / Cyclical,Tactical (no buy zone),625.71,769.6923,-4.7,15T-2026.4
+2026-12-12,49,ILMN,66.6,198.65,Tactical / Cyclical,IN BUY ZONE,162.58,250.19048,-18.2,15T-2026.4
+2026-12-12,50,ICE,65.7,180.04,Core Quality,Wait (42% dip),122.18,199.13333,-32.1,15T-2026.4
+2026-12-12,51,FERG,64.9,248.33,Core Quality,IN BUY ZONE,232.92,292.0,-6.2,15T-2026.4
+2026-12-12,52,CDW,64.7,167.82,Core Quality,Wait (17% dip),178.82,187.22221,6.6,15T-2026.4
+2026-12-12,53,FLEX,64.3,70.91,Tactical / Cyclical,"Cheap, but not Core Quality",92.99,144.81818,31.1,15T-2026.4
+2026-12-12,54,ACGL,64.3,100.17,Core Quality,IN BUY ZONE,123.5,114.52632,23.3,15T-2026.4
+2026-12-12,55,CFG,64.2,54.75,Tactical / Cyclical,"Cheap, but not Core Quality",73.41,77.13889,34.1,15T-2026.4
+2026-12-12,56,CIEN,63.5,243.01,Tactical / Cyclical,Tactical (no buy zone),152.49,382.4405,-37.3,15T-2026.4
+2026-12-12,57,SHW,63.3,351.96,Core Quality,Wait (50% dip),227.77,373.83334,-35.3,15T-2026.4
+2026-12-12,58,MRK,63.2,139.17,Tactical / Cyclical,Tactical (no buy zone),146.96,161.17885,5.6,15T-2026.4
+2026-12-12,59,SNA,63.0,345.05,Core Quality,IN BUY ZONE,397.71,399.1111,15.3,15T-2026.4
+2026-12-12,60,IEX,62.4,226.04,Tactical / Cyclical,Tactical (no buy zone),193.74,262.92856,-14.3,15T-2026.4
+2026-12-12,61,UPS,62.1,109.63,Core Quality,Near (5% dip),132.91,115.88462,21.2,15T-2026.4
+2026-12-12,62,PEP,62.1,133.97,Core Quality,Wait (18% dip),140.18,141.36365,4.6,15T-2026.4
+2026-12-12,63,LDOS,61.6,141.58,Tactical / Cyclical,Tactical (no buy zone),180.4,154.125,27.4,15T-2026.4
+2026-12-12,64,MCD,61.1,283.78,Tactical / Cyclical,Tactical (no buy zone),221.52,297.9655,-21.9,15T-2026.4
+2026-12-12,65,UHS,60.5,178.02,Core Quality,IN BUY ZONE,265.39,196.17647,49.1,15T-2026.4
+2026-12-12,66,JBHT,60.1,221.88,Tactical / Cyclical,IN BUY ZONE,206.99,277.47827,-6.7,15T-2026.4
+2026-12-12,67,DG,60.1,138.26,Core Quality,Wait (21% dip),139.56,144.86667,0.9,15T-2026.4
+2026-12-12,68,DIS,60.0,131.7,Tactical / Cyclical,Tactical (no buy zone),121.08,135.20781,-8.1,15T-2026.4
+2026-12-12,69,ROK,60.0,386.16,Core Quality,IN BUY ZONE,313.96,444.84,-18.7,15T-2026.4
+2026-12-12,70,PM,59.9,179.46,Tactical / Cyclical,IN BUY ZONE,169.9,212.0625,-5.3,15T-2026.4
+2026-12-12,71,SPGI,59.3,459.89,Tactical / Cyclical,Tactical (no buy zone),256.12,533.1429,-44.3,15T-2026.4
+2026-12-12,72,NEM,59.1,108.16,Tactical / Cyclical,IN BUY ZONE,144.4,131.9857,33.5,15T-2026.4
+2026-12-12,73,FTV,58.7,63.91,Tactical / Cyclical,Tactical (no buy zone),74.41,67.85714,16.4,15T-2026.4
+2026-12-12,74,CHRW,58.7,142.94,Core Quality,IN BUY ZONE,113.67,179.6087,-20.5,15T-2026.4
+2026-12-12,75,TSCO,57.2,35.41,Core Quality,IN BUY ZONE,28.49,37.39286,-19.6,15T-2026.4
+2026-12-12,76,HCA,56.8,481.3,Tactical / Cyclical,Tactical (no buy zone),403.25,489.13635,-16.2,15T-2026.4
+2026-12-12,77,PODD,56.3,134.8,Tactical / Cyclical,IN BUY ZONE,119.06,173.69565,-11.7,15T-2026.4
+2026-12-12,78,RF,56.2,24.4,Core Quality,IN BUY ZONE,31.15,31.14524,27.6,15T-2026.4
+2026-12-12,79,MTB,56.0,190.81,Tactical / Cyclical,"Cheap, but not Core Quality",238.32,245.9762,24.9,15T-2026.4
+2026-12-12,80,EBAY,55.5,105.62,Tactical / Cyclical,Tactical (no buy zone),110.36,127.25926,4.5,15T-2026.4
+2026-12-12,81,COO,55.5,60.74,Tactical / Cyclical,Tactical (no buy zone),49.39,65.73333,-18.7,15T-2026.4
+2026-12-12,82,CMG,55.4,40.01,Core Quality,Wait (52% dip),24.85,41.29032,-37.9,15T-2026.4
+2026-12-12,83,LLY,54.8,1374.86,Core Quality,Wait (55% dip),795.79,1509.5923,-42.1,15T-2026.4
+2026-12-12,84,MRSH,54.8,210.65,Core Quality,Wait (14% dip),212.48,212.4762,0.9,15T-2026.4
+2026-12-12,85,CSX,54.5,48.37,Tactical / Cyclical,Tactical (no buy zone),40.36,53.50304,-16.6,15T-2026.4
+2026-12-12,86,AIG,54.0,74.5,Tactical / Cyclical,"Cheap, but not Core Quality",93.78,89.1,25.9,15T-2026.4
+2026-12-12,87,LH,53.7,377.94,Tactical / Cyclical,Tactical (no buy zone),358.46,397.7647,-5.2,15T-2026.4
+2026-12-12,88,HD,53.4,346.02,Core Quality,IN BUY ZONE,310.21,375.1875,-10.3,15T-2026.4
+2026-12-12,89,LUV,53.4,43.74,Tactical / Cyclical,Tactical (no buy zone),50.6,50.59583,15.7,15T-2026.4
+2026-12-12,90,HAL,53.4,27.82,Tactical / Cyclical,Tactical (no buy zone),35.29,43.08,26.9,15T-2026.4
+2026-12-12,91,DVA,53.0,160.51,Tactical / Cyclical,IN BUY ZONE,287.52,222.2857,79.1,15T-2026.4
+2026-12-12,92,BF-B,52.8,28.84,Tactical / Cyclical,Tactical (no buy zone),30.84,29.08235,6.9,15T-2026.4
+2026-12-12,93,AMAT,52.7,309.87,Tactical / Cyclical,IN BUY ZONE,344.21,555.5714,11.1,15T-2026.4
+2026-12-12,94,OTIS,52.6,70.95,Tactical / Cyclical,Tactical (no buy zone),81.0,87.23077,14.2,15T-2026.4
+2026-12-12,95,TRGP,52.6,290.82,Tactical / Cyclical,Tactical (no buy zone),120.65,342.22223,-58.5,15T-2026.4
+2026-12-12,96,HPQ,52.1,28.39,Tactical / Cyclical,IN BUY ZONE,52.11,27.96471,83.5,15T-2026.4
+2026-12-12,97,J,51.9,149.75,Tactical / Cyclical,Tactical (no buy zone),151.29,173.33333,1.0,15T-2026.4
+2026-12-12,98,NOC,51.0,568.49,Tactical / Cyclical,Tactical (no buy zone),509.88,638.24,-10.3,15T-2026.4
+2026-12-12,99,DHR,50.5,222.37,Tactical / Cyclical,Tactical (no buy zone),198.96,262.5909,-10.5,15T-2026.4
+2026-12-12,100,BEN,50.5,31.72,Tactical / Cyclical,"Cheap, but not Core Quality",37.5,37.5,18.2,15T-2026.4
+2026-12-12,101,HBAN,50.3,12.64,Tactical / Cyclical,"Cheap, but not Core Quality",19.33,18.52632,52.9,15T-2026.4
+2026-12-12,102,ON,49.7,63.77,Tactical / Cyclical,"Cheap, but not Core Quality",95.43,94.48,49.6,15T-2026.4
+2026-12-12,103,VRSK,49.6,211.05,Tactical / Cyclical,Tactical (no buy zone),175.94,235.63556,-16.6,15T-2026.4
+2026-12-12,104,NDAQ,49.5,111.33,Tactical / Cyclical,Tactical (no buy zone),64.93,119.4375,-41.7,15T-2026.4
+2026-12-12,105,TMO,49.5,671.34,Tactical / Cyclical,Tactical (no buy zone),575.38,761.9696,-14.3,15T-2026.4
+2026-12-12,106,SYK,49.1,300.61,Core Quality,Wait (25% dip),289.31,340.2168,-3.8,15T-2026.4
+2026-12-12,107,TWLO,49.0,165.49,Tactical / Cyclical,Tactical (no buy zone),157.07,264.7986,-5.1,15T-2026.4
+2026-12-12,108,PSA,48.7,330.56,Core Quality,Wait (44% dip),237.49,349.5,-28.2,15T-2026.4
+2026-12-12,109,HRL,48.7,18.62,Tactical / Cyclical,Tactical (no buy zone),21.66,21.0625,16.3,15T-2026.4
+2026-12-12,110,GEV,48.7,684.93,Tactical / Cyclical,"Cheap, but not Core Quality",925.82,1121.4943,35.2,15T-2026.4
+2026-12-12,111,QCOM,48.3,155.65,Tactical / Cyclical,Tactical (no buy zone),197.04,185.42857,26.6,15T-2026.4
+2026-12-12,112,HSY,48.2,179.65,Tactical / Cyclical,IN BUY ZONE,183.23,180.80952,2.0,15T-2026.4
+2026-12-12,113,SWKS,47.7,78.21,Tactical / Cyclical,Tactical (no buy zone),55.8,79.5,-28.7,15T-2026.4
+2026-12-12,114,GPC,47.7,121.91,Tactical / Cyclical,Tactical (no buy zone),116.47,138.6,-4.5,15T-2026.4
+2026-12-12,115,PNC,47.5,197.44,Core Quality,IN BUY ZONE,252.46,261.38095,27.9,15T-2026.4
+2026-12-12,116,BKNG,47.2,155.47,Tactical / Cyclical,"Cheap, but not Core Quality",227.75,214.4857,46.5,15T-2026.4
+2026-12-12,117,CRH,47.1,90.43,Core Quality,Wait (29% dip),82.26,120.52083,-9.0,15T-2026.4
+2026-12-12,118,LNT,45.8,69.66,Tactical / Cyclical,Tactical (no buy zone),67.85,77.30769,-2.6,15T-2026.4
+2026-12-12,119,STT,45.4,155.05,Tactical / Cyclical,"Cheap, but not Core Quality",191.9,191.9,23.8,15T-2026.4
+2026-12-12,120,ZBH,44.7,106.69,Tactical / Cyclical,"Cheap, but not Core Quality",152.15,117.5,42.6,15T-2026.4
+2026-12-12,121,RVTY,44.2,147.57,Tactical / Cyclical,Tactical (no buy zone),132.86,170.0,-10.0,15T-2026.4
+2026-12-12,122,TROW,44.2,96.2,Tactical / Cyclical,Tactical (no buy zone),103.79,103.78571,7.9,15T-2026.4
+2026-12-12,123,EL,43.5,109.16,Tactical / Cyclical,IN BUY ZONE,83.97,116.56429,-23.1,15T-2026.4
+2026-12-12,124,WEC,43.4,115.05,Tactical / Cyclical,Tactical (no buy zone),107.68,121.83333,-6.4,15T-2026.4
+2026-12-12,125,CPAY,41.9,436.07,Tactical / Cyclical,"Cheap, but not Core Quality",629.49,508.58823,44.4,15T-2026.4
+2026-12-12,126,VMC,41.8,288.11,Tactical / Cyclical,Tactical (no buy zone),145.03,320.56522,-49.7,15T-2026.4
+2026-12-12,127,DPZ,41.4,368.7,Tactical / Cyclical,IN BUY ZONE,378.7,358.85715,2.7,15T-2026.4
+2026-12-12,128,WDAY,40.4,163.99,Tactical / Cyclical,IN BUY ZONE,236.07,200.68568,44.0,15T-2026.4
+2026-12-12,129,XYL,39.2,96.09,Tactical / Cyclical,Tactical (no buy zone),120.69,124.8125,25.6,15T-2026.4
+2026-12-12,130,OKTA,39.2,195.5,Tactical / Cyclical,Tactical (no buy zone),123.04,226.61452,-37.1,15T-2026.4
+2026-12-12,131,SCHW,38.3,90.36,Tactical / Cyclical,"Cheap, but not Core Quality",113.11,116.40909,25.2,15T-2026.4
+2026-12-12,132,SHOP,38.0,161.28,Tactical / Cyclical,Tactical (no buy zone),47.36,176.9604,-70.6,15T-2026.4
+2026-12-12,133,AEE,37.4,105.22,Tactical / Cyclical,Tactical (no buy zone),107.94,119.48333,2.6,15T-2026.4
+2026-12-12,134,EQIX,36.7,985.81,Tactical / Cyclical,Tactical (no buy zone),701.98,1229.5312,-28.8,15T-2026.4
+2026-12-12,135,ED,36.7,116.56,Tactical / Cyclical,Tactical (no buy zone),113.62,113.61765,-2.5,15T-2026.4
+2026-12-12,136,DUK,36.7,126.85,Tactical / Cyclical,Tactical (no buy zone),130.51,135.02632,2.9,15T-2026.4
+2026-12-12,137,PLTR,36.1,179.83,Tactical / Cyclical,Tactical (no buy zone),44.36,223.06032,-75.3,15T-2026.4
+2026-12-12,138,AFL,35.4,117.03,Tactical / Cyclical,Tactical (no buy zone),89.12,121.73333,-23.8,15T-2026.4
+2026-12-12,139,KMI,35.3,31.03,Tactical / Cyclical,Tactical (no buy zone),16.65,37.5,-46.4,15T-2026.4
+2026-12-12,140,UL,34.9,65.58,Tactical / Cyclical,Low Data (8/16 tests),64.05,71.30274,-2.3,15T-2026.4
+2026-12-12,141,SBAC,34.7,180.3,Tactical / Cyclical,Tactical (no buy zone),159.74,222.0,-11.4,15T-2026.4
+2026-12-12,142,EIX,33.9,60.62,Tactical / Cyclical,"Cheap, but not Core Quality",98.84,64.25,63.1,15T-2026.4
+2026-12-12,143,NEE,33.6,80.04,Tactical / Cyclical,Tactical (no buy zone),92.5,94.57368,15.6,15T-2026.4
+2026-12-12,144,FRT,33.4,109.67,Tactical / Cyclical,Tactical (no buy zone),90.43,127.47368,-17.5,15T-2026.4
+2026-12-12,145,AVGO,33.4,350.8,Tactical / Cyclical,IN BUY ZONE,335.15,503.98,-4.5,15T-2026.4
+2026-12-12,146,EXE,33.2,81.61,Tactical / Cyclical,"Cheap, but not Core Quality",109.03,118.13793,33.6,15T-2026.4
+2026-12-12,147,SNY,33.2,52.83,Tactical / Cyclical,Low Data (8/16 tests),59.76,62.00556,13.1,15T-2026.4
+2026-12-12,148,AZN,33.2,184.69,Tactical / Cyclical,Low Data (8/16 tests),150.52,212.08833,-18.5,15T-2026.4
+2026-12-12,149,COF,32.9,169.67,Tactical / Cyclical,"Cheap, but not Core Quality",250.65,250.65273,47.7,15T-2026.4
+2026-12-12,150,VTR,32.5,88.69,Tactical / Cyclical,Tactical (no buy zone),43.88,100.18182,-50.5,15T-2026.4
+2026-12-12,151,CARR,32.4,50.17,Tactical / Cyclical,Tactical (no buy zone),50.14,66.8313,-0.1,15T-2026.4
+2026-12-12,152,BRK-B,32.1,560.72,Tactical / Cyclical,Tactical (no buy zone),564.67,564.6667,0.7,15T-2026.4
+2026-12-12,153,CNP,31.5,39.54,Tactical / Cyclical,Tactical (no buy zone),35.72,44.18421,-9.7,15T-2026.4
+2026-12-12,154,KHC,31.1,24.57,Tactical / Cyclical,Tactical (no buy zone),28.52,25.17647,16.1,15T-2026.4
+2026-12-12,155,SNPS,31.0,435.0,Tactical / Cyclical,Tactical (no buy zone),430.46,593.6676,-1.0,15T-2026.4
+2026-12-12,156,EXR,30.9,157.63,Tactical / Cyclical,Tactical (no buy zone),133.02,167.05,-15.6,15T-2026.4
+2026-12-12,157,CMCSA,30.8,26.38,Tactical / Cyclical,"Cheap, but not Core Quality",50.09,28.52174,89.9,15T-2026.4
+2026-12-12,158,INVH,30.5,27.24,Tactical / Cyclical,Tactical (no buy zone),25.96,32.45652,-4.7,15T-2026.4
+2026-12-12,159,SRE,29.0,76.66,Tactical / Cyclical,Tactical (no buy zone),94.96,96.33368,23.9,15T-2026.4
+2026-12-12,160,CMS,28.4,69.19,Tactical / Cyclical,Tactical (no buy zone),64.71,74.96154,-6.5,15T-2026.4
+2026-12-12,161,BLK,28.4,1087.12,Tactical / Cyclical,Tactical (no buy zone),931.3,1373.3889,-14.3,15T-2026.4
+2026-12-12,162,O,28.2,58.79,Tactical / Cyclical,Tactical (no buy zone),40.07,63.86905,-31.8,15T-2026.4
+2026-12-12,163,PRU,26.4,105.94,Tactical / Cyclical,"Cheap, but not Core Quality",129.78,115.875,22.5,15T-2026.4
+2026-12-12,164,MOS,26.2,20.67,Tactical / Cyclical,Tactical (no buy zone),20.67,24.94444,-0.0,15T-2026.4
+2026-12-12,165,ARE,24.8,37.63,Tactical / Cyclical,Low Data (7/16 tests),61.09,44.21429,62.3,15T-2026.4
+2026-12-12,166,BE,23.1,175.94,Tactical / Cyclical,Tactical (no buy zone),79.15,278.73077,-55.0,15T-2026.4
+2026-12-12,167,COHR,22.9,255.83,Tactical / Cyclical,Tactical (no buy zone),308.72,367.1185,20.7,15T-2026.4
+2026-12-12,168,DOW,22.7,25.61,Tactical / Cyclical,Tactical (no buy zone),29.45,34.38889,15.0,15T-2026.4
+2026-12-12,169,T,22.5,22.53,Tactical / Cyclical,"Cheap, but not Core Quality",35.37,27.21739,57.0,15T-2026.4
+2026-12-12,170,MRNA,19.7,235.11,Tactical / Cyclical,Low Data (8/16 tests),166.37,166.36842,-29.2,15T-2026.4
+2026-12-12,171,JPM,18.8,302.9,Tactical / Cyclical,Tactical (no buy zone),324.79,372.91666,7.2,15T-2026.4
+2026-12-12,172,BAC,16.1,45.33,Tactical / Cyclical,"Cheap, but not Core Quality",60.71,61.58696,33.9,15T-2026.4
+2026-12-12,173,AXON,14.5,394.08,Tactical / Cyclical,Tactical (no buy zone),86.66,521.85,-78.0,15T-2026.4

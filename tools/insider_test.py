@@ -34,7 +34,8 @@ def load_monthly_prices() -> pd.DataFrame:
             s = pd.Series(pd.to_numeric(d[col], errors="coerce").values,
                           index=pd.to_datetime(d["date"], errors="coerce", utc=True).dt.tz_localize(None))
             s = s.dropna().sort_index()
-            if len(s) < 250:
+            # Same guard as the panel builder: five 60% jumps is a broken series.
+            if len(s) < 250 or int((s.pct_change().abs() > 0.6).sum()) > 5:
                 continue
             series.setdefault(ticker, s.resample("ME").last())
         except Exception:
