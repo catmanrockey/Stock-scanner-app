@@ -21,7 +21,8 @@ ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "cache"
 PANEL = ROOT / "data" / "panel.csv"
 REPORT = ROOT / "reports" / "sell_rules.md"
-CLIP = {"bm": (-0.5, 5.0), "ey": (-2, 2), "gpa": (-1, 2), "accruals": (-1, 1), "sy": (-1, 2)}
+CLIP = {"bm": (-0.5, 5.0), "ey": (-50, 50), "gpa": (-1, 2), "accruals": (-1, 1),
+        "sy": (-20, 20)}
 SIGNALS = {"bm": True, "fscore": True, "accruals": False, "ohlson": False}
 
 RULES = {
@@ -105,7 +106,7 @@ def simulate(prices: pd.Series, entry: pd.Timestamp, rule: dict):
 
 def main() -> None:
     d = pd.read_csv(PANEL).dropna(subset=["fwd"]).copy()
-    for col, hi in (("bm", 20.0), ("ey", 10.0), ("sy", 5.0)):
+    for col, hi in (("bm", 20.0), ("ey", 200.0), ("sy", 150.0)):
         if col in d.columns:
             d.loc[d[col] > hi, col] = np.nan
     for col, (lo, hi) in CLIP.items():

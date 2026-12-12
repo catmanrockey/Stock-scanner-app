@@ -20,7 +20,8 @@ CACHE = ROOT / "cache"
 PANEL = ROOT / "data" / "panel.csv"
 FACTORS = ROOT / "data" / "factors.csv"
 REPORT = ROOT / "reports" / "factor_check.md"
-CLIP = {"bm": (-0.5, 5.0), "ey": (-2, 2), "gpa": (-1, 2), "accruals": (-1, 1), "sy": (-1, 2)}
+CLIP = {"bm": (-0.5, 5.0), "ey": (-50, 50), "gpa": (-1, 2), "accruals": (-1, 1),
+        "sy": (-20, 20)}
 SIGNALS = {"bm": True, "fscore": True, "accruals": False, "ohlson": False}
 FACTOR_COLS = ["mkt_rf", "smb", "hml", "rmw", "cma", "umd"]
 

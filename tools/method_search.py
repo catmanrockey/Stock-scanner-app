@@ -40,14 +40,17 @@ SIGNALS = {
     "low volatility": ("vol", False),
     "near 52w high": ("prox", True),
 }
-CLIP = {"bm": (-0.5, 5.0), "ey": (-2, 2), "gpa": (-1, 2), "sy": (-1, 2), "accruals": (-1, 1)}
+# Units in data/panel.csv: book/market, gross profit/assets, accruals, ROA and
+# momentum are ratios; earnings yield and shareholder yield are percent.
+CLIP = {"bm": (-0.5, 5.0), "ey": (-50, 50), "gpa": (-1, 2), "sy": (-20, 20),
+        "accruals": (-1, 1)}
 
 
 def load(path: str | Path) -> pd.DataFrame:
     d = pd.read_csv(path).dropna(subset=["fwd"]).copy()
     # An unapplied split can show book/market in the hundreds. That is a data
     # error, not the cheapest stock: drop the value instead of clipping it to the top.
-    for col, hi in (("bm", 20.0), ("ey", 10.0), ("sy", 5.0)):
+    for col, hi in (("bm", 20.0), ("ey", 200.0), ("sy", 150.0)):
         if col in d.columns:
             d.loc[d[col] > hi, col] = np.nan
     for col, (lo, hi) in CLIP.items():

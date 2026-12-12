@@ -970,10 +970,10 @@ def _value_quality_test(f: Fundamentals):
 
     Six bands, two points each: book-to-market, earnings yield, Piotroski,
     accruals, gross profit / assets, and Ohlson O. Needs three or more of the
-    six. On 1,760 company-years from 2010 to 2025 the stocks at 70% of the
-    points beat the average stock by 8.5 points a year, in 14 of 16 years and
-    in both halves of the sample. The sample is surviving large caps, so this
-    is evidence, not a promise.
+    six. On 4,362 company-years from 2010 to 2025 (every S&P 500 member of its
+    year, delisted names included) the top fifth by these signals beat the
+    average member by about 5 points a year, in 11 of 16 years. The old 12.9
+    point figure came from companies that still trade today: it was too high.
     """
     checks = []
     pb = f.pb_val()
@@ -3998,9 +3998,10 @@ def scan_value_quality_rank(df: pd.DataFrame, top_n: int = 10) -> pd.DataFrame:
 
     Old-style tests use fixed cut-offs. This method puts every stock on a
     0-100 scale against today's scan, so a quiet market and a cheap market
-    score the same. It needs all six numbers, and it is the version that
-    scored best in testing: on 1,760 company-years the top fifth beat the
-    average stock by 10.9 points a year, in 12 of 16 years.
+    score the same. It needs all six numbers. On 4,362 company-years from 2010
+    to 2025 (delisted members included) the top fifth beat the average member by
+    about 5 points a year, in 11 of 16 years. The simpler mix of accruals, gross
+    profit/assets, shareholder yield and book/market reached 6.6 points.
     """
     if df is None or df.empty:
         return pd.DataFrame()

@@ -9,6 +9,11 @@ Usage:
     python3 tools/fetch_prices.py            # all panel names
     python3 tools/fetch_prices.py 20         # just the first 20 missing
     python3 tools/fetch_prices.py refresh    # download the names we have again
+    python3 tools/fetch_prices.py members    # every listed S&P 500 member
+
+`members` covers the whole current index, so the backtest panel is not limited to
+the 140 names that were in the old CSV. Delisted members are left out here: their
+history comes from Tiingo, one free hour at a time (tools/tiingo_worker.py).
 """
 import sys
 import time
@@ -30,7 +35,12 @@ def main() -> None:
     refresh = any(w in {"refresh", "--refresh"} for w in words)
     numbers = [int(a) for a in sys.argv[1:] if a.isdigit()]
     limit = numbers[0] if numbers else 10 ** 6
-    tickers = sorted(pd.read_csv(PANEL)["ticker"].dropna().unique())
+    if any(w in {"members", "--members"} for w in words):
+        members = pd.read_csv(ROOT / "sp500_membership.csv", dtype=str).fillna("")
+        live = members[members["end_date"] == "9999-12-31"]["ticker"].str.upper()
+        tickers = sorted({t for t in live if t})
+    else:
+        tickers = sorted(pd.read_csv(PANEL)["ticker"].dropna().unique())
     if refresh:
         # yfinance names only: the delisted Tiingo files never change.
         todo = [t for t in tickers if (CACHE / f"daily_{t}.csv").exists()][:limit]
