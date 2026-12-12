@@ -172,7 +172,7 @@ FINANCIAL_WEIGHTS = dict(WEIGHTS)
 # relative importance of missing evidence.
 TEST_DATA_REQUIREMENTS = {
     "Buffett Moat": "ROE, debt/equity, gross margin, FCF, revenue growth / dividend data",
-    "GARP": "Profitability, EPS growth, sector P/E, cash conversion",
+    "GARP": "Profitability, EPS growth, sector P/E, cash conversion, PEG",
     "Piotroski": "At least six comparable annual SEC filing signals",
     "Quant Factor": "ROE, sector P/E, positive net income",
     "Ben Graham": "Positive EPS and book value per share",
@@ -775,13 +775,17 @@ def _common_tests(f: Fundamentals, ctx: dict) -> dict:
         q_ok,
     )
 
-    # --- GARP ---------------------------------------------------------------
+    # --- GARP, with Lynch's PEG: price paid per point of growth ------------
     prof = ctx["profitable"]
     profitability_known = (np.isfinite(_num(ctx["ni"])) or np.isfinite(_num(f.roe)))
+    peg = (pe_val / (eps_g * 100.0)) if (np.isfinite(pe_val) and np.isfinite(eps_g)
+                                          and eps_g > 0) else np.nan
+    peg_ok_full = (not np.isfinite(peg)) or peg <= 1.0
+    peg_ok_part = (not np.isfinite(peg)) or peg <= 2.0
     tests["GARP"] = _tier2(
         prof and eps_g >= 0.12 and np.isfinite(rel_pe) and rel_pe <= 1.25
-             and _num(ctx["fcf_conv"]) >= 0.60,
-        prof and eps_g >= 0.05 and np.isfinite(rel_pe) and rel_pe <= 1.60,
+             and _num(ctx["fcf_conv"]) >= 0.60 and peg_ok_full,
+        prof and eps_g >= 0.05 and np.isfinite(rel_pe) and rel_pe <= 1.60 and peg_ok_part,
         profitability_known and np.isfinite(eps_g) and np.isfinite(rel_pe),
     )
 
