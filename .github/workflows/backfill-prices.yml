@@ -37,6 +37,18 @@ jobs:
       - name: Install
         run: pip install --quiet pandas requests
 
+      # A missing or misnamed secret is the one likely failure here, so say it
+      # plainly at the top of the log instead of only from inside the script.
+      - name: Check the key is there
+        env:
+          TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
+        run: |
+          if [ -z "$TIINGO_API_KEY" ]; then
+            echo "TIINGO_API_KEY is empty: add a repository secret with exactly that name."
+            exit 1
+          fi
+          echo "TIINGO_API_KEY is set (${#TIINGO_API_KEY} characters)."
+
       - name: Fetch one batch and push it
         env:
           TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
