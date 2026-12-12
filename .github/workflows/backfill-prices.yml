@@ -1,0 +1,43 @@
+name: Backfill delisted prices
+
+# Free Tiingo allows about 50 calls an hour, so this job fetches one batch of 48
+# names each hour and commits them with the repository token. That is the same
+# work as running tools/tiingo_worker.py by hand, but it needs no open laptop and
+# no push credential of its own.
+#
+# One thing must be set once: a repository secret named TIINGO_API_KEY
+# (Settings > Secrets and variables > Actions > New repository secret).
+
+on:
+  schedule:
+    - cron: "5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: repo-write
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install --quiet pandas requests
+
+      - name: Fetch one batch and push it
+        env:
+          TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
+        run: python tools/tiingo_worker.py --once

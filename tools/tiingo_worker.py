@@ -129,9 +129,14 @@ def publish() -> None:
                         "Co-Authored-By: Codebuff <noreply@codebuff.com>"],
                        cwd=ROOT, check=True)
         # Push the branch we are on. Writing straight to main from any branch
-        # would publish half-finished work.
+        # would publish half-finished work. A scheduled run checks out a detached
+        # HEAD, so fall back to the branch the remote points at.
         branch = subprocess.run(["git", "rev-parse", "--abbrev-ref", "HEAD"],
-                                cwd=ROOT, capture_output=True, text=True).stdout.strip() or "main"
+                                cwd=ROOT, capture_output=True, text=True).stdout.strip()
+        if branch in ("", "HEAD"):
+            branch = subprocess.run(["git", "rev-parse", "--abbrev-ref", "origin/HEAD"],
+                                    cwd=ROOT, capture_output=True, text=True).stdout.strip()
+            branch = branch.replace("origin/", "") or "main"
         try:
             subprocess.run(["git", "push", "-q", "origin", f"HEAD:{branch}"],
                            cwd=ROOT, check=True)
@@ -148,9 +153,12 @@ def main() -> None:
     key = os.environ.get("TIINGO_API_KEY", "").strip()
     if not key:
         sys.exit("TIINGO_API_KEY is not set")
+    # --once takes a single batch and stops. The hourly GitHub job uses it, so the
+    # work runs where a push credential already exists.
+    once = "--once" in sys.argv[1:]
     CACHE.mkdir(parents=True, exist_ok=True)
     total = len(delisted_names())
-    for pass_no in range(1, MAX_PASSES + 1):
+    for pass_no in range(1, (1 if once else MAX_PASSES) + 1):
         left = todo()
         log(f"pass {pass_no}: {len(left)} names left")
         if not left:
@@ -164,6 +172,9 @@ def main() -> None:
             f"{time.strftime('%Y-%m-%d %H:%M:%S')} left={len(left)} of {total}\n")
         if not left:
             log("all done")
+            return
+        if once:
+            log(f"one batch done, not saving the rest now, {len(left)} left")
             return
         wait = HOUR if saved < BATCH else 60
         log(f"{len(left)} left, sleeping {wait}s")
