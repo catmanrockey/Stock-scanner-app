@@ -20,7 +20,7 @@ import requests
 import streamlit as st
 import yfinance as yf
 from pathlib import Path
-from dataclasses import dataclass
+from dataclasses import dataclass, asdict
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
@@ -1155,6 +1155,151 @@ def render_tavily_research(result: dict) -> None:
             st.caption(f"Published: {item['published_date']}")
         if item.get("content"):
             st.write(item["content"])
+
+
+# --- Display-only estimate: the score as if the web numbers were true --------
+# Nothing here writes a web value into the score, the ranking or the alerts.
+TAVILY_SCORE_FIELDS = {
+    "ROE": ("roe", "pct", ("return on equity", r"\broe\b")),
+    "ROA": ("roa", "pct", ("return on assets", r"\broa\b")),
+    "Net income": ("net_income", "money", ("net income", "net earnings", "net profit")),
+    "FCF": ("fcf", "money", ("free cash flow",)),
+    "Debt": ("total_debt", "money", ("total debt",)),
+    "Cash": ("total_cash", "money", ("cash and short-term investments",
+                                       "cash and equivalents", "total cash")),
+    "EBITDA": ("ebitda", "money", ("ebitda",)),
+    "EPS growth": ("eps_growth", "pct", ("eps growth", "earnings per share growth")),
+    "Revenue growth": ("rev_growth", "pct", ("revenue growth", "sales growth")),
+    "Gross margin": ("gross_margin", "pct", ("gross margin",)),
+    "Operating margin": ("op_margin", "pct", ("operating margin",)),
+    "Payout ratio": ("payout_ratio", "pct", ("payout ratio",)),
+    "200-DMA": ("dma_200", "price", (r"200[- ]day (?:moving average|sma|dma)", r"200[- ]dma")),
+}
+_TAVILY_NUMBER_RE = re.compile(
+    r"(-)?\s*[$\u20ac\u00a3]?\s*(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*"
+    r"(%|thousand|million|billion|trillion|k|m|b|t)?",
+    re.IGNORECASE,
+)
+_TAVILY_SCALES = {"k": 1e3, "thousand": 1e3, "m": 1e6, "million": 1e6,
+                  "b": 1e9, "billion": 1e9, "t": 1e12, "trillion": 1e12}
+
+
+def _tavily_read_number(text: str, kind: str):
+    """Read one number of the given kind. None when the text is not clear enough."""
+    m = _TAVILY_NUMBER_RE.search(str(text or ""))
+    if not m:
+        return None
+    try:
+        value = float(m.group(2).replace(",", ""))
+    except ValueError:
+        return None
+    if m.group(1):
+        value = -value
+    unit = (m.group(3) or "").lower()
+    if kind == "pct":
+        if unit == "%":
+            return value / 100.0
+        return value / 100.0 if abs(value) > 1.5 else value
+    if kind == "money":
+        scale = _TAVILY_SCALES.get(unit)
+        if scale:
+            return value * scale
+        return value if abs(value) >= 1e5 else None
+    if kind == "price":
+        return None if unit else (value if 0.5 <= abs(value) <= 100000 else None)
+    return None
+
+
+def _tavily_first_values(research: dict, patterns: tuple, kind: str) -> list:
+    """First number after each label hit, one per result, best result first."""
+    values = []
+    for item in research.get("results", []):
+        text = f"{item.get('title', '')}. {str(item.get('content') or '')}"
+        hits = sorted((m for pat in patterns for m in re.finditer(pat, text, re.IGNORECASE)),
+                      key=lambda m: m.start())
+        for hit in hits:
+            value = _tavily_read_number(text[hit.end():hit.end() + 90], kind)
+            if value is not None:
+                values.append((value, item))
+                break
+    return values
+
+
+def _tavily_fmt(value: float, kind: str) -> str:
+    if kind == "pct":
+        return f"{value * 100:.2f}%"
+    if kind == "price":
+        return f"${value:,.2f}"
+    for cut, suffix in ((1e12, "T"), (1e9, "B"), (1e6, "M"), (1e3, "K")):
+        if abs(value) >= cut:
+            return f"${value / cut:,.2f}{suffix}"
+    return f"${value:,.0f}"
+
+
+def _tavily_host(url: str) -> str:
+    parts = str(url or "").split("/")
+    return parts[2].replace("www.", "") if len(parts) > 2 and parts[2] else str(url or "")
+
+
+def tavily_estimate_score(res: dict, research: dict) -> dict:
+    """Re-run the scorer with the numbers found on the web, for display only.
+
+    The audit dict is not changed. A filled input is used only when one clear
+    number follows its label on a result page.
+    """
+    if not res or not research or not research.get("ok") or not research.get("results"):
+        return {}
+    fund = res.get("_fundamentals")
+    if not isinstance(fund, dict):
+        return {"note": "This audit has no saved input data, so no estimate can be made. Run the audit again."}
+    missing = [x.strip() for x in str(res.get("Data Quality / Missing Inputs", "")).split(";") if x.strip()]
+    updates, used, wanted, conflicts = {}, [], 0, 0
+    for raw in missing:
+        base = raw.split(" (")[0].replace(" unavailable", "").strip()
+        spec = TAVILY_SCORE_FIELDS.get(base)
+        if not spec:
+            continue
+        wanted += 1
+        field, kind, patterns = spec
+        values = _tavily_first_values(research, patterns, kind)
+        if not values:
+            continue
+        value, item = values[0]
+        differs = any(abs(v - value) > abs(value) * 0.05 for v, _ in values[1:])
+        conflicts += 1 if differs else 0
+        updates[field] = value
+        used.append({"Input": base, "Value used": _tavily_fmt(value, kind),
+                     "Source": _tavily_host(item.get("url")), "Check": "differs" if differs else ""})
+    if not updates:
+        return {"wanted": wanted, "used": [], "note": ""}
+    try:
+        shadow = score_stock(Fundamentals(**{**fund, **updates}))
+    except Exception as exc:
+        return {"note": f"The score could not be re-run with these values: {exc}"}
+    return {"score": shadow.composite, "base": _num(res.get("Composite Score"), 0.0),
+            "coverage": shadow.evidence_coverage * 100.0, "used": used, "wanted": wanted,
+            "conflicts": conflicts, "note": ""}
+
+
+def render_tavily_estimate(est: dict) -> None:
+    if not est:
+        return
+    if est.get("note"):
+        st.caption(est["note"])
+        return
+    if not est.get("used"):
+        st.caption("The results held no usable numbers, so there is no estimate of the score.")
+        return
+    delta = est["score"] - est.get("base", 0.0)
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Score with web data", f"{est['score']}/100", f"{delta:+.1f} vs now")
+    c2.metric("Data coverage", f"{est['coverage']:.0f}%")
+    c3.metric("Inputs filled", f"{len(est['used'])} of {est['wanted']}")
+    st.dataframe(pd.DataFrame(est["used"]), width="stretch", hide_index=True)
+    st.caption("Estimate only. These web numbers are not used in the score, the ranking "
+               "or the alerts. Check every value in the latest 10-K.")
+    if est.get("conflicts"):
+        st.caption(f"{est['conflicts']} input(s) show a different value on another page (marked 'differs').")
 
 # SEC asks for a real contact address: set SEC_CONTACT_EMAIL in secrets or the environment.
 SEC_HEADERS["User-Agent"] = f"InstitutionalStockScanner {get_secret_default('SEC_CONTACT_EMAIL', 'research@example.com')}"
@@ -2935,6 +3080,7 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
                 ] if ok
             ]) or "No key missing inputs detected",
             "_ret_tail": ret_tail,
+            "_fundamentals": asdict(_fund),
         }
     except Exception:
         return None
@@ -3185,7 +3331,8 @@ def build_test_top3_df(df: pd.DataFrame) -> pd.DataFrame:
 
 def to_excel_bytes(df: pd.DataFrame, top10: pd.DataFrame) -> bytes:
     buf = io.BytesIO()
-    skip_cols = {"Test Breakdown", "Forecaster Breakdown", "Institutional Breakdown", "Quant Edge", "_ret_tail"}
+    skip_cols = {"Test Breakdown", "Forecaster Breakdown", "Institutional Breakdown",
+                 "Quant Edge", "_ret_tail", "_fundamentals"}
     export_cols = [c for c in df.columns if c not in skip_cols]
     top10_export = [c for c in top10.columns if c not in skip_cols]
     ind_df = build_industry_top10_df(df)
@@ -4148,6 +4295,7 @@ with st.container(border=True):
                         res.get("Data Quality / Missing Inputs", ""), tavily_api_key,
                     )
                 with st.expander("Tavily missing-data research results", expanded=True):
+                    render_tavily_estimate(tavily_estimate_score(res, tavily_result))
                     render_tavily_research(tavily_result)
             else:
                 st.caption("Tavily auto-research is not configured. Add TAVILY_API_KEY to Streamlit Cloud Secrets to enable it.")
