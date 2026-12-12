@@ -1079,12 +1079,18 @@ def score_stock(f: Fundamentals, sector_pe=None) -> ScoreResult:
         safe_buy = round(fair_val * branch["mos"], 2)
         diff_pct = ((safe_buy - price) / price) * 100.0
         if f.is_financial:
-            fin_ok = ((np.isfinite(f.pct_from_hi()) and f.pct_from_hi() <= -0.05)
+            pct_hi = _num(f.pct_from_hi())
+            fin_ok = ((np.isfinite(pct_hi) and pct_hi <= -0.05)
                       or (np.isfinite(_num(f.eps_growth)) and _num(f.eps_growth) >= 0.08))
             if price <= safe_buy and fin_ok:
                 status = "IN BUY ZONE"
+            elif price <= safe_buy and not np.isfinite(pct_hi):
+                status = "IN BUY ZONE (no 52W data)"
+            elif price <= safe_buy and pct_hi <= -0.10:
+                status = "IN BUY ZONE"
             elif price <= safe_buy:
-                status = "At 52W High (Watch)"
+                # Cheap, but no dip yet. "At 52W High" would be a false claim.
+                status = "In Buy Zone (no dip)"
             elif diff_pct >= -8.0:
                 status = f"Near ({abs(diff_pct):.0f}% dip)"
             else:
@@ -1646,7 +1652,8 @@ def evaluate_signals(scans: pd.DataFrame, sells: pd.DataFrame) -> pd.DataFrame:
     """What happened 1, 3 and 12 months after each buy or sell signal, against SPY."""
     sig = []
     if not scans.empty:
-        b = scans[(scans["Status"] == "IN BUY ZONE") & (scans["Bucket"] == "Core Quality")]
+        b = scans[scans["Status"].astype(str).str.startswith("IN BUY ZONE")
+                  & (scans["Bucket"] == "Core Quality")]
         sig.append(b[["Date", "Ticker"]].assign(Signal="Buy"))
     if not sells.empty:
         sig.append(sells[["Date", "Ticker"]].assign(Signal="Sell"))
@@ -1856,8 +1863,10 @@ def fetch_macro_regime() -> dict:
             dangers += 1
         elif cond_b:
             pts += 1
-        elif np.isfinite(buffett_pct) and buffett_pct >= 135:
-            pts -= 1
+
+    # One stretched valuation costs one point, not one point for every check.
+    if np.isfinite(buffett_pct) and 135 <= buffett_pct < 200:
+        pts -= 1
 
     available_macro_checks = sum(1 for x in macro_checks if x[0])
     if available_macro_checks < 3:
@@ -1867,7 +1876,7 @@ def fetch_macro_regime() -> dict:
     elif dangers == 1 or pts <= -1:
         regime, guidance = "Late-Cycle Caution", "Favor discounted Core Quality stocks inside their Safe Buy Zone with clean volume support."
     elif pts >= 2:
-        regime, guidance = "Risk-On / Favorable", "Macro tailwind supports accumulation in high-ROIC compounders passing all 15 tests."
+        regime, guidance = "Risk-On / Favorable", "Macro tailwind supports accumulation in high-ROIC compounders passing all 16 tests."
     else:
         regime, guidance = "Balanced / Selective", "Stay disciplined on Safe Buy Targets and accruals quality."
 
@@ -2610,6 +2619,10 @@ def calculate_csuite_cluster(itx) -> dict:
             "summary": f"{n} senior officer(s) reported purchases in the last 90 days (Yahoo data)."}
 
 def calculate_sloan_accruals(accruals_pct: float, fcf_conv: float, roa: float) -> dict:
+    # No data must not read as a healthy profile.
+    if pd.isna(accruals_pct) and pd.isna(fcf_conv):
+        return {"sloan_ratio": np.nan, "rating": "N/A", "flag": "N/A",
+                "summary": "Not enough filed data to judge accruals."}
     if pd.notna(accruals_pct):
         sloan_ratio = round(float(accruals_pct), 1)
     else:
@@ -2827,22 +2840,30 @@ def quality_v2(us_gaap: dict, as_of: str) -> dict:
     lev = ltd / assets if (np.isfinite(ltd) and np.isfinite(assets) and assets > 0) else np.nan
     lev1 = ltd1 / a1 if (np.isfinite(ltd1) and np.isfinite(a1) and a1 > 0) else np.nan
 
-    f_score = int(sum([
-        bool(roa > 0), bool(ocf > 0),
-        bool(np.isfinite(roa1) and roa > roa1),
-        bool(ocf > ni),
-        bool(np.isfinite(lev1) and lev < lev1),
-        bool(np.isfinite(cr1) and cr > cr1),
-        bool(np.isfinite(sh1) and sh1 > 0 and np.isfinite(sh) and sh <= sh1 * 1.001),
-        bool(np.isfinite(gm1) and gm > gm1),
-        bool(np.isfinite(turn1) and turn > turn1),
-    ]))
+    # None means the filing gave nothing for that signal. A missing signal must
+    # not count as a failed signal, so only the known ones are scored.
+    signals = [
+        (roa > 0) if np.isfinite(roa) else None,
+        (ocf > 0) if np.isfinite(ocf) else None,
+        (roa > roa1) if (np.isfinite(roa) and np.isfinite(roa1)) else None,
+        (ocf > ni) if (np.isfinite(ocf) and np.isfinite(ni)) else None,
+        (lev < lev1) if (np.isfinite(lev) and np.isfinite(lev1)) else None,
+        (cr > cr1) if (np.isfinite(cr) and np.isfinite(cr1)) else None,
+        (sh <= sh1 * 1.001) if (np.isfinite(sh) and np.isfinite(sh1) and sh1 > 0) else None,
+        (gm > gm1) if (np.isfinite(gm) and np.isfinite(gm1)) else None,
+        (turn > turn1) if (np.isfinite(turn) and np.isfinite(turn1)) else None,
+    ]
+    known_signals = [s for s in signals if s is not None]
+    f_score = sum(1 for s in known_signals if s)
+    # Fewer than six known signals is not a Piotroski score.
+    f_part = (round(f_score / len(known_signals) * 20.0, 1)
+              if len(known_signals) >= 6 else np.nan)
 
     parts = {
         "FCF / invested capital": _ramp(fcf / ic if (np.isfinite(ic) and ic > 0) else np.nan, 0.0, 0.20),
         "Gross profit / assets": _ramp((rev - cogs) / assets if (np.isfinite(rev) and np.isfinite(cogs)) else np.nan, 0.10, 0.50),
         "ROIC": _ramp(ebit / ic if (np.isfinite(ebit) and np.isfinite(ic) and ic > 0) else np.nan, 0.0, 0.30),
-        "Piotroski F": round(f_score / 9.0 * 20.0, 1),
+        "Piotroski F": f_part,
         "Low accruals": _ramp(-(ni - ocf) / assets if (np.isfinite(ni) and np.isfinite(ocf) and np.isfinite(assets) and assets > 0) else np.nan, -0.10, 0.10),
     }
     known = {k: v for k, v in parts.items() if np.isfinite(_num(v))}
@@ -2922,7 +2943,7 @@ def sell_discipline(row: dict) -> tuple[str, str]:
 
 
 # ==============================================================================
-# 4. 15-TEST SCORING ENGINE & SINGLE-STOCK AUDIT (WITH RATE-LIMIT PROTECTION)
+# 4. 16-TEST SCORING ENGINE & SINGLE-STOCK AUDIT (WITH RATE-LIMIT PROTECTION)
 # ==============================================================================
 @st.cache_data(ttl=21600, show_spinner=False)
 def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector: str = "", fv_industry: str = "", fv_country: str = "", cache_ver: str = "unversioned") -> dict | None:
@@ -3306,13 +3327,15 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
 
         above_200 = np.isfinite(dma_200) and float(price) >= float(dma_200)
         if above_200 and ((np.isfinite(up_dn_vol_ratio) and up_dn_vol_ratio >= 1.10) or (np.isfinite(vol_ratio_20_50) and vol_ratio_20_50 >= 1.05)):
-            f_vol_pts, f_vol_txt = 1, f"Accumulation ({up_dn_vol_ratio:.2f}x)"
+            _vr = up_dn_vol_ratio if np.isfinite(up_dn_vol_ratio) else vol_ratio_20_50
+            f_vol_pts, f_vol_txt = 1, f"Accumulation ({_vr:.2f}x)"
         elif np.isfinite(up_dn_vol_ratio) and (not above_200) and up_dn_vol_ratio < 0.92:
             f_vol_pts, f_vol_txt = -1, f"Distribution ({up_dn_vol_ratio:.2f}x)"
         elif not np.isfinite(dma_200) or not np.isfinite(up_dn_vol_ratio):
             f_vol_pts, f_vol_txt = 0, "N/A (insufficient price/volume history)"
         else:
-            f_vol_pts, f_vol_txt = 0, f"{'Above' if above_200 else 'Below'} 200 ({vol_ratio_20_50:.2f}x)"
+            _vr = vol_ratio_20_50 if np.isfinite(vol_ratio_20_50) else up_dn_vol_ratio
+            f_vol_pts, f_vol_txt = 0, f"{'Above' if above_200 else 'Below'} 200 ({_vr:.2f}x)"
 
         dil_cagr = float(sec["sec_dilution_cagr"]) if pd.notna(sec["sec_dilution_cagr"]) else np.nan
         if np.isfinite(dil_cagr) and dil_cagr <= -0.5:
@@ -3530,7 +3553,6 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             "P/B": round(pb_val, 2) if np.isfinite(pb_val) else np.nan,
             "EV / EBIT": ev_ebit,
             "Ohlson O": sec.get("ohlson_o", np.nan),
-            "Shareholder Yield %": sec.get("shareholder_yield_pct", np.nan),
             "FCF/EV %": fcf_ev_yield,
             "ROE %": round(roe * 100, 1),
             "3Y Revenue Growth %": (round(float(_num(sec.get("rev_cagr_3y"))) * 100.0, 1)
@@ -4027,7 +4049,8 @@ def render_corridor_and_trend(item_data):
     hi_52 = _num(item_data.get("52W High"), px_now)
     lo_52 = _num(item_data.get("52W Low"), px_now)
     dma_val = _num(item_data.get("200-DMA"), px_now)
-    trend_txt = str(item_data.get("200 Trend", "Above 200-DMA" if item_data["Price"] >= dma_val else "Below 200-DMA"))
+    _trend = item_data.get("200 Trend")
+    trend_txt = str(_trend) if _trend else ("Above 200-DMA" if px_now >= dma_val else "Below 200-DMA")
     is_bull = "Above" in trend_txt
 
     st.markdown(
@@ -4508,7 +4531,7 @@ def render_value_verdict(item_data):
                                for r in rows]), width="stretch", hide_index=True)
     st.caption("Bands: book-to-market 0.67 (P/B 1.5) and 0.33 (P/B 3); earnings yield 8% and 5%; "
                "Piotroski 7; Altman 3 and 1.8; Ohlson O -3.2 (3.8% distress) and -1.0; "
-               "shareholder yield 4% and 2%. On 1,760 company-years from 2008 to 2025, the top "
+               "shareholder yield 4% and 2%. On 1,760 company-years from 2010 to 2025, the top "
                "fifth on value plus quality beat the average stock by 7.2% a year after costs, "
                "in 81% of years. That test used surviving large caps, so it is evidence, not a promise.")
 
@@ -4576,7 +4599,7 @@ def render_institutional_audit(item_data):
     ern = item_data.get("Next Earnings") if "Next Earnings" in item_data else "TBD"
     k10 = item_data.get("10-K URL") if "10-K URL" in item_data else ""
     p14 = item_data.get("DEF 14A URL") if "DEF 14A URL" in item_data else ""
-    short_str = f"{spct:.1f}%" if pd.notna(spct) else "Normal/Low"
+    short_str = f"{spct:.1f}%" if pd.notna(spct) else "N/A (no data)"
     st.caption(f"10-Q: **{q10 or 'N/A'}** · 8-K: **{f8k or 'Clean'}** · 13F Superinvestors: **{f13 or 'None'}** · Short Float: **{short_str}** · Next Earnings: **{ern}**")
     if k10 or p14:
         links_md = " · ".join([lbl for lbl in ([f"[Latest 10-K]({k10})" if k10 else "", f"[DEF 14A Proxy]({p14})" if p14 else ""]) if lbl])
@@ -5325,7 +5348,10 @@ def run_scheduled_headless():
     excel_data = to_excel_bytes(df, top10)
     excel_name = f"Stock_Genie_{datetime.date.today().isoformat()}.xlsx"
 
-    min_score = float(get_secret_default("ALERT_MIN_SCORE", "70"))
+    try:
+        min_score = float(get_secret_default("ALERT_MIN_SCORE", "70"))
+    except (TypeError, ValueError):
+        min_score = 70.0
     send_summary = get_secret_default("ALERT_DAILY_SUMMARY", "0") in {"1", "true", "True"}
 
     # Check user's actual owned holdings (MY_HOLDINGS_JSON) for Sell / Trim / 8-K triggers
@@ -5631,7 +5657,7 @@ with st.expander("💼 My Real Holdings & Sell-Alert Monitor", expanded=False):
                 st.success("All tracked holdings passed sell discipline and SEC 8-K checks.")
 
 with st.expander("🔬 Backtest", expanded=False):
-    st.caption("Tests a 7-check quality score (not the 15-test composite) using only 10-K data filed by each June. "
+    st.caption("Tests a 7-check quality score (not the 16-test composite) using only 10-K data filed by each June. "
                "The ticker list is still chosen today and omits most delisted firms, so compare against "
                "the equal-weight universe, not just SPY.")
     pit_text = st.text_area("Test universe", PIT_UNIVERSE)
@@ -6011,7 +6037,7 @@ if "scan_df" in st.session_state:
         }
 
         if test_view_mode == "Single Test (Top 3 Passers)":
-            vq_label = "💵 Value + Quality"
+            vq_label = "💵 Value + Quality (panel)"
             chosen_test = st.selectbox("Choose Test", TEST_NAMES + [vq_label],
                                        label_visibility="collapsed")
             if chosen_test == vq_label:
@@ -6095,10 +6121,11 @@ if "scan_df" in st.session_state:
             snap_sub = snap_sub[pd.to_numeric(snap_sub["Price"], errors="coerce") > 0].copy()
             snap_sub["Price Now"] = snap_sub["Ticker"].map(cur_px_map)  # blank if not in today's scan
             snap_sub["% Change"] = ((snap_sub["Price Now"] - snap_sub["Price"]) / snap_sub["Price"] * 100).round(1)
-            days_old = (datetime.date.today() - datetime.date.fromisoformat(sel_d)).days
+            days_old = (datetime.date.today() - datetime.date.fromisoformat(str(sel_d)[:10])).days
             st.caption(f"{days_old} days since this scan. Only stocks in today's scan are counted, and nothing is "
                        "compared with SPY here: use Live Track Record for that. Under 30 days is too early to judge.")
-            bz_recs = snap_sub[(snap_sub["Status"] == "IN BUY ZONE") & snap_sub["% Change"].notna()]
+            bz_recs = snap_sub[snap_sub["Status"].astype(str).str.startswith("IN BUY ZONE")
+                               & snap_sub["% Change"].notna()]
             w_rate = round((bz_recs["% Change"] > 0).mean() * 100, 1) if not bz_recs.empty else np.nan
             avg_g = round(bz_recs["% Change"].mean(), 1) if not bz_recs.empty else np.nan
             k1, k2, k3 = st.columns(3)

@@ -8,6 +8,7 @@ yfinance, which needs no key.
 Usage:
     python3 tools/fetch_prices.py            # all panel names
     python3 tools/fetch_prices.py 20         # just the first 20 missing
+    python3 tools/fetch_prices.py refresh    # download the names we have again
 """
 import sys
 import time
@@ -25,9 +26,16 @@ def have(ticker: str) -> bool:
 
 
 def main() -> None:
-    limit = int(sys.argv[1]) if len(sys.argv) > 1 else 10 ** 6
+    words = [a for a in sys.argv[1:] if not a.isdigit()]
+    refresh = any(w in {"refresh", "--refresh"} for w in words)
+    numbers = [int(a) for a in sys.argv[1:] if a.isdigit()]
+    limit = numbers[0] if numbers else 10 ** 6
     tickers = sorted(pd.read_csv(PANEL)["ticker"].dropna().unique())
-    todo = [t for t in tickers if not have(t)][:limit]
+    if refresh:
+        # yfinance names only: the delisted Tiingo files never change.
+        todo = [t for t in tickers if (CACHE / f"daily_{t}.csv").exists()][:limit]
+    else:
+        todo = [t for t in tickers if not have(t)][:limit]
     print(f"{len(todo)} to fetch of {len(tickers)} panel names", flush=True)
     import yfinance as yf
 
