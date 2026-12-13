@@ -63,7 +63,12 @@ _hf_cache: pd.DataFrame | None = None
 _hf_tried = False
 _cf_cache: dict[int, dict] = {}
 _hf_cik: dict[int, pd.DataFrame] = {}
+_hf_tag: dict[tuple[int, str], pd.DataFrame] = {}
 _CF_KEEP = 8  # companyfacts files are 3.8 MB each in memory
+# Per-company slices of the slim extract are small, and re-filtering the 5M-row
+# frame costs more than keeping them. 8 slices was a 40-name window, so the
+# full rebuild re-filtered the whole file thousands of times.
+_HF_KEEP = 6000
 
 
 # --------------------------------------------------------------- source 1: HF
@@ -129,6 +134,22 @@ def _wide_frame() -> pd.DataFrame | None:
     return _wide if len(_wide) else None
 
 
+def _member_cik(ticker: str, default: int) -> int:
+    """The membership CIK for a ticker, or `default` when the file has none.
+
+    Today's SEC ticker file is not a safe source: it maps XOM to the 2026
+    holding company, which has no history before 2026.
+    """
+    try:
+        m = pd.read_csv(ROOT / "sp500_membership.csv", dtype=str).fillna("")
+        row = m[m["ticker"].str.upper() == ticker.upper()].head(1)
+        if len(row) and row["cik"].iloc[0].strip():
+            return int(float(row["cik"].iloc[0]))
+    except (OSError, ValueError, KeyError) as exc:
+        print(f"membership CIK not read for {ticker}: {type(exc).__name__}")
+    return default
+
+
 def _wide_shares(cik: int, end: pd.Timestamp | None) -> tuple[float, str]:
     """Annual shares for this CIK and period end, on the stated basis."""
     w = _wide_frame()
@@ -151,25 +172,38 @@ def _wide_shares(cik: int, end: pd.Timestamp | None) -> tuple[float, str]:
 
 
 def _hf_for_cik(cik: int) -> pd.DataFrame | None:
-    """One company's rows, sliced once. Filtering the whole file per tag is slow."""
+    """One company's rows, sliced once and split by tag.
+
+    Filtering the whole file per tag cost about a second a company-year, which
+    made a full rebuild a one-hour job. Each tag is cut once per company.
+    """
     d = hf_frame()
     if d is None:
         return None
     if cik in _hf_cik:
         return _hf_cik[cik]
     part = d[d["cik"] == cik]
-    if len(_hf_cik) >= _CF_KEEP * 5:
-        _hf_cik.pop(next(iter(_hf_cik)))
+    if len(_hf_cik) >= _HF_KEEP:
+        old = next(iter(_hf_cik))
+        _hf_cik.pop(old)
+        for key in [k for k in _hf_tag if k[0] == old]:
+            _hf_tag.pop(key, None)
     _hf_cik[cik] = part
+    for tag, g in part.groupby("tag", sort=False):
+        _hf_tag[(cik, tag)] = g
     return part
 
 
 def _hf_rows(cik: int, tag: str, asof: pd.Timestamp) -> list[dict]:
     """One row per period end: the last value filed on or before `asof`."""
-    d = _hf_for_cik(cik)
-    if d is None:
-        return []
-    part = d[(d["tag"] == tag) & (d["filed_date"] <= asof)]
+    part = _hf_tag.get((cik, tag))
+    if part is None:
+        if _hf_for_cik(cik) is None:
+            return []
+        part = _hf_tag.get((cik, tag))
+        if part is None:
+            return []
+    part = part[part["filed_date"] <= asof]
     if part.empty:
         return []
     order = ["knowledge", "filed_date"] if "knowledge" in part.columns else ["filed_date"]

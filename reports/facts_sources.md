@@ -33,6 +33,6 @@ frames cache: empty
 | Company | Year | Source of assets | Source of revenue | Period end | Fields filled |
 |---|---|---|---|---|---|
 | KO | 2023 | hf | hf | 2023-12-31 | 22 of 22 |
-| XOM | 2023 | - | - | - | 0 of 22 |
+| XOM | 2023 | hf | hf | 2023-12-31 | 20 of 22 |
 | AAPL | 2023 | hf | hf | 2023-09-30 | 22 of 22 |
 | MSFT (June year end) | 2023 | hf | hf | 2023-06-30 | 22 of 22 |
