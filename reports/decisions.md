@@ -13,9 +13,11 @@ Why this one:
 - The app can compute all four parts today, from the filings it already reads.
 - It was tested before it was chosen. It sits on a list of six methods written
   down in advance, not on the top of a search.
-- It keeps the most usable history. The best-scoring method, Piotroski +
-  shareholder yield + low PEG at +4.4 points, needs a PEG the app does not
-  compute. A method the app cannot run is not a method.
+- It keeps the most usable history. The biggest large-cap spread in the grid,
+  book/market + accruals + low net operating assets at +4.6 points, falls to
+  0.0 in mid-caps. Piotroski + shareholder yield + low PEG holds better (+4.4
+  and +1.6), but a PEG is filled for only 53% of the panel, so half the names
+  cannot be scored. A method that cannot score half the list is not a method.
 
 ## What it measured
 
@@ -23,12 +25,12 @@ Why this one:
 |---|---|---|
 | Spread over the average member, after 10 bp a side | **+4.0 points a year**, 10 of 16 years (2010-25) | real in the sample, small |
 | After costs on the six-method short list | **+4.8 points a year**, 10 of 16 years | costs are not the problem |
-| 2010-17 and 2018-25 | **+3.0 and +5.0** | both halves positive |
-| t and p on the short list | t 1.73, p 0.042 | clears one test |
-| p after six chosen tests | **0.251** | does **not** clear the bar |
+| 2010-17 and 2018-25 | **+3.1 and +5.1** | both halves positive |
+| t and p on the short list | t 1.76, p 0.039 one-sided by the normal curve, 0.050 by exact t | sits on the 5% line, not under it |
+| p after six chosen tests | **0.236** | does **not** clear the bar |
 | Bootstrap, 2,000 draws | **passes**: 100% above zero, range +2.4 to +9.1 | not one lucky year |
-| Walk-forward, weights frozen | **passes in 1 of 2 windows**: 2017-20 -4.8 (1/4 years), 2021-25 +2.6 (4/5) | fails |
-| Deflated Sharpe after 2,062 methods | **fails**: 0.63, 55% | fails |
+| Walk-forward, weights frozen | **passes in 1 of 2 windows**: 2017-20 -5.0 (1/4 years), 2021-25 +2.5 (4/5) | fails |
+| Deflated Sharpe after 2,062 methods | **fails**: 0.64, 55% | fails |
 
 Source: `reports/factor_lab.csv`, `reports/preset_methods.md`,
 `reports/robustness.md`.
@@ -36,7 +38,7 @@ Source: `reports/factor_lab.csv`, `reports/preset_methods.md`,
 ## The search is closed
 
 2,062 methods were tried on this panel. The best corrected p in the grid is
-**0.404**. That is far above 0.05. A larger search finds a bigger number, not a
+**0.408**. That is far above 0.05. A larger search finds a bigger number, not a
 better method.
 
 `tools/method_search.py` and `tools/factor_lab.py` now stop and exit with code 2
@@ -78,11 +80,11 @@ weaker spreads.
 
 | What | Method | Large caps | Mid-caps |
 |---|---|---|---|
-| Best by the rule | Shareholder yield | +2.4 | +3.6 |
-| Best of the whole search | Piotroski + shareholder yield + low PEG | +4.4 | +1.6 |
-| Biggest large-cap spread | book/market + accruals + low net operating assets | +4.6 | 0.0 |
+| Best by the rule (14 configurations written first) | Shareholder yield | +2.4 | +3.6 |
+| Biggest large-cap spread in the whole grid | book/market + accruals + low net operating assets | +4.6 | 0.0 |
+| Best of the whole grid by its weaker spread | low PEG + one-month reversal + ROIC | +3.1 | +2.9 |
 
-Read it this way: the search's favourite is strong in large caps and weak in
-mid-caps. The only configuration that is strong in both is the simplest one:
-cash paid to owners. That is also the one signal that was positive in both
-universes.
+Read it this way: the biggest large-cap number does not carry over (+4.6 to
+0.0). The method with the best weaker spread in the whole grid scores +3.1 and
++2.9, but it was not one of the 14 written down in advance, so it is a finding,
+not the rule. The rule still lands on the simplest idea: cash paid to owners.

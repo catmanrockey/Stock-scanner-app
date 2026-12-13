@@ -27,9 +27,9 @@ DATA = ROOT / "data"
 OUT = DATA / "figures.json"
 REPORT = REPORTS / "figures.md"
 
-# The method the search liked most. It is reported, not crowned: it was found in
-# a 2,062-way search, so its spread carries the correction for that search.
-SEARCH_BEST_METHOD = "Piotroski + shareholder yield + low PEG"
+# There is no "best method" constant. The best large-cap spread and the best
+# spread that holds in both universes are read from the grid every run, so a
+# label written here cannot go stale or crown a method the CSV does not support.
 
 # The app's "best" is a rule, not a pick: among the 14 configurations fixed in
 # advance, take the one with the highest of the smaller of its two spreads. A

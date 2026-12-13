@@ -505,22 +505,33 @@ def _fv_growth_inputs(f: Fundamentals) -> dict:
             "Used in DCF": g}
 
 
+def _method_label(names: list[str]) -> str:
+    """'A, B and C'. Used so the label names only the methods that ran."""
+    names = [n for n in names if n]
+    if not names:
+        return "no method"
+    if len(names) == 1:
+        return names[0]
+    return ", ".join(names[:-1]) + " and " + names[-1]
+
+
 def fair_value_methods(f: Fundamentals, sector_pe=None) -> dict:
     """Every fair-value method the data supports. The score uses the median.
 
     `sector_pe` is the live median P/E of the sector from this scan. Without it the
     fixed SECTOR_PROFILE table is used, and the method label says which one ran.
+    The label lists only the methods that entered the median: a stock with no free
+    cash flow must not be described as a median that includes a DCF.
     """
     price = _num(f.price)
-    rows = []  # (method, value, enters the median)
+    rows = []  # (method, value, enters the median, short name)
     if f.is_financial:
         eps, bvps, norm_roe = _financial_eps(f)
         growth_in = _fv_growth_inputs(f)
         val = compute_pe_pb_fair_value(price, eps, bvps, norm_roe, growth_in["Used in DCF"],
                                        f.fin_subsector, _num(f.analyst_target, 0.0))
-        rows.append(("P/E model (target P/E x EPS)", val["pe_fair"], True))
-        rows.append(("P/B model (justified P/B x book value)", val["pb_fair"], True))
-        label = "Median of P/E model, P/B model and analyst target"
+        rows.append(("P/E model (target P/E x EPS)", val["pe_fair"], True, "P/E model"))
+        rows.append(("P/B model (justified P/B x book value)", val["pb_fair"], True, "P/B model"))
     else:
         sp = _sp(f.sector)
         eps_n = _fv_norm_eps(f)
@@ -534,30 +545,33 @@ def fair_value_methods(f: Fundamentals, sector_pe=None) -> dict:
                  f"{FAIR_VALUE_TERMINAL_GROWTH * 100:.1f}%"
                  if np.isfinite(_num(growth)) else "no growth data")
         rows.append((f"Discounted cash flow ({g_txt})",
-                     _fv_dcf_value(fcf_ps, growth, COST_OF_EQUITY), True))
+                     _fv_dcf_value(fcf_ps, growth, COST_OF_EQUITY), True, "DCF"))
         live_pe = _num(sector_pe)
         if np.isfinite(live_pe) and live_pe > 0:
             pe_used, pe_txt = live_pe, f"live median {live_pe:.1f}x"
         else:
             pe_used, pe_txt = sp["pe"], f"table {sp['pe']:.0f}x"
         rows.append((f"Sector P/E ({pe_txt}) x normalised EPS",
-                     eps_n * pe_used if np.isfinite(eps_n) else np.nan, True))
+                     eps_n * pe_used if np.isfinite(eps_n) else np.nan, True, "sector P/E"))
         # A no-growth value must use current earnings, so it is not counting growth twice.
         eps_epv = _num(f.eps_ttm)
         if not (np.isfinite(eps_epv) and eps_epv > 0):
             eps_epv = eps_n
         rows.append((f"Earnings power value (current EPS / {COST_OF_EQUITY * 100:.1f}% cost of equity)",
-                     eps_epv / COST_OF_EQUITY if np.isfinite(eps_epv) else np.nan, True))
+                     eps_epv / COST_OF_EQUITY if np.isfinite(eps_epv) else np.nan, True,
+                     "earnings power"))
         rows.append(("Graham floor (sqrt(22.5 x EPS x book value))",
-                     _graham_number(_num(f.eps_ttm), _num(f.book_value_per_share)), False))
-        label = "Median of DCF, sector P/E, earnings power and analyst target"
+                     _graham_number(_num(f.eps_ttm), _num(f.book_value_per_share)), False,
+                     "Graham floor"))
     target = _num(f.analyst_target, 0.0)
     if target > 0:
-        rows.append(("Analyst target", target, True))
-    used = [v for _, v, use in rows if use and np.isfinite(_num(v)) and _num(v) > 0]
+        rows.append(("Analyst target", target, True, "analyst target"))
+    used_rows = [r for r in rows if r[2] and np.isfinite(_num(r[1])) and _num(r[1]) > 0]
+    used = [v for _, v, _, _ in used_rows]
     median = _fv_median(used)
     spread = (round((max(used) - min(used)) / median * 100.0, 1)
               if len(used) >= 2 and np.isfinite(median) and median > 0 else np.nan)
+    label = "Median of " + _method_label([short for *_, short in used_rows])
     return {
         "median": median,
         "label": label,
@@ -568,7 +582,7 @@ def fair_value_methods(f: Fundamentals, sector_pe=None) -> dict:
                   "Value": (round(float(v), 2)
                             if np.isfinite(_num(v)) and _num(v) > 0 else np.nan),
                   "In median": "Yes" if use else "No (reference only)"}
-                 for m, v, use in rows],
+                 for m, v, use, _ in rows],
     }
 
 
@@ -609,6 +623,9 @@ def _common_tests(f: Fundamentals, ctx: dict) -> dict:
     tests["Accruals"] = _tier2(acc <= 0.0, acc <= 0.05, np.isfinite(acc))
 
     # --- Beneish M-Score: manipulation screen -------------------------------
+    # The published cutoff is -1.78: above it the model flags a likely
+    # manipulator. The full pass is set tighter at -2.22 on purpose; -1.78 to
+    # -2.22 is only a partial pass, so a weak screen never scores 2.
     m = _num(f.beneish_m)
     tests["Beneish"] = _tier2(m <= -2.22, m <= -1.78, np.isfinite(m))
 
@@ -691,7 +708,11 @@ def _common_tests(f: Fundamentals, ctx: dict) -> dict:
     return tests
 
 
+DIVIDEND_YIELD_FLOOR_PCT = 1.0  # dividend_yield is a percent, so this is 1%
+
+
 def _moat_count(f: Fundamentals, ctx: dict) -> int:
+    """Five moat signs. `dividend_yield` is a percent, not a fraction."""
     sp = _sp(f.sector)
     roe = _num(f.roe)
     roa = _num(f.roa)
@@ -705,7 +726,7 @@ def _moat_count(f: Fundamentals, ctx: dict) -> int:
         _num(_rel(gross_m, sp["gm"]), 0.0) >= 1.10,
         np.isfinite(de) and de < 0.50 and fcf > 0,
         rev_g >= 0.05 or _num(_rel(roa, sp["roe"] * 0.5), 0.0) >= 1.2,
-        div_y >= 1.0,
+        div_y >= DIVIDEND_YIELD_FLOOR_PCT,
     ])
 
 
@@ -714,6 +735,8 @@ def _balance_sheet_test(f: Fundamentals, ctx: dict):
     if not np.isfinite(nd):
         return None
     altman = _num(f.altman_z)
+    # Altman's safe zone starts at 2.99. Small caps get a higher bar (3.5)
+    # because the same Z is noisier for them.
     z_req = 3.5 if f.cap_tier == "Small-Cap" else 3.0
     if nd <= 0.5 and (not np.isfinite(altman) or altman >= z_req):
         return 2
@@ -790,8 +813,8 @@ def _value_quality_test(f: Fundamentals):
     """Cheap, safe and profitable in one check.
 
     Six bands, two points each: book-to-market, earnings yield, Piotroski,
-    accruals, gross profit / assets, and Ohlson O. Needs three or more of the
-    six. On the full panel (see data/figures.json), the equal-weight six-signal
+    accruals, gross profit / assets, and Ohlson O. At least three of the six
+    must be computable, else the test returns None instead of a low score. On the full panel (see data/figures.json), the equal-weight six-signal
     mix measured about zero against the average member. The four-signal subset
     (book/market, gross profit/assets, accruals, Ohlson O) is the one frozen for
     the forward record. It is small after costs, and it does not clear the
@@ -1004,7 +1027,261 @@ def score_stock(f: Fundamentals, sector_pe=None) -> ScoreResult:
     )
 
 
+def _check() -> int:
+    """Small hand-worked cases. Exit 1 on any wrong number.
+
+    Each expected value is written out here on its own, so the code has to match
+    arithmetic that a person can follow. No file, network or scan is needed.
+    """
+    import math
+
+    fails: list[str] = []
+
+    def same(label: str, got, want, tol: float = 1e-6) -> None:
+        both_nan = (isinstance(want, float) and math.isnan(want)
+                    and isinstance(got, float) and math.isnan(got))
+        try:
+            ok = both_nan or abs(float(got) - float(want)) <= tol
+        except (TypeError, ValueError):
+            ok = got == want
+        print(f"  {'ok  ' if ok else 'FAIL'} {label}: {got!r} (want {want!r})")
+        if not ok:
+            fails.append(label)
+
+    def fund(**kw) -> Fundamentals:
+        base = dict(ticker="TEST", price=100.0, sector="Technology", is_financial=False)
+        base.update(kw)
+        return Fundamentals(**base)
+
+    print("Graham number = sqrt(22.5 x EPS x BVPS)")
+    same("graham(4, 25)", _graham_number(4, 25), math.sqrt(22.5 * 4 * 25))
+    same("graham(-1, 25) is 0", _graham_number(-1, 25), 0.0)
+    same("graham(4, nan) is 0", _graham_number(4, np.nan), 0.0)
+
+    print("DCF: 5 years of cash flow, then a perpetuity")
+    flat = sum(1.0 / 1.1 ** t for t in range(1, 6)) + (1.0 * 1.025 / 0.075) / 1.1 ** 5
+    same("dcf(1, 0%, 10%)", _fv_dcf_value(1.0, 0.0, 0.10), flat)
+    # One year at 2% and then 2.5% forever, by hand.
+    same("dcf(1, 0%, 3%) has no basis", _fv_dcf_value(1.0, 0.0, 0.03), float("nan"))
+    same("dcf(loss-making FCF) has no basis", _fv_dcf_value(-1.0, 0.05, 0.10), float("nan"))
+
+    print("median")
+    same("_fv_median([3,1,2])", _fv_median([3, 1, 2]), 2.0)
+    same("_fv_median([4,1,3,2])", _fv_median([4, 1, 3, 2]), 2.5)
+    same("_fv_median([0,-1,None])", _fv_median([0, -1, None]), float("nan"))
+
+    print("3-year revenue CAGR from annual filings")
+    same("100 -> 133.1 over 3 years is 10%",
+         _revenue_cagr({"2021-12-31": 100.0, "2024-12-31": 133.1}, 3), 0.10, 1e-4)
+    same("a 2-year gap is not a 3-year rate",
+         _revenue_cagr({"2022-12-31": 100.0, "2024-12-31": 121.0}, 3), float("nan"))
+    same("no filing near the target year is not a rate",
+         _revenue_cagr({"2020-12-31": 100.0, "2024-12-31": 200.0}, 3), float("nan"))
+
+    print("text")
+    same("_money(None)", _money(None), "N/A")
+    same("_money(12.3)", _money(12.3), "$12.30")
+    same("_pct(0.094)", _pct(0.094), "+9.4%")
+    same("_pct(None)", _pct(None), "N/A")
+
+    print("tiers")
+    same("_tier2 full", _tier2(True, True), 2)
+    same("_tier2 partial", _tier2(False, True), 1)
+    same("_tier2 fail", _tier2(False, False), 0)
+    same("_tier2 unknown", _tier2(False, False, applicable=False), None)
+
+    print("weights")
+    same("weights sum to 1", sum(WEIGHTS.values()), 1.0, 1e-9)
+    same("16 tests", float(len(TEST_NAMES)), 16.0)
+    same("every test has a weight", set(WEIGHTS) == set(TEST_NAMES), True)
+    same("every test says what data it needs", set(TEST_DATA_REQUIREMENTS) == set(TEST_NAMES), True)
+
+    print("Piotroski thresholds (F-score 0-9)")
+    same("9 -> 2", _piotroski_test(fund(f_score=9.0)), 2)
+    same("7 -> 2", _piotroski_test(fund(f_score=7.0)), 2)
+    same("6 -> 1", _piotroski_test(fund(f_score=6.0)), 1)
+    same("4 -> 1", _piotroski_test(fund(f_score=4.0)), 1)
+    same("3 -> 0", _piotroski_test(fund(f_score=3.0)), 0)
+    same("unknown -> None", _piotroski_test(fund(f_score=np.nan)), None)
+
+    print("Balance sheet (net debt / EBITDA, Altman Z)")
+    same("0.4x and Z 3.5 (large) -> 2",
+         _balance_sheet_test(fund(cap_tier="Large-Cap"), {"nd_ebitda": 0.4}), 2)
+    same("0.4x and Z 3.5 (small) -> 2",
+         _balance_sheet_test(fund(cap_tier="Small-Cap"), {"nd_ebitda": 0.4}), 2)
+    same("0.4x and Z 3.2 (small) -> 1",
+         _balance_sheet_test(fund(cap_tier="Small-Cap", altman_z=3.2), {"nd_ebitda": 0.4}), 1)
+    same("1.5x -> 1", _balance_sheet_test(fund(), {"nd_ebitda": 1.5}), 1)
+    same("2.5x -> 0", _balance_sheet_test(fund(), {"nd_ebitda": 2.5}), 0)
+    same("no debt data -> None", _balance_sheet_test(fund(), {"nd_ebitda": np.nan}), None)
+
+    print("Value + Quality: 11 of 12 points is a pass")
+    good = fund(pb=2.0, market_cap=1000.0, total_debt=0.0, total_cash=0.0, ebit=90.0,
+                f_score=7.0, accruals_ratio=-0.03, gp_assets_pct=35.0, ohlson_o=-4.0)
+    same("11/12 -> 2", _value_quality_test(good), 2)
+    same("thin data -> None",
+         _value_quality_test(fund(pb=2.0, market_cap=1000.0, ebit=90.0)), None)
+
+    print("Tests from one hand-worked company")
+    # price 40, EPS 5, BVPS 25 -> Graham 53.03, so 40 is under it.
+    f = fund(price=40.0, hi_52=45.0, eps_ttm=5.0, eps_fwd=5.0,
+             book_value_per_share=25.0, current_ratio=2.0, roe=0.20, roa=0.12,
+             pe=20.0, gross_margin=0.60, de_ratio=0.30, fcf=8.0, net_income=10.0,
+             cfo=12.0, roic_pct=25.0, sec_margin_std=1.0, sec_sbc_ocf=5.0,
+             eps_growth=0.20, rev_growth=0.10, dividend_yield=2.0,
+             momentum_12_1=0.20, accruals_ratio=0.00, beneish_m=-2.5)
+    ctx = dict(pe_val=f.pe_val(), pb_val=f.pb_val(), eps=5.0, bvps=25.0, ni=10.0,
+               fcf_conv=1.2, profitable=True, nd_ebitda=np.nan, moat_count=0)
+    ctx["moat_count"] = _moat_count(f, ctx)
+    tests = _common_tests(f, ctx)
+    # Graham: 40 <= 53.03 and current ratio 2.0 -> full.
+    same("Ben Graham", tests["Ben Graham"], 2)
+    # Price 11.1% under the 52-week high and EPS growth 20% -> full.
+    same("CAN SLIM", tests["CAN SLIM"], 2)
+    # ROIC 25% - 9.5% = 15.5 points -> full.
+    same("ROIC Spread", tests["ROIC Spread"], 2)
+    # CFO 12 / net income 10 = 1.2 -> full.
+    same("Cash Conv", tests["Cash Conv"], 2)
+    same("Accruals at 0", tests["Accruals"], 2)
+    same("Beneish -2.5", tests["Beneish"], 2)
+    same("Momentum 20%", tests["Momentum"], 2)
+    same("Margin std 1 point", tests["Margin Stab"], 2)
+    same("SBC 5% of CFO", tests["Low SBC"], 2)
+    # roe 20% / sector 20% = 1.00, so moat is partial, not full.
+    same("Buffett Moat partial", tests["Buffett Moat"], 1)
+    # pe 20 / sector 28 = 0.71 with roe ratio 1.00: price ok, returns not.
+    same("Quant Factor fail", tests["Quant Factor"], 0)
+    # PEG = 20 / 20 = 1.0, growth 20%, cheap against sector -> full.
+    same("GARP", tests["GARP"], 2)
+    same("Low Disrupt", tests["Low Disrupt"], 2)
+
+    print("Accounting tiers, one step either side")
+    for value, want in ((0.0, 2), (0.05, 1), (0.06, 0)):
+        t = _common_tests(fund(accruals_ratio=value, pe=20.0, hi_52=45.0),
+                          dict(pe_val=20.0, pb_val=np.nan, eps=np.nan, bvps=np.nan,
+                               ni=1.0, fcf_conv=np.nan, profitable=False,
+                               nd_ebitda=np.nan, moat_count=0))
+        same(f"accruals {value}", t["Accruals"], want)
+    for value, want in ((0.15, 2), (0.0, 1), (-0.01, 0)):
+        t = _common_tests(fund(momentum_12_1=value),
+                          dict(pe_val=np.nan, pb_val=np.nan, eps=np.nan, bvps=np.nan,
+                               ni=1.0, fcf_conv=np.nan, profitable=False,
+                               nd_ebitda=np.nan, moat_count=0))
+        same(f"momentum {value}", t["Momentum"], want)
+    for value, want in ((-2.22, 2), (-1.78, 1), (-1.0, 0)):
+        t = _common_tests(fund(beneish_m=value),
+                          dict(pe_val=np.nan, pb_val=np.nan, eps=np.nan, bvps=np.nan,
+                               ni=1.0, fcf_conv=np.nan, profitable=False,
+                               nd_ebitda=np.nan, moat_count=0))
+        same(f"beneish {value}", t["Beneish"], want)
+
+    print("Fair-value label names only the methods that ran")
+    only_eps = fund(price=40.0, eps_ttm=2.0, eps_fwd=2.0, shares_out=10.0,
+                    fcf=np.nan, analyst_target=np.nan, sector="Technology")
+    fv = fair_value_methods(only_eps)
+    # Sector P/E 28 x EPS 2 = 56; earnings power 2 / 9.5% = 21.05; middle = 38.53.
+    same("median of sector P/E and earnings power", fv["median"], (56.0 + 2.0 / 0.095) / 2, 1e-6)
+    same("label without DCF", fv["label"],
+         "Median of sector P/E and earnings power")
+    full_methods = fair_value_methods(
+        fund(price=40.0, eps_ttm=2.0, eps_fwd=2.0, shares_out=10.0, fcf=30.0,
+             roe=0.10, payout_ratio=0.50, analyst_target=45.0, sector="Technology"))
+    same("label with every method keeps the old words", full_methods["label"],
+         "Median of DCF, sector P/E, earnings power and analyst target")
+    same("four methods used", float(full_methods["count"]), 4.0)
+
+    print("Bank fair value, worked by hand")
+    # EPS 2, book 20, ROE 12%, no growth, Banking & Custody row:
+    # target P/E = 11.5 + 0 - 0.84 = 10.66 -> P/E value 21.32;
+    # justified P/B = 1 + (12% - 9.5%) x 10.5 = 1.2625 -> P/B value 25.25;
+    # no analyst target, so the two models weigh 0.40 and 0.40 -> 23.285.
+    bank = compute_pe_pb_fair_value(40.0, 2.0, 20.0, 0.12, 0.0,
+                                    "Banking & Custody", 0.0)
+    same("target P/E", bank["target_pe"], 10.66, 1e-9)
+    same("P/E value", bank["pe_fair"], 21.32, 1e-9)
+    same("justified P/B", bank["justified_pb"], 1.26, 1e-9)
+    same("P/B value", bank["pb_fair"], 25.25, 1e-9)
+    same("fair value", bank["fair_val"], 23.285, 0.01)
+
+    print("Financial EPS and normalised ROE")
+    fe = _financial_eps(fund(price=40.0, eps_ttm=5.0, eps_fwd=5.0,
+                             book_value_per_share=25.0, roe=0.30))
+    same("EPS 5 trailing and 5 forward stays 5", fe[0], 5.0, 1e-9)
+    # 5 / 25 = 20% ROE; 22% is the ceiling here, below the reported 30%.
+    same("normalised ROE is capped by EPS / book", fe[2], 0.22, 1e-9)
+    same("no EPS anywhere stays unknown",
+         _financial_eps(fund(price=40.0, eps_ttm=np.nan, eps_fwd=np.nan,
+                             book_value_per_share=np.nan, pe=np.nan))[0],
+         float("nan"))
+
+    print("Bank branch: weights and Beneish")
+    fin = _score_financial(fund(is_financial=True, price=40.0, eps_ttm=5.0, eps_fwd=5.0,
+                                book_value_per_share=25.0, roe=0.15, cfo=12.0,
+                                net_income=10.0, de_ratio=0.5,
+                                fin_subsector="Banking & Custody"))
+    same("Beneish is not applicable", fin["tests"]["Beneish"], None)
+    same("bank weights sum to 1", sum(fin["weights"].values()), 1.0, 1e-9)
+    same("Beneish carries no weight for a bank", "Beneish" in fin["weights"], False)
+    # ROE 15% - 9.5% = 5.5 points -> partial.
+    same("bank ROIC spread uses ROE", fin["tests"]["ROIC Spread"], 1)
+
+    print("Score assembly: all 16 tests at 2 -> 100.0")
+    saved = _score_nonfinancial
+    try:
+        _score_nonfinancial_ = saved
+
+        def fake(f2, sector_pe=None):
+            return dict(tests={k: 2 for k in TEST_NAMES}, gates=[], fair_val=100.0,
+                        roic_spread=15.0, fcf_conv=1.2, moat_count=4, is_core=True,
+                        mos=0.78, val_model="test", weights={k: w for k, w in WEIGHTS.items()},
+                        fv={"rows": [], "growth": {}, "label": "test"},
+                        no_val_basis=False, eps_used=1.0, norm_roe=0.2)
+        globals()["_score_nonfinancial"] = fake
+        r = score_stock(fund(price=50.0, hi_52=100.0))
+        same("composite", r.composite, 100.0, 1e-9)
+        same("coverage", r.evidence_coverage, 1.0, 1e-9)
+        same("safe buy = 78% of fair value", r.safe_buy, 78.0, 1e-9)
+        same("status", r.status, "IN BUY ZONE")
+
+        def fake_part(f2, sector_pe=None):
+            d = fake(f2, sector_pe)
+            d["tests"] = {k: (None if k in ("Beneish", "Low SBC", "Margin Stab") else 2)
+                          for k in TEST_NAMES}
+            return d
+        globals()["_score_nonfinancial"] = fake_part
+        r = score_stock(fund(price=50.0, hi_52=100.0))
+        missing = sum(WEIGHTS[k] for k in ("Beneish", "Low SBC", "Margin Stab"))
+        same("coverage with three missing", r.evidence_coverage, 1.0 - missing, 1e-9)
+        same("haircut is 30% of the gap", r.evidence_adjustment, 1.0 - 0.30 * missing, 1e-9)
+        same("composite after haircut", r.composite,
+             round(100.0 * (1.0 - 0.30 * missing), 1), 1e-9)
+
+        def fake_gate(f2, sector_pe=None):
+            d = fake(f2, sector_pe)
+            d["gates"] = ["Z<1.8"]
+            return d
+        globals()["_score_nonfinancial"] = fake_gate
+        r = score_stock(fund(price=50.0, hi_52=100.0))
+        same("a gate multiplies by 0.70", r.composite, 70.0, 1e-9)
+    finally:
+        globals()["_score_nonfinancial"] = saved
+
+    print("A bad price is refused, not scored")
+    try:
+        score_stock(fund(price=0.0))
+        same("price 0 raises", "no error", "ValueError")
+    except ValueError:
+        same("price 0 raises", "ValueError", "ValueError")
+
+    print("\nscoring_check:", "PASS" if not fails else f"FAIL ({len(fails)}): {', '.join(fails)}")
+    return 0 if not fails else 1
+
+
 if __name__ == "__main__":
+    import sys
+
+    if "--check" in sys.argv:
+        sys.exit(_check())
     print("scoring version:", SCORING_VERSION)
     print("tests:", len(TEST_NAMES))
     print("weights sum:", round(sum(WEIGHTS.values()), 3))

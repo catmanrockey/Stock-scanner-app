@@ -28,7 +28,11 @@ names that have a price file, so a name that failed and vanished is never bought
 The -30% case is too harsh for the whole set. Most index removals are acquisitions,
 which paid a premium. The truth sits between the first row and the middle row.
 
-The fix is real prices. tools/prefetch_tiingo.py fills about 45 names an hour from
-Tiingo, and tools/fetch_delisted.py takes the rest from Yahoo where a ticker still
-has a chart. Both save the same file the panel reads. The hourly GitHub job
-`backfill-prices.yml` runs the Tiingo fill with no laptop open.
+The fix is real prices. tools/prefetch_tiingo.py asks for about 45 names an hour,
+the free Tiingo limit of about 50 calls; many of those names return nothing, and
+the free plan stops at 500 different names a month. tools/fetch_delisted.py takes
+the rest from Yahoo where a ticker still has a chart. Both save the same file the
+panel reads.
+
+The GitHub job `backfill-prices.yml` can run the Tiingo fill with no laptop open.
+Every timed job is off at the moment, so start it by hand in the Actions tab.

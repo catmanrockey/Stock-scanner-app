@@ -54,16 +54,47 @@ def _starter(names: list[str], cb) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+MAX_WEIGHT = 5.0
+
+
 def _picks(edited: pd.DataFrame, names: list[str]) -> list[tuple[str, float, bool]]:
-    out = []
+    """The signals to use, with the weights the editor allows.
+
+    Two rows for one signal are added together, because a weight of 2 already
+    means "count twice". A weight above the editor's 5 is capped, so a pasted
+    number cannot overrule the limit the page shows.
+    """
+    out: dict[str, list] = {}
     if edited is None:
-        return out
+        return []
     for _, row in edited.iterrows():
         name = str(row.get("Field", ""))
         weight = pd.to_numeric(pd.Series([row.get("Weight")]), errors="coerce").iloc[0]
         if name in names and pd.notna(weight) and float(weight) > 0:
-            out.append((name, float(weight), bool(row.get("Higher is better", True))))
-    return out
+            higher = bool(row.get("Higher is better", True))
+            w = min(float(weight), MAX_WEIGHT)
+            if name in out:
+                out[name][0] = min(MAX_WEIGHT, out[name][0] + w)
+            else:
+                out[name] = [w, higher]
+    return [(name, weight, higher) for name, (weight, higher) in out.items()]
+
+
+def _duplicate_rows(edited: pd.DataFrame, names: list[str]) -> list[str]:
+    """Signals that fill more than one counted row, so the page can say so.
+
+    A row with no weight does not count, so two rows of the same signal where
+    one is empty is not reported and does not change the method.
+    """
+    if edited is None or "Field" not in getattr(edited, "columns", []):
+        return []
+    seen = []
+    for _, row in edited.iterrows():
+        name = str(row.get("Field", ""))
+        weight = pd.to_numeric(pd.Series([row.get("Weight")]), errors="coerce").iloc[0]
+        if name in names and pd.notna(weight) and float(weight) > 0:
+            seen.append(name)
+    return sorted({n for n in seen if seen.count(n) > 1})
 
 
 def _limits(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, list[dict], dict]:
@@ -73,12 +104,18 @@ def _limits(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, list[dict], d
     num_fields, text_fields = rules_mod.field_lists(df, allowed)
     kinds = {c: kind for c, (kind, _) in allowed.items()}
     state: list[dict] = st.session_state.setdefault("method_rules", [])
-    if num_fields:
+    gone = [r["field"] for r in state if r["field"] not in df.columns]
+    if gone:
+        st.warning("These limits name a field this scan does not have, so no name can pass "
+                   "them: " + ", ".join(sorted(set(gone))) + ". Remove them or clear all.")
+    if num_fields or text_fields:
         c1, c2, c3, c4 = st.columns([2, 1.2, 1.2, 1])
         field = c1.selectbox("Field", num_fields + text_fields, key="method_field")
         is_num = field in num_fields
+        # One key per kind. A stored "at least" is not a valid choice for a text
+        # field, and a shared key would hand that value to the text list.
         op = c2.selectbox("Test", rules_mod.NUM_OPS if is_num else rules_mod.TEXT_OPS,
-                          key="method_op")
+                          key=f"method_op_{'num' if is_num else 'text'}")
         if is_num:
             value = c3.number_input("Value", value=0.0, step=0.1, format="%.2f",
                                     key="method_value")
@@ -129,7 +166,8 @@ def render_method_lab(df: pd.DataFrame) -> None:
         if not today.empty:
             verb = "passes" if len(passed) == 1 else "pass"
             st.caption(f"{len(passed)} of {len(today)} names {verb} your limits. A name with a "
-                       "missing number fails a limit on that number.")
+                       "missing number fails a limit on that number. Limits shape today's "
+                       "list only; the past view keeps every name, so the years stay comparable.")
 
     # ----------------------------------------------------------------- method
     st.markdown("#### Step 2: your method")
@@ -144,6 +182,9 @@ def render_method_lab(df: pd.DataFrame) -> None:
             "Higher is better": st.column_config.CheckboxColumn("Higher is better"),
         })
     picks = _picks(edited, names)
+    dupes = _duplicate_rows(edited, names)
+    if dupes:
+        st.caption("Listed twice, so the weights were added: " + ", ".join(dupes) + ".")
     if not picks:
         st.info("Pick at least one signal with a weight above zero.")
         return
@@ -153,6 +194,11 @@ def render_method_lab(df: pd.DataFrame) -> None:
     st.caption(f"{len(picks)} signals: {len(mapped)} have the same number in today's scan, "
                f"{len(backtest_only)} {only_verb} backtest only. A weight of 2 counts twice as "
                "much as 1.")
+    usual = getattr(cb, "SHARED_SIGNALS", {})
+    flipped = [n for n, _, higher in picks if n in usual and bool(higher) != bool(usual[n][1])]
+    if flipped:
+        st.caption("You turned the usual direction around for: " + ", ".join(flipped) +
+                   ". Check that this is what you mean.")
 
     # ------------------------------------------------------------------ today
     st.markdown("#### Today")
@@ -177,6 +223,9 @@ def render_method_lab(df: pd.DataFrame) -> None:
             st.dataframe(rows[cols].head(MAX_SHOWN), width="stretch", hide_index=True,
                          column_config={"Your Score": st.column_config.NumberColumn(format="%.1f"),
                                         "Price": st.column_config.NumberColumn(format="$%.2f")})
+            if len(rows) > MAX_SHOWN:
+                st.caption(f"The table shows the top {MAX_SHOWN} of {len(rows)}. The CSV holds "
+                           "all of them.")
             st.download_button("📥 Download today's list (CSV)",
                                rows[cols].to_csv(index=False).encode("utf-8"),
                                "my_method_today.csv", "text/csv", key="method_today_csv")
@@ -213,11 +262,20 @@ def render_method_lab(df: pd.DataFrame) -> None:
               f"{summary['beat']}/{summary['years']} years")
     k2.metric("All years together", f"{summary['compounded_spread']:+.1f} pts",
               "compounded, after cost")
-    k3.metric("t and p", f"t {summary['t']:+.2f}", f"p {summary['p']:.3f}")
-    k4.metric("Turnover", f"{summary['turnover']:.0f}%", f"{summary['trades']} trades")
+    k3.metric("t and p, one side", f"t {summary['t']:+.2f}",
+              f"p {summary['p']:.3f} (exact t {summary.get('p_t', float('nan')):.3f})")
+    k4.metric("Turnover", f"{summary['turnover']:.0f}%",
+              f"{summary['trades']} names replaced")
     st.caption(f"{data['rows']} saved rows over {data['names']} names, {data['from']}-{data['to']}. "
-               f"Cost is {cost:.0f} basis points a side. This is one more test on top of "
-               f"{tried - 1:,} already tried, so the p is not corrected for your search.")
+               f"Cost is {cost:.0f} basis points a side.")
+    if tried > 1:
+        st.caption(f"This is one more test on top of {tried - 1:,} already tried, so the p is not "
+                   "corrected for your search.")
+    else:
+        st.caption("The saved count of methods already tried could not be read, so the p shown "
+                   "is not corrected for how many tests have been run.")
+    if summary["years"] < 3:
+        st.caption("Fewer than three years, so t and p cannot say much. Widen the years.")
 
     years = got["years"]
     if not years.empty:
@@ -247,7 +305,8 @@ def render_method_lab(df: pd.DataFrame) -> None:
         m1, m2, m3, m4 = st.columns(4)
         m1.metric("Points a year", f"{b['mean_spread']:+.1f}", f"{b['beat']}/{b['years']} years")
         m2.metric("All years together", f"{b['compounded_spread']:+.1f} pts", "compounded")
-        m3.metric("t and p", f"t {b['t']:+.2f}", f"p {b['p']:.3f}")
+        m3.metric("t and p, one side", f"t {b['t']:+.2f}",
+                  f"p {b['p']:.3f} (exact t {b.get('p_t', float('nan')):.3f})")
         m4.metric("Your gap", f"{summary['mean_spread'] - b['mean_spread']:+.1f} pts",
                   "against the frozen mix")
         st.caption("A gap that moves when you move one setting is not an edge.")
@@ -258,6 +317,8 @@ def render_method_lab(df: pd.DataFrame) -> None:
         st.dataframe(pd.DataFrame([{"Signal": k, "Rows with the number": f"{v:.0f}%"}
                                    for k, v in fill.items()]),
                      width="stretch", hide_index=True)
+        st.caption("The share is out of every saved row in the years you picked, not out of the "
+                   "names that could be scored.")
         thin = [k for k, v in fill.items() if v < 50]
         if thin:
             st.warning("Missing on more than half the rows, so few names can be scored: "

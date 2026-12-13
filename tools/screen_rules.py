@@ -42,7 +42,12 @@ def rule_text(rule: dict) -> str:
 
 
 def apply_rules(frame: pd.DataFrame, rules: list[dict], kinds: dict[str, str]) -> pd.DataFrame:
-    """Keep the rows that pass every rule. A missing number never passes."""
+    """Keep the rows that pass every rule. A missing number never passes.
+
+    "not equal to" needs care: an empty cell is not equal to 2, so a plain
+    s != v let the empty cell through. The page says a missing number fails,
+    so every test now also requires the cell to hold a number.
+    """
     out = frame
     for rule in rules:
         field, op, value = rule["field"], rule["op"], rule["value"]
@@ -51,14 +56,23 @@ def apply_rules(frame: pd.DataFrame, rules: list[dict], kinds: dict[str, str]) -
         if kinds.get(field) == "num":
             s = pd.to_numeric(out[field], errors="coerce")
             v = float(value)
-            mask = {
+            ops = {
                 "at least": s >= v, "at most": s <= v,
                 "equal to": s == v, "not equal to": s != v,
-            }[op]
+            }
+            if op not in ops:
+                return out.iloc[0:0]
+            mask = ops[op] & s.notna()
         else:
-            s = out[field].astype(str).str.strip().str.lower()
+            raw = out[field]
+            s = raw.astype(str).str.strip().str.lower()
+            # A blank cell, or the word pandas prints for an empty cell, is not
+            # a value. "Sector is not Tech" must not keep a name with no sector.
+            present = raw.notna() & ~s.isin(("", "nan", "none", "nat"))
+            if op not in ("is", "is not"):
+                return out.iloc[0:0]  # a stored number test on a text field
             hit = s == str(value).strip().lower()
-            mask = hit if op == "is" else ~hit
+            mask = (hit if op == "is" else ~hit) & present
         out = out[mask.fillna(False).astype(bool)]
     return out
 
@@ -67,10 +81,16 @@ if __name__ == "__main__":
     d = pd.DataFrame({
         "Ticker": ["A", "B", "C"],
         "P/B": [1.0, 3.0, None],
-        "Sector": ["Tech", "Energy", "Tech"],
+        "Sector": ["Tech", "Energy", None],
     })
     kinds = {"P/B": "num", "Sector": "text"}
-    assert list(apply_rules(d, [{"field": "P/B", "op": "at most", "value": 2.0}], kinds)["Ticker"]) == ["A"]
-    assert list(apply_rules(d, [{"field": "Sector", "op": "is", "value": "tech"}], kinds)["Ticker"]) == ["A", "C"]
+    tickers = lambda rule: list(apply_rules(d, [rule], kinds)["Ticker"])
+    assert tickers({"field": "P/B", "op": "at most", "value": 2.0}) == ["A"]
+    assert tickers({"field": "Sector", "op": "is", "value": "tech"}) == ["A"]
+    # A gap never passes, not even a test that says "not equal to".
+    assert tickers({"field": "P/B", "op": "not equal to", "value": 2.0}) == ["A", "B"]
+    assert tickers({"field": "Sector", "op": "is not", "value": "Tech"}) == ["B"]
+    assert tickers({"field": "P/B", "op": "equal to", "value": 1.0}) == ["A"]
+    assert tickers({"field": "Sector", "op": "is", "value": ""}) == []
     assert rule_text({"field": "P/B", "op": "at most", "value": 1.5}) == "P/B at most 1.5"
     print("selftest OK")

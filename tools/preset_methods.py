@@ -85,6 +85,13 @@ def main() -> None:
         net = yearly_net(rows, ms.SPREAD_BPS)
         before = ms.stats(rows, skipped)
         t, p = t_stat(net)
+        # Same statistic, exact Student-t tail. The normal curve is a little
+        # generous with 16 years, so both numbers are written down.
+        try:
+            from custom_backtest import t_p_one_sided
+            p_t = t_p_one_sided(t, max(len(net) - 1, 1))
+        except Exception:
+            p_t = float("nan")
         out.append({
             "method": name,
             "net_spread": float(np.mean(net) * 100),
@@ -94,6 +101,7 @@ def main() -> None:
             "turnover": before["turnover"],
             "t": t,
             "p": p,
+            "p_t": p_t,
             "p_adj": min(1.0, p * len(PRESETS)),
         })
 
@@ -105,23 +113,34 @@ def main() -> None:
         f"Tested on {len(d):,} company-years over {d.ticker.nunique()} names, 2010-2025.",
         "Best fifth, equal weight, one year, 10 basis points a side on names that change.",
         "",
-        "| Method | Spread after costs a year | All years | Years beaten | Turnover | t | p | p after 6 tests |",
-        "|---|---|---|---|---|---|---|---|",
+        "p is one-sided. The normal curve is a little generous with few years, so the "
+        "exact t value is shown beside it.",
+        "",
+        "| Method | Spread after costs a year | All years | Years beaten | Turnover | t | "
+        "p (normal) | p exact t | p after 6 tests |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for _, r in df.iterrows():
         lines.append(
             f"| {r.method} | {r.net_spread:+.1f} pts | {r.all_years:+.1f} pts | "
-            f"{r.beat}/{r.years} | {r.turnover:.0f}% | {r.t:+.2f} | {r.p:.3f} | {r.p_adj:.3f} |")
+            f"{r.beat}/{r.years} | {r.turnover:.0f}% | {r.t:+.2f} | {r.p:.3f} | "
+            f"{r.p_t:.3f} | {r.p_adj:.3f} |")
     searched = searched_methods()
     lines += [
         "",
-        f"Best on this short list: **{best.method}**, {best.net_spread:+.1f} points a year "
-        f"after costs, t {best.t:+.2f}, p {best.p:.3f}, which becomes {best.p_adj:.3f} "
-        f"after six tests.",
+        f"Steadiest on this short list (highest t): **{best.method}**, "
+        f"{best.net_spread:+.1f} points a year after costs, t {best.t:+.2f}, "
+        f"p {best.p:.3f} by the normal curve and {best.p_t:.3f} by exact t, which becomes "
+        f"{best.p_adj:.3f} after six tests.",
+        "",
+        "Highest t is not the same as the biggest spread. The four-signal mix has the "
+        "larger spread and the weaker t, so it is not the best on both counts.",
         "",
         "A p after correction above 0.05 means the result could be luck even on this "
         f"short list. Six tests is a far lower bar than the {searched:,}-method grid, but the "
-        "bar still has to be cleared, not assumed.",
+        "bar still has to be cleared, not assumed. Read the exact t column before you call "
+        "any row significant: the frozen four-signal mix is 0.039 by the normal curve and "
+        "0.050 by exact t, which sits on the 5% line, not under it.",
     ]
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     REPORT.write_text("\n".join(lines) + "\n")

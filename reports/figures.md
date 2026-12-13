@@ -1,6 +1,6 @@
 # Headline figures
 
-Written by `tools/build_figures.py` at 2026-12-13T04:53 UTC (UTC, not local time). The app reads this file instead of keeping its own copy.
+Written by `tools/build_figures.py` at 2026-12-13T05:43 UTC (UTC, not local time). The app reads this file instead of keeping its own copy.
 
 | Key | Value |
 |---|---|
@@ -35,7 +35,7 @@ Written by `tools/build_figures.py` at 2026-12-13T04:53 UTC (UTC, not local time
 | `bootstrap_high` | 9.1 |
 | `four_signal_mean` | 4.8 |
 | `four_signal_mean_years` | 10/16 |
-| `four_signal_p_adj6` | 0.24 |
+| `four_signal_p_adj6` | 0.05 |
 | `index_return_pct` | 14.1 |
 | `four_signal_return` | 19.8 |
 | `alpha_pct` | -1.1 |
@@ -51,11 +51,11 @@ Written by `tools/build_figures.py` at 2026-12-13T04:53 UTC (UTC, not local time
 | factor_lab_mid.csv | 2026-12-13T03:26:30 |
 | robustness.md | 2026-12-13T03:27:35 |
 | alerts.md | 2026-12-13T02:14:08 |
-| factor_lab.md | 2026-12-13T03:25:28 |
-| survivorship.md | 2026-12-13T04:53:22 |
+| factor_lab.md | 2026-12-13T05:43:50 |
+| survivorship.md | 2026-12-13T05:26:51 |
 | factor_check.md | 2026-12-13T03:28:43 |
 | point_in_time.md | 2026-12-13T02:07:23 |
-| preset_methods.md | 2026-12-13T04:53:21 |
+| preset_methods.md | 2026-12-13T05:43:28 |
 | data/panel.csv | 2026-12-13T02:08:39 |
 | data/panel_mid.csv | 2026-12-13T02:14:48 |
 

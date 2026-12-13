@@ -36,9 +36,11 @@ Same test in both: best fifth held one year, equal weight, 10 basis points a sid
 ## Limits of this test
 
 - 14 years, 426 names, and 3,266 company-years were skipped for a missing price
-  file or a missing CIK. 60 names in the index list have no price file at all:
-  most delisted, and some changed ticker (ACE is now CB, COG is now CTRA, GPS is
-  now GAP, HFC is now DINO), so their history breaks at the rename.
+  file or a missing CIK. 49 names in the index list have no price file at all,
+  most of them delisted. Other names have no file under their own ticker only
+  because the ticker changed (COG is now CTRA, GPS is now GAP, HFC is now DINO);
+  those changes are mapped in `data/ticker_changes.csv`, so their history no
+  longer breaks at the rename.
 - Ticker spellings with a dash (MOG-A) are normalised before the price fetch, so
   a share class no longer drops out silently.
 - The mid-cap panel starts in 2012 because the dated change log does.

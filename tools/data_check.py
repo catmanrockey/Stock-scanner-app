@@ -20,12 +20,20 @@ Checks:
   panel     research panel: no duplicate (ticker, year), forward return inside a
             sane range, and the signal columns inside their stated units
   sec       two SEC endpoints for the same company must report the same facts
+  figures   data/figures.json must be fresh, complete, and match its CSVs, and
+            its readable twin reports/figures.md must list every key
+  scan cols the newest saved scan must hold the columns the frozen method needs
+
+Every check is written so that it fails on broken data and passes only on the
+real thing. Where a check cannot run at all, it says WARN, never PASS.
 
 Usage:
     python3 tools/data_check.py
 """
 import glob
+import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -37,6 +45,10 @@ CACHE = ROOT / "cache"
 DATA = ROOT / "data"
 REPORTS = ROOT / "reports"
 REPORT = REPORTS / "data_check.md"
+# Content hashes of the files figures.json was built from. A report rewritten
+# with the same numbers must not fail the freshness check, and a source that
+# changed after the build must. A file time cannot tell those two apart.
+FIG_HASHES = DATA / "figures_sources.json"
 TODAY = pd.Timestamp.today().normalize()
 
 results: list[tuple[str, str, str]] = []
@@ -70,11 +82,43 @@ def last_price_date(s: pd.Series):
     return s.index[-1] if len(s) else None
 
 
+def complete_month_ends(s: pd.Series) -> pd.Series:
+    """Month-end prices, but only for months the series really reaches.
+
+    A series that stops on 22 July (a delisting, a takeover) must not be compared
+    with a full July: the partial month looks like a big move that never happened.
+    That false gap once failed the cross-check on X.
+
+    An empty series with one short month returns an empty result, so a damaged
+    file cannot stop the whole run.
+    """
+    out = {}
+    for period, part in s.groupby(s.index.to_period("M")):
+        end = period.to_timestamp(how="end").normalize()
+        if (end - part.index[-1]).days <= 5:
+            out[period] = float(part.iloc[-1])
+    if not out:
+        return pd.Series(dtype=float)
+    result = pd.Series(out)
+    result.index = result.index.to_timestamp("M")
+    return result.sort_index()
+
+
+def file_hash(path: Path) -> str:
+    return hashlib.sha1(path.read_bytes()).hexdigest()
+
+
 def check_figures() -> None:
     """data/figures.json must exist, be fresh, be complete, and match its CSVs.
 
     The app quotes these numbers in its captions. A stale or partial file would
-    let a caption state an old result as today's, so a gap is a FAIL, not a warn.
+    let a caption state an old result as today's, so a gap is a FAIL.
+
+    Freshness looks at file content, not at file time. A report that is rewritten
+    with the same numbers is not stale, and comparing times failed this check
+    wrongly every time the research scripts were rerun. The hashes of the files
+    the build read are kept next to the figure file; they are refreshed when
+    figures.json itself is rebuilt.
     """
     path = DATA / "figures.json"
     if not path.exists():
@@ -87,30 +131,66 @@ def check_figures() -> None:
         return
 
     # The key list lives with the builder, so a new key cannot be forgotten here.
+    # Without that list this check has nothing to compare, so it must not pass.
     try:
         import importlib.util
         spec = importlib.util.spec_from_file_location("build_figures", ROOT / "tools" / "build_figures.py")
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
-        required = mod.REQUIRED
-    except Exception:
-        required = []
+        required = list(mod.REQUIRED)
+    except Exception as exc:
+        add("figures", "FAIL",
+            f"the key list in tools/build_figures.py will not load ({type(exc).__name__}), "
+            "so no number can be checked")
+        return
+    if not required:
+        add("figures", "FAIL", "tools/build_figures.py lists no required key")
+        return
 
-    stale = []
+    srcs = []
     for src in fig.get("source_files", []):
-        p = ROOT / src["file"] if str(src.get("file", "")).startswith("data/") else REPORTS / str(src.get("file"))
-        if not p.exists():
-            stale.append(f"{src.get('file')} is gone")
-        elif p.stat().st_mtime > path.stat().st_mtime:
-            stale.append(f"{src.get('file')} is newer")
+        name = str(src.get("file") or "")
+        srcs.append((name, ROOT / name if name.startswith("data/") else REPORTS / name))
+    if not srcs:
+        add("figures", "FAIL", "figures.json records no source file, so it cannot be checked")
+        return
+    gone = [n for n, p in srcs if not p.exists()]
+    if gone:
+        add("figures", "FAIL", "source file gone: " + ", ".join(gone[:3]))
+        return
+
+    current = {n: file_hash(p) for n, p in srcs}
+    stamp = {"figures_mtime": round(path.stat().st_mtime, 3), "hashes": current}
+    try:
+        saved = json.loads(FIG_HASHES.read_text())
+    except Exception:
+        saved = None
+    rebuilt = (saved is None
+               or abs(float(saved.get("figures_mtime", -1)) - stamp["figures_mtime"]) > 0.5)
+    blind = False
+    note = ""
+    if rebuilt:
+        # figures.json itself changed: the build read this content, so take it.
+        try:
+            FIG_HASHES.write_text(json.dumps(stamp, indent=1) + "\n")
+            note = (" (first run, hashes recorded)" if saved is None
+                    else " (figure file rebuilt, hashes refreshed)")
+        except OSError:
+            # Without the record the next run cannot tell a new number from a
+            # rewritten file, so say that instead of reporting a clean pass.
+            blind = True
+        changed = []
+    else:
+        changed = [n for n in current if saved.get("hashes", {}).get(n) != current[n]]
+
     gaps = [k for k in required if fig.get(k) is None]
-    if stale or gaps:
+    if changed or gaps:
         parts = []
-        if stale:
-            parts.append("; ".join(stale[:3]))
+        if changed:
+            parts.append("changed after the build: " + ", ".join(changed[:3]))
         if gaps:
             parts.append("empty: " + ", ".join(gaps[:4]))
-        add("figures", "FAIL", " ".join(parts))
+        add("figures", "FAIL", "; ".join(parts))
         return
 
     # A spread in the file must sit on the CSV row it came from.
@@ -137,11 +217,72 @@ def check_figures() -> None:
         want = float(frame.loc[label, "spread"])
         if abs(want - float(fig[value_key])) > 0.05:
             drift.append(f"{value_key} says {fig[value_key]}, CSV says {want:+.2f}")
+    # Six keys are plain counts of the saved panels. Those can be compared
+    # exactly, so a row added to a panel and not to the figures is caught too.
+    # Each key is compared on its own: one value in an odd form must not hide
+    # the others.
+    try:
+        pnl = pd.read_csv(DATA / "panel.csv")
+        midp = pd.read_csv(DATA / "panel_mid.csv")
+        for key, want in (("panel_rows", len(pnl)), ("panel_names", pnl.ticker.nunique()),
+                          ("mid_rows", len(midp)), ("mid_names", midp.ticker.nunique())):
+            have = fig.get(key)
+            try:
+                value = float(have)
+            except (TypeError, ValueError):
+                continue
+            if int(value) != int(want):
+                drift.append(f"{key} says {have}, the file holds {want}")
+        # panel_years is written as "2010-2025", a range, not a count.
+        years = f"{int(pnl.year.min())}-{int(pnl.year.max())}"
+        if fig.get("panel_years") not in (None, years):
+            drift.append(f"panel_years says {fig['panel_years']}, the file holds {years}")
+    except Exception:
+        pass
+
     if drift:
-        add("figures", "WARN", "; ".join(drift[:3]))
+        # A quoted number that is not on its own file is a wrong number, not a
+        # style problem. The page would show it to a buyer as today's result.
+        add("figures", "FAIL", "number does not match its source: " + "; ".join(drift[:3]))
         return
 
-    add("figures", "PASS", f"{len(required)} headline numbers, all filled, from {len(fig.get('source_files', []))} files")
+    add("figures", "WARN" if blind else "PASS",
+        f"{len(required)} headline numbers match their sources, from {len(srcs)} files"
+        + note + (" - the hash record could not be saved, so a stale source cannot be"
+                  " spotted on the next run" if blind else ""))
+
+
+def check_figures_doc() -> None:
+    """reports/figures.md must list the same keys as data/figures.json.
+
+    The markdown is the readable twin of the JSON. A key in one and not the
+    other means the document and the app describe different sets of numbers.
+    """
+    js, md = DATA / "figures.json", REPORTS / "figures.md"
+    if not js.exists() or not md.exists():
+        add("figures doc", "FAIL", "figures.json or figures.md is missing")
+        return
+    try:
+        keys = [k for k in json.loads(js.read_text())
+                if k not in ("source_files", "missing", "generated_utc")]
+    except Exception as exc:
+        add("figures doc", "FAIL", f"figures.json will not parse: {type(exc).__name__}")
+        return
+    text = md.read_text()
+    absent = [k for k in keys if f"`{k}`" not in text]
+    # The other direction too: a row for a key that is no longer in the JSON is
+    # a number the document still states and the app no longer reads.
+    listed = set(re.findall(r"^\| `([A-Za-z0-9_]+)` \|", text, flags=re.M))
+    extra = sorted(listed - set(keys))
+    if absent or extra:
+        parts = []
+        if absent:
+            parts.append(f"{len(absent)} keys missing from reports/figures.md: {', '.join(absent[:4])}")
+        if extra:
+            parts.append(f"{len(extra)} keys in the markdown but not the JSON: {', '.join(extra[:4])}")
+        add("figures doc", "FAIL", "; ".join(parts))
+    else:
+        add("figures doc", "PASS", f"{len(keys)} keys in both the JSON and figures.md")
 
 
 def check_weights() -> None:
@@ -168,6 +309,10 @@ def check_weights() -> None:
         add("weights", "WARN", f"could not load the mix files: {type(exc).__name__}: {exc}")
         return
 
+    if not (lab.PRESETS and list(short.PRESETS) and surv.METHODS):
+        add("weights", "FAIL", "a mix file lists no method, so this check would pass on nothing")
+        return
+
     known = set(ms.SIGNALS)
     bad: list[str] = []
     signals: set[str] = set()
@@ -184,6 +329,9 @@ def check_weights() -> None:
     # and it must be the mix in tools/signals.py, not a copy that drifted.
     sys.path.insert(0, str(ROOT / "tools"))
     from signals import FROZEN_MIX as frozen
+    unknown_frozen = sorted(set(frozen) - known)
+    if unknown_frozen:
+        bad.append(f"the frozen mix uses signals the table does not hold: {unknown_frozen}")
     copies = (("factor_lab", lab.PRESETS.get("App four-signal mix")),
               ("survivorship", surv.METHODS.get("App four-signal mix")),
               ("preset_methods", dict(short.PRESETS).get(
@@ -196,7 +344,7 @@ def check_weights() -> None:
         add("weights", "FAIL", "; ".join(bad[:4]))
     else:
         add("weights", "PASS",
-            f"{len(signals)} signals, and one frozen four-signal mix the same in 3 files")
+            f"{len(signals)} signals, and one frozen four-signal mix the same in {len(copies)} files")
 
 
 def check_scans() -> None:
@@ -235,6 +383,125 @@ def check_sources() -> None:
     add("sources", "PASS" if ok else "FAIL", message)
 
 
+def check_scan_columns() -> None:
+    """The newest saved scan must hold a column for every frozen signal.
+
+    The forward record scores each saved scan with the frozen method. A missing
+    column would leave that signal out with no error, so the recorded result
+    would quietly describe a thinner method than the one that is written down.
+    """
+    import importlib.util
+
+    scans = sorted((CACHE / "scans").glob("*.csv.gz"))
+    if not scans:
+        add("scan cols", "WARN", "no saved scan yet, so the columns cannot be checked")
+        return
+    try:
+        spec = importlib.util.spec_from_file_location(
+            "custom_backtest_chk", ROOT / "tools" / "custom_backtest.py")
+        cb = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cb)
+    except Exception as exc:
+        add("scan cols", "WARN", f"the scan column check did not run: {type(exc).__name__}")
+        return
+    newest = max(scans, key=lambda p: p.stat().st_mtime)
+    try:
+        head = pd.read_csv(newest, compression="gzip", nrows=0)
+    except Exception as exc:
+        add("scan cols", "FAIL", f"{newest.name} will not read: {type(exc).__name__}")
+        return
+    need = {sig: cb.SCAN_MAP[sig][0] for sig, _w, _h in cb.FROZEN if sig in cb.SCAN_MAP}
+    absent = sorted({col for col in need.values() if col not in head.columns})
+    if absent:
+        add("scan cols", "WARN",
+            f"{newest.name} has no {', '.join(absent)}; the frozen method cannot be "
+            "scored from it. A new scan will carry the column.")
+    else:
+        add("scan cols", "PASS", f"{newest.name} holds all {len(need)} frozen columns")
+
+
+def check_fscore() -> None:
+    """A hand-worked Piotroski F-score, on the three signals that broke.
+
+    Three small companies, each built so one wrong rule gives a different
+    answer: profit divided by last year's assets (fixed 2026-12), the change in
+    gross profit in dollars instead of margin, and asset turnover on the wrong
+    base. The expected score is written out by hand beside each one.
+    """
+    import importlib.util
+
+    def facts(rows: dict, years=(2022, 2023)) -> dict:
+        out = {}
+        for tag, per in rows.items():
+            out[tag] = {"units": {"USD": [
+                {"form": "10-K", "end": f"{y}-12-31", "start": f"{y}-01-01", "val": per[y]}
+                for y in years]}}
+        return out
+
+    def company(**over) -> dict:
+        base = {
+            "Assets": {2022: 100, 2023: 120},
+            "NetIncomeLoss": {2022: 5, 2023: 10},
+            "NetCashProvidedByUsedInOperatingActivities": {2022: 6, 2023: 12},
+            "AssetsCurrent": {2022: 40, 2023: 50},
+            "LiabilitiesCurrent": {2022: 20, 2023: 20},
+            "LongTermDebtNoncurrent": {2022: 40, 2023: 40},
+            "CommonStockSharesOutstanding": {2022: 100, 2023: 100},
+            "Revenues": {2022: 200, 2023: 260},
+            "GrossProfit": {2022: 60, 2023: 90},
+        }
+        base.update(over)
+        return facts(base)
+
+    cases = [
+        # every signal passes: ROA 5% -> 8.3%, margin 30% -> 34.6%,
+        # turnover 2.0 -> 2.17, debt/assets 0.40 -> 0.33, current 2.0 -> 2.5
+        ("all nine", company(), 9.0),
+        # sales rise 30% and gross profit rises 17%, so the margin FALLS to
+        # 23.3%. In dollars the signal passed; as a margin it must fail: 8.
+        ("gross profit up, margin down", company(Revenues={2022: 200, 2023: 300},
+                                                 GrossProfit={2022: 60, 2023: 70}), 8.0),
+        # assets double and profit stays at 10: ROA 5.0% against 5.0% is not an
+        # improvement. Sales 420 and gross profit 150 keep turnover (2.1) and
+        # margin (35.7%) up, so only ROA changes: 8.
+        ("assets double, ROA flat", company(Assets={2022: 100, 2023: 200},
+                                            Revenues={2022: 200, 2023: 420},
+                                            GrossProfit={2022: 60, 2023: 150}), 8.0),
+    ]
+    try:
+        spec = importlib.util.spec_from_file_location("scan_app_f", ROOT / "android_scanner_app.py")
+        app = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(app)
+        bad = []
+        for label, gaap, want in cases:
+            got = float(app.compute_piotroski_f(gaap))
+            if not (np.isfinite(got) and abs(got - want) < 1e-9):
+                bad.append(f"{label}: got {got}, want {want}")
+        add("fscore", "FAIL" if bad else "PASS",
+            "; ".join(bad) if bad else
+            f"{len(cases)} hand-worked companies: all nine passes each rule, and the "
+            f"ROA and gross-margin traps each cost one point")
+    except Exception as exc:
+        add("fscore", "WARN", f"the F-score check did not run: {type(exc).__name__}: {exc}")
+
+
+def check_math() -> None:
+    """The two engines carry their own hand-worked cases. Run them here."""
+    import subprocess
+
+    for label, args in (("scoring", ["tools/scoring.py", "--check"]),
+                        ("backtest", ["tools/custom_backtest.py", "--selftest"])):
+        try:
+            run = subprocess.run([sys.executable] + args, cwd=ROOT, capture_output=True,
+                                 text=True, timeout=240)
+        except Exception as exc:
+            add("math", "WARN", f"{label} self-test did not run: {type(exc).__name__}")
+            continue
+        tail = [l for l in (run.stdout or "").splitlines() if l.strip()][-1:] or ["no output"]
+        add("math", "PASS" if run.returncode == 0 else "FAIL",
+            f"{label}: {tail[0].strip()[:120]}")
+
+
 def check_page() -> None:
     """Every tab must draw with a saved scan, with no network.
 
@@ -247,17 +514,20 @@ def check_page() -> None:
     try:
         run = subprocess.run([sys.executable, str(ROOT / "tools" / "render_check.py")],
                              capture_output=True, text=True, timeout=300)
+    except subprocess.TimeoutExpired:
+        add("page", "FAIL", "the page did not finish drawing in 300 s")
+        return
     except Exception as exc:
         add("page", "WARN", f"the page check did not run: {type(exc).__name__}")
         return
     out = [l for l in (run.stdout or "").splitlines() if l.strip()]
-    if out and "render_check: PASS" in out[-1]:
+    if run.returncode == 0 and out and "render_check: PASS" in out[-1]:
         line = next((l for l in out if "with a saved scan" in l), "")
         tail = line.split(": ", 1)[-1] if line else "no detail"
         add("page", "PASS", f"cold page and a saved scan both draw; {tail}")
     else:
         why = (out or (run.stderr or "").splitlines() or ["no output"])[-1]
-        add("page", "FAIL", f"a tab did not draw: {why.strip()[:150]}")
+        add("page", "FAIL", f"a tab did not draw (exit {run.returncode}): {why.strip()[:140]}")
 
 
 def main() -> None:
@@ -311,57 +581,57 @@ def main() -> None:
     add("prices", "PASS" if not bad_split else "WARN",
         f"{bad_split} files where adjusted and raw close disagree by more than 50x"
         + (f" ({bad_split_names})" if bad_split_names else ""))
-    add("prices", "PASS" if not stale else "WARN",
-        f"{len(stale)} live names have no price for 45+ days"
-        + (f" (e.g. {stale[:4]})" if stale else ""))
+    if LIVE_MEMBERS:
+        add("prices", "PASS" if not stale else "WARN",
+            f"{len(stale)} live names have no price for 45+ days"
+            + (f" (e.g. {stale[:4]})" if stale else ""))
+    else:
+        add("prices", "WARN",
+            f"the S&P 500 member list did not load, so staleness was not tested on {len(files)} files")
 
     # ------------------------------------------------------ two price sources
-    def complete_month_ends(s: pd.Series) -> pd.Series:
-        """Month-end prices, but only for months the series really reaches.
-
-        A series that stops on 22 July (a delisting, a takeover) must not be
-        compared with a full July: the partial month looks like a big move that
-        never happened. That false gap once failed the cross-check on X.
-        """
-        out = {}
-        for period, part in s.groupby(s.index.to_period("M")):
-            end = period.to_timestamp(how="end").normalize()
-            if (end - part.index[-1]).days <= 5:
-                out[period] = float(part.iloc[-1])
-        series_out = pd.Series(out)
-        series_out.index = series_out.index.to_timestamp("M")
-        return series_out
-
     both = {t: v for t, v in series.items() if len(v) == 2}
     if both:
         worst = []
         corrs = []
+        compared = 0
         for ticker, v in both.items():
             m = pd.concat([complete_month_ends(v["yahoo"]),
                            complete_month_ends(v["tiingo"])], axis=1).dropna()
             if len(m) < 24:
                 continue
-            r = m.pct_change().dropna()
+            r = m.pct_change(fill_method=None).dropna()
             c = float(r.iloc[:, 0].corr(r.iloc[:, 1]))
+            if not np.isfinite(c):
+                continue  # a flat series has no correlation; it proves nothing
+            compared += 1
             corrs.append(c)
             diff = ((m.iloc[-1] / m.iloc[0]) - 1)
             worst.append((ticker, float(diff.iloc[0] - diff.iloc[1]), len(m), c))
         worst.sort(key=lambda x: abs(x[1]), reverse=True)
         big = [w for w in worst if abs(w[1]) > 0.02]
         low = [w for w in worst if w[3] < 0.99]
-        add("prices x2", "PASS" if not big else "WARN",
-            f"{len(both)} names in both sources, {len(big)} disagree on total return by 2+ points"
-            + (f" (worst {worst[0][0]} {worst[0][1]:+.1%})" if worst else ""))
-        add("prices x2", "PASS" if not low else "FAIL",
-            f"monthly returns match: worst correlation "
-            f"{min(corrs):.3f}" + (f" ({low[0][0]})" if low else "")
-            if corrs else "no name had 24 months in both sources")
-    else:
-        add("prices x2", "WARN", "no name is saved from both Yahoo and Tiingo, so returns cannot be cross-checked")
+        if not compared:
+            add("prices x2", "WARN",
+                f"{len(both)} names are saved twice, but none had 24 good months, "
+                "so the returns were not compared")
+        else:
+            add("prices x2", "PASS" if not big else "WARN",
+                f"{compared} of {len(both)} doubled names compared, "
+                f"{len(big)} disagree on total return by 2+ points"
+                + (f" (worst {worst[0][0]} {worst[0][1]:+.1%})" if worst else ""))
+            add("prices x2", "PASS" if not low else "FAIL",
+                f"monthly returns match on {compared} names: worst correlation "
+                f"{min(corrs):.3f}" + (f" ({low[0][0]})" if low else ""))
 
-    # --------------------------------------------------- Nasdaq, raw close
-    # Nasdaq quotes a split-adjusted close with no dividend adjustment, so it is
-    # compared with the Tiingo close, not with the dividend-adjusted series.
+    # --------------------------------------------------- Nasdaq against Tiingo
+    # Nasdaq quotes a split-adjusted close with no dividend adjustment. Tiingo's
+    # "close" is the raw price, so it is not split-adjusted and a comparison with
+    # it measured splits, not agreement: mean correlation 0.96 and 12 names under
+    # 0.99, which was a false alarm. Tiingo's "adjClose" is split and dividend
+    # adjusted, so it matches Nasdaq on splits and differs only on dividends.
+    # Measured once on the saved files: raw close gave a mean of 0.96 with 12
+    # names under 0.99; adjClose gave 0.999 with none under 0.99.
     def raw_close(path: Path, col: str) -> pd.Series | None:
         try:
             d = pd.read_csv(path)
@@ -379,20 +649,22 @@ def main() -> None:
         if not q.exists():
             continue
         a = raw_close(p, "close")
-        b = raw_close(q, "close")
+        b = raw_close(q, "adjClose")
         if a is None or b is None:
             continue
-        m = pd.concat([a.resample("ME").last(), b.resample("ME").last()], axis=1).dropna()
+        m = pd.concat([complete_month_ends(a), complete_month_ends(b)], axis=1).dropna()
         if len(m) < 24:
             continue
-        r = m.pct_change().dropna()
-        pairs.append((ticker, float(r.iloc[:, 0].corr(r.iloc[:, 1])), len(m)))
+        r = m.pct_change(fill_method=None).dropna()
+        c = float(r.iloc[:, 0].corr(r.iloc[:, 1]))
+        if np.isfinite(c):
+            pairs.append((ticker, c, len(m)))
     if pairs:
         pairs.sort(key=lambda x: x[1])
         weak = [p for p in pairs if p[1] < 0.99]
         add("prices x3", "PASS" if not weak else "WARN",
-            f"Nasdaq and Tiingo raw close: {len(pairs)} names, worst monthly "
-            f"correlation {pairs[0][1]:.3f} ({pairs[0][0]})"
+            f"Nasdaq close and Tiingo adjusted close: {len(pairs)} names, worst "
+            f"monthly correlation {pairs[0][1]:.3f} ({pairs[0][0]})"
             + (f", {len(weak)} below 0.99" if weak else ""))
     else:
         add("prices x3", "WARN", "no name is saved from both Nasdaq and Tiingo yet")
@@ -430,7 +702,18 @@ def main() -> None:
         done = (DATA / "insider_done.txt")
         if done.exists():
             q = done.read_text().split()
-            add("insider", "PASS", f"quarters marked done: {len(q)}, last {q[-1] if q else 'none'}")
+            last = q[-1] if q else "none"
+            # A list that stopped growing would otherwise pass for ever.
+            try:
+                year, quarter = int(last[:4]), int(last[-1])
+                now_q = (TODAY.year * 4) + (TODAY.month - 1) // 3
+                done_q = (year * 4) + (quarter - 1)
+                behind = now_q - done_q
+            except Exception:
+                behind = 0
+            add("insider", "PASS" if behind <= 2 else "WARN",
+                f"quarters marked done: {len(q)}, last {last}"
+                + (f", {behind} quarters behind this one" if behind > 2 else ""))
     except Exception as exc:
         add("insider", "FAIL", f"could not read the file: {exc}")
 
@@ -452,7 +735,15 @@ def main() -> None:
             f"{gaps} months since 2010 with a missing main factor; rf present in "
             f"{int(recent['rf'].notna().sum())} of {len(recent)}")
         add("factors", "PASS" if recent["mkt_rf"].abs().max() < 30 else "WARN",
-            f"largest monthly market move {recent['mkt_rf'].max():.1f}%")
+            f"largest monthly market move {recent['mkt_rf'].abs().max():.1f}%")
+        # A file that stops a year back still has "no missing months" inside its
+        # own span. The span must reach the last finished month, or the lab is
+        # running on old data without a word.
+        newest = pd.to_datetime(int(f.yyyymm.max()), format="%Y%m")
+        last_done = (TODAY.replace(day=1) - pd.DateOffset(months=1))
+        behind = int((last_done.to_period("M") - newest.to_period("M")).n)
+        add("factors", "PASS" if behind <= 1 else "WARN",
+            f"newest factor month {newest:%Y-%m}, {behind} month(s) behind {last_done:%Y-%m}")
     except Exception as exc:
         add("factors", "FAIL", f"could not read the file: {exc}")
 
@@ -498,8 +789,11 @@ def main() -> None:
         dup = int(p.duplicated(["ticker", "year"]).sum())
         add("panel", "PASS" if dup == 0 else "FAIL",
             f"{len(p):,} rows, {p.ticker.nunique()} names, {dup} duplicate (ticker, year)")
-        add("panel", "PASS" if p.fwd.between(-1, 10).all() else "WARN",
-            f"forward return {p.fwd.min():+.1%} to {p.fwd.max():+.1%}")
+        fwd = pd.to_numeric(p.get("fwd"), errors="coerce")
+        have = fwd.dropna()
+        add("panel", "PASS" if len(have) and fwd.isna().sum() == 0 and have.between(-1, 10).all() else "WARN",
+            f"{len(have):,} forward returns, {have.min():+.1%} to {have.max():+.1%}"
+            + (f", {int(fwd.isna().sum())} rows have none" if fwd.isna().any() else ""))
         checks = [("bm", 0, 10), ("ey", -200, 600), ("gpa", -1, 2), ("accruals", -1, 1),
                   ("sy", -50, 60), ("peg", 0, 100), ("prox", 0, 1.05), ("vol", 0, 2)]
         bad = {c: int((~p[c].between(lo, hi) | p[c].isna()).sum() - p[c].isna().sum())
@@ -507,10 +801,25 @@ def main() -> None:
         bad = {k: v for k, v in bad.items() if v}
         add("panel", "PASS" if not bad else "FAIL",
             "signals inside their stated units" if not bad else f"out of range: {bad}")
+        # A column that is empty passes the range test, because NaN is not a
+        # number outside the range. Say so instead of calling it good.
+        thin = {c: float(p[c].notna().mean()) for c, _lo, _hi in checks
+                if c in p.columns and p[c].notna().mean() < 0.5}
+        add("panel", "PASS" if not thin else "WARN",
+            "every signal is filled on at least half the rows" if not thin
+            else "thin signal: " + ", ".join(f"{c} {v:.0%}" for c, v in
+                                             sorted(thin.items(), key=lambda kv: kv[1])))
+        dates = pd.to_datetime(p.get("date"), errors="coerce")
+        bad_dates = int(dates.isna().sum() + (dates > TODAY).sum())
+        latest_px = max((s.index[-1] for d in series.values() for s in d.values()), default=None)
+        beyond = int(((dates + pd.DateOffset(years=1)) > latest_px).sum()) if latest_px is not None else 0
+        add("panel", "PASS" if bad_dates == 0 and beyond == 0 else "WARN",
+            f"dates {dates.min():%Y-%m-%d} to {dates.max():%Y-%m-%d}, {bad_dates} unreadable or in the future"
+            + (f", {beyond} rows start inside the last year of prices" if beyond else ""))
         # Recompute the forward return for a sample straight from the price files.
-        rng = np.random.default_rng(11)
         sample = p.sample(min(80, len(p)), random_state=11)
         off = 0
+        compared = 0
         for _, row in sample.iterrows():
             have_px = series.get(row["ticker"], {})
             s = have_px.get("yahoo")
@@ -524,18 +833,24 @@ def main() -> None:
             if a.empty or b.empty or abs((a.index[-1] - day).days) > 10:
                 continue
             calc = float(b.iloc[-1]) / float(a.iloc[-1]) - 1
+            compared += 1
             if abs(calc - row["fwd"]) > 0.001:
                 off += 1
-        add("panel", "PASS" if off == 0 else "WARN",
-            f"{off} of {len(sample)} sampled forward returns differ from the price files")
+        # "0 of 80 differ" is worthless when no price file was found. Count the
+        # rows that could really be recomputed and say when there are too few.
+        add("panel", "PASS" if off == 0 and compared >= 20 else "WARN",
+            f"{compared} sampled forward returns recomputed from the price files, {off} differ"
+            + ("" if compared >= 20 else " (too few names had a usable price file)"))
     except Exception as exc:
         add("panel", "FAIL", f"could not check the panel: {exc}")
 
     # ------------------------------------------------------------------ SEC
     facts = sorted(CACHE.glob("facts_*.json"))
     checked = 0
+    tried = 0
     for path in facts[:5]:
         cik = path.stem.split("_", 1)[1]
+        tried += 1
         try:
             us = json.loads(path.read_text()).get("facts", {}).get("us-gaap", {})
             rows = us.get("Assets", {}).get("units", {}).get("USD", [])
@@ -545,9 +860,14 @@ def main() -> None:
                 checked += 1
         except Exception:
             continue
-        break
-    add("sec", "PASS" if facts else "WARN",
-        f"{len(facts)} cached companyfacts files, {checked} parsed for the balance sheet")
+    # One file that happens to parse must not carry the check for all of them,
+    # and a cache where nothing parses is a failed cache, not a pass.
+    if not facts:
+        add("sec", "WARN", "no cached companyfacts file, so the filings were not checked")
+    elif checked == 0:
+        add("sec", "FAIL", f"{len(facts)} cached filings, none of the first {tried} parsed a balance sheet")
+    else:
+        add("sec", "PASS", f"{len(facts)} cached filings, {checked} of the first {tried} parsed a balance sheet")
 
     # ------------------------------------------------- app metrics from filings
     # A missing local name once raised inside a try and blanked Altman Z, Ohlson O,
@@ -572,8 +892,15 @@ def main() -> None:
             if checked_names >= 3:
                 break
         detail = ", ".join(f"{k} {v}/{checked_names}" for k, v in got.items()) or "nothing filled"
-        level = "PASS" if all(got.get(k, 0) >= 2 for k in ("altman_z", "ohlson_o", "gp_assets_pct")) else "FAIL"
-        add("app", level, f"filing metrics on {checked_names} cached names: {detail}")
+        # With fewer than two cached filings the old rule failed on arithmetic
+        # alone, not on bad data.
+        need = min(2, checked_names)
+        if checked_names < 2:
+            add("app", "WARN", f"only {checked_names} cached filing, so the metrics cannot be cross-checked")
+        else:
+            level = "PASS" if all(got.get(k, 0) >= need for k in
+                                  ("altman_z", "ohlson_o", "gp_assets_pct")) else "FAIL"
+            add("app", level, f"filing metrics on {checked_names} cached names: {detail}")
     except Exception as exc:
         add("app", "WARN", f"filing metrics check did not run: {type(exc).__name__}")
 
@@ -585,12 +912,18 @@ def main() -> None:
 
     # ------------------------------------------------------- every saved scan
     check_scans()
+    check_scan_columns()
+
+    # ------------------------------------------------- maths carry hand-worked cases
+    check_fscore()
+    check_math()
 
     # --------------------------------------------------------- every tab draws
     check_page()
 
     # ------------------------------------------------------------ one figure file
     check_figures()
+    check_figures_doc()
 
     # --------------------------------------------------------------- summary
     fails = [r for r in results if r[1] == "FAIL"]

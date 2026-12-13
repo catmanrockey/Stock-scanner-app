@@ -35,13 +35,13 @@ mid-cap panel (429 names). Fixes are in the same commit.
 | Bootstrap of the yearly spread, 2,000 draws | +4.8% a year, 5-95% range +2.4 to +9.1, 100% of draws above zero | not one lucky year |
 | Walk-forward, weights frozen | 2017-2020: -5.0 points, 1 of 4 years beaten. 2021-2025: +2.5 points, 4 of 5 years beaten | passes in 1 of 2 windows, so it does not pass |
 | Deflated Sharpe after 2,062 methods tried | probability the true Sharpe is above zero is **55%** | under the 95% bar |
-| Six methods chosen in advance | best is +4.8 points a year after costs (+4.0 all years), t 1.76, p 0.039, which is **p 0.24 after six tests** | not significant, but the bar is reachable |
+| Six methods chosen in advance | best is +4.8 points a year after costs (+4.0 all years), t 1.76, p 0.039 one-sided by the normal curve (**0.050 by exact t**), which is **p 0.24 after six tests** | not significant, but the bar is reachable |
 | The app's equal-weight six-signal mix | **+0.0 points a year**, 7 of 16 years | no edge. Do not present it as one |
 | Sector-neutral ranking | +0.1% whole index against +0.9% for the union of sector winners | sector neutrality **wins by 0.7 points**. Not proven: 8 of 16 years each |
 | Alpha against market, size, value, profitability, investment, momentum | **-1.1% a year, t -0.33** | the strategy does not beat a simple factor mix |
 
-What this means: with all six signals on 2,592 of 4,731 rows, the best of the
-search earns +4.4 points a year, the configuration that holds in both universes
+What this means: with all six signals on 2,693 of 4,731 rows, the biggest
+large-cap spread in the search is +4.6 points a year, the configuration that holds in both universes
 is shareholder yield at +2.4 and +3.6, and the app's own six-signal mix earns
 nothing. The
 honest claim is "this screen ranks companies sensibly", not "this method beats
@@ -110,11 +110,11 @@ Each one comes from a published study, and each is built from the same filings.
 
 | Question | Answer |
 |---|---|
-| Did any single new signal beat book/market (+3.5)? | No. Best new one is low net operating assets, +2.0 points, t 1.28 |
+| Did any single new signal beat book/market (+3.5)? | No. Best new one is low net operating assets, +2.0 points, t 1.30 |
 | Did any new signal improve a pair? | Not in both universes. Book/market + cash flow/assets reached +3.3 in large caps but -1.8 in mid-caps |
-| Best of 2,062 methods | Piotroski + shareholder yield + low PEG, +4.4, t 3.22, p 1.000 after correction |
-| Which five looked best on 2010-17? | Three of the five lost money in 2018-25: -1.8, -1.1, -2.3. The other two gave +0.2 and +0.4 |
-| Did the best chosen combination hold in both halves? | Yes: the Piotroski trio +5.4 then +3.5; book/market + accruals +3.0 then +3.9 |
+| Best triple that held in both halves | Piotroski + shareholder yield + low PEG, +4.4, t 3.18, p 1.000 after correction |
+| Which five looked best on 2010-17? | Three of the five lost money in 2018-25: -0.9, -2.1, -1.1. The other two gave +0.6 and +0.8 |
+| Did the best chosen combination hold in both halves? | Yes: the Piotroski trio +5.2 then +4.0; book/market + accruals +3.0 then +3.9 |
 
 The holdout lines matter more than the full-sample score. A method that is
 strong in the first half and negative in the second is a fitted result. Both

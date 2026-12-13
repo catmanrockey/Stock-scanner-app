@@ -127,7 +127,7 @@ def run_one(ms, d, weights: dict, label: str, family_size: int, ic: float = floa
 
 
 def fmt_table(df: pd.DataFrame, top: int = 15) -> list[str]:
-    lines = ["| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p | p after correction | Rank IC |",
+    lines = ["| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p (one side, normal) | p after correction | Rank IC |",
              "|---|---|---|---|---|---|---|---|---|---|"]
     for _, r in df.head(top).iterrows():
         flag = " (unsteady)" if r.unsteady else ""

@@ -955,7 +955,6 @@ def compute_piotroski_f(us_gaap: dict) -> float:
     if len(years) < 2:
         return np.nan
     t, p = years[-1], years[-2]
-    p2 = years[-3] if len(years) >= 3 else None
 
     cfo = A(["NetCashProvidedByUsedInOperatingActivities",
              "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"])
@@ -975,11 +974,20 @@ def compute_piotroski_f(us_gaap: dict) -> float:
         return float(v) if v is not None else np.nan
 
     def gm(y):
+        """Gross margin as a share of revenue, not gross profit in dollars.
+
+        Piotroski's signal 8 is the change in the margin. Comparing dollars
+        passes a company whose profit grew because sales grew, while the margin
+        fell, which is the opposite of the signal.
+        """
+        r = g(rev, y)
+        if not np.isfinite(r) or r <= 0:
+            return np.nan
         v = g(gp, y)
         if np.isfinite(v):
-            return v
-        r, c = g(rev, y), g(cogs, y)
-        return r - c if (np.isfinite(r) and np.isfinite(c)) else np.nan
+            return v / r
+        c = g(cogs, y)
+        return (r - c) / r if np.isfinite(c) else np.nan
 
     signals, evaluated = [], 0
 
@@ -997,8 +1005,11 @@ def compute_piotroski_f(us_gaap: dict) -> float:
         except Exception:
             return None
 
-    roa_t = safe(lambda: g(ni, t) / g(ta, p))
-    roa_p = safe(lambda: g(ni, p) / g(ta, p2))
+    # Piotroski (2000) uses the same year on both sides: NI / total assets.
+    # An earlier version divided this year's profit by last year's assets, so
+    # the change in ROA compared two differently scaled ratios.
+    roa_t = safe(lambda: g(ni, t) / g(ta, t))
+    roa_p = safe(lambda: g(ni, p) / g(ta, p))
     check(None if roa_t is None else roa_t > 0)                    # 1 ROA > 0
     cfo_t = safe(lambda: g(cfo, t))
     check(None if cfo_t is None else cfo_t > 0)                    # 2 CFO > 0
@@ -1015,8 +1026,8 @@ def compute_piotroski_f(us_gaap: dict) -> float:
     check(None if (s_t is None or s_p is None) else s_t <= s_p * 1.001)  # 7 no issuance
     gm_t, gm_p = safe(lambda: gm(t)), safe(lambda: gm(p))
     check(None if (gm_t is None or gm_p is None) else gm_t > gm_p)       # 8 Δgross margin
-    to_t = safe(lambda: g(rev, t) / g(ta, p))
-    to_p = safe(lambda: g(rev, p) / g(ta, p2))
+    to_t = safe(lambda: g(rev, t) / g(ta, t))
+    to_p = safe(lambda: g(rev, p) / g(ta, p))
     check(None if (to_t is None or to_p is None) else to_t > to_p)       # 9 Δasset turnover
 
     if evaluated < 6:
@@ -2776,7 +2787,10 @@ def build_top10_portfolio(df: pd.DataFrame, budget: float) -> pd.DataFrame:
     if selected.empty:
         selected = df.head(10).copy()
 
-    vol = selected["3Y Vol %"].fillna(30.0).clip(lower=12.0)
+    # A frame read back from the archive can miss a display column. Use the
+    # neutral volatility instead of stopping the portfolio build.
+    vol = (pd.to_numeric(selected["3Y Vol %"], errors="coerce").fillna(30.0).clip(lower=12.0)
+           if "3Y Vol %" in selected.columns else pd.Series(30.0, index=selected.index))
     selected["Raw_W"] = selected["Composite Score"].fillna(0) / vol
     total_w = selected["Raw_W"].sum()
     selected["Weight"] = (selected["Raw_W"] / total_w) if total_w > 0 else (1.0 / len(selected))
@@ -2799,10 +2813,20 @@ def build_top10_portfolio(df: pd.DataFrame, budget: float) -> pd.DataFrame:
     weight_sum = selected["Weight"].sum()
     if 0 < weight_sum < 1.0 - 1e-6:
         selected["Weight"] = selected["Weight"] / weight_sum
-    selected["Weight %"] = (selected["Weight"] * 100).round(1)
+    # Rounding each weight on its own can make the printed column add to 100.1.
+    # Put the rounding gap on the largest holding, so the column reads 100.0.
+    w_pct = (selected["Weight"] * 100).round(1)
+    gap = round(100.0 - float(w_pct.sum()), 1)
+    if abs(gap) >= 0.1 and not w_pct.empty:
+        big = w_pct.idxmax()
+        w_pct.loc[big] = round(float(w_pct.loc[big]) + gap, 1)
+    selected["Weight %"] = w_pct
     selected["Alloc ($)"] = (selected["Weight"] * budget).round(2)
-    selected["Shares"] = (selected["Alloc ($)"] / selected["Price"].replace(0, np.nan)).round(4)
-    return selected[[
+    selected["Shares"] = (selected["Alloc ($)"] /
+                          pd.to_numeric(selected["Price"], errors="coerce").replace(0, np.nan)).round(4)
+    # Keep every column that exists, so a saved frame with fewer columns still
+    # builds a table instead of raising a KeyError.
+    wanted = [
         "Ticker",
         "Composite Score",
         "Evidence Coverage %",
@@ -2844,7 +2868,8 @@ def build_top10_portfolio(df: pd.DataFrame, budget: float) -> pd.DataFrame:
         "Institutional Breakdown",
         "Data Quality / Missing Inputs",
         "_ret_tail",
-    ]]
+    ]
+    return selected[[c for c in wanted if c in selected.columns]]
 
 def live_sector_pe_table(df: pd.DataFrame) -> dict:
     """Median P/E per sector from this scan. A sector with too few names keeps the table."""
@@ -3675,9 +3700,15 @@ def get_top_value_quality(df: pd.DataFrame, top_n: int = 3) -> pd.DataFrame:
                      "VQ Points": pts, "VQ Top": top, "Verdict": verdict})
     if not rows:
         return pd.DataFrame()
-    out = pd.DataFrame(rows).sort_values(
-        by=["VQ Points", "Composite Score"], ascending=[False, False]
+    # Rank by the share of the available checks, not the raw points: a name with
+    # four known checks can reach 8 points, so raw points would put thin data
+    # above a name that passed more checks out of seven.
+    out = pd.DataFrame(rows)
+    out["_share"] = out["VQ Points"] / out["VQ Top"].replace(0, np.nan)
+    out = out.sort_values(
+        by=["_share", "VQ Points", "Composite Score"], ascending=[False, False, False]
     ).head(top_n).copy()
+    out = out.drop(columns=["_share"])
     out["Test Rating"] = out["VQ Points"].astype(str) + "/" + out["VQ Top"].astype(str)
     out.insert(0, "Test Rank", range(1, len(out) + 1))
     return out
@@ -3688,11 +3719,14 @@ def scan_value_quality_rank(df: pd.DataFrame, top_n: int = 10) -> pd.DataFrame:
 
     Old-style tests use fixed cut-offs. This method puts every stock on a
     0-100 scale against today's scan, so a quiet market and a cheap market
-    score the same. It needs all six numbers. On the full panel (see
-    data/figures.json) this equal-weight six-signal mix measured about zero
-    against the average member. The four-signal subset is the one frozen for the
-    forward record, and it does not clear the correction for the number of
-    tests. Use it to rank, not as a promise of extra return.
+    score the same. It needs all six numbers.
+
+    The F-score uses the real 0-9 number and accruals use the real accruals %,
+    because those are the signals the tests were run on. A saved scan from before
+    those columns existed carries only the 0/1/2 opinion band; the band is then
+    used and the page says so. This ranking is not the frozen four-signal mix:
+    that mix holds book/market, gross profit/assets, accruals and Ohlson O, and
+    its measured result is in data/figures.json. Rank, do not treat as a promise.
     """
     if df is None or df.empty:
         return pd.DataFrame()
@@ -3702,24 +3736,42 @@ def scan_value_quality_rank(df: pd.DataFrame, top_n: int = 10) -> pd.DataFrame:
     tb = tb if tb is not None else pd.Series([None] * len(df), index=df.index)
 
     def _pts(name):
-        return tb.apply(lambda t: t.get(name) if isinstance(t, dict) else np.nan)
+        return pd.to_numeric(tb.apply(lambda t: t.get(name) if isinstance(t, dict) else np.nan),
+                             errors="coerce")
 
+    def _col(name):
+        if name in df.columns:
+            return pd.to_numeric(df[name], errors="coerce")
+        return pd.Series(np.nan, index=df.index)
+
+    # 0/1/2 band -> 0/4.5/9, the same points scale as the real F-score.
+    band_pio = _pts("Piotroski")
+    band_acc = _pts("Accruals")
     sig = pd.DataFrame({
         "bm": np.where(pb > 0, 1.0 / pb, np.nan),
         "ey": np.where(ev > 0, 100.0 / ev, np.nan),
         "gpa": pd.to_numeric(df.get("GP/Assets %"), errors="coerce"),
-        "f": pd.to_numeric(_pts("Piotroski"), errors="coerce"),
-        "ac": pd.to_numeric(_pts("Accruals"), errors="coerce"),
+        "f": _col("F-Score (0-9)").fillna(band_pio * 4.5),
+        "ac": _col("Accruals %"),
+        "ac_band": band_acc,
         "oh": pd.to_numeric(df.get("Ohlson O"), errors="coerce"),
     }, index=df.index)
-    ok = sig.dropna().index
+    ok = sig[['bm', 'ey', 'gpa', 'f', 'oh']].dropna().index
     if len(ok) < 5:
         return pd.DataFrame()
     parts = sig.loc[ok]
+    # Accruals: a bigger real percentage is worse, a bigger band score is better,
+    # so each goes to its own percentile and the band fills where the % is absent.
+    acc_pct = parts["ac"].rank(pct=True, ascending=False)
+    acc_pct = acc_pct.fillna(parts["ac_band"].rank(pct=True))
+    ok = acc_pct.dropna().index
+    if len(ok) < 5:
+        return pd.DataFrame()
+    parts, acc_pct = parts.loc[ok], acc_pct.loc[ok]
     score = (
         parts["bm"].rank(pct=True) + parts["ey"].rank(pct=True)
         + parts["gpa"].rank(pct=True) + parts["f"].rank(pct=True)
-        + parts["ac"].rank(pct=True) + parts["oh"].rank(pct=True, ascending=False)
+        + acc_pct + parts["oh"].rank(pct=True, ascending=False)
     ) / 6.0 * 100.0
     out = df.loc[ok].copy()
     out["Method Score"] = score.round(1)
@@ -4002,11 +4054,14 @@ def analyst_snapshot(ticker: str, key_signature: str = "") -> dict:
                 tot = b + _num(r.get("hold")) + _num(r.get("sell")) + _num(r.get("strongSell"))
                 return (b / tot * 100.0, tot) if (np.isfinite(b) and np.isfinite(tot) and tot > 0) else (np.nan, np.nan)
             p_now, n_now = pos(rec[-1])
-            p_old, _ = pos(rec[max(0, len(rec) - 4)])
+            old_i = max(0, len(rec) - 4)
+            p_old, _ = pos(rec[old_i])
             row("Analysts positive", p_now, "%", "Finnhub", str(rec[-1].get("period", "")))
-            if np.isfinite(p_now) and np.isfinite(p_old):
-                row("Change in positive share over 3 months", p_now - p_old, "%", "Finnhub",
-                    str(rec[-1].get("period", "")))
+            if np.isfinite(p_now) and np.isfinite(p_old) and old_i != len(rec) - 1:
+                # Name the month actually compared: a new ticker may have only two
+                # rows, and calling that "over 3 months" would be a false label.
+                row(f"Change in positive share since {str(rec[old_i].get('period', ''))}",
+                    p_now - p_old, "%", "Finnhub", str(rec[-1].get("period", "")))
             row("Analysts covering", n_now, "", "Finnhub", str(rec[-1].get("period", "")))
         # Give Finnhub the date window: its free plan needs it to return rows.
         end_day = pd.Timestamp.today().normalize()
@@ -4155,8 +4210,8 @@ def render_analyst_view(item_data):
                     for r in snap["rows"] if r["Metric"] == "Analyst price target"), np.nan)
         if np.isfinite(tgt) and np.isfinite(price) and price > 0:
             st.caption(f"Target is {(tgt / price - 1) * 100:+.1f}% versus the price of ${price:,.2f}. "
-                       "Published studies find targets are about 15% too high and only about 38% "
-                       "are met after 12 months, so treat this as one opinion.")
+                       "A target is one opinion with a date on it. It is not a forecast, and "
+                       "this page does not test it.")
     else:
         st.caption(f"No data returned for {ticker} from {', '.join(configured)}. "
                    "Check the key, the daily limit, or the ticker format.")
@@ -6077,7 +6132,9 @@ if "scan_df" in st.session_state:
         else:
             render_buy_zone_metric(df)
             new_best = scan_value_quality_rank(df, top_n=10)
-            with st.expander(f"🏅 Six-signal rank — best {len(new_best)}", expanded=True):
+            rank_title = (f"🏅 Six-signal rank — best {len(new_best)}" if not new_best.empty
+                          else "🏅 Six-signal rank")
+            with st.expander(rank_title, expanded=True):
                 if new_best.empty:
                     st.caption("Needs six numbers on at least five stocks: P/B, EV/EBIT, gross profit / "
                                "assets, Piotroski, accruals and Ohlson O.")
@@ -6087,10 +6144,17 @@ if "scan_df" in st.session_state:
                                  width="stretch", hide_index=True)
                     _fig = app_figures()
                     st.caption("Every stock is scored against the other stocks in today's scan, not "
-                               "against a fixed cut-off. Measured on "
+                               "against a fixed cut-off. Six numbers go in: book/market, earnings "
+                               "yield, gross profit/assets, the Piotroski F-score, accruals and "
+                               "Ohlson O. This is a ranking of today's list, not the method frozen "
+                               "for the record.")
+                    if "Accruals %" not in df.columns or "F-Score (0-9)" not in df.columns:
+                        st.caption("This scan has no F-score or accruals % column, so the 0-2 "
+                                   "opinion band stands in for it. The rank is coarser than usual.")
+                    st.caption("The frozen four-signal mix holds book/market, gross profit/assets, "
+                               "accruals and Ohlson O. On "
                                f"{_fig_text(_fig, 'panel_rows')} company-years (delisted names "
-                               "included): the value-plus-quality subset (book/market, gross "
-                               "profit/assets, accruals, Ohlson O) beat the average member by "
+                               "included) it beat the average member by "
                                f"about {_fig_text(_fig, 'four_signal_mean')} points a year, in "
                                f"{_fig.get('four_signal_mean_years', 'N/A')} years. That is the "
                                "mean of the yearly rows; all years together compound to "

@@ -8,7 +8,7 @@ The same years, from the published factor file in data/factors.csv.
 These are not the same quantity. HML is a long-short over all stocks; our number is a
 top-fifth against average-member spread inside the S&P 500, equal weight, June cut-offs.
 So a sign mismatch is expected. The rank IC in the tables is the better comparison, and
-it sits in the same weak range as the published factors: value +0.04, quality +0.02.
+it sits in the same weak range as the published factors: value +0.04, ROIC +0.02.
 
 | Factor | Published return a year | Our matching signal | Signal spread | Sign agrees |
 |---|---|---|---|---|
@@ -27,7 +27,7 @@ combinations, the correction is severe: a top result needs a t near 4 to survive
 
 ## The published configurations
 
-| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p | p after correction | Rank IC |
+| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p (one side, normal) | p after correction | Rank IC |
 |---|---|---|---|---|---|---|---|---|---|
 | App four-signal mix | +4.0 pts | 10/16 | +3.1 | +5.1 | 47% | +1.76 | 0.039 | 0.551 | - |
 | Fama-French value (B/M) | +3.5 pts | 11/16 | +2.7 | +4.4 | 35% | +1.83 | 0.034 | 0.471 | - |
@@ -50,7 +50,7 @@ p after correction 0.551.
 
 ## Best single signals
 
-| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p | p after correction | Rank IC |
+| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p (one side, normal) | p after correction | Rank IC |
 |---|---|---|---|---|---|---|---|---|---|
 | book/market | +3.5 pts | 11/16 | +2.7 | +4.4 | 35% | +1.83 | 0.034 | 0.774 | +0.039 |
 | accruals | +2.5 pts | 10/16 | +2.5 | +2.7 | 58% | +1.71 | 0.044 | 1.000 | +0.028 |
@@ -63,7 +63,7 @@ Best single: **book/market**, +3.5 points, t +1.83, p after correction 0.774.
 
 ## Best pairs
 
-| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p | p after correction | Rank IC |
+| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p (one side, normal) | p after correction | Rank IC |
 |---|---|---|---|---|---|---|---|---|---|
 | shareholder yield + low PEG | +3.8 pts | 12/16 | +3.4 | +4.5 | 87% | +2.37 | 0.009 | 1.000 | - |
 | book/market + Ohlson O | +3.6 pts | 11/16 | +2.8 | +4.5 | 39% | +1.80 | 0.036 | 1.000 | - |
@@ -78,7 +78,7 @@ Best pair: **shareholder yield + low PEG**, +3.8 points, t +2.37, p after correc
 
 ## Best triples
 
-| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p | p after correction | Rank IC |
+| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p (one side, normal) | p after correction | Rank IC |
 |---|---|---|---|---|---|---|---|---|---|
 | book/market + accruals + low net operating assets | +4.6 pts | 11/16 | +3.6 | +5.7 | 48% | +2.51 | 0.006 | 1.000 | - |
 | shareholder yield + low PEG + ROIC | +4.5 pts | 12/16 | +3.3 | +6.0 | 84% | +3.14 | 0.001 | 1.000 | - |
@@ -104,10 +104,11 @@ different question: what would I have earned against the S&P 500 index fund?
 | Piotroski + shareholder yield + low PEG | 17.1% | 12.7% | 13.9% | +3.2 pts |
 | Earnings yield + low NOA + FCF/assets | 18.3% | 15.3% | 14.1% | +4.2 pts |
 
-The gap over the index is real in this sample, but most of it is the equal-weight
-and small-size tilt, not stock picking. Adjust for market, size and value and the
-gap is about -1% (reports/factor_check.md). Part of the gap is also survivorship:
-60 of the 378 delisted members in our list have no price file, so their bad years are missing. Read the gap as an upper bound,
+The gap is measured in this sample, but most of it is the equal-weight and
+small-size tilt, not stock picking. Adjust for market, size and value and the
+gap is about -1% (reports/factor_check.md, 2010-2024). Part of the gap is also
+survivorship: 49 of the 378 delisted members in our list have no price file, so
+their bad years are missing. Read the gap as an upper bound,
 not a promise.
 
 ## Chosen on 2010-17, tested on 2018-25
