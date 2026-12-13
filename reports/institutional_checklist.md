@@ -25,6 +25,18 @@ Items 1, 2 and 3 are data. Items 5 to 9 are method choices that change the
 answer. Nothing here is hidden: each one appears in `reports/data_check.md`, the
 record, or the panel reasons.
 
+Three of them are measured now, in `reports/sensitivity.md`:
+
+- **Cost (item 8).** The gap runs from +2.8 pts at no cost to +2.2 pts at 60 bp
+a side. It stays positive. At AQR's measured large-cap rate it barely moves.
+- **Size (item 7, partly).** A $500m floor keeps +2.2 pts, a $2bn floor keeps
++2.4 pts against +2.7 for all names. The result is not built on small names.
+A dollar-volume floor cannot be tested: the Yahoo files hold no volume.
+- **Delisting (item 5).** Put the names that left back into the member average at
+0% and the gap is +3.2 pts; at -30% it is +4.5 pts. So the published +2.7 pts is
+the low end, not the high end. The range is the honest answer until a paid
+archive supplies the real delisting returns.
+
 ## Part 2: how we compare, area by area
 
 | Area | What an institution does | What we do | Rating |
