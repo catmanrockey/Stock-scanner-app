@@ -157,7 +157,8 @@ def main() -> None:
                 if not np.isfinite(p["first"]) or abs(p["first"]) < 1e6:
                     continue
                 change = (p["last"] - p["first"]) / abs(p["first"])
-                years.append({"ticker": row["ticker"], "group": group, "year": p["end"][:4],
+                years.append({"ticker": row["ticker"], "group": group, "tag": p["tag"],
+                              "year": p["end"][:4],
                               "first": p["first"], "last": p["last"],
                               "first_filed": p["first_filed"], "last_filed": p["last_filed"],
                               "change": change})
@@ -184,6 +185,9 @@ def main() -> None:
     over20 = int((d["change"].abs() > BIG).sum())
 
     lines += ["## How often the number changed", "",
+              "The base is company-years with at least two filings of the same tag and a "
+              "value of $1m or more. A year with one filing has nothing to compare, and a "
+              "value under $1m moves a rounding step.", "",
               f"| Measure | Company-years | Share |", "|---|---|---|",
               f"| Checked | {total:,} | 100% |",
               f"| Changed at all (more than 0.5%) | {any_change:,} | {any_change / total:.1%} |",
@@ -200,17 +204,20 @@ def main() -> None:
 
     worst = d.reindex(d["change"].abs().sort_values(ascending=False).index).head(10)
     lines += ["## The ten biggest changes", "",
-              "| Ticker | Line item | Fiscal year | First filed | Latest filed | Change |",
-              "|---|---|---|---|---|---|"]
+              "The tag is named because a company can move revenue from one tag to "
+              "another. A change inside one tag is a restatement; a change that comes "
+              "only from a new tag is a label change and is not counted in the table "
+              "above.", "",
+              "| Ticker | Line item | Tag | Fiscal year | First filed | Latest filed | Change |",
+              "|---|---|---|---|---|---|---|"]
     for _, r in worst.iterrows():
-        lines.append(f"| {r['ticker']} | {r['group']} | {r['year']} | {r['first']:,.0f} | "
-                     f"{r['last']:,.0f} | {r['change']:+.1%} |")
+        lines.append(f"| {r['ticker']} | {r['group']} | `{r['tag']}` | {r['year']} | "
+                     f"{r['first']:,.0f} | {r['last']:,.0f} | {r['change']:+.1%} |")
     lines.append("")
 
     moves = d[d["change"].abs() > SMALL]
     up_n = int((moves["change"] > 0).sum())
     down_n = int((moves["change"] < 0).sum())
-    up = up_n / total
     lines += ["## What this means for the backtest", ""]
     if over5 / total < 0.02:
         lines += [f"Only {over5 / total:.1%} of company-years move by more than 5% between the "
@@ -234,11 +241,13 @@ def main() -> None:
               f"revised upward and {down_n} downward. So the gap between first-filed and "
               f"latest-filed numbers is not a one-way optimism: it mostly moves {direction}. "
               "It is noise of a known size, not a known bias. We cannot tell which names it "
-              "moves without a paid point-in-time feed.", "",
+              "moves without a paid point-in-time feed. The share is out of company-years "
+              "that have a later filing of the same tag, not out of all rows.", "",
               f"A further {switched:,} company-years are left out of the count because the company "
               "switched the line item it reports (for example from `Revenues` to "
               "`RevenueFromContractWithCustomerExcludingAssessedTax`). That is a change of label, "
-              "not of the business, so it is not counted as drift.", "",
+                              "not of the business, so it is not counted as drift. Any change inside the "
+                "tag that came first is not counted either, so the 3.3% is a lower bound.", "",
               "Run it again with:", "", "```", "python3 tools/pit_check.py", "```", "",
               "Limits: this checks 40 names, not the whole index. A company that files a "
               "reclassification of an old year (a sale moved between lines) counts as a change "
@@ -248,7 +257,8 @@ def main() -> None:
     print(f"tickers {names}, unreadable {unreadable}, company-years {total}")
     print(f"changed: any {any_change} ({any_change/total:.1%}), "
           f">5% {over5} ({over5/total:.1%}), >20% {over20} ({over20/total:.1%})")
-    print(f"up revisions {up:.1%}")
+    print(f"moved rows: up {up_n} ({up_n / len(moves):.1%} of moved), "
+          f"down {down_n} ({down_n / len(moves):.1%} of moved)")
 
 
 if __name__ == "__main__":

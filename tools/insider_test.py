@@ -22,6 +22,7 @@ CACHE = ROOT / "cache"
 INSIDER = ROOT / "data" / "insider_monthly.csv.gz"
 REPORT = ROOT / "reports" / "insider_test.md"
 HORIZONS = [3, 6, 12]
+SPLIT = 2017   # first half ends here; the second half starts in 2018
 
 
 def load_monthly_prices() -> pd.DataFrame:
@@ -70,7 +71,11 @@ def table_flags(ins: pd.DataFrame, flag: pd.Series, cols, index) -> pd.DataFrame
 def main() -> None:
     px = load_monthly_prices()
     px = px.loc["2009-06-30":]
-    ins = pd.read_csv(INSIDER)
+    ins = pd.read_csv(INSIDER, dtype={"ticker": str})
+    # A few tickers arrived wrapped in quotes ("B"), and six rows have no
+    # ticker at all. Without this, those names can never match a price file.
+    ins["ticker"] = ins["ticker"].fillna("").str.strip().str.strip('"')
+    ins = ins[ins["ticker"] != ""]
     # A Form 4 reaches the public up to two business days after the trade, so the
     # signal is stamped at the first month end after that filing window.
     ins["stamp"] = ((pd.to_datetime(ins["month"], format="%Y-%m", errors="coerce")
@@ -106,18 +111,20 @@ def main() -> None:
             row[f"{k}m_n"] = len(arr)
             if k == 12:
                 pairs = list(zip(months, excess))
-                first = [e for m, e in pairs if m.year <= 2017]
-                second = [e for m, e in pairs if m.year >= 2018]
+                first = [e for m, e in pairs if m.year <= SPLIT]
+                second = [e for m, e in pairs if m.year > SPLIT]
                 row["first_half"] = np.mean(first) * 100 if first else np.nan
                 row["second_half"] = np.mean(second) * 100 if second else np.nan
-        row["trades"] = int(mask.values.sum())
+        row["name_months"] = int(mask.values.sum())
         rows.append(row)
 
     res = pd.DataFrame(rows)
     lines = ["# Insider signals", "",
-             f"Prices for {px.shape[1]} stocks. Excess return is against the average of those stocks, "
-             "so the market is removed.", "",
-             "| Signal | Trades | 3 months | 6 months | 12 months | t (12m) | 2010-17 | 2018-25 |",
+             f"Prices for {px.shape[1]} stocks over {px.index.min().year}-"
+             f"{px.index.max().year}. Excess return is against the average of those "
+             "stocks, so the market is removed.", "",
+             "| Signal | Name-months | 3 months | 6 months | 12 months | t (12m) | "
+             f"{px.index.min().year}-{SPLIT} | {SPLIT + 1}-{px.index.max().year} |",
              "|---|---|---|---|---|---|---|---|"]
     for _, r in res.iterrows():
         def cell(k):
@@ -125,9 +132,12 @@ def main() -> None:
         t12 = "n/a" if pd.isna(r["12m_t"]) else f"{r['12m_t']:+.2f}"
         def half(v):
             return "n/a" if pd.isna(v) else f"{v:+.1f}%"
-        lines.append(f"| {r['signal']} | {r['trades']} | {cell(3)} | {cell(6)} | {cell(12)} | "
+        lines.append(f"| {r['signal']} | {r['name_months']} | {cell(3)} | {cell(6)} | {cell(12)} | "
                      f"{t12} | {half(r.get('first_half'))} | {half(r.get('second_half'))} |")
-    lines += ["", "A t above 2 means the edge is probably not luck. Below 2 means it could be."]
+    lines += ["", "A t above 2 means the edge is probably not luck. Below 2 means it could be. "
+              "The t is computed over months, not over trades: overlapping picks in one "
+              "month are averaged first. Name-months counts one stock in one month once, "
+              "however many Form 4s it filed."]
     REPORT.write_text("\n".join(lines) + "\n")
     res.to_csv(ROOT / "reports" / "insider_test.csv", index=False)
     print("\n".join(lines[6:]))

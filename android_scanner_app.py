@@ -2822,8 +2822,10 @@ def build_top10_portfolio(df: pd.DataFrame, budget: float) -> pd.DataFrame:
         w_pct.loc[big] = round(float(w_pct.loc[big]) + gap, 1)
     selected["Weight %"] = w_pct
     selected["Alloc ($)"] = (selected["Weight"] * budget).round(2)
-    selected["Shares"] = (selected["Alloc ($)"] /
-                          pd.to_numeric(selected["Price"], errors="coerce").replace(0, np.nan)).round(4)
+    # A price of zero or below cannot buy a share. Dividing by it would print a
+    # negative or infinite share count, so the count stays blank instead.
+    price_now = pd.to_numeric(selected["Price"], errors="coerce")
+    selected["Shares"] = (selected["Alloc ($)"] / price_now.where(price_now > 0)).round(4)
     # Keep every column that exists, so a saved frame with fewer columns still
     # builds a table instead of raising a KeyError.
     wanted = [
@@ -2949,14 +2951,27 @@ def compute_portfolio_diversity(top10_df: pd.DataFrame) -> dict:
         return {"rating": "Concentrated", "summary": "No portfolio holdings selected.", "avg_corr": None}
     # A saved scan from before the weight column, or one read back from the
     # archive, has no "Weight %". Treat the names as equal then, instead of
-    # stopping the page with a KeyError.
+    # stopping the page with a KeyError. A scan with no Sector column cannot be
+    # rated for spread, so it says so rather than inventing a rating.
+    sec = [s for s in (top10_df["Sector"] if "Sector" in top10_df.columns
+                       else pd.Series(dtype=object)).astype(str).tolist() if s.strip()]
+    has_sec = bool(sec)
     wt = "Weight %" if "Weight %" in top10_df.columns else None
-    sec_sums = (top10_df.groupby("Sector")["Weight %"].sum() if wt
-                else top10_df.groupby("Sector").size().astype(float))
-    n_sec = int(top10_df["Sector"].nunique())
-    n_ind = int(top10_df["Industry"].nunique())
-    max_sec = str(sec_sums.idxmax()) if not sec_sums.empty else "Other"
+    if has_sec:
+        sec_sums = (top10_df.groupby("Sector")["Weight %"].sum() if wt
+                    else top10_df.groupby("Sector").size().astype(float))
+    else:
+        sec_sums = pd.Series(dtype=float)
+    n_sec = int(len(set(sec)))
+    n_ind = int(top10_df["Industry"].nunique()) if "Industry" in top10_df.columns else 0
+    max_sec = str(sec_sums.idxmax()) if not sec_sums.empty else ("Unknown" if not has_sec else "Other")
     max_wt = float(sec_sums.max()) if not sec_sums.empty else 0.0
+    if not has_sec:
+        return {"rating": "Not rated",
+                "summary": "this scan has no Sector column, so the sector spread cannot be "
+                           f"measured. {len(top10_df)} names, {n_ind} "
+                           f"{'industry' if n_ind == 1 else 'industries'}.",
+                "avg_corr": None}
 
     corrs = []
     if "_ret_tail" in top10_df.columns:
@@ -2975,7 +2990,9 @@ def compute_portfolio_diversity(top10_df: pd.DataFrame) -> dict:
     corr_high = (avg_corr is not None and avg_corr > 0.55)
     rating = "Well Diversified" if (n_sec >= 4 and max_wt <= 25.5 and not corr_high) else ("Moderate Overlap" if (n_sec >= 3 and max_wt <= 35.0) else "Concentrated")
     corr_txt = f" · Pairwise Corr {avg_corr:.2f}" if avg_corr is not None else ""
-    summary = f"{n_sec} sectors · {n_ind} industries · Max {max_sec} ({max_wt:.1f}%){corr_txt}"
+    summary = (f"{n_sec} {'sector' if n_sec == 1 else 'sectors'} · "
+               f"{n_ind} {'industry' if n_ind == 1 else 'industries'} · "
+               f"Max {max_sec} ({max_wt:.1f}%){corr_txt}")
     return {"rating": rating, "summary": summary, "avg_corr": avg_corr}
 
 def build_industry_top10_df(df: pd.DataFrame) -> pd.DataFrame:
@@ -5924,10 +5941,57 @@ def _fill_money(frame: pd.DataFrame) -> pd.DataFrame:
     return frame
 
 
+# Columns the tabs read. A saved scan can be missing one, and a blank cell is
+# honest where a guessed number is not. Missing numbers become NaN, missing text
+# becomes an empty string, so no table can stop the page with a KeyError.
+SCAN_NUMBER_COLUMNS = (
+    "Composite Score", "Evidence Coverage %", "Pre-Evidence Score", "Evidence Adjustment %",
+    "Strat Pts (/12)", "Inst Pts (/20)", "Moat Pillars (/5)", "Price", "Fair Value",
+    "Analyst Target", "Safe Buy / Stop", "Fair Value Gap %", "Buy Zone Gap %", "P/E", "P/B",
+    "EV / EBIT", "Ohlson O", "F-Score (0-9)", "FCF/EV %", "ROE %", "3Y Revenue Growth %",
+    "ROIC Spread %", "ROIIC %", "GP/Assets %", "Owner EPS", "Interest Cov", "12-1M Mom %",
+    "Asset Gr %", "Accruals %", "Cash Conv %", "Altman Z", "SEC SBC %", "3Y Vol %", "Beta",
+    "Div Yield %", "52W Pos %", "52W High", "52W Low", "200-DMA", "Beneish M-Score",
+    "Shareholder Yield %", "5Y Val Percentile", "C-Suite Buys", "Short % Float",
+    "Days to Cover", "Alloc ($)", "Weight %", "Weight", "Rank", "Percentile",
+    "Quality Rank %", "Quality Score", "Volume",
+    # Not listed on purpose: Ind #, Test Rank, Method Score, Test Rating, Verdict,
+    # % Change and Price Now are built by the tabs. Filling them here would make
+    # the tab's own insert fail with "already exists".
+)
+SCAN_TEXT_COLUMNS = (
+    "saved_utc", "slot", "Ticker", "Company", "Sector", "Industry", "Cap Tier",
+    "Valuation Model", "Bucket", "Test Record", "Forecaster", "Action", "Sell Reason",
+    "10-Q Inflection", "8-K Red Flags", "13F Overlap", "Next Earnings", "10-K URL",
+    "DEF 14A URL", "Status", "Accounting", "200 Trend", "Up/Dn Vol", "Insider Signal",
+    "Beneish Flag", "DuPont Driver", "Country", "Is International", "Currency Note", "Gates",
+    "Quality Gate", "Data Quality / Missing Inputs",
+)
+
+
+def _normalise_scan(frame: pd.DataFrame | None) -> pd.DataFrame:
+    """A scan frame the tabs can read, even when it lost a column."""
+    if frame is None:
+        frame = pd.DataFrame()
+    frame = _fill_money(frame)
+    frame = frame.copy()
+    for name in SCAN_NUMBER_COLUMNS:
+        if name not in frame.columns:
+            frame[name] = np.nan
+    for name in SCAN_TEXT_COLUMNS:
+        if name not in frame.columns:
+            frame[name] = ""
+    # A corrupt archive could hold the same ticker twice, which would give one
+    # name two slices of the budget. The first row (the higher rank) wins.
+    if not frame.empty and "Ticker" in frame.columns:
+        frame = frame.drop_duplicates(subset=["Ticker"], keep="first").reset_index(drop=True)
+    return frame
+
+
 if "scan_df" in st.session_state:
     df = st.session_state["scan_df"]
     top10 = st.session_state["top10_df"]
-    df, top10 = _fill_money(df), _fill_money(top10)
+    df, top10 = _normalise_scan(df), _normalise_scan(top10)
     st.session_state["scan_df"], st.session_state["top10_df"] = df, top10
     if "Forecaster" not in df.columns or "Action" not in df.columns:
         df = df.copy()
@@ -6056,7 +6120,10 @@ if "scan_df" in st.session_state:
 
     with tab5:
         ind_counts = df["Industry"].value_counts()
-        industries_sorted = ind_counts.index.tolist()
+        industries_sorted = [i for i in ind_counts.index.tolist() if str(i).strip()]
+        if not industries_sorted:
+            st.info("This scan has no Industry values, so there is nothing to rank by industry.")
+            industries_sorted = []
         view_mode = st.radio(
             "Industry View",
             ["All Industries Stacked (Top 10 Each)", "Single Industry (Top 10)"],
@@ -6065,7 +6132,8 @@ if "scan_df" in st.session_state:
         )
 
         if view_mode == "Single Industry (Top 10)":
-            ind_options = [f"{ind} ({ind_counts[ind]})" for ind in industries_sorted]
+            ind_options = ([f"{ind} ({ind_counts[ind]})" for ind in industries_sorted]
+                           or ["(no Industry data in this scan)"])
             sel_label = st.selectbox("Choose Industry", ind_options, label_visibility="collapsed")
             chosen_ind = sel_label.rsplit(" (", 1)[0]
             ind_sub = df[df["Industry"] == chosen_ind].sort_values(

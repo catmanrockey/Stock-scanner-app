@@ -493,7 +493,10 @@ def check_math() -> None:
                         ("backtest", ["tools/custom_backtest.py", "--selftest"]),
                         ("robustness", ["tools/robustness.py", "--check"]),
                         ("sell rules", ["tools/sell_rules.py", "--check"]),
-                        ("panel", ["tools/build_panel.py", "--check"])):
+                        ("panel", ["tools/build_panel.py", "--check"]),
+                        ("mid panel", ["tools/build_panel_mid.py", "--check"]),
+                        ("search", ["tools/method_search.py", "--check"]),
+                        ("factor lab", ["tools/factor_lab.py", "--check"])):
         try:
             run = subprocess.run([sys.executable] + args, cwd=ROOT, capture_output=True,
                                  text=True, timeout=240)

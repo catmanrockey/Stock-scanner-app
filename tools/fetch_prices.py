@@ -15,6 +15,7 @@ Usage:
 the 140 names that were in the old CSV. Delisted members are left out here: their
 history comes from Tiingo, one free hour at a time (tools/tiingo_worker.py).
 """
+import os
 import sys
 import time
 from pathlib import Path
@@ -28,6 +29,14 @@ PANEL = ROOT / "data" / "panel.csv"
 
 def have(ticker: str) -> bool:
     return (CACHE / f"daily_{ticker}.csv").exists() or (CACHE / f"tiingo2_{ticker}.csv").exists()
+
+
+def _write(frame: pd.DataFrame, path: Path) -> None:
+    """Temp file, then rename: a kill mid-write must not leave a half CSV that
+    every later run treats as a finished price history."""
+    tmp = path.with_name(path.name + ".part")
+    frame.to_csv(tmp)
+    os.replace(tmp, path)
 
 
 def main() -> None:
@@ -64,7 +73,7 @@ def main() -> None:
             out = h[["Close"]].rename(columns={"Close": "adjClose"})
             out.index = pd.to_datetime(out.index).tz_localize(None)
             out.index.name = "date"
-            out.to_csv(CACHE / f"daily_{t}.csv")
+            _write(out, CACHE / f"daily_{t}.csv")
             done += 1
             print(f"saved {t} ({len(out)} rows)", flush=True)
         except Exception as exc:

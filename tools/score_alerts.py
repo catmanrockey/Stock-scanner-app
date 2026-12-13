@@ -292,7 +292,9 @@ def main() -> None:
               line("Buy alerts at 3, 6 and 12 months", buy_stats, True),
               line("Sell alerts at 3, 6 and 12 months", sell_stats, False), ""]
 
-    notes = ["A horizon under 10 finished signals is not reported as a number. "
+    notes = ["A horizon is 3, 6 or 12 calendar months after the scan date, not 30, 60 "
+             "or 360 trading days.",
+             "A horizon under 10 finished signals is not reported as a number. "
              "Spreads use the saved price files and skip a name when its start or "
              "end price is more than 15 days from the date asked for.",
              "The benchmark is the names scanned that day, not the S&P 500 index. "

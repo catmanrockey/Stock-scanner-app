@@ -1,14 +1,12 @@
 # Every method, alone and in combination
 
-**Run under --force.** The search is frozen; see reports/decisions.md.
-
 ## Do our signals behave like the real factors?
 
 The same years, from the published factor file in data/factors.csv.
 These are not the same quantity. HML is a long-short over all stocks; our number is a
 top-fifth against average-member spread inside the S&P 500, equal weight, June cut-offs.
-So a sign mismatch is expected. The rank IC in the tables is the better comparison, and
-it sits in the same weak range as the published factors: value +0.04, ROIC +0.02.
+So a sign mismatch is expected. The rank IC in the tables is the better comparison; the
+largest single-signal rank IC here is +0.07 (shareholder yield), and book/market is +0.04.
 
 | Factor | Published return a year | Our matching signal | Signal spread | Sign agrees |
 |---|---|---|---|---|
@@ -27,7 +25,7 @@ combinations, the correction is severe: a top result needs a t near 4 to survive
 
 ## The published configurations
 
-| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p (one side, normal) | p after correction | Rank IC |
+| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p (one side, normal) | p after correction (14 tests) | Rank IC |
 |---|---|---|---|---|---|---|---|---|---|
 | App four-signal mix | +4.0 pts | 10/16 | +3.1 | +5.1 | 47% | +1.76 | 0.039 | 0.551 | - |
 | Fama-French value (B/M) | +3.5 pts | 11/16 | +2.7 | +4.4 | 35% | +1.83 | 0.034 | 0.471 | - |
@@ -36,7 +34,7 @@ combinations, the correction is severe: a top result needs a t near 4 to survive
 | Barra-style value (B/P, E/P, S/Y) | +2.4 pts | 9/16 | +2.9 | +2.2 | 46% | +1.44 | 0.075 | 1.000 | - |
 | Piotroski F-score value | +2.0 pts | 10/16 | +2.7 | +1.6 | 67% | +1.39 | 0.083 | 1.000 | - |
 | Magic Formula (Greenblatt): EBIT/EV + ROC | +1.6 pts | 7/16 | +1.6 | +1.7 | 40% | +0.86 | 0.196 | 1.000 | - |
-| Quality growth (ROA + gross profit) | +0.1 pts | 8/16 | -2.0 | +2.4 | 37% | -0.03 | 0.513 | 1.000 | - |
+| Quality (ROA + gross profit) | +0.1 pts | 8/16 | -2.0 | +2.4 | 37% | -0.03 | 0.513 | 1.000 | - |
 | App six-signal mix | +0.0 pts | 7/16 | +0.8 | -0.5 | 53% | -0.03 | 0.511 | 1.000 | - |
 | Quality minus Junk (AQR): profit, safety | -0.5 pts | 7/16 | +0.5 | -1.3 | 42% | -0.26 | 0.603 | 1.000 | - |
 | Fama-French momentum (UMD) | -2.3 pts | 7/16 | -3.0 | -1.2 | 86% | -0.97 | 0.834 | 1.000 | - |
@@ -44,13 +42,26 @@ combinations, the correction is severe: a top result needs a t near 4 to survive
 | Fama-French profitability (RMW) | -2.8 pts | 5/16 | -1.5 | -3.8 | 31% | -1.82 | 0.966 | 1.000 | - |
 | Low volatility (Baker-Bradley-Wurgler) | -3.3 pts | 7/16 | -1.9 | -4.4 | 47% | -1.19 | 0.883 | 1.000 | - |
 
+### What each published name is built from
+
+A few names come from a paper whose exact inputs this panel does not hold. The row
+still tests the idea, but it must not read as the paper's own number:
+
+- Fama-French profitability (RMW): gross profit / assets (Novy-Marx's gross profitability), not the Fama-French operating-profitability spread.
+- Quality minus Junk (AQR): profit, safety: gross profit/assets for profit, accruals for quality and Ohlson O for safety; AQR also uses growth and leverage.
+- Magic Formula (Greenblatt): EBIT/EV + ROC: earnings yield stands in for EBIT/EV, and gross profit/assets for return on capital; neither is the exact formula.
+- Low volatility (Baker-Bradley-Wurgler): one year of daily returns; the paper ranks on five years of monthly returns.
+- 52-week high momentum (George-Hwang): price over the 52-week high at the cut-off, which is the paper's ratio.
+- Barra-style value (B/P, E/P, S/Y): three equal-weighted value signals; a Barra model fits its own exposures.
+- Quality (ROA + gross profit): profitability only: the row used to be called 'quality growth', but no growth signal is in it.
+
 Best published configuration: **App four-signal mix**, +4.0 points
 a year after costs, 10/16 years, t +1.76,
 p after correction 0.551.
 
 ## Best single signals
 
-| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p (one side, normal) | p after correction | Rank IC |
+| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p (one side, normal) | p after correction (23 tests) | Rank IC |
 |---|---|---|---|---|---|---|---|---|---|
 | book/market | +3.5 pts | 11/16 | +2.7 | +4.4 | 35% | +1.83 | 0.034 | 0.774 | +0.039 |
 | accruals | +2.5 pts | 10/16 | +2.5 | +2.7 | 58% | +1.71 | 0.044 | 1.000 | +0.028 |
@@ -63,7 +74,7 @@ Best single: **book/market**, +3.5 points, t +1.83, p after correction 0.774.
 
 ## Best pairs
 
-| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p (one side, normal) | p after correction | Rank IC |
+| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p (one side, normal) | p after correction (253 tests) | Rank IC |
 |---|---|---|---|---|---|---|---|---|---|
 | shareholder yield + low PEG | +3.8 pts | 12/16 | +3.4 | +4.5 | 87% | +2.37 | 0.009 | 1.000 | - |
 | book/market + Ohlson O | +3.6 pts | 11/16 | +2.8 | +4.5 | 39% | +1.80 | 0.036 | 1.000 | - |
@@ -78,7 +89,7 @@ Best pair: **shareholder yield + low PEG**, +3.8 points, t +2.37, p after correc
 
 ## Best triples
 
-| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p (one side, normal) | p after correction | Rank IC |
+| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p (one side, normal) | p after correction (1771 tests) | Rank IC |
 |---|---|---|---|---|---|---|---|---|---|
 | book/market + accruals + low net operating assets | +4.6 pts | 11/16 | +3.6 | +5.7 | 48% | +2.51 | 0.006 | 1.000 | - |
 | shareholder yield + low PEG + ROIC | +4.5 pts | 12/16 | +3.3 | +6.0 | 84% | +3.14 | 0.001 | 1.000 | - |
@@ -104,11 +115,10 @@ different question: what would I have earned against the S&P 500 index fund?
 | Piotroski + shareholder yield + low PEG | 17.1% | 12.7% | 13.9% | +3.2 pts |
 | Earnings yield + low NOA + FCF/assets | 18.3% | 15.3% | 14.1% | +4.2 pts |
 
-The gap is measured in this sample, but most of it is the equal-weight and
-small-size tilt, not stock picking. Adjust for market, size and value and the
-gap is about -1% (reports/factor_check.md, 2010-2024). Part of the gap is also
-survivorship: 49 of the 378 delisted members in our list have no price file, so
-their bad years are missing. Read the gap as an upper bound,
+The gap over the index is measured in this sample, but most of it is the equal-weight
+and small-size tilt, not stock picking. Adjust for market, size and value and the
+gap is about -1% (reports/factor_check.md). Part of the gap is also survivorship:
+49 of the 378 delisted members in our list have no daily price file, so their bad years are missing. Read the gap as an upper bound,
 not a promise.
 
 ## Chosen on 2010-17, tested on 2018-25
@@ -130,4 +140,5 @@ because the choice was made before it was seen.
   p below 0.05
   means it is worth keeping.
 - A method that works in one half but loses in the other is marked unsteady. Do not use it.
-- The full list is in reports/factor_lab.csv, sorted by spread.
+- The full list is in reports/factor_lab.csv, grouped by family and sorted by spread
+  inside each family.

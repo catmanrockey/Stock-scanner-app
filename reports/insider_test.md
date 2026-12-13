@@ -1,14 +1,14 @@
 # Insider signals
 
-Prices for 263 stocks. Excess return is against the average of those stocks, so the market is removed.
+Prices for 1307 stocks over 2009-2026. Excess return is against the average of those stocks, so the market is removed.
 
-| Signal | Trades | 3 months | 6 months | 12 months | t (12m) | 2010-17 | 2018-25 |
+| Signal | Name-months | 3 months | 6 months | 12 months | t (12m) | 2009-2017 | 2018-2026 |
 |---|---|---|---|---|---|---|---|
-| cluster buy: 2+ insiders | 682 | -3.1% | -10.5% | -1.7% | -0.16 | -10.6% | +7.2% |
-| cluster buy and net buying | 595 | -3.4% | -11.2% | -12.2% | -4.97 | -11.7% | -12.7% |
-| big cluster buy: 2+ insiders and $250k | 533 | -3.0% | -10.3% | -10.3% | -4.05 | -9.0% | -11.4% |
-| single big buy: one insider, $1m+ | 363 | -1.3% | -9.1% | -7.4% | -2.76 | -7.9% | -6.9% |
-| any insider buy | 3145 | -1.2% | -8.1% | -6.4% | -2.69 | -8.8% | -3.9% |
-| cluster sell: 2+ insiders | 10653 | +0.2% | -5.3% | -2.2% | -1.48 | -3.5% | -0.9% |
+| cluster buy: 2+ insiders | 3892 | -0.3% | -0.5% | +1.3% | +0.94 | -0.6% | +3.3% |
+| cluster buy and net buying | 3354 | -0.3% | -0.3% | +1.8% | +1.19 | -0.3% | +3.9% |
+| big cluster buy: 2+ insiders and $250k | 2365 | -0.1% | +0.7% | +2.9% | +1.79 | +3.2% | +2.6% |
+| single big buy: one insider, $1m+ | 1471 | -0.5% | -0.7% | -0.6% | -0.47 | -1.5% | +0.2% |
+| any insider buy | 14970 | +0.0% | +0.2% | +0.9% | +1.52 | -0.2% | +2.1% |
+| cluster sell: 2+ insiders | 44675 | +0.1% | +0.4% | +0.7% | +1.23 | +0.4% | +1.1% |
 
-A t above 2 means the edge is probably not luck. Below 2 means it could be.
+A t above 2 means the edge is probably not luck. Below 2 means it could be. The t is computed over months, not over trades: overlapping picks in one month are averaged first. Name-months counts one stock in one month once, however many Form 4s it filed.

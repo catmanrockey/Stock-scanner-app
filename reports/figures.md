@@ -1,6 +1,6 @@
 # Headline figures
 
-Written by `tools/build_figures.py` at 2026-12-13T06:11 UTC (UTC, not local time). The app reads this file instead of keeping its own copy.
+Written by `tools/build_figures.py` at 2026-12-13T06:35 UTC (UTC, not local time). The app reads this file instead of keeping its own copy.
 
 | Key | Value |
 |---|---|
@@ -27,8 +27,8 @@ Written by `tools/build_figures.py` at 2026-12-13T06:11 UTC (UTC, not local time
 | `single_best_in_both` | accruals |
 | `single_best_big` | 2.5 |
 | `single_best_mid` | 2.5 |
-| `deflated_prob_pct` | 40 |
-| `methods_tried` | 2062 |
+| `deflated_prob_pct` | 36 |
+| `methods_tried` | 3325 |
 | `walk_forward_windows_passed` | 1 |
 | `walk_forward_windows_total` | 2 |
 | `bootstrap_low` | 1.2 |
@@ -41,20 +41,20 @@ Written by `tools/build_figures.py` at 2026-12-13T06:11 UTC (UTC, not local time
 | `alpha_pct` | -1.1 |
 | `pit_rows_checked` | 2213 |
 | `pit_change_5_pct` | 3.3 |
-| `alert_buy_count` | 58 |
+| `alert_buy_count` | 61 |
 | `alert_sell_count` | 2 |
-| `alerts_logged_days` | 1 |
+| `alerts_logged_days` | 2 |
 
 | Source file | Last changed |
 |---|---|
-| factor_lab.csv | 2026-12-13T03:25:28 |
-| factor_lab_mid.csv | 2026-12-13T03:26:30 |
-| robustness.md | 2026-12-13T05:52:00 |
-| alerts.md | 2026-12-13T02:14:08 |
-| factor_lab.md | 2026-12-13T05:43:50 |
+| factor_lab.csv | 2026-12-13T06:23:32 |
+| factor_lab_mid.csv | 2026-12-13T06:24:38 |
+| robustness.md | 2026-12-13T06:35:39 |
+| alerts.md | 2026-12-13T06:30:04 |
+| factor_lab.md | 2026-12-13T06:27:02 |
 | survivorship.md | 2026-12-13T06:10:50 |
 | factor_check.md | 2026-12-13T06:11:01 |
-| point_in_time.md | 2026-12-13T02:07:23 |
+| point_in_time.md | 2026-12-13T06:32:29 |
 | preset_methods.md | 2026-12-13T05:43:28 |
 | data/panel.csv | 2026-12-13T02:08:39 |
 | data/panel_mid.csv | 2026-12-13T02:14:48 |

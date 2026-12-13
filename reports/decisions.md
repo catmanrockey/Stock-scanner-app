@@ -30,16 +30,19 @@ Why this one:
 | p after six chosen tests | **0.236** | does **not** clear the bar |
 | Bootstrap, 2,000 draws, compounded | **passes**: 99% above zero, range +1.2 to +8.7 | not one lucky year |
 | Walk-forward, weights frozen | **passes in 1 of 2 windows**: 2017-20 -5.0 (1/4 years), 2021-25 +2.5 (4/5) | fails |
-| Deflated Sharpe after 2,062 methods | **fails**: 0.54 against a bar of 0.61, so 40% | fails |
+| Deflated Sharpe after 3,325 tries | **fails**: 0.54 against a bar of 0.63, so 36% | fails |
 
 Source: `reports/factor_lab.csv`, `reports/preset_methods.md`,
 `reports/robustness.md`.
 
 ## The search is closed
 
-2,062 methods were tried on this panel. The best corrected p in the grid is
-**0.408**. That is far above 0.05. A larger search finds a bigger number, not a
-better method.
+3,325 methods were tried on this panel: 2,062 in the published grid (23 singles,
+253 pairs, 1,771 triples, the all-in mix, 14 presets), 63 subset mixes, and 1,200
+random weight mixes. The grid corrects each family by its own size (23, 253,
+1,771, 1, 14), so a "corrected p" from the one-row all-in family is not corrected
+at all. Corrected across the whole grid, the smallest p is **0.533**. That is far
+above 0.05. A larger search finds a bigger number, not a better method.
 
 `tools/method_search.py` and `tools/factor_lab.py` now stop and exit with code 2
 while this file exists. Use `--force` only to re-check a result, not to hunt.

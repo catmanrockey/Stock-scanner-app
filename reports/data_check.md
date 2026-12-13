@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-13 06:12. 44 pass, 3 warn, 0 fail.
+Run 2026-12-13 06:36. 47 pass, 3 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -48,6 +48,9 @@ Run 2026-12-13 06:12. 44 pass, 3 warn, 0 fail.
 | math | PASS | robustness: robustness_check: PASS (0 failed) |
 | math | PASS | sell rules: sell_rules_check: PASS (7 cases) |
 | math | PASS | panel: panel_check: PASS (10 of 10) |
-| page | PASS | cold page and a saved scan both draw; 419 draws, 11 tabs |
+| math | PASS | mid panel: panel_mid_check: PASS (14 of 14) |
+| math | PASS | search: method_search_check: PASS (0 failed) |
+| math | PASS | factor lab: factor_lab_check: PASS |
+| page | PASS | cold page and a saved scan both draw; 415 draws, 11 tabs |
 | figures | PASS | 40 headline numbers match their sources, from 11 files (figure file rebuilt, hashes refreshed) |
 | figures doc | PASS | 40 keys in both the JSON and figures.md |

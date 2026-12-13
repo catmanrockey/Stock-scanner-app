@@ -159,12 +159,7 @@
     {
       "name": "Deflated Sharpe, after every method tried",
       "result": "fail",
-      "detail": "With 2,062 methods counted, the bar is a Sharpe of 0.61. The winner reaches 0.54, so the deflated score is 40%, below the 95% bar."
-    },
-    {
-      "name": "Alpha against market, size, value, profit, investment, momentum",
-      "result": "fail",
-      "detail": "-1.1% a year, t -0.33. The strategy does not beat a simple factor mix."
+      "detail": "With 3,325 methods counted, the bar is a Sharpe of 0.63. The winner reaches 0.54, so the deflated score is 36%, below the 95% bar."
     },
     {
       "name": "Sector-neutral ranking",
@@ -238,9 +233,9 @@
     "rule": "chosen from a list written down before it was tested, and it needs only numbers the app already computes"
   },
   "forward": {
-    "buy_alerts": 58,
+    "buy_alerts": 61,
     "sell_alerts": 2,
-    "days": 1,
+    "days": 2,
     "finished_12m": 0,
     "verdict": "Too early. The bar needs 30 finished buy alerts at 12 months; there are 0. No verdict yet.",
     "bar_finished": 30,
@@ -253,7 +248,7 @@
   "missing_sources": [],
   "panel_rows": 4731,
   "methods_tried": 2062,
-  "generated": "2026-12-13T06:03:19Z",
+  "generated": "2026-12-13T06:35:46Z",
   "source_files": [
     "factor_lab.csv",
     "factor_lab_mid.csv",

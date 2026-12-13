@@ -1,14 +1,12 @@
 # Every method, alone and in combination
 
-**Run under --force.** The search is frozen; see reports/decisions.md.
-
 ## Do our signals behave like the real factors?
 
 The same years, from the published factor file in data/factors.csv.
 These are not the same quantity. HML is a long-short over all stocks; our number is a
 top-fifth against average-member spread inside the S&P 500, equal weight, June cut-offs.
-So a sign mismatch is expected. The rank IC in the tables is the better comparison, and
-it sits in the same weak range as the published factors: value +0.04, quality +0.02.
+So a sign mismatch is expected. The rank IC in the tables is the better comparison; the
+largest single-signal rank IC here is +0.07 (shareholder yield), and book/market is +0.00.
 
 | Factor | Published return a year | Our matching signal | Signal spread | Sign agrees |
 |---|---|---|---|---|
@@ -27,7 +25,7 @@ combinations, the correction is severe: a top result needs a t near 4 to survive
 
 ## The published configurations
 
-| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p | p after correction | Rank IC |
+| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p (one side, normal) | p after correction (14 tests) | Rank IC |
 |---|---|---|---|---|---|---|---|---|---|
 | Shareholder yield (Boudoukh) | +3.6 pts | 8/14 | +0.2 | +6.4 | 60% | +1.70 | 0.044 | 0.618 | - |
 | Graham value (B/M + E/P) | +2.2 pts | 10/14 | +3.7 | +1.4 | 44% | +1.36 | 0.087 | 1.000 | - |
@@ -36,7 +34,7 @@ combinations, the correction is severe: a top result needs a t near 4 to survive
 | Fama-French profitability (RMW) | +0.5 pts | 8/14 | +0.8 | +0.4 | 33% | +0.30 | 0.384 | 1.000 | - |
 | App four-signal mix | +0.3 pts | 8/14 | +1.7 | -0.5 | 51% | +0.32 | 0.374 | 1.000 | - |
 | Fama-French momentum (UMD) | +0.0 pts | 7/14 | -0.5 | +0.7 | 87% | +0.12 | 0.453 | 1.000 | - |
-| Quality growth (ROA + gross profit) | +0.0 pts | 8/14 | +2.6 | -1.6 | 41% | -0.00 | 0.502 | 1.000 | - |
+| Quality (ROA + gross profit) | +0.0 pts | 8/14 | +2.6 | -1.6 | 41% | -0.00 | 0.502 | 1.000 | - |
 | Quality minus Junk (AQR): profit, safety | -1.1 pts | 5/14 | -0.8 | -1.2 | 50% | -0.44 | 0.670 | 1.000 | - |
 | Piotroski F-score value | -2.2 pts | 7/14 | +0.5 | -3.8 | 68% | -0.83 | 0.795 | 1.000 | - |
 | Low volatility (Baker-Bradley-Wurgler) | -2.4 pts | 5/14 | -0.9 | -3.3 | 47% | -0.99 | 0.839 | 1.000 | - |
@@ -44,13 +42,26 @@ combinations, the correction is severe: a top result needs a t near 4 to survive
 | 52-week high momentum (George-Hwang) | -2.6 pts | 6/14 | -3.9 | -1.3 | 83% | -1.28 | 0.899 | 1.000 | - |
 | App six-signal mix | -3.2 pts | 4/14 | -2.8 | -3.3 | 62% | -1.19 | 0.883 | 1.000 | - |
 
+### What each published name is built from
+
+A few names come from a paper whose exact inputs this panel does not hold. The row
+still tests the idea, but it must not read as the paper's own number:
+
+- Fama-French profitability (RMW): gross profit / assets (Novy-Marx's gross profitability), not the Fama-French operating-profitability spread.
+- Quality minus Junk (AQR): profit, safety: gross profit/assets for profit, accruals for quality and Ohlson O for safety; AQR also uses growth and leverage.
+- Magic Formula (Greenblatt): EBIT/EV + ROC: earnings yield stands in for EBIT/EV, and gross profit/assets for return on capital; neither is the exact formula.
+- Low volatility (Baker-Bradley-Wurgler): one year of daily returns; the paper ranks on five years of monthly returns.
+- 52-week high momentum (George-Hwang): price over the 52-week high at the cut-off, which is the paper's ratio.
+- Barra-style value (B/P, E/P, S/Y): three equal-weighted value signals; a Barra model fits its own exposures.
+- Quality (ROA + gross profit): profitability only: the row used to be called 'quality growth', but no growth signal is in it.
+
 Best published configuration: **Shareholder yield (Boudoukh)**, +3.6 points
 a year after costs, 8/14 years, t +1.70,
 p after correction 0.618.
 
 ## Best single signals
 
-| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p | p after correction | Rank IC |
+| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p (one side, normal) | p after correction (23 tests) | Rank IC |
 |---|---|---|---|---|---|---|---|---|---|
 | shareholder yield | +3.6 pts | 8/14 | +0.2 | +6.4 | 60% | +1.70 | 0.044 | 1.000 | +0.068 |
 | low net operating assets | +2.8 pts | 9/14 | +4.4 | +1.8 | 32% | +1.34 | 0.090 | 1.000 | +0.034 |
@@ -63,7 +74,7 @@ Best single: **shareholder yield**, +3.6 points, t +1.70, p after correction 1.0
 
 ## Best pairs
 
-| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p | p after correction | Rank IC |
+| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p (one side, normal) | p after correction (253 tests) | Rank IC |
 |---|---|---|---|---|---|---|---|---|---|
 | shareholder yield + low share issuance | +4.0 pts | 9/14 | +2.6 | +5.2 | 57% | +1.79 | 0.037 | 1.000 | - |
 | free cash flow/assets + gross margin | +3.2 pts | 8/14 | +8.0 | -0.0 | 42% | +0.95 | 0.171 | 1.000 | - |
@@ -78,7 +89,7 @@ Best pair: **shareholder yield + low share issuance**, +4.0 points, t +1.79, p a
 
 ## Best triples
 
-| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p | p after correction | Rank IC |
+| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p (one side, normal) | p after correction (1771 tests) | Rank IC |
 |---|---|---|---|---|---|---|---|---|---|
 | shareholder yield + low share issuance + Altman Z | +4.3 pts | 11/14 | +3.4 | +5.1 | 53% | +3.44 | 0.000 | 0.510 | - |
 | shareholder yield + low net operating assets + low share issuance | +4.2 pts | 8/14 | +1.7 | +6.2 | 52% | +1.60 | 0.054 | 1.000 | - |
@@ -117,4 +128,5 @@ because the choice was made before it was seen.
   p below 0.05
   means it is worth keeping.
 - A method that works in one half but loses in the other is marked unsteady. Do not use it.
-- The full list is in reports/factor_lab.csv, sorted by spread.
+- The full list is in reports/factor_lab.csv, grouped by family and sorted by spread
+  inside each family.

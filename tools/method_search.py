@@ -62,6 +62,7 @@ CLIP = {"bm": (-0.5, 5.0), "ey": (-50, 50), "gpa": (-1, 2), "sy": (-20, 20),
 
 SPREAD_BPS = 10.0        # one side, one large-cap name
 MIN_HOLDINGS = 8         # a basket thinner than this is not a test
+SPLIT_YEAR = 2017        # first half ends here, second half starts the next year
 
 
 def load(path: str | Path) -> pd.DataFrame:
@@ -80,6 +81,12 @@ def score_frame(d: pd.DataFrame, weights: dict) -> pd.Series:
     """0-100 rank per stock, the mean of the chosen signals' percentiles."""
     parts = []
     for name, w in weights.items():
+        w = float(w)
+        if w == 0:
+            # A zero weight is not part of the method. It must not force a name
+            # to have that number either, or the method would lose names it
+            # never uses.
+            continue
         col, higher = SIGNALS[name]
         r = pd.to_numeric(d[col], errors="coerce").rank(pct=True)
         if not higher:
@@ -88,7 +95,10 @@ def score_frame(d: pd.DataFrame, weights: dict) -> pd.Series:
     # A stock missing one signal must be dropped, not scored as if its percentile
     # were zero. sell_rules and factor_check already drop it.
     complete = pd.concat(parts, axis=1).notna().all(axis=1)
-    return (sum(parts) / sum(weights.values())).where(complete)
+    total = sum(float(w) for w in weights.values())
+    if total <= 0:
+        raise ValueError("a method needs at least one weight above zero")
+    return (sum(parts) / total).where(complete)
 
 
 def yearly(d: pd.DataFrame, score: pd.Series, frac: float = 0.2,
@@ -106,7 +116,10 @@ def yearly(d: pd.DataFrame, score: pd.Series, frac: float = 0.2,
     for y in sorted(tmp["year"].unique()):
         g = tmp[tmp["year"] == y]
         g = g[g["_s"].notna()]
-        if len(g) < 8:
+        # The floor came from MIN_HOLDINGS by hand once, so a loose run with
+        # min_holdings=0 still dropped thin years and the "without the guard"
+        # note was not what it said it was. Respect the caller's value.
+        if len(g) < max(2, int(min_holdings)):
             skipped += 1
             continue
         k = max(2, int(len(g) * frac))
@@ -136,8 +149,8 @@ def stats(rows, skipped: int = 0):
     net = _growth(net_rows)
     beat = sum(1 for r in rows if r[1] > r[2])
     beat_net = sum(1 for r, n in zip(rows, net_rows) if n > r[2])
-    first = [r for r in rows if r[0] <= 2017]
-    second = [r for r in rows if r[0] >= 2018]
+    first = [r for r in rows if r[0] <= SPLIT_YEAR]
+    second = [r for r in rows if r[0] > SPLIT_YEAR]
 
     def sp(part, after: bool):
         if not part:
@@ -149,6 +162,8 @@ def stats(rows, skipped: int = 0):
         "cagr": gross * 100, "universe": univ * 100, "spread": (gross - univ) * 100,
         "net_cagr": net * 100, "net_spread": (net - univ) * 100,
         "turnover": float(np.mean([r[4] for r in rows])) * 100,
+        # Names swapped in or out, not trades: a full rebuild of 296 names is
+        # 296 names replaced, and the report says so.
         "trades": int(sum(round(r[4] * r[3]) for r in rows)),
         "beat": beat, "beat_net": beat_net, "years": len(rows), "skipped": skipped,
         "first": sp(first, False), "second": sp(second, False),
@@ -189,7 +204,11 @@ def write_report(rows: list[dict], extra: str = "") -> None:
              "Ranked by the weaker half of the sample, so one hot stretch cannot win.",
              f"Years skipped for a basket under {MIN_HOLDINGS} names: {skipped}.",
              "",
-             "| Method | Spread before | Spread after | Turnover a year | Trades | Years beaten (after) | 2010-17 | 2018-25 |",
+             "A spread is in points a year: the basket's yearly rate minus the average "
+             "member's, not a percent.",
+             "",
+             "| Method | Spread before | Spread after | Turnover a year | Names replaced | "
+             "Years beaten (after) | 2010-17 | 2018-25 |",
              "|---|---|---|---|---|---|---|---|"]
     for r in top:
         lines.append(f"| {r['method']} | {r['spread']:+.1f}% | {r['net_spread']:+.1f}% | "
@@ -197,7 +216,8 @@ def write_report(rows: list[dict], extra: str = "") -> None:
                      f"{r['first_net']:+.1f}% | {r['second_net']:+.1f}% |")
     lines += ["", "## Ten best after costs", "",
               "| Method | Spread after | Spread before | Cost paid | Years beaten (after) |",
-              "|---|---|---|---|---|"]
+              "|---|---|---|---|---|",
+              ""]
     for r in sorted(rows, key=lambda r: r["net_spread"], reverse=True)[:10]:
         paid = r["spread"] - r["net_spread"]
         lines.append(f"| {r['method']} | {r['net_spread']:+.1f}% | {r['spread']:+.1f}% | "
@@ -206,13 +226,104 @@ def write_report(rows: list[dict], extra: str = "") -> None:
     REPORT.write_text("\n".join(lines) + "\n")
 
 
+def _check() -> int:
+    """Hand-worked cases for the pieces a reader has to trust.
+
+    No file, no network, no grid. Run with --check.
+    """
+    import math
+
+    fails: list[str] = []
+
+    def same(name: str, got, want, tol: float = 1e-9) -> None:
+        if isinstance(want, (tuple, list)):
+            ok = tuple(got) == tuple(want)
+        elif isinstance(want, str):
+            ok = got == want
+        else:
+            ok = bool(np.isfinite(got)) and abs(float(got) - float(want)) <= tol
+        if not ok:
+            fails.append(f"{name}: got {got}, want {want}")
+
+    # Compounding: two years of 10% is 10% a year, not 20%.
+    same("growth 10%,10%", _growth([0.1, 0.1]), 0.1)
+    # Hand-worked two-row stats, one row on each side of the 2017 split.
+    rows = [(2010, 0.20, 0.10, 10, 1.0), (2020, 0.10, 0.10, 10, 0.0)]
+    s = stats(rows, 0)
+    same("gross", round(s["cagr"], 6), round((1.2 * 1.1) ** 0.5 * 100 - 100, 6))
+    same("spread", round(s["spread"], 6),
+         round(((1.2 * 1.1) ** 0.5 - 1 - 0.10) * 100, 6))
+    same("net spread", round(s["net_spread"], 6),
+         round(((1.198 * 1.1) ** 0.5 - 1 - 0.10) * 100, 6))
+    same("turnover", s["turnover"], 50.0)
+    same("names replaced", s["trades"], 10)
+    same("first half", round(s["first"], 6), 10.0)
+    # 2010 after costs is +9.8 points, 2011 is +0.0, so the weaker half is 0.
+    same("worst half net", round(s["worst_half_net"], 6), 0.0)
+
+    # The year floor follows the caller, not a hard-coded 8.
+    # 50 names give a 10-name basket, 5 names give a 2-name basket.
+    frame = pd.DataFrame({
+        "year": [2010] * 50 + [2011] * 5,
+        "ticker": [f"T{i}" for i in range(55)],
+        "fwd": [0.1] * 55,
+        "bm": [float(i) for i in range(55)],
+    })
+    score = score_frame(frame, {"book/market": 1.0})
+    loose, skipped_loose = yearly(frame, score, min_holdings=0)
+    tight, skipped_tight = yearly(frame, score, min_holdings=8)
+    same("loose keeps a 5-name year", (len(loose), skipped_loose), (2, 0))
+    same("tight drops it", (len(tight), skipped_tight), (1, 1))
+
+    # A method with every weight at zero is not a method.
+    try:
+        score_frame(frame, {"book/market": 0.0})
+        fails.append("zero weights: no error raised")
+    except ValueError:
+        pass
+
+    # A shuffle test can never show p = 0.
+    same("p floor", (0 + 1) / (200 + 1), 1 / 201)
+
+    # A zero-weight signal is ignored: it cannot remove a name.
+    thin = pd.DataFrame({"year": [2010] * 10, "ticker": [f"T{i}" for i in range(10)],
+                         "fwd": [0.1] * 10, "bm": [float(i) for i in range(10)],
+                         "ey": [np.nan] * 10})
+    ignored = score_frame(thin, {"book/market": 1.0, "earnings yield": 0.0})
+    same("zero weight keeps the names", int(ignored.notna().sum()), 10)
+
+    for line in fails:
+        print("FAIL", line)
+    print(f"method_search_check: {'PASS' if not fails else 'FAIL'} ({len(fails)} failed)")
+    return 0 if not fails else 1
+
+
+def trial_count(loops: int = 3, draws: int = 400) -> dict:
+    """How many methods the searches tried, counted from the code.
+
+    The grid is 2,062 (23 singles, 253 pairs, 1,771 triples, the all-in mix and
+    14 presets). The search then ran every subset of the six core signals (63)
+    and loops x draws random weight mixes. A report that quotes 2,062 alone
+    understates how many chances were taken to find a winner.
+    """
+    n = len(SIGNALS)
+    grid = n + n * (n - 1) // 2 + n * (n - 1) * (n - 2) // 6 + 1 + 14
+    subsets = 2 ** 6 - 1          # every non-empty subset of the six core signals
+    random_draws = loops * draws
+    return {"grid": grid, "subsets": subsets, "random": random_draws,
+            "total": grid + subsets + random_draws}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--loops", type=int, default=3, help="random-weight rounds")
     ap.add_argument("--draws", type=int, default=400, help="random weight vectors per round")
     ap.add_argument("--seed", type=int, default=7, help="random seed, change it for a new search")
     ap.add_argument("--force", action="store_true", help="run even though the search is frozen")
+    ap.add_argument("--check", action="store_true", help="hand-worked self-test, no search")
     args = ap.parse_args()
+    if args.check:
+        sys.exit(_check())
     global FORCED
     FORCED = bool(args.force)
     if freeze_guard(args.force):
@@ -220,26 +331,34 @@ def main() -> None:
     d = load(PANEL)
     rng = np.random.default_rng(args.seed)
     random.seed(args.seed)
-    rows = []
+    rows: list[dict] = []
+    seen: set[str] = set()   # one row per method: a repeated draw is the same test
+    tried = 0                # every candidate, kept or not: the size of the search
 
     # 1. every subset of the six core signals, equal weight
     core = ["book/market", "earnings yield", "gross profit/assets", "Piotroski",
             "accruals", "Ohlson O"]
     for size in range(1, len(core) + 1):
         for combo in itertools.combinations(core, size):
+            tried += 1
             s = evaluate(d, {c: 1.0 for c in combo})
-            if s:
-                rows.append({**s, "method": " + ".join(combo), "kind": "subset"})
+            label = " + ".join(combo)
+            if s and label not in seen:
+                seen.add(label)
+                rows.append({**s, "method": label, "kind": "subset"})
     write_report(rows, "Subset pass finished.")
 
     for loop in range(args.loops):
         for _ in range(args.draws):
+            tried += 1
             names = random.sample(list(SIGNALS), random.randint(2, 6))
             weights = {n: random.choice([0.5, 1.0, 1.0, 1.5, 2.0]) for n in names}
             s = evaluate(d, weights)
             if s and s["worst_half_net"] > 0:
                 label = " + ".join(f"{k}({v:g})" for k, v in weights.items())
-                rows.append({**s, "method": label, "kind": "random"})
+                if label not in seen:
+                    seen.add(label)
+                    rows.append({**s, "method": label, "kind": "random"})
         write_report(rows, f"Random round {loop + 1} of {args.loops} finished.")
 
     # 2. how much of the best result is luck?
@@ -250,8 +369,12 @@ def main() -> None:
         if name in SIGNALS:
             weights[name] = float(part.split("(")[1].rstrip(")")) if "(" in part else 1.0
     if len(weights) >= 2:
-        null = permutation_null(d, weights, 200, rng)
-        p_value = float((null >= best["net_spread"]).mean())
+        runs = 200
+        null = permutation_null(d, weights, runs, rng)
+        # Add one to both sides: with 200 shuffles a raw share of 0 would say
+        # "p = 0", which no finite test can show.
+        hits = int((null >= best["net_spread"]).sum())
+        p_value = (hits + 1) / (runs + 1)
         # The basket guard drops the early years, when the member list was thin.
         # Say what the same method scores on every year, so the guard cannot
         # be mistaken for performance.
@@ -265,17 +388,23 @@ def main() -> None:
         extra = (f"Best method after costs: {best['method']}.\n\n"
                  f"Spread {best['net_spread']:+.1f}% a year after costs "
                  f"({best['spread']:+.1f}% before), turnover {best['turnover']:.0f}% a year, "
-                 f"{best['trades']} trades over {best['years']} years, "
+                 f"{best['trades']} names replaced over {best['years']} years, "
                  f"{best['beat_net']} of {best['years']} years beaten.\n\n"
                  + guard_note +
-                 f"Shuffle test over 200 runs: the same ranking on scrambled returns reached "
-                 f"{best['net_spread']:+.1f}% or better in {p_value * 100:.0f}% of runs. "
-                 f"Lower is better; under 5% means the edge is unlikely to be chance, but this "
-                 f"p-value is not corrected for the {len(rows)} methods searched.")
+                 f"Shuffle test over {runs} runs: the same ranking on scrambled returns reached "
+                 f"{best['net_spread']:+.1f} points or better in {hits} of {runs} runs, so "
+                 f"p = {p_value:.3f}. "
+                 f"Lower is better; under 5% means the edge is unlikely to be chance. This p is "
+                 f"not corrected: the run tried {tried} methods, and {len(rows)} of them reached "
+                 f"a positive worst half and are in this file. Multiplying by {tried} would put "
+                 f"the corrected p at {min(1.0, p_value * tried):.2f}.")
         write_report(rows, extra)
         (ROOT / "reports" / "method_search.json").write_text(
-            json.dumps({"best": best, "p_value": p_value}, indent=2))
-    print("done:", len(rows), "methods tested")
+            json.dumps({"best": best, "p_value": p_value, "p_uncorrected": True,
+                        "shuffle_hits": hits, "shuffle_runs": runs,
+                        "p_corrected_by_tried": min(1.0, p_value * tried),
+                        "tried": tried, "kept": len(rows)}, indent=2))
+    print(f"done: {len(rows)} methods kept, {tried} tried")
 
 
 if __name__ == "__main__":

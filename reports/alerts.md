@@ -1,6 +1,6 @@
 # Alert scorecard
 
-Run 2026-12-13 02:14. Sources: 519 scored rows on 1 day(s) (2026-12-12 to 2026-12-12), 58 buy alerts, 2 sell alerts.
+Run 2026-12-13 06:30. Sources: 619 scored rows on 2 day(s) (2026-12-12 to 2026-12-13), 61 buy alerts, 2 sell alerts.
 
 A buy alert is `IN BUY ZONE` in `Core Quality`. The spread is the alert's return minus the equal-weight average of every name scored that day, so a rising market does not flatter it. A sell alert is good when the spread is negative.
 
@@ -33,6 +33,7 @@ The 3-month and 6-month numbers are shown for information. They are not the test
 
 How to read the numbers:
 
+- A horizon is 3, 6 or 12 calendar months after the scan date, not 30, 60 or 360 trading days.
 - A horizon under 10 finished signals is not reported as a number. Spreads use the saved price files and skip a name when its start or end price is more than 15 days from the date asked for.
 - The benchmark is the names scanned that day, not the S&P 500 index. The scan runs in three parts a day, so a day holds all three parts.
 - One alert counts once per name per day.

@@ -18,14 +18,18 @@ ROOT = Path(__file__).resolve().parent.parent
 SI = ROOT / "data" / "short_interest.csv.gz"
 REPORT = ROOT / "reports" / "short_interest_test.md"
 HORIZONS = [3, 6, 12]
+SPLIT = 2021   # first half of the test ends here; the second half starts in 2022
 
 spec = importlib.util.spec_from_file_location("it", ROOT / "tools" / "insider_test.py")
 it = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(it)
 
 
-def month_end_reports() -> pd.DataFrame:
-    d = pd.read_csv(SI)
+def month_end_reports() -> tuple[pd.DataFrame, int, int]:
+    """One row per ticker and month, plus (raw rows, placeholder rows)."""
+    d = pd.read_csv(SI, dtype={"ticker": str})
+    raw_rows = len(d)
+    d = d.dropna(subset=["ticker"])
     d["settlement"] = pd.to_datetime(d["settlement"], errors="coerce")
     d = d.dropna(subset=["settlement"])
     # FINRA publishes a report about eight business days after settlement. A
@@ -33,18 +37,21 @@ def month_end_reports() -> pd.DataFrame:
     # test cannot trade on numbers it could not have seen.
     d["stamp"] = (d["settlement"] + pd.offsets.BDay(8)) + pd.offsets.MonthEnd(0)
     # FINRA writes 999.99 when a stock had no trading volume, not a real value.
-    # Left in, those rows fill the top fifth of "days to cover" with dead names.
+    # 173,248 ticker-months carry it; left in, they take the whole top fifth of
+    # "days to cover" and the signal is a list of dead names.
+    placeholders = int((d["days_to_cover"] >= 999).sum())
     d.loc[d["days_to_cover"] >= 999, "days_to_cover"] = np.nan
     # keep the latest report inside each month
     d = d.sort_values("settlement").groupby(["ticker", "stamp"], as_index=False).last()
-    return d
+    return d, raw_rows, placeholders
 
 
 def main() -> None:
     px = it.load_monthly_prices().loc["2017-12-31":]
-    si = month_end_reports()
+    si, raw_rows, placeholders = month_end_reports()
     si = si[si["ticker"].isin(px.columns)]
-    print(f"prices: {px.shape[1]} stocks; short interest rows kept: {len(si)}", flush=True)
+    print(f"prices: {px.shape[1]} stocks; stock-months kept: {len(si)} "
+          f"of {raw_rows:,} FINRA rows; {placeholders:,} held the 999.99 placeholder", flush=True)
 
     fwd = {k: px.shift(-k) / px - 1 for k in HORIZONS}
     bench = {k: fwd[k].mean(axis=1) for k in HORIZONS}
@@ -65,7 +72,7 @@ def main() -> None:
 
     rows = []
     for name, flag in signals.items():
-        row = {"signal": name, "months_with_picks": int(flag.dropna(how="all").notna().any(axis=1).sum())}
+        row = {"signal": name}
         for k in HORIZONS:
             excess, months = [], []
             for stamp in px.index:
@@ -87,18 +94,23 @@ def main() -> None:
             row[f"{k}m"] = arr.mean() * 100
             row[f"{k}m_t"] = arr.mean() / (arr.std(ddof=1) / np.sqrt(len(arr)))
             if k == 12:
-                first = [e for m, e in zip(months, excess) if m.year <= 2021]
-                second = [e for m, e in zip(months, excess) if m.year >= 2022]
+                first = [e for m, e in zip(months, excess) if m.year <= SPLIT]
+                second = [e for m, e in zip(months, excess) if m.year > SPLIT]
                 row["first_half"] = np.mean(first) * 100 if first else np.nan
                 row["second_half"] = np.mean(second) * 100 if second else np.nan
                 row["months"] = len(excess)
         rows.append(row)
 
     res = pd.DataFrame(rows)
+    second_year = px.index.max().year
     lines = ["# Short interest signals", "",
-             f"{px.shape[1]} stocks with prices, {len(si)} short interest reports. "
-             "Excess return is against the average of those stocks in the same month.", "",
-             "| Signal | 3 months | 6 months | 12 months | t (12m) | 2018-21 | 2022-26 | Months |",
+             f"{px.shape[1]} stocks with prices and {len(si):,} stock-months of short "
+             f"interest (from {raw_rows:,} FINRA rows). Excess return is against the "
+             "average of those stocks in the same month, in percentage points.", "",
+             f"{placeholders:,} raw rows hold 999.99, FINRA's no-volume placeholder. They "
+             "are dropped, or they take the whole top fifth of days to cover.", "",
+             f"| Signal | 3 months | 6 months | 12 months | t (12m) | "
+             f"2018-{str(SPLIT)[-2:]} | {SPLIT + 1}-" + str(second_year - 2000) + " | 12m months |",
              "|---|---|---|---|---|---|---|---|"]
     for _, r in res.iterrows():
         def cell(k):
@@ -108,7 +120,10 @@ def main() -> None:
             return "n/a" if pd.isna(v) else f"{v:+.1f}%"
         lines.append(f"| {r['signal']} | {cell(3)} | {cell(6)} | {cell(12)} | {t12} | "
                      f"{half(r.get('first_half'))} | {half(r.get('second_half'))} | {int(r.get('months', 0))} |")
-    lines += ["", "A t above 2 (or below -2) means the edge is probably not luck."]
+    lines += ["", "A t above 2 (or below -2) means the edge is probably not luck. The t is "
+              "computed over months, not over stocks, so one busy month counts once. "
+              "The signal is read at the first month end after FINRA publishes the "
+              "report (settlement plus 8 business days)."]
     REPORT.write_text("\n".join(lines) + "\n")
     res.to_csv(ROOT / "reports" / "short_interest_test.csv", index=False)
     print("\n".join(lines[6:]))

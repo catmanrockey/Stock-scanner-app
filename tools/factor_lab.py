@@ -64,12 +64,34 @@ PRESETS = {
     "Shareholder yield (Boudoukh)": {"shareholder yield": 1.0},
     "Barra-style value (B/P, E/P, S/Y)": {"book/market": 1.0, "earnings yield": 1.0,
                                           "shareholder yield": 1.0},
-    "Quality growth (ROA + gross profit)": {"ROA": 1.0, "gross profit/assets": 1.0},
+    # The name used to say "growth", but there is no growth signal in it.
+    "Quality (ROA + gross profit)": {"ROA": 1.0, "gross profit/assets": 1.0},
     "52-week high momentum (George-Hwang)": {"near 52w high": 1.0},
     # The frozen method, from the one shared table.
     "App four-signal mix": dict(FROZEN_MIX),
     "App six-signal mix": {"book/market": 1.0, "earnings yield": 1.0, "Piotroski": 1.0,
                            "accruals": 1.0, "gross profit/assets": 1.0, "Ohlson O": 1.0},
+}
+
+# Labels that borrow a published name but cannot hold its exact inputs. Each line
+# is printed under the table, so the reader is never told a paper's number.
+PRESET_NOTES = {
+    "Fama-French profitability (RMW)": "gross profit / assets (Novy-Marx's gross profitability), "
+                                         "not the Fama-French operating-profitability spread.",
+    "Quality minus Junk (AQR): profit, safety": "gross profit/assets for profit, accruals for "
+                                                 "quality and Ohlson O for safety; AQR also uses growth "
+                                                 "and leverage.",
+    "Magic Formula (Greenblatt): EBIT/EV + ROC": "earnings yield stands in for EBIT/EV, and gross "
+                                                  "profit/assets for return on capital; neither is "
+                                                  "the exact formula.",
+    "Low volatility (Baker-Bradley-Wurgler)": "one year of daily returns; the paper ranks on five "
+                                               "years of monthly returns.",
+    "52-week high momentum (George-Hwang)": "price over the 52-week high at the cut-off, which is "
+                                             "the paper's ratio.",
+    "Barra-style value (B/P, E/P, S/Y)": "three equal-weighted value signals; a Barra model fits "
+                                          "its own exposures.",
+    "Quality (ROA + gross profit)": "profitability only: the row used to be called 'quality "
+                                     "growth', but no growth signal is in it.",
 }
 
 
@@ -96,7 +118,10 @@ def rank_ic(d: pd.DataFrame, col: str) -> float:
         if len(x) < 6:
             return np.nan
         return x[col].rank().corr(x["fwd"].rank())
-    return float(np.nanmean(d.groupby("year").apply(one)))
+    # Mean over the years that could be scored; a year with few rows is skipped
+    # instead of turning the whole mean into NaN with a warning.
+    vals = [v for v in d.groupby("year").apply(one).tolist() if v == v]
+    return float(np.mean(vals)) if vals else float("nan")
 
 
 def run_one(ms, d, weights: dict, label: str, family_size: int, ic: float = float("nan")) -> dict | None:
@@ -126,8 +151,50 @@ def run_one(ms, d, weights: dict, label: str, family_size: int, ic: float = floa
     }
 
 
-def fmt_table(df: pd.DataFrame, top: int = 15) -> list[str]:
-    lines = ["| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p (one side, normal) | p after correction | Rank IC |",
+def _check() -> int:
+    """Hand-worked cases for the two statistics this file owns. No panel needed."""
+    fails: list[str] = []
+
+    def same(label: str, got, want, tol: float = 1e-9) -> None:
+        ok = (got == want) if isinstance(want, bool) else (
+            abs(float(got) - float(want)) <= tol if want == want else got != got)
+        print(f"  {label:34s} got {got!r:>10} want {want!r:5} {'ok' if ok else 'WRONG'}")
+        if not ok:
+            fails.append(label)
+
+    # Rank IC is Spearman: a signal equal to next year's return scores +1, and
+    # the same signal negated scores -1. One year with 8 rows each.
+    fwd = np.array([-0.2, -0.1, 0.0, 0.05, 0.1, 0.2, 0.3, 0.4])
+    base = pd.DataFrame({"year": 2015, "fwd": fwd,
+                         "up": fwd, "down": -fwd})
+    same("IC of a perfect signal", round(rank_ic(base, "up"), 9), 1.0)
+    same("IC of the same signal negated", round(rank_ic(base, "down"), 9), -1.0)
+    same("IC needs six rows", rank_ic(base.head(5), "up") != rank_ic(base.head(5), "up"), True)
+    # Two years, one perfect and one reversed, average to zero.
+    two = pd.concat([base, base.assign(year=2016, up=-fwd, down=fwd)], ignore_index=True)
+    same("IC averages the years", round(rank_ic(two, "up"), 9), 0.0)
+
+    # t and p on five yearly spreads of 1,2,3,4,5 points over a flat universe:
+    # mean 0.03, sample sd 0.01581..., t = 4.2426, one-sided normal p = 1.1e-5.
+    rows = [(2010 + i, 0.03 + s / 100.0, 0.03, 10, 0.0) for i, s in enumerate((1, 2, 3, 4, 5))]
+    t, p = t_and_p(rows, spread_bps=0.0)
+    same("t of 1..5 point spreads", round(t, 4), 4.2426, 1e-4)
+    same("p of that t is tiny", p < 1e-4, True)
+    # Cost must enter: 10 bp a side on a full turnover costs 0.20 points.
+    t0, _ = t_and_p([(2010, 0.05, 0.03, 10, 1.0), (2011, 0.05, 0.03, 10, 1.0)], 10.0)
+    same("two identical years after cost net zero", round(t0, 9), 0.0)
+
+    print("\nfactor_lab_check:", "PASS" if not fails else f"FAIL ({len(fails)})")
+    return 0 if not fails else 1
+
+
+def fmt_table(df: pd.DataFrame, top: int = 15, family_n: int | None = None) -> list[str]:
+    # Name the family size beside the correction: the frozen mix is 0.551 after
+    # 14 tests here and 0.236 after the six-test short list, and a reader who
+    # sees only "p after correction" cannot tell why the two differ.
+    adj = "p after correction" + (f" ({family_n} tests)" if family_n else "")
+    lines = [f"| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | "
+             f"p (one side, normal) | {adj} | Rank IC |",
              "|---|---|---|---|---|---|---|---|---|---|"]
     for _, r in df.head(top).iterrows():
         flag = " (unsteady)" if r.unsteady else ""
@@ -143,7 +210,10 @@ def main() -> None:
     ap.add_argument("--panel", default="", help="use another panel file")
     ap.add_argument("--tag", default="", help="suffix for the report and csv")
     ap.add_argument("--force", action="store_true", help="run even though the search is frozen")
+    ap.add_argument("--check", action="store_true", help="run the hand-worked cases and stop")
     args = ap.parse_args()
+    if args.check:
+        sys.exit(_check())
     global FORCED
     FORCED = bool(args.force)
     if freeze_guard(args.force):
@@ -237,16 +307,22 @@ def main() -> None:
         # Count the delisted names and the missing price files; never type them.
         try:
             _mem = pd.read_csv(ROOT / "sp500_membership.csv", dtype=str).fillna("")
-            _gone = set(_mem.loc[_mem["end_date"] != "9999-12-31", "ticker"].str.upper())
-            _files = {p.stem.split("_", 1)[-1].upper()
-                      for p in (ROOT / "cache").glob("*_*.csv")}
+            _gone = {t.replace(".", "-").upper()
+                     for t in _mem.loc[_mem["end_date"] != "9999-12-31", "ticker"]}
+            # Only real daily price files count. Any csv in cache/ would also match
+            # a one-month Nasdaq file, and then a name with no usable series would
+            # be described as priced.
+            _files = set()
+            for _pre in ("daily_", "tiingo2_", "td_"):
+                for _p in (ROOT / "cache").glob(_pre + "*.csv"):
+                    _files.add(_p.stem[len(_pre):].replace(".", "-").upper())
             _missing = _gone - _files
             _surv = (f"{len(_missing)} of the {len(_gone)} delisted members in our list have no "
-                     "price file")
+                     "daily price file")
         except Exception:
             _surv = "some delisted members have no price file"
         index_lines += ["",
-                        "The gap over the index is real in this sample, but most of it is the equal-weight",
+                        "The gap over the index is measured in this sample, but most of it is the equal-weight",
                         "and small-size tilt, not stock picking. Adjust for market, size and value and the",
                         "gap is about -1% (reports/factor_check.md). Part of the gap is also survivorship:",
                         f"{_surv}, so their bad years are missing. Read the gap as an upper bound,",
@@ -293,6 +369,12 @@ def main() -> None:
         "Fama-French profitability (RMW)": "Fama-French profitability (RMW)",
         "Fama-French momentum (UMD)": "Fama-French momentum (UMD)",
     }
+    # Quote the rank IC from this run, not a typed number that ages badly.
+    _ic_sorted = singles.sort_values("ic", ascending=False)
+    _ic_best = {"label": str(_ic_sorted.iloc[0].label), "ic": float(_ic_sorted.iloc[0].ic)}
+    _bm = singles[singles.label == "book/market"]
+    _ic_value = float(_bm.iloc[0].ic) if len(_bm) else float("nan")
+
     cross_lines = ["| Factor | Published return a year | Our matching signal | Signal spread | Sign agrees |",
                    "|---|---|---|---|---|"]
     for label, mean, _sd in cross:
@@ -307,15 +389,17 @@ def main() -> None:
     lines = [
         "# Every method, alone and in combination",
         "",
-        *(["**Run under --force.** The search is frozen; see reports/decisions.md.", ""]
-          if FORCED else []),
+        # No banner: --force is how this saved report is rebuilt, and the freeze
+        # itself is recorded in reports/decisions.md. A banner on every rebuild
+        # would read as if the rule had been lifted.
         "## Do our signals behave like the real factors?",
         "",
         "The same years, from the published factor file in data/factors.csv.",
         "These are not the same quantity. HML is a long-short over all stocks; our number is a",
         "top-fifth against average-member spread inside the S&P 500, equal weight, June cut-offs.",
-        "So a sign mismatch is expected. The rank IC in the tables is the better comparison, and",
-        "it sits in the same weak range as the published factors: value +0.04, quality +0.02.",
+        "So a sign mismatch is expected. The rank IC in the tables is the better comparison; the",
+        f"largest single-signal rank IC here is {_ic_best['ic']:+.2f} ({_ic_best['label']}), and "
+        f"book/market is {_ic_value:+.2f}.",
         "",
         *cross_lines,
         "",
@@ -329,7 +413,14 @@ def main() -> None:
         "",
         "## The published configurations",
         "",
-        *fmt_table(pre, top=len(pre)),
+        *fmt_table(pre, top=len(pre), family_n=len(PRESETS)),
+        "",
+        "### What each published name is built from",
+        "",
+        "A few names come from a paper whose exact inputs this panel does not hold. The row",
+        "still tests the idea, but it must not read as the paper's own number:",
+        "",
+        *[f"- {label}: {note}" for label, note in PRESET_NOTES.items()],
         "",
         f"Best published configuration: **{best_preset.label}**, {best_preset.spread:+.1f} points",
         f"a year after costs, {best_preset.beat}/{best_preset.years} years, t {best_preset.t:+.2f},",
@@ -337,21 +428,23 @@ def main() -> None:
         "",
         "## Best single signals",
         "",
-        *fmt_table(singles, top=6),
+        *fmt_table(singles, top=6, family_n=len(families["One signal alone"])),
         "",
         f"Best single: **{best_single.label}**, {best_single.spread:+.1f} points, t {best_single.t:+.2f}, "
         f"p after correction {best_single.p_adj:.3f}.",
         "",
         "## Best pairs",
         "",
-        *fmt_table(sections["Two signals together"], top=8),
+        *fmt_table(sections["Two signals together"], top=8,
+                   family_n=len(families["Two signals together"])),
         "",
         f"Best pair: **{best_pair.label}**, {best_pair.spread:+.1f} points, t {best_pair.t:+.2f}, "
         f"p after correction {best_pair.p_adj:.3f}.",
         "",
         "## Best triples",
         "",
-        *fmt_table(sections["Three signals together"], top=8),
+        *fmt_table(sections["Three signals together"], top=8,
+                   family_n=len(families["Three signals together"])),
         "",
         f"Best triple: **{best_triple.label}**, {best_triple.spread:+.1f} points, t {best_triple.t:+.2f}, "
         f"p after correction {best_triple.p_adj:.3f}.",
@@ -380,7 +473,8 @@ def main() -> None:
         "  p below 0.05",
         "  means it is worth keeping.",
         "- A method that works in one half but loses in the other is marked unsteady. Do not use it.",
-        "- The full list is in reports/factor_lab.csv, sorted by spread.",
+        "- The full list is in reports/factor_lab.csv, grouped by family and sorted by spread",
+        "  inside each family.",
     ]
     report.write_text("\n".join(lines) + "\n")
     print(pre[["label", "spread", "beat", "years", "t", "p", "p_adj"]].round(3).to_string(index=False))

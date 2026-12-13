@@ -1,6 +1,6 @@
 # Robustness check
 
-Run 2026-12-13 05:52 on 4,731 company-years, 522 names, 2010-2025.
+Run 2026-12-13 06:35 on 4,731 company-years, 522 names, 2010-2025.
 
 Held: best fifth, equal weight, one year. **Spread is in points a year** (the picked fifth's yearly growth minus the average member's, compounded). Mean year is the plain average of the yearly gaps, so it is higher.
 
@@ -8,9 +8,9 @@ Ranks are taken across all years together, as tools/method_search.py does. The s
 
 | Portfolio | Spread (pts) | Beaten | Mean year | Bootstrap 5-95 | Share above 0 | Sharpe | Deflated |
 |---|---|---|---|---|---|---|---|
-| Best of the search | +4.8 | 11/16 | +5.2 | +1.2 to +8.7 | 99% | 0.54 | 40% |
-| Saved pick from the table | +4.8 | 12/16 | +5.5 | +2.0 to +8.7 | 100% | 0.64 | 55% |
-| Simple value pair | +3.3 | 12/16 | +3.6 | +0.8 to +6.3 | 98% | 0.54 | 40% |
+| Best of the search | +4.8 | 11/16 | +5.2 | +1.2 to +8.7 | 99% | 0.54 | 36% |
+| Saved pick from the table | +4.8 | 12/16 | +5.5 | +2.0 to +8.7 | 100% | 0.64 | 51% |
+| Simple value pair | +3.3 | 12/16 | +3.6 | +0.8 to +6.3 | 98% | 0.54 | 36% |
 
 The bootstrap resamples the 16 years, 2,000 times, seed fixed, and recompounds each draw, so the interval belongs to the compounded spread.
 
@@ -20,7 +20,7 @@ The saved table holds 473 rows (468 distinct methods). It does not match a recom
 
 So the winner is chosen from the recomputation, by the frozen rule (the highest of the two weaker 8-year spreads), not from the saved number. That winner is **near 52w high(0.5) + shareholder yield(0.5) + earnings yield(2) + gross profit/assets(1) + low PEG(1)**, with halves +4.8 and +4.7 points. The saved table's own pick was book/market(2) + Piotroski(0.5) + accruals(1), which recomputes to halves +4.5 and +5.1. Both are in the table above so the difference cannot pass unseen.
 
-Methods tried in the search: 2,062. Spread of the Sharpe across the 468 methods this script could rebuild: 0.18. The deflation bar for 2,062 trials is a Sharpe of 0.61; the winner's is 0.54. Deflated is the chance the winner clears that bar, not the chance its true Sharpe is above zero.
+Methods tried in the search: 3,325. Spread of the Sharpe across the 468 methods this script could rebuild: 0.18. The deflation bar for 3,325 trials is a Sharpe of 0.63; the winner's is 0.54. Deflated is the chance the winner clears that bar, not the chance its true Sharpe is above zero.
 
 ## Ranking basis
 
@@ -52,8 +52,8 @@ The edge does not clear every check. Failed: deflated, walk_forward.
 
 - Bootstrap: **passes**. 99% of resamples keep the winner above zero, and the range is +1.2 to +8.7 points a year.
 - Walk-forward: **passes in 1 of 2 windows** with pooled ranks (2017-2020 -5.0 points, 1/4 years; 2021-2025 +2.5 points, 4/5 years). Ranking each year on its own gives 1 of 2 (2017-2020 +0.9 points, 2/4 years; 2021-2025 +2.7 points, 4/5 years). One of the two windows fails either way, so the out-of-sample test is not passed.
-- Deflated Sharpe: **fails**. With 2,062 methods counted, the bar is a Sharpe of 0.61. The winner reaches 0.54, so the deflated score is 40%, below the 95% bar.
+- Deflated Sharpe: **fails**. With 3,325 methods counted, the bar is a Sharpe of 0.63. The winner reaches 0.54, so the deflated score is 36%, below the 95% bar.
 
-The simple value pair is not the answer either: Sharpe 0.54, deflated 40%, spread +3.3 points. Read it as: the signals are worth keeping, but the size of the edge is not established.
+The simple value pair is not the answer either: Sharpe 0.54, deflated 36%, spread +3.3 points. Read it as: the signals are worth keeping, but the size of the edge is not established.
 
 Caveats: 16 yearly observations, so the range is wide. Costs are not included in this file. The panel starts in 2010, so 16 years is the whole record. The search table is frozen, but the panel under it has been rebuilt since, which is why the winner is recomputed here.

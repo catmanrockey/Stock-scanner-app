@@ -16,6 +16,7 @@ Usage:
 """
 import argparse
 import datetime as dt
+import os
 import time
 from pathlib import Path
 
@@ -30,6 +31,13 @@ HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 
 def have(ticker: str) -> bool:
     return (CACHE / f"daily_{ticker}.csv").exists() or (CACHE / f"tiingo2_{ticker}.csv").exists()
+
+
+def _write(frame: pd.DataFrame, path: Path) -> None:
+    """Temp file, then rename. A half-written CSV would count as a saved name."""
+    tmp = path.with_name(path.name + ".part")
+    frame.to_csv(tmp, index=False)
+    os.replace(tmp, path)
 
 
 def yahoo(ticker: str, start: dt.date, end: dt.date) -> pd.DataFrame | None:
@@ -109,7 +117,7 @@ def main() -> None:
             CACHE.mkdir(exist_ok=True)
             out = df.copy()
             out["date"] = out["date"].dt.strftime("%Y-%m-%d")
-            out.to_csv(CACHE / f"daily_{t}.csv", index=False)
+            _write(out, CACHE / f"daily_{t}.csv")
         saved += 1
         print(f"{t:6s} saved {len(df)} days, {why}", flush=True)
         time.sleep(1.0)

@@ -357,6 +357,13 @@ def main() -> None:
     # ones this script can rebuild: the search that picked the winner looked at
     # the whole grid, so the bar must cover the whole grid.
     n_trials = len(saved)
+    # The grid is not the whole search. The subset pass and the random rounds
+    # also count, and the deflation bar is wrong if they are left out.
+    try:
+        import method_search as ms_mod
+        n_trials = max(n_trials, ms_mod.trial_count()["total"])
+    except Exception:
+        pass
     try:
         n_trials = max(n_trials, len(pd.read_csv(REPORTS / "factor_lab.csv")))
     except Exception:

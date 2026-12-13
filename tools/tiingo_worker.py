@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Fetch Tiingo prices for every delisted S&P 500 name, one free hour at a time.
 
-Free Tiingo allows about 50 calls an hour. This worker takes a batch, saves
-the files the app reads, commits and pushes them, then waits for the next
-hour. It stops when every name from the membership file is saved.
+Tiingo Starter (free) allows 50 requests an hour, 1,000 a day and 500 different
+symbols a month. This worker takes a batch of 48, saves the files the app reads,
+commits and pushes them, then waits for the next hour. It counts requests per
+day and symbols per month in cache/, so a restart cannot spend the same hour or
+the same day twice, and it stops cleanly at each cap.
 
 Run it in the background:
     nohup python3 tools/tiingo_worker.py >/tmp/tiingo_worker.log 2>&1 &
 """
+import json
 import os
 import subprocess
 import sys
@@ -25,10 +28,70 @@ BATCH = 48
 HOUR = 3600
 MAX_PASSES = 24
 MIN_ROWS = 60  # the price loaders drop anything shorter, so a shorter file is useless
+# Tiingo Starter (free), checked on the vendor pricing page 2026-12-13:
+#   50 requests an hour, 1,000 requests a day, 500 different symbols a month.
+# Each cap is tracked here with a margin, because a restart or a second job can
+# otherwise reset the count and spend the next hour's or day's allowance.
+MONTHLY_CAP = 480
+DAILY_CAP = 950
+
+
+def _day_file() -> Path:
+    return CACHE / f"tiingo_requests_{time.strftime('%Y-%m-%d')}.txt"
+
+
+def _day_count() -> int:
+    try:
+        return int(_day_file().read_text().strip() or 0)
+    except (OSError, ValueError):
+        return 0
+
+
+def _day_add() -> int:
+    n = _day_count() + 1
+    try:
+        _day_file().write_text(str(n))
+    except OSError:
+        pass
+    return n
+
+
+def _month_file() -> Path:
+    return CACHE / f"tiingo_calls_{time.strftime('%Y-%m')}.json"
+
+
+def _month_used() -> set[str]:
+    """Names asked for this month, kept on disk so a restart cannot reset it."""
+    try:
+        return set(json.loads(_month_file().read_text()))
+    except (OSError, ValueError):
+        return set()
+
+
+def _month_add(ticker: str) -> None:
+    used = _month_used()
+    if ticker in used:
+        return  # a retry of the same name does not spend a second symbol
+    used.add(ticker)
+    try:
+        _month_file().write_text(json.dumps(sorted(used)))
+    except OSError:
+        pass
 
 
 def log(msg: str) -> None:
     print(time.strftime("%H:%M:%S"), msg, flush=True)
+
+
+def _write(rows: pd.DataFrame, path: Path) -> None:
+    """Write to a temp file, then rename, so a kill cannot leave a half CSV.
+
+    _ok() only counts lines, so a half-written file with 300 lines would pass as
+    a good history and never be fetched again.
+    """
+    tmp = path.with_name(path.name + ".part")
+    rows.to_csv(tmp, index=False)
+    os.replace(tmp, path)
 
 
 def _ok(path: Path) -> bool:
@@ -95,9 +158,19 @@ def next_batch() -> list[str]:
 
 def save_batch(key: str) -> int:
     saved = 0
+    if len(_month_used()) >= MONTHLY_CAP:
+        log(f"monthly symbol cap reached locally ({MONTHLY_CAP}); stopping")
+        return -2
+    if _day_count() >= DAILY_CAP:
+        log(f"daily request cap reached locally ({DAILY_CAP}); stopping")
+        return -3
     for ticker in next_batch():
         if saved >= BATCH:
             break
+        if _day_add() > DAILY_CAP:
+            log(f"daily request cap reached locally ({DAILY_CAP}); stopping")
+            return -3
+        _month_add(ticker)
         try:
             r = requests.get(
                 f"https://api.tiingo.com/tiingo/daily/{ticker}/prices",
@@ -130,7 +203,7 @@ def save_batch(key: str) -> int:
             saved += 1
             time.sleep(2)
             continue
-        rows[COLUMNS].to_csv(CACHE / f"tiingo2_{ticker}.csv", index=False)
+        _write(rows[COLUMNS], CACHE / f"tiingo2_{ticker}.csv")
         saved += 1
         log(f"saved {ticker} ({len(rows)} rows)")
         time.sleep(2)
@@ -194,8 +267,9 @@ def main() -> None:
         saved = save_batch(key)
         if saved < 0:
             # A run that fetched nothing must not look like a normal green run.
-            msg = ("Tiingo monthly symbol limit reached" if saved == -2
-                   else "Tiingo hourly limit already used; nothing fetched this run")
+            msg = {(-2): "Tiingo monthly symbol limit reached",
+                   (-3): "Tiingo daily request cap reached locally",
+                   (-1): "Tiingo hourly limit already used; nothing fetched this run"}[saved]
             log(msg)
             if os.environ.get("GITHUB_ACTIONS"):
                 # A green run must mean prices were saved. A run that fetched
@@ -206,7 +280,7 @@ def main() -> None:
         if saved > 0:
             publish()
         left = todo()
-        (ROOT / "cache" / "TIINGO_PROGRESS.txt").write_text(
+        (CACHE / "TIINGO_PROGRESS.txt").write_text(
             f"{time.strftime('%Y-%m-%d %H:%M:%S')} left={len(left)} of {total}\n")
         if not left:
             log("all done")
@@ -214,7 +288,10 @@ def main() -> None:
         if once:
             log(f"one batch done, not saving the rest now, {len(left)} left")
             return
-        wait = HOUR if saved < BATCH else 60
+        # A full batch uses the free hour, so wait for the next one. A shorter
+        # batch means the queue ran out, and waiting an hour is still correct.
+        # Sleeping 60 s after 48 calls fired the next batch inside the same hour.
+        wait = HOUR
         log(f"{len(left)} left, sleeping {wait}s")
         time.sleep(wait)
     log("stopped after the pass limit")
