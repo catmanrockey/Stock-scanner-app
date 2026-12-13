@@ -69,6 +69,26 @@ SIGNAL_HELP = {
 }
 
 
+# Where a research signal has the same number in today's scan, this map lets one
+# method be scored today as well as backtested. Only exact matches are here: a
+# return on equity is not a return on assets, so it is not mapped. A signal with
+# no row here is backtest only, and the page says so.
+# name: (scan column, a bigger scan number is a better signal)
+SCAN_MAP = {
+    "book/market": ("P/B", False),          # a lower P/B is a higher book/market
+    "earnings yield": ("P/E", False),       # a lower P/E is a higher earnings yield
+    "gross profit/assets": ("GP/Assets %", True),
+    "Piotroski": ("F-Score (0-9)", True),
+    "Ohlson O": ("Ohlson O", False),
+    "shareholder yield": ("Shareholder Yield %", True),
+    "Altman Z": ("Altman Z", True),
+    "low volatility": ("3Y Vol %", False),
+    "momentum 12-1": ("12-1M Mom %", True),
+    "near 52w high": ("52W Pos %", True),
+    "low asset growth": ("Asset Gr %", False),
+}
+
+
 def method_search():
     path = Path(__file__).resolve().parent / "method_search.py"
     spec = importlib.util.spec_from_file_location("cb_method_search", path)
@@ -102,6 +122,41 @@ def score(d: pd.DataFrame, picks: list[tuple[str, float, bool]]) -> pd.Series:
         return pd.Series(np.nan, index=d.index)
     complete = pd.concat(parts, axis=1).notna().all(axis=1)
     return (sum(parts) / total).where(complete)
+
+
+def score_today(df: pd.DataFrame, picks: list[tuple[str, float, bool]]):
+    """(0-100 score, signals used, signals with no scan field) for today's rows.
+
+    Only the mapped fields are used. The score is renormalised over the weights
+    that could be used, so a signal with no scan field does not push every name
+    down. The page names the missing signals beside the list.
+    """
+    ms = method_search()
+    parts, weights, used, missing = [], [], [], []
+    for name, weight, higher in picks:
+        spec = SCAN_MAP.get(name)
+        col = spec[0] if spec else None
+        if not col or col not in df.columns:
+            missing.append(name)
+            continue
+        s = pd.to_numeric(df[col], errors="coerce")
+        if col in ("P/E", "P/B"):
+            # A negative P/E is a loss and a negative P/B is negative book value.
+            # Neither means "very cheap", so neither gets a rank.
+            s = s.where(s > 0)
+        pct = s.rank(pct=True) * 100.0
+        if not spec[1]:
+            pct = 100.0 - pct
+        if bool(higher) != bool(ms.SIGNALS[name][1]):
+            pct = 100.0 - pct
+        parts.append(pct * float(weight))
+        weights.append(float(weight))
+        used.append(name)
+    if not parts or sum(weights) <= 0:
+        return pd.Series(np.nan, index=df.index), used, missing
+    table = pd.concat(parts, axis=1)
+    complete = table.notna().all(axis=1)
+    return (sum(parts) / sum(weights)).where(complete), used, missing
 
 
 def yearly(d: pd.DataFrame, rank: pd.Series, frac: float, cost_bps: float,

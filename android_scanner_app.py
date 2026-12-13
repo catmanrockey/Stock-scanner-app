@@ -6615,6 +6615,29 @@ with st.container(border=True):
             else:
                 st.caption("Tavily auto-research is not configured. Add TAVILY_API_KEY to Streamlit Cloud Secrets to enable it.")
 
+            # Free headline links, no key. A headline is a lead, not a fact.
+            news = _helper("news_links")
+            if news is not None:
+                with st.expander("📰 Headlines in the last 6 months", expanded=False):
+                    try:
+                        feed = news.recent(res.get("Ticker", lookup_ticker))
+                    except Exception as exc:
+                        feed = {"ok": False, "message": f"{type(exc).__name__}: {exc}"}
+                    if not feed.get("ok"):
+                        st.caption(f"No headline list right now. {feed.get('message', '')}")
+                    elif not feed.get("items"):
+                        st.caption("No headline in the last 6 months for this symbol.")
+                    else:
+                        st.caption(f"{len(feed['items'])} headlines from {feed['source']}, "
+                                   "newest first. The feed is for this symbol, but a story can "
+                                   "be about the whole market. Open the link and check it before "
+                                   "you act. A headline is not a fact about the company.")
+                        for item in feed["items"]:
+                            when = item.get("date") or "date not given"
+                            st.markdown(f"- [{item['title']}]({item['link']}) — {when}")
+                        st.caption(f"Read at {feed['fetched']} UTC. The answer is cached for 24 "
+                                   "hours, so a page refresh asks the feed again only once a day.")
+
 with st.expander("🔔 Phone & Email Alert Settings", expanded=False):
     st.markdown("**Option A — Instant Phone Push (Zero Login Needed)**")
     ntfy_topic = st.text_input(
@@ -6746,7 +6769,14 @@ with st.expander("🔬 Backtest", expanded=False):
                "data check is dropped by the reports but still used here.")
     pit_text = st.text_area("Test universe", PIT_UNIVERSE)
     pit_n = st.slider("Stocks held", 5, 20, 10)
-    tk_key = st.text_input("Free Tiingo key (for delisted TICKER:CIK entries)", get_secret_default("TIINGO_API_KEY"), type="password")
+    # Never prefill the server key. Before this, anyone who opened the page could
+    # read the owner's key from the settings box. A typed key stays in this
+    # session; a blank box falls back to the server key.
+    _tk_server = get_secret_default("TIINGO_API_KEY")
+    tk_key = st.text_input("Your Tiingo key (optional, for delisted TICKER:CIK entries)",
+                           value="", type="password",
+                           help="The server key is used when this box is blank; it is never "
+                                "shown. Type your own key here to use it for this session.") or _tk_server
     inv_vol = st.checkbox("Size positions by volatility")
     stop = st.slider("Sell after a fall of % (0 = off)", 0, 50, 0, 5)
     cap = st.slider("Max stocks per sector (0 = no limit)", 0, 5, 0)
@@ -7004,7 +7034,7 @@ if "scan_df" in st.session_state:
         st.caption(f"**Saved data in the repo** — {data_line}. The daily update refreshes "
                    "these files.")
 
-    tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8, tab9, tab10, tab11, tab12 = st.tabs([
+    tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8, tab9, tab10, tab11 = st.tabs([
         "🏆 Top 10",
         "💎 Core Quality",
         "⚡ Tactical",
@@ -7015,8 +7045,7 @@ if "scan_df" in st.session_state:
         "🏅 Test Leaders",
         "🏛️ The Whole Record",
         "📰 New Filings",
-        "🧩 Build Your Screen",
-        "📊 My Backtest",
+        "🧪 My Method",
     ])
 
     with tab8:
@@ -7029,19 +7058,12 @@ if "scan_df" in st.session_state:
         render_filings()
 
     with tab11:
-        # Your own limits, then your own weights. The helper holds the logic.
-        helper = _helper("screen_ui")
+        # One method, two views: today's scan, then the saved panel.
+        helper = _helper("method_ui")
         if helper is None:
-            st.info("The screen builder is missing (tools/screen_ui.py).")
+            st.info("The method page is missing (tools/method_ui.py).")
         else:
-            helper.render_screen_builder(df)
-
-    with tab12:
-        helper = _helper("backtest_ui")
-        if helper is None:
-            st.info("The backtest page is missing (tools/backtest_ui.py).")
-        else:
-            helper.render_backtest_lab()
+            helper.render_method_lab(df)
 
     with tab1:
         c_bz, c_div = st.columns([1, 2])

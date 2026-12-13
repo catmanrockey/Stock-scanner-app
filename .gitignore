@@ -7,6 +7,9 @@ cache/*.xlsx
 __pycache__/
 *.pyc
 
+# Headline links are read per symbol and rebuilt in a day, so they stay out of git.
+cache/news_*.json
+
 # Research frames cache
 /tmp/panel_frames/
 holdings.json

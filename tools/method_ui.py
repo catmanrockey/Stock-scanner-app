@@ -1,0 +1,272 @@
+#!/usr/bin/env python3
+"""One page for your own method: score today's scan, then test it on the past.
+
+The old app had two pages. One ranked today's scan with your own weights; the
+other ran a method on the saved panel. They are now one page, so a method is
+checked once for today and once on the record, side by side.
+
+The page shows which signals have a matching number in today's scan. A signal
+with no match is backtest only, and the page says so instead of guessing.
+
+The app loads this through the usual helper path:
+
+    helper = _helper("method_ui")
+    helper.render_method_lab(df)
+"""
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+
+import pandas as pd
+import streamlit as st
+
+MAX_SHOWN = 100
+
+
+def _module(name: str):
+    path = Path(__file__).resolve().parent / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(f"ml_{name}", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _cb():
+    return _module("custom_backtest")
+
+
+def _rules():
+    return _module("screen_rules")
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def _panel_bounds(universe: str) -> tuple[int, int, int, int]:
+    d = _cb().load_panel(universe)
+    return int(d["year"].min()), int(d["year"].max()), int(len(d)), int(d["ticker"].nunique())
+
+
+def _starter(names: list[str], cb) -> pd.DataFrame:
+    rows = []
+    for name, weight, higher in cb.FROZEN:
+        if name in names:
+            rows.append({"Field": name, "Weight": weight, "Higher is better": higher})
+    return pd.DataFrame(rows)
+
+
+def _picks(edited: pd.DataFrame, names: list[str]) -> list[tuple[str, float, bool]]:
+    out = []
+    if edited is None:
+        return out
+    for _, row in edited.iterrows():
+        name = str(row.get("Field", ""))
+        weight = pd.to_numeric(pd.Series([row.get("Weight")]), errors="coerce").iloc[0]
+        if name in names and pd.notna(weight) and float(weight) > 0:
+            out.append((name, float(weight), bool(row.get("Higher is better", True))))
+    return out
+
+
+def _limits(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, list[dict], dict]:
+    """(rows that pass, same rows, rules, field kinds)."""
+    rules_mod = _rules()
+    allowed = rules_mod.formula_module().ALLOWED_COLUMNS
+    num_fields, text_fields = rules_mod.field_lists(df, allowed)
+    kinds = {c: kind for c, (kind, _) in allowed.items()}
+    state: list[dict] = st.session_state.setdefault("method_rules", [])
+    if num_fields:
+        c1, c2, c3, c4 = st.columns([2, 1.2, 1.2, 1])
+        field = c1.selectbox("Field", num_fields + text_fields, key="method_field")
+        is_num = field in num_fields
+        op = c2.selectbox("Test", rules_mod.NUM_OPS if is_num else rules_mod.TEXT_OPS,
+                          key="method_op")
+        if is_num:
+            value = c3.number_input("Value", value=0.0, step=0.1, format="%.2f",
+                                    key="method_value")
+        else:
+            value = c3.text_input("Value", key="method_value_text")
+        if c4.button("Add rule", key="method_add"):
+            v = float(value) if is_num else str(value).strip()
+            if not is_num and not v:
+                st.warning("Type a word first.")
+            elif any(r["field"] == field and r["op"] == op and r["value"] == v for r in state):
+                st.info("That rule is already in the list.")
+            else:
+                state.append({"field": field, "op": op, "value": v})
+                st.rerun()
+    if state:
+        st.dataframe(pd.DataFrame([{"Limit": rules_mod.rule_text(r)} for r in state]),
+                     width="stretch", hide_index=True)
+        c_drop, c_clear = st.columns([2, 1])
+        pick = c_drop.selectbox("Remove one rule",
+                                [f"{i + 1}. {rules_mod.rule_text(r)}" for i, r in enumerate(state)],
+                                key="method_drop")
+        if c_drop.button("Remove", key="method_remove"):
+            state.pop(int(pick.split(".")[0]) - 1)
+            st.rerun()
+        if c_clear.button("Clear all rules", key="method_clear"):
+            state.clear()
+            st.rerun()
+    passed = rules_mod.apply_rules(df, state, kinds)
+    return passed, passed, state, kinds
+
+
+def render_method_lab(df: pd.DataFrame) -> None:
+    cb = _cb()
+    st.markdown("### My method: today and the past")
+    st.caption("One method, two views. It ranks the names in today's scan, then runs the same "
+               "signals on the saved panel so you can see how it did in past years. Nothing is "
+               "filled in: a name needs every number the method asks for.")
+
+    if df is None or df.empty:
+        st.info("Run a scan to use the today view. The past view still works.")
+        today = pd.DataFrame()
+    else:
+        today = df
+
+    # ------------------------------------------------------------------ limit
+    with st.expander("Step 1: limits for today's list (optional)", expanded=False):
+        passed, _, rules, kinds = _limits(today) if not today.empty else (pd.DataFrame(), None, [], {})
+        if not today.empty:
+            verb = "passes" if len(passed) == 1 else "pass"
+            st.caption(f"{len(passed)} of {len(today)} names {verb} your limits. A name with a "
+                       "missing number fails a limit on that number.")
+
+    # ----------------------------------------------------------------- method
+    st.markdown("#### Step 2: your method")
+    names = cb.signal_names()
+    edited = st.data_editor(
+        _starter(names, cb), num_rows="dynamic", key="method_picks",
+        column_config={
+            "Field": st.column_config.SelectboxColumn("Field", options=names, required=True,
+                                                      width="medium"),
+            "Weight": st.column_config.NumberColumn("Weight", min_value=0.0, max_value=5.0,
+                                                    step=0.5, format="%.1f", width="small"),
+            "Higher is better": st.column_config.CheckboxColumn("Higher is better"),
+        })
+    picks = _picks(edited, names)
+    if not picks:
+        st.info("Pick at least one signal with a weight above zero.")
+        return
+    mapped = [n for n, _, _ in picks if n in cb.SCAN_MAP]
+    backtest_only = [n for n, _, _ in picks if n not in cb.SCAN_MAP]
+    only_verb = "is" if len(backtest_only) == 1 else "are"
+    st.caption(f"{len(picks)} signals: {len(mapped)} have the same number in today's scan, "
+               f"{len(backtest_only)} {only_verb} backtest only. A weight of 2 counts twice as "
+               "much as 1.")
+
+    # ------------------------------------------------------------------ today
+    st.markdown("#### Today")
+    if today.empty:
+        st.info("No scan yet, so there is nothing to rank today. The past view below still runs.")
+    elif not mapped:
+        st.warning("None of your signals has a matching number in today's scan, so there is no "
+                   "today list. The past view still runs on the saved panel.")
+    else:
+        score, used, missing = cb.score_today(today, picks)
+        rows = today.assign(**{"Your Score": score.round(1)})
+        rows = rows[rows["Your Score"].notna()].sort_values("Your Score", ascending=False)
+        if missing:
+            st.caption("Not in today's scan, so left out of today's list: " + ", ".join(missing))
+        if rows.empty:
+            st.info("No name in today's scan has every number your method needs.")
+        else:
+            verb = "name has" if len(rows) == 1 else "names have"
+            st.success(f"{len(rows)} {verb} every number your method can read today.")
+            cols = [c for c in ("Ticker", "Company", "Your Score", "Composite Score", "Price",
+                                "P/E", "P/B", "F-Score (0-9)", "Status", "Sector") if c in rows.columns]
+            st.dataframe(rows[cols].head(MAX_SHOWN), width="stretch", hide_index=True,
+                         column_config={"Your Score": st.column_config.NumberColumn(format="%.1f"),
+                                        "Price": st.column_config.NumberColumn(format="$%.2f")})
+            st.download_button("📥 Download today's list (CSV)",
+                               rows[cols].to_csv(index=False).encode("utf-8"),
+                               "my_method_today.csv", "text/csv", key="method_today_csv")
+            st.caption("Your score is the weighted mean of each name's rank inside today's scan "
+                       "(0 = lowest, 100 = highest). It is a short list to study, not a buy "
+                       "signal.")
+
+    # ------------------------------------------------------------------- past
+    st.markdown("#### The past")
+    c1, c2, c3, c4, c5 = st.columns([1.2, 1, 1, 1, 1])
+    universe = c1.selectbox("Universe", ["large", "mid"], key="method_universe",
+                            format_func=lambda u: "S&P 500 (large)" if u == "large" else "S&P 400 (mid)")
+    first, last, _, _ = _panel_bounds(universe)
+    start = c2.selectbox("First year", list(range(first, last + 1)), index=0, key="method_start")
+    end = c3.selectbox("Last year", list(range(first, last + 1)), index=last - first, key="method_end")
+    frac = c4.slider("Basket size", 5, 50, 20, step=5, key="method_frac",
+                     help="The share of names held each year. 20% is the top fifth.")
+    cost = c5.number_input("Cost, basis points a side", 0.0, 100.0, 10.0, step=5.0,
+                           key="method_cost")
+    if start > end:
+        st.warning("The first year is after the last year. Swap them.")
+        return
+
+    got = cb.run(picks, universe=universe, frac=frac / 100.0, cost_bps=float(cost),
+                 start=int(start), end=int(end))
+    summary, data = got["summary"], got["data"]
+    if not summary:
+        st.info("No year had enough names to test. Widen the years or the basket.")
+        return
+
+    tried = cb.methods_tried() + 1
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric("Points a year", f"{summary['mean_spread']:+.1f}",
+              f"{summary['beat']}/{summary['years']} years")
+    k2.metric("All years together", f"{summary['compounded_spread']:+.1f} pts",
+              "compounded, after cost")
+    k3.metric("t and p", f"t {summary['t']:+.2f}", f"p {summary['p']:.3f}")
+    k4.metric("Turnover", f"{summary['turnover']:.0f}%", f"{summary['trades']} trades")
+    st.caption(f"{data['rows']} saved rows over {data['names']} names, {data['from']}-{data['to']}. "
+               f"Cost is {cost:.0f} basis points a side. This is one more test on top of "
+               f"{tried - 1:,} already tried, so the p is not corrected for your search.")
+
+    years = got["years"]
+    if not years.empty:
+        show = years.rename(columns={"year": "Year", "basket_pct": "Basket % (before cost)",
+                                     "cost_pts": "Cost pts", "net_pct": "Basket % (after cost)",
+                                     "member_pct": "Member %", "spread_pts": "Spread pts",
+                                     "holdings": "Names held", "turnover_pct": "Turnover %",
+                                     "beaten": "Beat member"})
+        show["Beat member"] = show["Beat member"].map({True: "yes", False: "no"})
+        st.dataframe(show, width="stretch", hide_index=True,
+                     column_config={
+                         "Basket % (before cost)": st.column_config.NumberColumn(format="%.2f"),
+                         "Cost pts": st.column_config.NumberColumn(format="%.2f"),
+                         "Basket % (after cost)": st.column_config.NumberColumn(format="%.2f"),
+                         "Member %": st.column_config.NumberColumn(format="%.2f"),
+                         "Spread pts": st.column_config.NumberColumn(format="%+.2f")})
+        st.caption("Each row adds up: basket after cost minus member equals the spread. Single "
+                   "years do not add up to the all-years figure, which compounds them.")
+        st.download_button("📥 Download these years (CSV)",
+                           show.to_csv(index=False).encode("utf-8"),
+                           "my_method_years.csv", "text/csv", key="method_years_csv")
+
+    base = cb.frozen_baseline(universe, frac / 100.0, float(cost), int(start), int(end))
+    if base["summary"]:
+        b = base["summary"]
+        st.markdown("##### The frozen four-signal mix, same settings")
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric("Points a year", f"{b['mean_spread']:+.1f}", f"{b['beat']}/{b['years']} years")
+        m2.metric("All years together", f"{b['compounded_spread']:+.1f} pts", "compounded")
+        m3.metric("t and p", f"t {b['t']:+.2f}", f"p {b['p']:.3f}")
+        m4.metric("Your gap", f"{summary['mean_spread'] - b['mean_spread']:+.1f} pts",
+                  "against the frozen mix")
+        st.caption("A gap that moves when you move one setting is not an edge.")
+
+    fill = data.get("fill", {})
+    if fill:
+        st.markdown("##### What the saved data could fill")
+        st.dataframe(pd.DataFrame([{"Signal": k, "Rows with the number": f"{v:.0f}%"}
+                                   for k, v in fill.items()]),
+                     width="stretch", hide_index=True)
+        thin = [k for k, v in fill.items() if v < 50]
+        if thin:
+            st.warning("Missing on more than half the rows, so few names can be scored: "
+                       + ", ".join(thin) + ".")
+
+    with st.expander("What each signal means"):
+        st.dataframe(pd.DataFrame([{"Signal": k, "In one line": cb.SIGNAL_HELP.get(k, "")}
+                                   for k in names]), width="stretch", hide_index=True)
+
+    st.caption("The saved search of 2,062 methods and its correction are in "
+               "reports/factor_lab.md. The frozen method and its record are in "
+               "reports/record.md. A mix that looks good here is one more trial, not proof.")
