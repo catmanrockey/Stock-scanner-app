@@ -40,8 +40,10 @@ def stored_data_status() -> str:
         f = pd.read_csv(DATA_DIR / "factors.csv", usecols=["yyyymm"])
         m = int(f["yyyymm"].iloc[-1])
         parts.append(f"factors to {m // 100}-{m % 100:02d}")
-    except Exception:
-        pass
+    except FileNotFoundError:
+        pass  # a fresh clone has no saved table yet, so the line stays short
+    except Exception as exc:
+        print(f"note: data/factors.csv will not read: {type(exc).__name__}", flush=True)
     for name, col, label in (
         ("insider_monthly.csv.gz", "month", "insider trades"),
         ("short_interest.csv.gz", "settlement", "short interest"),
@@ -49,14 +51,18 @@ def stored_data_status() -> str:
         try:
             d = pd.read_csv(DATA_DIR / name, usecols=[col])
             parts.append(f"{label} to {str(d[col].max())[:10]}")
-        except Exception:
-            pass
+        except FileNotFoundError:
+            pass  # no saved table yet, so the line stays short
+        except Exception as exc:
+            print(f"note: data/{name} will not read: {type(exc).__name__}", flush=True)
     try:
         stamp = (DATA_DIR / "last_update.txt").read_text().strip()
         if stamp:
             parts.append(stamp)
-    except Exception:
-        pass
+    except FileNotFoundError:
+        pass  # no refresh has run yet, so there is no stamp to show
+    except Exception as exc:
+        print(f"note: data/last_update.txt will not read: {type(exc).__name__}", flush=True)
     return " · ".join(parts)
 
 
@@ -120,6 +126,8 @@ def sec_get(url: str, cache_name: str | None = None, timeout: int = 20,
                     try:
                         bad.unlink()
                     except OSError:
+                        # A read-only deploy cannot delete it, which is fine: the
+                        # fresh copy below is written over it, or kept in memory.
                         pass
             else:
                 r = requests.Response()
@@ -129,7 +137,10 @@ def sec_get(url: str, cache_name: str | None = None, timeout: int = 20,
     _throttle()
     try:
         r = _session_get().get(url, timeout=timeout)
-    except requests.RequestException:
+    except requests.RequestException as exc:
+        # Say which request failed and why. A caller that gets None back would
+        # otherwise show a company with no filings and no reason.
+        print(f"note: SEC request failed: {url} ({type(exc).__name__})", flush=True)
         return None
     if r.status_code == 200 and path is not None:
         try:
@@ -171,7 +182,9 @@ def annual_facts(us_gaap: dict, tags: list, as_of: str = "9999",
                 if x.get("start"):
                     try:
                         days = (pd.Timestamp(x["end"]) - pd.Timestamp(x["start"])).days
-                    except Exception:
+                    except (TypeError, ValueError):
+                        # A start or end date that is not a date cannot be sized,
+                        # so this filing is skipped and the next one is read.
                         continue
                     if not (min_days <= days <= max_days):
                         continue
@@ -199,5 +212,5 @@ def fetch_gaap_facts(cik: str) -> dict:
         try:
             (CACHE_DIR / f"facts_{cik}.json").unlink()
         except OSError:
-            pass
+            pass  # read-only deploy: the bad copy is ignored, the next run refetches
         return {}

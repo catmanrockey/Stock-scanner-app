@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-13 06:36. 47 pass, 3 warn, 0 fail.
+Run 2026-12-13 12:05. 49 pass, 3 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -30,9 +30,11 @@ Run 2026-12-13 06:36. 47 pass, 3 warn, 0 fail.
 | list | PASS | 503 names are marked as current members; the index holds 500 |
 | list | WARN | members per July: 495 in 2010 to 525 in 2019; the index holds 500 to 505, so 20 extra names in 2019 come from approximate historical dates, not a doubled current list (503 live) |
 | panel x2 | PASS | 2,576 mid-cap rows, 429 names, 0 duplicate (ticker, year) |
+| panel x2 | PASS | every banded signal is inside its band |
 | panel | PASS | 4,731 rows, 522 names, 0 duplicate (ticker, year) |
 | panel | PASS | 4,731 forward returns, -77.1% to +839.8% |
 | panel | PASS | signals inside their stated units |
+| panel | PASS | every banded signal is inside its band |
 | panel | PASS | every signal is filled on at least half the rows |
 | panel | PASS | dates 2010-07-01 to 2025-07-01, 0 unreadable or in the future |
 | panel | PASS | 80 sampled forward returns recomputed from the price files, 0 differ |
@@ -47,10 +49,10 @@ Run 2026-12-13 06:36. 47 pass, 3 warn, 0 fail.
 | math | PASS | backtest: selftest: 11/11 pass |
 | math | PASS | robustness: robustness_check: PASS (0 failed) |
 | math | PASS | sell rules: sell_rules_check: PASS (7 cases) |
-| math | PASS | panel: panel_check: PASS (10 of 10) |
-| math | PASS | mid panel: panel_mid_check: PASS (14 of 14) |
+| math | PASS | panel: panel_check: PASS (18 of 18) |
+| math | PASS | mid panel: panel_mid_check: PASS (16 of 16) |
 | math | PASS | search: method_search_check: PASS (0 failed) |
 | math | PASS | factor lab: factor_lab_check: PASS |
-| page | PASS | cold page and a saved scan both draw; 415 draws, 11 tabs |
+| page | PASS | cold page and a saved scan both draw; 418 draws, 11 tabs |
 | figures | PASS | 40 headline numbers match their sources, from 11 files (figure file rebuilt, hashes refreshed) |
 | figures doc | PASS | 40 keys in both the JSON and figures.md |

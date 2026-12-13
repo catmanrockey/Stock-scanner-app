@@ -77,13 +77,13 @@ Best single: **shareholder yield**, +3.6 points, t +1.70, p after correction 1.0
 | Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p (one side, normal) | p after correction (253 tests) | Rank IC |
 |---|---|---|---|---|---|---|---|---|---|
 | shareholder yield + low share issuance | +4.0 pts | 9/14 | +2.6 | +5.2 | 57% | +1.79 | 0.037 | 1.000 | - |
-| free cash flow/assets + gross margin | +3.2 pts | 8/14 | +8.0 | -0.0 | 42% | +0.95 | 0.171 | 1.000 | - |
+| free cash flow/assets + gross margin (unsteady) | +3.5 pts | 8/14 | +8.4 | +0.2 | 41% | +1.04 | 0.149 | 1.000 | - |
 | momentum + low asset growth | +3.1 pts | 10/14 | -1.2 | +6.6 | 82% | +1.22 | 0.111 | 1.000 | - |
 | low PEG + ROIC | +3.1 pts | 9/14 | +0.1 | +5.5 | 85% | +1.33 | 0.092 | 1.000 | - |
+| ROA + gross margin | +3.1 pts | 10/14 | +7.5 | +0.1 | 42% | +1.17 | 0.121 | 1.000 | - |
 | low share issuance + ROIC | +3.0 pts | 10/14 | +3.1 | +3.0 | 50% | +1.43 | 0.077 | 1.000 | - |
+| cash flow/assets + gross margin | +3.0 pts | 9/14 | +7.4 | +0.0 | 41% | +0.94 | 0.173 | 1.000 | - |
 | book/market + shareholder yield | +2.7 pts | 8/14 | +2.0 | +3.4 | 47% | +1.47 | 0.071 | 1.000 | - |
-| Piotroski + momentum 12-1 | +2.7 pts | 9/14 | +1.9 | +3.5 | 77% | +1.11 | 0.133 | 1.000 | - |
-| Piotroski + momentum | +2.6 pts | 8/14 | +1.1 | +4.0 | 78% | +1.05 | 0.147 | 1.000 | - |
 
 Best pair: **shareholder yield + low share issuance**, +4.0 points, t +1.79, p after correction 1.000.
 
@@ -91,16 +91,16 @@ Best pair: **shareholder yield + low share issuance**, +4.0 points, t +1.79, p a
 
 | Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p (one side, normal) | p after correction (1771 tests) | Rank IC |
 |---|---|---|---|---|---|---|---|---|---|
+| momentum + free cash flow/assets + gross margin | +4.9 pts | 10/14 | +8.3 | +2.7 | 59% | +1.96 | 0.025 | 1.000 | - |
 | shareholder yield + low share issuance + Altman Z | +4.3 pts | 11/14 | +3.4 | +5.1 | 53% | +3.44 | 0.000 | 0.510 | - |
 | shareholder yield + low net operating assets + low share issuance | +4.2 pts | 8/14 | +1.7 | +6.2 | 52% | +1.60 | 0.054 | 1.000 | - |
-| momentum + free cash flow/assets + gross margin | +4.2 pts | 10/14 | +6.5 | +2.8 | 60% | +1.70 | 0.045 | 1.000 | - |
 | momentum + low asset growth + Altman Z | +4.1 pts | 8/14 | +2.6 | +5.4 | 72% | +1.33 | 0.092 | 1.000 | - |
 | book/market + shareholder yield + low share issuance | +3.8 pts | 8/14 | +1.7 | +5.6 | 53% | +1.88 | 0.030 | 1.000 | - |
 | shareholder yield + MAX lottery + low share issuance | +3.8 pts | 10/14 | +1.5 | +5.7 | 62% | +2.10 | 0.018 | 1.000 | - |
-| momentum 12-1 + gross margin + Altman Z | +3.7 pts | 9/14 | +7.4 | +1.4 | 57% | +1.33 | 0.092 | 1.000 | - |
+| momentum 12-1 + free cash flow/assets + gross margin | +3.7 pts | 9/14 | +6.8 | +1.6 | 60% | +1.57 | 0.058 | 1.000 | - |
 | shareholder yield + momentum + one-month reversal | +3.6 pts | 10/14 | +3.6 | +3.9 | 73% | +3.00 | 0.001 | 1.000 | - |
 
-Best triple: **shareholder yield + low share issuance + Altman Z**, +4.3 points, t +3.44, p after correction 0.510.
+Best triple: **momentum + free cash flow/assets + gross margin**, +4.9 points, t +1.96, p after correction 1.000.
 
 ## Against the index fund itself
 
@@ -116,11 +116,11 @@ because the choice was made before it was seen.
 
 | Method | 2010-17 | 2018-25 | Both halves positive |
 |---|---|---|---|
-| Ohlson O + one-month reversal + gross margin | +8.4 | -1.8 | **no** |
-| gross profit/assets + cash flow/assets + gross margin | +8.1 | -1.5 | **no** |
-| free cash flow/assets + gross margin | +8.0 | -0.0 | **no** |
-| Ohlson O + momentum + gross margin | +7.8 | +0.5 | yes |
-| low PEG + one-month reversal + gross margin | +7.7 | -7.4 | **no** |
+| Ohlson O + one-month reversal + gross margin | +8.9 | -1.9 | **no** |
+| free cash flow/assets + gross margin | +8.4 | +0.2 | yes |
+| momentum + free cash flow/assets + gross margin | +8.3 | +2.7 | yes |
+| low PEG + one-month reversal + gross margin | +8.1 | -7.4 | **no** |
+| gross profit/assets + cash flow/assets + gross margin | +7.9 | -1.5 | **no** |
 
 ## How to read this
 

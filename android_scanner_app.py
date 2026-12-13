@@ -56,6 +56,24 @@ from scoring import *  # noqa: F401,F403
 from scoring import (  # noqa: F401  (private helpers the page still calls)
     _fv_dcf_value, _fv_median, _money, _num, _pct, _revenue_cagr, _sp,
 )
+
+
+# Errors this session that the page handled and went past. A handled error must
+# leave a trace: the count is shown at the foot of the page, and the last 50 are
+# kept with the place that caught them. Nothing here raises.
+_SWALLOWED: dict = {"count": 0, "lines": []}
+
+
+def _swallow(where: str, exc: BaseException) -> None:
+    """Record one handled error and carry on. This function never raises."""
+    try:
+        _SWALLOWED["count"] += 1
+        _SWALLOWED["lines"].append(f"{where}: {type(exc).__name__}: {exc}"[:300])
+        del _SWALLOWED["lines"][:-50]
+    except Exception:
+        return
+
+
 # 1. PAGE CONFIG & MOBILE STYLING
 # ==============================================================================
 LOGO_SVG = (
@@ -158,8 +176,8 @@ def get_secret_default(key: str, fallback: str = "") -> str:
     try:
         if key in st.secrets:
             return str(st.secrets[key])
-    except Exception:
-        pass
+    except Exception as exc:
+        _swallow('get_secret_default', exc)
     return os.environ.get(key, fallback)
 
 
@@ -227,8 +245,8 @@ def _tavily_request(payload: dict, key: str, timeout: int = 25):
         detail = "Tavily request failed"
         try:
             detail = response.json().get("detail", detail)
-        except Exception:
-            pass
+        except Exception as exc:
+            _swallow('_tavily_request', exc)
         return None, f"{detail} (HTTP {response.status_code})"
     try:
         return response.json(), ""
@@ -263,8 +281,8 @@ def tavily_research_missing_data(ticker: str, company: str, missing_inputs: str,
             cached = json.loads(cache_path.read_text(encoding="utf-8"))
             cached["cached"] = True
             return cached
-    except Exception:
-        pass
+    except Exception as exc:
+        _swallow('tavily_research_missing_data', exc)
 
     results: list = []
     hidden = 0
@@ -318,8 +336,8 @@ def tavily_research_missing_data(ticker: str, company: str, missing_inputs: str,
     if results:
         try:
             cache_path.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
-        except Exception:
-            pass
+        except Exception as exc:
+            _swallow('tavily_research_missing_data', exc)
     return result
 
 
@@ -385,7 +403,8 @@ def _tavily_read_number(text: str, kind: str):
     for m in _TAVILY_NUMBER_RE.finditer(str(text or "")):
         try:
             value = float(m.group(2).replace(",", ""))
-        except ValueError:
+        except ValueError as exc:
+            _swallow('_tavily_read_number', exc)
             continue
         unit = (m.group(3) or "").lower()
         if m.group(1):
@@ -585,8 +604,8 @@ def evaluate_signals(scans: pd.DataFrame, sells: pd.DataFrame) -> pd.DataFrame:
             if not h.empty:
                 h.index = h.index.tz_localize(None)
                 px[t] = h
-        except Exception:
-            pass
+        except Exception as exc:
+            _swallow('evaluate_signals', exc)
 
     def fwd(t, date, days):
         h = px.get(t)
@@ -618,8 +637,8 @@ def evaluate_scan_log(log: pd.DataFrame, min_days: int = 30) -> pd.DataFrame:
             if not h.empty:
                 h.index = h.index.tz_localize(None)
                 px[t] = h
-        except Exception:
-            pass
+        except Exception as exc:
+            _swallow('evaluate_scan_log', exc)
 
     def since(t, date):
         h = px.get(t)
@@ -656,8 +675,8 @@ def fx_multiplier(fin_ccy: str, px_ccy: str):
             if len(c) and float(c.iloc[-1]) > 0:
                 rate = 1.0 / float(c.iloc[-1]) if inverse else float(c.iloc[-1])
                 return rate * fs / ps
-        except Exception:
-            pass
+        except Exception as exc:
+            _swallow('fx_multiplier', exc)
     return None
 
 def current_rf_pct() -> float:
@@ -665,7 +684,8 @@ def current_rf_pct() -> float:
     try:
         v = float(fetch_macro_regime().get("y10"))
         return v if 0.25 <= v <= 12.0 else np.nan
-    except Exception:
+    except Exception as exc:
+        _swallow('current_rf_pct', exc)
         return np.nan
 
 @st.cache_data(ttl=900, show_spinner=False)
@@ -695,8 +715,8 @@ def fetch_macro_regime() -> dict:
                     recent_6m = t_df.tail(130)
                     was_inv = bool(((recent_6m["10 Yr"] - recent_6m["2 Yr"]) < 0).any())
                     break
-    except Exception:
-        pass
+    except Exception as exc:
+        _swallow('fetch_macro_regime', exc)
 
     # 2. World Bank Nominal US GDP ($ Trillions)
     gdp_t = np.nan
@@ -711,8 +731,8 @@ def fetch_macro_regime() -> dict:
                 if r.get("value"):
                     gdp_t = round(float(r["value"]) / 1e12, 2)
                     break
-    except Exception:
-        pass
+    except Exception as exc:
+        _swallow('fetch_macro_regime', exc)
 
     # 3. Wilshire 5000 (^W5000), VIX (^VIX), HYG/IEF Credit Ratio, S&P 500 & SPY Earnings Yield
     w5000, vix_val, hyg_ief_chg, sp_price, sp_dma200, spy_pe = (np.nan, np.nan, np.nan, np.nan, np.nan, np.nan)
@@ -720,14 +740,14 @@ def fetch_macro_regime() -> dict:
         w_hist = yf.Ticker("^W5000").history(period="1mo")
         if not w_hist.empty:
             w5000 = float(w_hist["Close"].dropna().iloc[-1])
-    except Exception:
-        pass
+    except Exception as exc:
+        _swallow('fetch_macro_regime', exc)
     try:
         v_hist = yf.Ticker("^VIX").history(period="1mo")
         if not v_hist.empty:
             vix_val = float(v_hist["Close"].dropna().iloc[-1])
-    except Exception:
-        pass
+    except Exception as exc:
+        _swallow('fetch_macro_regime', exc)
     try:
         hyg_h = yf.Ticker("HYG").history(period="3mo")["Close"].dropna()
         ief_h = yf.Ticker("IEF").history(period="3mo")["Close"].dropna()
@@ -735,21 +755,21 @@ def fetch_macro_regime() -> dict:
         if n_pair >= 21:
             ratio = hyg_h.tail(n_pair).values / np.maximum(ief_h.tail(n_pair).values, 0.01)
             hyg_ief_chg = float(((ratio[-1] - ratio[-21]) / ratio[-21]) * 100.0)
-    except Exception:
-        pass
+    except Exception as exc:
+        _swallow('fetch_macro_regime', exc)
     try:
         sp_h = yf.Ticker("^GSPC").history(period="1y")["Close"].dropna()
         if not sp_h.empty:
             sp_price = float(sp_h.iloc[-1])
             sp_dma200 = float(sp_h.tail(200).mean())
-    except Exception:
-        pass
+    except Exception as exc:
+        _swallow('fetch_macro_regime', exc)
     try:
         spy_info = yf.Ticker("SPY").info or {}
         if spy_info.get("trailingPE") and float(spy_info["trailingPE"]) > 0:
             spy_pe = float(spy_info["trailingPE"])
-    except Exception:
-        pass
+    except Exception as exc:
+        _swallow('fetch_macro_regime', exc)
 
     mkt_cap_t = w5000 / 1000.0 if np.isfinite(w5000) else np.nan
     buffett_pct = round((mkt_cap_t / gdp_t) * 100.0, 1) if np.isfinite(mkt_cap_t) and np.isfinite(gdp_t) and gdp_t > 0 else np.nan
@@ -828,8 +848,8 @@ def load_sec_cik_map() -> dict:
         if r.status_code == 200:
             data = r.json()
             return {v["ticker"].upper(): str(v["cik_str"]).zfill(10) for v in data.values()}
-    except Exception:
-        pass
+    except Exception as exc:
+        _swallow('load_sec_cik_map', exc)
     return {}
 
 def _norm_issuer_name(raw: str) -> str:
@@ -891,8 +911,8 @@ def load_superinvestor_13f_overlap() -> dict:
                     if sym and sym not in seen_fund_syms:
                         seen_fund_syms.add(sym)
                         overlap.setdefault(sym, []).append(f"{fname} ({rep_dt[:7]})")
-    except Exception:
-        pass
+    except Exception as exc:
+        _swallow('load_superinvestor_13f_overlap', exc)
     return overlap
 
 EIGHT_K_ITEMS = {
@@ -938,8 +958,8 @@ def fetch_sec_sub_8k_and_links(cik: str) -> dict:
                         out["high_8k"] = True
                     lbl = "; ".join([f"Item {c}: {m[0]}" for c, m in matched])
                     out["flags_8k"].append(f"{dates[i]} {lbl}")
-    except Exception:
-        pass
+    except Exception as exc:
+        _swallow('fetch_sec_sub_8k_and_links', exc)
     return out
 
 @st.cache_data(ttl=43200, show_spinner=False)
@@ -1002,7 +1022,8 @@ def compute_piotroski_f(us_gaap: dict) -> float:
         try:
             v = fn()
             return v if np.isfinite(v) else None
-        except Exception:
+        except Exception as exc:
+            _swallow('piotroski rule', exc)
             return None
 
     # Piotroski (2000) uses the same year on both sides: NI / total assets.
@@ -1256,12 +1277,14 @@ def fetch_sec_xbrl_metrics(ticker: str, cik: str, mkt_cap: float = np.nan) -> di
 
         try:
             out["f_score"] = compute_piotroski_f(us_gaap)
-        except Exception:
+        except Exception as exc:
+            _swallow('fetch_sec_xbrl_metrics', exc)
             out["f_score"] = np.nan
 
         try:
             out["beneish_m"] = float(calculate_beneish_m_score(us_gaap)["score"])
-        except Exception:
+        except Exception as exc:
+            _swallow('fetch_sec_xbrl_metrics', exc)
             out["beneish_m"] = np.nan
 
         # Quarterly 10-Q early warning trend (margin delta & AR creep vs revenue)
@@ -1274,7 +1297,8 @@ def fetch_sec_xbrl_metrics(ticker: str, cik: str, mkt_cap: float = np.nan) -> di
                     if x.get("form") == "10-Q" and x.get("end") and x.get("start") and "val" in x:
                         try:
                             dur = (pd.Timestamp(x["end"]) - pd.Timestamp(x["start"])).days
-                        except Exception:
+                        except Exception as exc:
+                            _swallow('quarter_map', exc)
                             continue
                         if 60 <= dur <= 115:
                             q_map[x["end"]] = float(x["val"])
@@ -1307,8 +1331,8 @@ def fetch_sec_xbrl_metrics(ticker: str, cik: str, mkt_cap: float = np.nan) -> di
             elif bps_delta <= -150:
                 out["q10_warning"] = "Watch"
             out["q10_summary"] = f"10-Q OpM {bps_delta:+d} bps YoY · Rev {rev_yoy_pct:+.1f}% YoY ({now_e})"
-    except Exception:
-        pass
+    except Exception as exc:
+        _swallow('fetch_sec_xbrl_metrics', exc)
     return out
 
 GLOBAL_ADR_META = {
@@ -1354,8 +1378,8 @@ def _sp500_list(meta_map: dict) -> list[str]:
             names.append(sym)
             meta_map.setdefault(sym, {"Company": comp, "Sector": sec,
                                       "Industry": ind, "Country": "United States"})
-    except Exception:
-        pass
+    except Exception as exc:
+        _swallow('_sp500_list', exc)
     if len(names) < 480:
         try:
             d = pd.read_csv(Path(__file__).with_name("sp500_membership.csv"),
@@ -1364,8 +1388,8 @@ def _sp500_list(meta_map: dict) -> list[str]:
                 t = str(t).replace(".", "-").strip()
                 if t and t not in names:
                     names.append(t)
-        except Exception:
-            pass
+        except Exception as exc:
+            _swallow('_sp500_list', exc)
     # The mid-cap and small-cap lists widen the scan. Those names are not in the
     # S&P 500, and several tests work better on them, so leaving them out loses
     # real chances. Both files are rebuilt by tools/fetch_midcap.py and
@@ -1389,8 +1413,8 @@ def _sp500_list(meta_map: dict) -> list[str]:
                 meta_map.setdefault(t, {"Company": str(r.get("name", t)), "Sector": sector,
                                         "Industry": str(r.get("industry", "")).strip() or tag,
                                         "Country": "United States"})
-        except Exception:
-            pass
+        except Exception as exc:
+            _swallow('_sp500_list', exc)
     return names
 
 
@@ -1444,8 +1468,8 @@ def discover_market_candidates(max_candidates: int = 150) -> tuple[list, dict]:
                     if sym not in seen:
                         seen.append(sym)
                 return seen[:max_candidates], meta_map
-        except Exception:
-            pass
+        except Exception as exc:
+            _swallow('discover_market_candidates', exc)
 
     clean = ["SEIC", "PGR", "ALL"] + list(GLOBAL_ADR_META.keys())
     for sym in _sp500_list(meta_map):
@@ -1513,7 +1537,8 @@ def calculate_beneish_m_score(gaap: dict) -> dict:
              + 0.404 * ((1 - (ca1 + p1) / a1) / (1 - (ca0 + p0) / a0)) + 0.892 * (r1 / r0)
              + 0.115 * ((d0 / (d0 + p0)) / (d1 / (d1 + p1))) - 0.172 * ((sg1 / r1) / (sg0 / r0))
              + 4.679 * ((ni - cfo) / a1) - 0.327 * (((cl1 + lt1) / a1) / ((cl0 + lt0) / a0)))
-    except (ValueError, ZeroDivisionError):
+    except (ValueError, ZeroDivisionError) as exc:
+        _swallow('calculate_beneish_m_score', exc)
         return na
     if not np.isfinite(m):
         return na
@@ -1601,8 +1626,8 @@ def calculate_valuation_percentile(tk, gaap: dict, price: float) -> dict:
         out.update(current_multiple=round(cur, 1), low_5y=round(pe.min(), 1), high_5y=round(pe.max(), 1),
                    percentile=pct, rating="Cheap vs own history" if pct <= 30 else ("Mid range" if pct <= 70 else "Expensive vs own history"),
                    summary=f"Annual-EPS P/E is above {pct}% of {len(pe)} monthly readings.")
-    except Exception:
-        pass
+    except Exception as exc:
+        _swallow('calculate_valuation_percentile', exc)
     return out
 
 def calculate_csuite_cluster(itx) -> dict:
@@ -1994,7 +2019,8 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
         info = {}
         try:
             info = tk.info or {}
-        except Exception:
+        except Exception as exc:
+            _swallow('_cached_audit_ticker', exc)
             info = {}
 
         price = info.get("currentPrice") or info.get("regularMarketPrice")
@@ -2015,8 +2041,8 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
                 mkt_cap = float(fi.market_cap)
             if not shares_out and getattr(fi, "shares", None):
                 shares_out = float(fi.shares)
-        except Exception:
-            pass
+        except Exception as exc:
+            _swallow('_cached_audit_ticker', exc)
 
         hist = tk.history(period="3y")
         if not price or pd.isna(price):
@@ -2051,12 +2077,14 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
         eps_growth = info.get("earningsQuarterlyGrowth") if info.get("earningsQuarterlyGrowth") is not None else info.get("earningsGrowth")
         try:  # one odd quarter off a tiny base must not drive the score or fair value
             eps_growth = float(np.clip(float(eps_growth), -0.60, 0.60))
-        except (TypeError, ValueError):
+        except (TypeError, ValueError) as exc:
+            _swallow('_cached_audit_ticker', exc)
             eps_growth = np.nan
         rev_growth = info.get("revenueGrowth")
         try:  # None here raised inside np.isfinite later and dropped the whole ticker
             rev_growth = float(np.clip(float(rev_growth), -0.95, 3.0))
-        except (TypeError, ValueError):
+        except (TypeError, ValueError) as exc:
+            _swallow('_cached_audit_ticker', exc)
             rev_growth = np.nan
         fcf = info.get("freeCashflow")
         net_inc = info.get("netIncomeToCommon")
@@ -2127,8 +2155,8 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
                         ocf_v = float(cf_s.loc["Operating Cash Flow"].dropna().iloc[0])
                         cap_v = float(cf_s.loc["Capital Expenditure"].dropna().iloc[0])
                         fcf = ocf_v + cap_v
-            except Exception:
-                pass
+            except Exception as exc:
+                _swallow('_cached_audit_ticker', exc)
 
         roe = float(roe) if roe is not None and pd.notna(roe) else np.nan
         roa = float(roa) if roa is not None and pd.notna(roa) else np.nan
@@ -2148,7 +2176,8 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
         try:  # a target under 0.3x or over 3x the price is almost always bad data
             if analyst_target is not None and not (0.3 * float(price) <= float(analyst_target) <= 3.0 * float(price)):
                 analyst_target = None
-        except (TypeError, ValueError):
+        except (TypeError, ValueError) as exc:
+            _swallow('_cached_audit_ticker', exc)
             analyst_target = None
         if not shares_out and mkt_cap > 0 and price > 0:
             shares_out = mkt_cap / price
@@ -2156,7 +2185,8 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
         # No default beta: 1.0 is not a measured value and it was shown as one.
         try:
             beta = float(info.get("beta")) if pd.notna(info.get("beta")) else np.nan
-        except (TypeError, ValueError):
+        except (TypeError, ValueError) as exc:
+            _swallow('_cached_audit_ticker', exc)
             beta = np.nan
         div_rate = info.get("dividendRate")
         div_yield = (float(div_rate) / float(price) * 100.0
@@ -2185,7 +2215,8 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
                             eq_conv = float(bs.loc[eq_k].dropna().iloc[0]) * fx_m
                             bvps_in = eq_conv / adr_sh if eq_conv > 0 else None
                             break
-                except Exception:
+                except Exception as exc:
+                    _swallow('_cached_audit_ticker', exc)
                     bvps_in = None
                 pe = (float(price) / eps_ttm_in) if eps_ttm_in > 0 else np.nan
                 pb = (float(price) / bvps_in) if (bvps_in and bvps_in > 0) else np.nan
@@ -2237,8 +2268,8 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
                 up30 = float(rev_df.get("upLast30days", pd.Series([0])).iloc[0] or 0)
                 dn30 = float(rev_df.get("downLast30days", pd.Series([0])).iloc[0] or 0)
                 eps_rev_net = int(up30 - dn30)
-        except Exception:
-            pass
+        except Exception as exc:
+            _swallow('_cached_audit_ticker', exc)
 
         insider_buys_cnt = 0
         insider_net_buys = 0
@@ -2251,8 +2282,8 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
                 sells_n = int(txt_col.str.contains("sale|sell").sum())
                 insider_buys_cnt = buys_n
                 insider_net_buys = buys_n - sells_n
-        except Exception:
-            pass
+        except Exception as exc:
+            _swallow('_cached_audit_ticker', exc)
 
         sec = fetch_sec_xbrl_metrics(ticker, cik, mkt_cap)
         pct_from_hi = ((price - hi_52) / hi_52) if hi_52 else -0.15
@@ -2494,8 +2525,8 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             if isinstance(cal, dict) and cal.get("Earnings Date"):
                 ed = cal["Earnings Date"]
                 next_ern = str(ed[0])[:10] if isinstance(ed, list) and ed else str(ed)[:10]
-        except Exception:
-            pass
+        except Exception as exc:
+            _swallow('_cached_audit_ticker', exc)
         map_13f = load_superinvestor_13f_overlap()
         funds_13f = ("Not checked (SEC 13F list unavailable)" if map_13f is None
                      else (", ".join(map_13f.get(ticker, [])) or "None (6 tracked funds)"))
@@ -2510,7 +2541,8 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
         # Quantitative Institutional Edge & Forensic Radar
         try:
             gaap = fetch_gaap_facts(cik)
-        except Exception:
+        except Exception as exc:
+            _swallow('_cached_audit_ticker', exc)
             gaap = {}
         beneish_res = calculate_beneish_m_score({} if is_fin_flag else gaap)
         dupont_res = calculate_dupont_decomposition(roe, roa, de_ratio, op_margins)
@@ -2518,7 +2550,8 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
         val_pct_res = calculate_valuation_percentile(tk, gaap, float(price))
         try:
             csuite_res = calculate_csuite_cluster(tk.insider_transactions)
-        except Exception:
+        except Exception as exc:
+            _swallow('_cached_audit_ticker', exc)
             csuite_res = calculate_csuite_cluster(None)
 
         quant_edge_data = {
@@ -2673,7 +2706,8 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             "_ret_tail": ret_tail,
             "_fundamentals": asdict(_fund),
         }
-    except Exception:
+    except Exception as exc:
+        _swallow('_cached_audit_ticker', exc)
         return None
 
 def analyze_single_ticker(ticker: str, cik_map: dict, meta_map: dict | None = None, pace: bool = False) -> dict | None:
@@ -2895,7 +2929,8 @@ def reprice_row_values(row, sector_pe) -> dict:
         return {}
     try:
         s = score_stock(Fundamentals(**fund), sector_pe=sector_pe)
-    except Exception:
+    except Exception as exc:
+        _swallow('reprice_row_values', exc)
         return {}
     rf_val = _num(risk.get("rf_pct"))
     if not np.isfinite(rf_val):
@@ -3129,7 +3164,8 @@ def app_figures() -> dict:
     path = Path(__file__).resolve().parent / "data" / "figures.json"
     try:
         data = json.loads(path.read_text())
-    except Exception:
+    except Exception as exc:
+        _swallow('app_figures', exc)
         return {}
     return data if isinstance(data, dict) else {}
 
@@ -3146,7 +3182,8 @@ def leader_measurements() -> dict:
         path = Path(__file__).resolve().parent / "reports" / fname
         try:
             d = pd.read_csv(path)
-        except Exception:
+        except Exception as exc:
+            _swallow('leader_measurements', exc)
             continue
         for _, r in d.iterrows():
             label = str(r.get("label", ""))
@@ -3481,7 +3518,8 @@ def render_scan_changes() -> None:
                 return ""
             vals = pd.Series(col).dropna().astype(str).unique()
             return str(vals[0]) if len(vals) else ""
-        except Exception:
+        except Exception as exc:
+            _swallow('_one_version', exc)
             return ""
 
     old_v, new_v = _one_version(older), _one_version(newer)
@@ -3548,14 +3586,15 @@ def render_filings() -> None:
                         value=False, key="filing_fetch")
     try:
         cik_map = load_sec_cik_map()
-    except Exception:
+    except Exception as exc:
+        _swallow('render_filings', exc)
         cik_map = {}
     tickers = []
     try:
         tickers = sorted(set(pd.read_csv(Path(__file__).resolve().parent / "sp500_membership.csv",
                                          dtype=str).query("end_date == '9999-12-31'")["ticker"].str.upper()))
-    except Exception:
-        pass
+    except Exception as exc:
+        _swallow('render_filings', exc)
     try:
         with st.spinner("Reading saved filings..."):
             events = helper.recent_events(cik_map, tickers, days_back=days,
@@ -3704,7 +3743,8 @@ def render_test_leaders(df: pd.DataFrame) -> None:
                 if rank is not None:
                     try:
                         line = rank.sentence(df, str(r["Ticker"]))
-                    except Exception:
+                    except Exception as exc:
+                        _swallow('render_test_leaders', exc)
                         line = ""
                     if line:
                         st.caption(f"**Against its own industry:** {line}")
@@ -3718,7 +3758,8 @@ def get_top_value_quality(df: pd.DataFrame, top_n: int = 3) -> pd.DataFrame:
     for _, r in df.iterrows():
         try:
             _, pts, top, verdict = value_quality_score(r)
-        except Exception:
+        except Exception as exc:
+            _swallow('get_top_value_quality', exc)
             continue
         if top // 2 < 4:  # fewer than four of the seven checks: not judgeable
             continue
@@ -4278,14 +4319,16 @@ def value_quality_score(item_data):
     if "/" in f_txt:
         try:
             f_pts = int(float(f_txt.split("/")[0]))
-        except ValueError:
+        except ValueError as exc:
+            _swallow('value_quality_score', exc)
             f_pts = None
     acc_pts = None
     acc_txt = scores.get("Accruals", "")
     if "/" in acc_txt:
         try:
             acc_pts = int(float(acc_txt.split("/")[0]))
-        except ValueError:
+        except ValueError as exc:
+            _swallow('value_quality_score', exc)
             acc_pts = None
 
     o = _num(item_data.get("Ohlson O"))
@@ -4496,7 +4539,8 @@ def load_holdings() -> list[dict]:
                 get_secret_default("MY_HOLDINGS_JSON", "[]")):
         try:
             data = json.loads(raw or "[]")
-        except Exception:
+        except Exception as exc:
+            _swallow('load_holdings', exc)
             continue
         if not isinstance(data, list):
             continue
@@ -4508,7 +4552,8 @@ def load_holdings() -> list[dict]:
                 clean.append({"ticker": str(h["ticker"]).upper().replace(".", "-"),
                               "shares": float(h.get("shares") or 0),
                               "avg_cost": float(h.get("avg_cost") or 0)})
-            except (TypeError, ValueError):
+            except (TypeError, ValueError) as exc:
+                _swallow('load_holdings', exc)
                 continue
         if clean:
             return clean
@@ -4593,7 +4638,8 @@ def evaluate_user_holdings_list(holdings: list[dict], cik_map: dict, macro: dict
         reason = res["Sell Reason"] if res else "Audit failed; no live price."
         try:
             stop_at = float(str(get_secret_default("STOP_LOSS_PCT", "0")).strip().rstrip("%") or 0)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError) as exc:
+            _swallow('evaluate_user_holdings_list', exc)
             stop_at = 0.0
         stopped = stop_at > 0 and pl_pct <= -stop_at
         if stopped:
@@ -4639,8 +4685,8 @@ def run_failed_company_audit() -> dict:
                 "Lost money": bool(ni[-1] < 0) if ni else "N/A",
                 "Negative op. cash": bool(cf[-1] < 0) if cf else "N/A",
             })
-        except Exception:
-            pass
+        except Exception as exc:
+            _swallow('run_failed_company_audit', exc)
         bankrupt_cases.append(row)
     delistings = []
     try:
@@ -4653,8 +4699,8 @@ def run_failed_company_audit() -> dict:
                     "Form": src.get("form", ""),
                     "Company": ", ".join(src.get("display_names", []))[:60],
                 })
-    except Exception:
-        pass
+    except Exception as exc:
+        _swallow('run_failed_company_audit', exc)
     return {"bankrupt_df": pd.DataFrame(bankrupt_cases), "delist_df": pd.DataFrame(delistings)}
 
 # ==============================================================================
@@ -4847,7 +4893,8 @@ def _filed_10k_during(cik10: str, start: str, end: str) -> bool:
     """True if this CIK filed a 10-K while the company was in the index (guards against reused symbols)."""
     try:
         gaap = fetch_gaap_facts(cik10)
-    except Exception:
+    except Exception as exc:
+        _swallow('_filed_10k_during', exc)
         return False
     lo = pd.Timestamp(start)
     hi = pd.Timestamp(end) + pd.Timedelta(days=400)
@@ -4895,7 +4942,8 @@ def wikipedia_removed_names() -> dict:
         r = requests.get("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies", timeout=20,
                          headers={"User-Agent": "StockGenie/1.0"})
         tables = pd.read_html(io.StringIO(r.text))
-    except Exception:
+    except Exception as exc:
+        _swallow('wikipedia_removed_names', exc)
         return {}
     for tb in tables:
         cols = [" ".join(map(str, c)) if isinstance(c, tuple) else str(c) for c in tb.columns]
@@ -4914,7 +4962,8 @@ def financial_subsector(cik: str, ticker: str):
     r = sec_get(f"https://data.sec.gov/submissions/CIK{cik}.json", cache_name=f"sub_sic_{cik}.json")
     try:
         sic = int(r.json().get("sic") or 0)
-    except Exception:
+    except Exception as exc:
+        _swallow('financial_subsector', exc)
         sic = 0
     if not (6000 <= sic <= 6411) or sic == 6324:
         return "Diversified Financials" if ticker in FINANCIAL_TICKERS and not sic else None
@@ -5043,7 +5092,8 @@ def run_pit_backtest(tickers: tuple, top_n: int = 10, cost_bps: int = 20, tiingo
         for t in prices:  # uses today's sector labels
             try:
                 sectors[t] = yf.Ticker(t).info.get("sector") or t
-            except Exception:
+            except Exception as exc:
+                _swallow('run_pit_backtest', exc)
                 sectors[t] = t
     spy = yf.Ticker("SPY").history(period="max", interval="1mo")["Close"].dropna()
     spy.index = spy.index.tz_localize(None).to_period("M")
@@ -5144,8 +5194,8 @@ def run_pit_backtest(tickers: tuple, top_n: int = 10, cost_bps: int = 20, tiingo
         "wins": int((full["Excess %"] > 0).sum()), "years": len(full)}
     try:
         out["attr"] = factor_attribution(s, fetch_french_factors())
-    except Exception:
-        pass
+    except Exception as exc:
+        _swallow('run_pit_backtest', exc)
     return out
 
 @st.cache_data(ttl=86400, show_spinner=False)
@@ -5181,8 +5231,8 @@ def fetch_credit_stress() -> pd.DataFrame:
             rows.append({"Indicator": label, "Latest": round(float(v.iloc[-1]), 2),
                          "Percentile of history": int((v <= v.iloc[-1]).mean() * 100),
                          "As of": str(d.iloc[-1, 0])})
-        except Exception:
-            pass
+        except Exception as exc:
+            _swallow('fetch_credit_stress', exc)
     return pd.DataFrame(rows)
 
 def render_buy_zone_metric(subset_df: pd.DataFrame, label: str = "Buy Zone"):
@@ -5307,7 +5357,8 @@ def run_scheduled_headless():
 
     try:
         min_score = float(get_secret_default("ALERT_MIN_SCORE", "70"))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError) as exc:
+        _swallow('run_scheduled_headless', exc)
         min_score = 70.0
     send_summary = get_secret_default("ALERT_DAILY_SUMMARY", "0") in {"1", "true", "True"}
 
@@ -5334,7 +5385,8 @@ def run_scheduled_headless():
     alert_log = CACHE_DIR / f"alerted_{datetime.date.today().isoformat()}.txt"
     try:
         already = set(alert_log.read_text().split()) if alert_log.exists() else set()
-    except OSError:
+    except OSError as exc:
+        _swallow('run_scheduled_headless', exc)
         already = set()
     buy_hits = buy_hits[~buy_hits["Ticker"].map(lambda t: f"B:{t}").isin(already)]
     sell_hits = [h for h in sell_hits if f"S:{h['Ticker']}:{h['Action']}" not in already]
@@ -5402,8 +5454,8 @@ def run_scheduled_headless():
             with alert_log.open("a") as fh:
                 for k in keys:
                     fh.write(k + chr(10))
-        except OSError:
-            pass
+        except OSError as exc:
+            _swallow('run_scheduled_headless', exc)
 
 if "--scheduled" in sys.argv:
     run_scheduled_headless()
@@ -6325,3 +6377,12 @@ if "scan_df" in st.session_state:
         file_name=f"Stock_Genie_{datetime.date.today().isoformat()}.xlsx",
         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
+    # A handled error must leave a trace. The page keeps going, and this list is
+    # the only place a reader can see that something was not read. It is folded
+    # away and hidden when nothing failed.
+    if _SWALLOWED["count"]:
+        with st.expander(f"⚠️ {_SWALLOWED['count']} handled error(s) this session",
+                         expanded=False):
+            st.caption("The page caught these and kept going. Each line names the place and "
+                       "the error, so a blank value can be told apart from a real one.")
+            st.code("\n".join(_SWALLOWED["lines"]), language="text")

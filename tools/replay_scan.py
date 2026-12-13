@@ -42,7 +42,9 @@ def price_file(ticker: str) -> tuple[Path, str] | None:
 def last_price(path: Path, col: str, day: pd.Timestamp) -> tuple[float, pd.Timestamp] | None:
     try:
         d = pd.read_csv(path)
-    except Exception:
+    except Exception as exc:
+        # A row with no price must not look like a name that did not trade.
+        print(f"note: {path.name} will not read as prices ({type(exc).__name__})", flush=True)
         return None
     if "date" not in d.columns or col not in d.columns:
         return None

@@ -23,6 +23,7 @@ Usage:
     python3 tools/build_panel.py --years 2014 2016
     python3 tools/build_panel.py --limit 40       # first 40 names, quick check
     python3 tools/build_panel.py --no-write       # print the summary only
+    python3 tools/build_panel.py --repair         # apply the signal bands, no network
 """
 import argparse
 import gzip
@@ -346,12 +347,79 @@ def ohlson(cur: dict, prev: dict, cik: int, mcap: float) -> float:
     return float(o) if np.isfinite(o) else np.nan
 
 
+# The band each signal must stay inside, in the units the file states. A value
+# outside its band comes from a wrong tag or a thin denominator, not from a real
+# company. "clip" pulls it to the edge and keeps its place; "drop" replaces it
+# with an empty cell, because a margin of 31x has no sensible edge. The low edge
+# of a dropped band is strict, so a margin of exactly -1 is out and 1 is in.
+# tools/build_panel_mid.py and tools/data_check.py read this same table, so the
+# two builders and the check cannot drift apart.
+SIGNAL_BAND = {
+    "ey": (-200.0, 200.0, "clip"),
+    "noa": (-3.0, 3.0, "clip"),
+    "roic": (-2.0, 2.0, "clip"),
+    "gp_margin": (-1.0, 1.0, "drop"),
+    "altman": (-50.0, 50.0, "clip"),
+}
+
+
+def guard_signal(name: str, value: float) -> float:
+    """Put one signal inside its stated band: clip it, or drop it as unknown."""
+    if not (value == value):
+        return float("nan")
+    band = SIGNAL_BAND.get(name)
+    if band is None:
+        return value
+    lo, hi, how = band
+    inside = (lo <= value <= hi) if how == "clip" else (lo < value <= hi)
+    if inside:
+        return value
+    return float(np.clip(value, lo, hi)) if how == "clip" else float("nan")
+
+
+def repair_panel(path: Path) -> int:
+    """Apply SIGNAL_BAND to a saved panel, in place. Return the values changed.
+
+    A rebuild needs the SEC frames, which are not kept. This applies the same
+    rule table to the file that is here, so a panel built before the bands
+    existed still obeys them. Every change is printed, so nothing is hidden.
+    """
+    df = pd.read_csv(path)
+    changed: dict[str, int] = {}
+    for col, band in SIGNAL_BAND.items():
+        if col not in df.columns:
+            continue
+        v = pd.to_numeric(df[col], errors="coerce")
+        fixed = [guard_signal(col, float(x)) if x == x else float("nan") for x in v]
+        moved = [(a, b) for a, b in zip(v, fixed)
+                 if not ((a != a and b != b) or (a == a and b == b and a == b))]
+        if moved:
+            changed[col] = len(moved)
+            df[col] = fixed
+    if changed:
+        df.to_csv(path, index=False)
+    print(f"{path.name}: {sum(changed.values())} values moved into their band: "
+          + (", ".join(f"{k} {v}" for k, v in changed.items()) if changed else "none"))
+    for col, band in SIGNAL_BAND.items():
+        if col in df.columns:
+            left = int(sum(1 for x in pd.to_numeric(df[col], errors="coerce")
+                           if x == x and guard_signal(col, float(x)) != x))
+            if left:
+                print(f"  still outside the band: {col} {left}")
+    return sum(changed.values())
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--years", nargs=2, type=int, default=(FIRST_YEAR, LAST_YEAR))
     ap.add_argument("--limit", type=int, default=0, help="first N members only")
     ap.add_argument("--no-write", action="store_true")
+    ap.add_argument("--repair", action="store_true",
+                    help="apply the signal bands to the saved panel and stop")
     args = ap.parse_args()
+    if args.repair:
+        repair_panel(OUT)
+        return
 
     members = pd.read_csv(MEMBERSHIP, dtype=str).fillna("")
     members["cik"] = pd.to_numeric(members["cik"], errors="coerce")
@@ -442,8 +510,7 @@ def main() -> None:
             ey_val = (ratio(ebit, ev) * 100.0
                       if (np.isfinite(ev) and ev > 0 and ev >= 0.2 * mcap) else np.nan)
             # A distressed name can post an enormous yield when EV collapses.
-            if np.isfinite(ey_val):
-                ey_val = float(np.clip(ey_val, -200.0, 200.0))
+            ey_val = guard_signal("ey", ey_val)
             # A growth rate near zero makes PEG explode. Only a real growth rate
             # gives a usable PEG.
             peg = ratio(mcap / ni, growth * 100.0) if (np.isfinite(ni) and ni > 0
@@ -468,7 +535,7 @@ def main() -> None:
             # Net operating assets above three times last year's assets is a
             # units mismatch, not a company. Clip so it keeps its place near the
             # bottom of the rank without breaking any mean.
-            noa = float(np.clip(noa, -3.0, 3.0)) if np.isfinite(noa) else np.nan
+            noa = guard_signal("noa", noa)
             # Net share issuance: companies that issue stock earn less.
             shares_chg = yr_growth(sh, sh_p)
             cfo_a = ratio(cfo, assets)
@@ -478,13 +545,11 @@ def main() -> None:
             # A firm with almost no book capital reports a meaningless return on
             # it (Marriott 2023 came out at 2,260%). Clip the same way Altman Z
             # and the earnings yield are clipped, so one row cannot top a rank.
-            roic = float(np.clip(roic, -2.0, 2.0)) if np.isfinite(roic) else np.nan
-            gp_margin = ratio(gp, pick(cur, "rev", cik))
+            roic = guard_signal("roic", roic)
             # A gross margin is a share of revenue. Above 1 the profit or revenue
             # tag is wrong (SIAL came out at 31x), below -1 the cost tag is. Drop
             # the value instead of letting it take the top of the rank.
-            if not (np.isfinite(gp_margin) and -1.0 < gp_margin <= 1.0):
-                gp_margin = np.nan
+            gp_margin = guard_signal("gp_margin", ratio(gp, pick(cur, "rev", cik)))
             # Altman Z: higher is safer. Needs working capital and retained earnings.
             wc = pick(cur, "curr_a", cik) - pick(cur, "curr_l", cik)
             re_e = pick(cur, "re_earn", cik)
@@ -496,7 +561,7 @@ def main() -> None:
                     and np.isfinite(re_e) and np.isfinite(ebit)):
                 altman = (1.2 * wc / assets + 1.4 * re_e / assets + 3.3 * ebit / assets
                           + 0.6 * mcap / liab_now + 1.0 * sales / assets)
-                altman = float(np.clip(altman, -50.0, 50.0)) if np.isfinite(altman) else np.nan
+                altman = guard_signal("altman", altman)
             rows.append({
                 "date": day.date().isoformat(), "year": year, "ticker": ticker,
                 "fwd": sig["fwd"],
@@ -603,9 +668,22 @@ def _check() -> int:
     same("window 78 days short", window_covered(pd.Timestamp("2021-04-14"), nxt), False)
     same("window no date", window_covered(pd.NaT, nxt), False)
 
+    # The signal bands. A value inside its band is left exactly as it is; a
+    # clipped value sits on the edge; a dropped value becomes empty. A gross
+    # margin of exactly -1 is out (the low edge of a drop is strict) and exactly
+    # 1 is in.
+    same("band keeps an inside value", guard_signal("roic", 0.5), 0.5)
+    same("band clips a high roic", guard_signal("roic", 9.0), 2.0)
+    same("band clips a low ey", guard_signal("ey", -900.0), -200.0)
+    same("band drops a 31x margin", guard_signal("gp_margin", 31.0), None)
+    same("band keeps a margin of 1", guard_signal("gp_margin", 1.0), 1.0)
+    same("band drops a margin of -1", guard_signal("gp_margin", -1.0), None)
+    same("band leaves an empty cell empty", guard_signal("noa", float("nan")), None)
+    same("band ignores a column it does not own", guard_signal("bm", 42.0), 42.0)
+
     for line in fails:
         print("FAIL", line)
-    print(f"panel_check: {'PASS' if not fails else 'FAIL'} ({10 - len(fails)} of 10)")
+    print(f"panel_check: {'PASS' if not fails else 'FAIL'} ({18 - len(fails)} of 18)")
     return 0 if not fails else 1
 
 

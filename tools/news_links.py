@@ -44,6 +44,8 @@ def _remember(ticker: str, data: dict) -> None:
                    .strftime("%Y-%m-%dT%H:%M:%SZ")}
         (CACHE / f"news_{ticker}.json").write_text(json.dumps(payload, indent=2))
     except OSError:
+        # Stay quiet: the answer is still returned to the caller. A read-only
+        # deploy cannot save it, so the next page view asks the feed again.
         pass
 
 
@@ -104,7 +106,11 @@ def _months_ago(today: datetime.date, months: int) -> datetime.date:
 def _parse(xml_text: str, ticker: str, months: int, limit: int) -> list[dict]:
     try:
         root = ET.fromstring(xml_text)
-    except ET.ParseError:
+    except ET.ParseError as exc:
+        # Not XML. The caller shows "no news", so without this line a feed that
+        # answered with an error page looks like a quiet news day.
+        print(f"note: the news feed for {ticker} is not XML ({type(exc).__name__})",
+              flush=True)
         return []
     cutoff = _months_ago(datetime.date.today(), months)
     items = []
@@ -144,6 +150,8 @@ def _cached(ticker: str, months: int, limit: int) -> dict | None:
         data = json.loads(path.read_text())
         when = datetime.datetime.fromisoformat(data["read_at"])
     except Exception:
+        # A broken cache file costs one feed request and is written again below,
+        # so it stays quiet rather than warning on every page view.
         return None
     if when.tzinfo is None:
         when = when.replace(tzinfo=datetime.timezone.utc)

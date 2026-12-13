@@ -53,6 +53,23 @@ TODAY = pd.Timestamp.today().normalize()
 
 results: list[tuple[str, str, str]] = []
 
+# The band table the two panel builders apply, so a saved value outside its band
+# is a FAIL here and not a silent number in a screen.
+from build_panel import SIGNAL_BAND, guard_signal  # noqa: E402  (same folder)
+
+
+def band_outsiders(df: pd.DataFrame) -> dict[str, int]:
+    """{column: count} for every banded signal this saved panel holds outside its band."""
+    out: dict[str, int] = {}
+    for col in SIGNAL_BAND:
+        if col not in df.columns:
+            continue
+        v = pd.to_numeric(df[col], errors="coerce")
+        n = int(sum(1 for x in v if x == x and guard_signal(col, float(x)) != x))
+        if n:
+            out[col] = n
+    return out
+
 # Names still in the S&P 500 today. A file may end only for these.
 try:
     _m = pd.read_csv(ROOT / "sp500_membership.csv", dtype=str).fillna("")
@@ -905,6 +922,11 @@ def main() -> None:
         add("panel x2", "PASS" if mdup == 0 else "FAIL",
             f"{len(mp):,} mid-cap rows, {mp.ticker.nunique()} names, "
             f"{mdup} duplicate (ticker, year)")
+        mband = band_outsiders(mp)
+        add("panel x2", "PASS" if not mband else "FAIL",
+            "every banded signal is inside its band" if not mband
+            else "outside its band: " + ", ".join(f"{c} {n}" for c, n in mband.items())
+            + " (run tools/build_panel_mid.py --repair)")
     except Exception as exc:
         add("panel x2", "FAIL", f"could not read the mid-cap panel: {exc}")
 
@@ -926,6 +948,14 @@ def main() -> None:
         bad = {k: v for k, v in bad.items() if v}
         add("panel", "PASS" if not bad else "FAIL",
             "signals inside their stated units" if not bad else f"out of range: {bad}")
+        # The five signals with a stated band. A value outside its band came from
+        # a wrong tag, and the builder now clips or drops it, so a saved file that
+        # still holds one was built before that rule.
+        band = band_outsiders(p)
+        add("panel", "PASS" if not band else "FAIL",
+            "every banded signal is inside its band" if not band
+            else "outside its band: " + ", ".join(f"{c} {n}" for c, n in band.items())
+            + " (run tools/build_panel.py --repair)")
         # A column that is empty passes the range test, because NaN is not a
         # number outside the range. Say so instead of calling it good.
         thin = {c: float(p[c].notna().mean()) for c, _lo, _hi in checks

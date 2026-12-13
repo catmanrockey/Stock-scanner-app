@@ -42,6 +42,11 @@ BAR = {"signals": 30, "mean_above": 0.0, "beat_share": 0.55, "fail_share": 0.45,
        "horizon": 12}
 
 
+# Files that would not read, named once each. The same broken file is probed for
+# every alert on that name, and a line per probe would bury the report.
+_WARNED: set[str] = set()
+
+
 def price_series(ticker: str) -> pd.Series | None:
     """The best saved price file for a ticker: Yahoo, then Tiingo, Nasdaq, Twelve."""
     for pattern in FILES:
@@ -62,7 +67,11 @@ def price_series(ticker: str) -> pd.Series | None:
             if len(s) > 60 and int((s.pct_change().abs() > 0.6).sum()) > 5:
                 continue
             return s
-        except Exception:
+        except Exception as exc:
+            if str(path) not in _WARNED:
+                _WARNED.add(str(path))
+                print(f"note: {path.name} will not read as prices ({type(exc).__name__}); "
+                      "the next source is tried", flush=True)
             continue
     return None
 

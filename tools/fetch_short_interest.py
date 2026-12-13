@@ -55,12 +55,17 @@ def one_file(day: date) -> pd.DataFrame | None:
     req = urllib.request.Request(BASE.format(stamp=stamp), headers={"User-Agent": AGENT})
     try:
         raw = urllib.request.urlopen(req, timeout=120).read()
-    except Exception:
+    except Exception as exc:
+        # The caller skips this date, so without a line here a missing report
+        # looks like a date FINRA never published.
+        print(f"note: {stamp} report did not download ({type(exc).__name__})", flush=True)
         return None
     try:
         d = pd.read_csv(io.BytesIO(raw), sep="|", usecols=COLS, dtype=str,
                         engine="python", on_bad_lines="skip")
-    except Exception:
+    except Exception as exc:
+        print(f"note: {stamp} report is not the expected table ({type(exc).__name__})",
+              flush=True)
         return None
     d.columns = ["ticker", "short_shares", "days_to_cover", "change_pct", "settlement"]
     d["ticker"] = d["ticker"].str.strip('"').str.upper().str.replace(".", "-", regex=False)

@@ -76,7 +76,10 @@ def cache_sources() -> pd.DataFrame:
             try:
                 d = pd.read_csv(path, usecols=[0])
                 count = len(d)
-            except Exception:
+            except Exception as exc:
+                # A count of 0 would read as "this source holds nothing".
+                print(f"note: {path.name} will not read ({type(exc).__name__}); "
+                      "its count is reported as 0", flush=True)
                 count = 0
             rows.append({"Source": label, "Files": 1, "Names": count,
                          "Newest": datetime.datetime.fromtimestamp(
@@ -102,7 +105,11 @@ def panel_fill(path: Path | None = None) -> pd.DataFrame:
     path = path or DATA / "panel.csv"
     try:
         d = pd.read_csv(path)
-    except Exception:
+    except FileNotFoundError:
+        return pd.DataFrame()  # no panel has been built yet, so there is no fill to show
+    except Exception as exc:
+        print(f"note: {path.name} will not read ({type(exc).__name__}); "
+              "the fill table is empty", flush=True)
         return pd.DataFrame()
     skip = {"date", "year", "ticker", "fwd"}
     rows = []

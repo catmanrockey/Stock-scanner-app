@@ -86,7 +86,11 @@ def _cache_date(path: Path) -> datetime.date | None:
         if side.exists():
             return datetime.date.fromisoformat(side.read_text().strip()[:10])
         return datetime.date.fromtimestamp(path.stat().st_mtime)
-    except Exception:
+    except (OSError, ValueError) as exc:
+        # Without a date the copy is not used. Say so: a cache file that will
+        # not date itself looks exactly like a company with no filings.
+        print(f"note: {path.name} has no readable date ({type(exc).__name__}); "
+              "a fresh copy will be fetched", flush=True)
         return None
 
 
@@ -102,7 +106,9 @@ def _load(cik, max_age_days: int = 1) -> tuple[dict | None, str]:
             continue
         try:
             return json.loads(path.read_text()), ("cache" if path == cache_file(cik) else "app cache")
-        except Exception:
+        except (OSError, ValueError) as exc:
+            print(f"note: {path.name} will not parse ({type(exc).__name__}); "
+                  "the next copy is tried", flush=True)
             continue
     return None, "none"
 
@@ -129,7 +135,10 @@ def _fetch(cik) -> dict | None:
             if r.status != 200:
                 return None
             payload = json.loads(r.read().decode("utf-8"))
-    except (urllib.error.URLError, TimeoutError, ValueError):
+    except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+        # The report counts this company as "no data". Name the reason, or a
+        # blocked request and a company with no filings read the same.
+        print(f"note: CIK {n} submissions did not download ({type(exc).__name__})", flush=True)
         return None
     _save(cik, payload)
     return payload
@@ -234,7 +243,12 @@ def universe() -> tuple[dict, list]:
     """The live index list and its {ticker: cik} map, from the membership file."""
     try:
         m = pd.read_csv(MEMBERSHIP, dtype=str).fillna("")
-    except Exception:
+    except FileNotFoundError:
+        print("note: sp500_membership.csv is missing, so the feed has no universe", flush=True)
+        return {}, []
+    except Exception as exc:
+        print(f"note: sp500_membership.csv will not read ({type(exc).__name__}), "
+              "so the feed has no universe", flush=True)
         return {}, []
     live = m[m["end_date"] == "9999-12-31"]
     cik_map = {str(t).upper(): c for t, c in zip(live["ticker"], live["cik"]) if c}

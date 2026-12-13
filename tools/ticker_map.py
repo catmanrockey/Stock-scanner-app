@@ -40,7 +40,13 @@ def _table() -> dict[str, tuple[str, str]]:
     """{old_ticker: (new_ticker, effective_date)} from the CSV."""
     try:
         d = pd.read_csv(CSV, dtype=str).fillna("")
-    except Exception:
+    except FileNotFoundError:
+        return {}  # no renames saved, so every ticker stays as it is
+    except Exception as exc:
+        # Without this table a renamed ticker looks like a company that left the
+        # index, which would quietly change the panel. Say so.
+        print(f"note: data/ticker_changes.csv will not read ({type(exc).__name__}); "
+              "a renamed ticker is left as it is", flush=True)
         return {}
     out: dict[str, tuple[str, str]] = {}
     for _, r in d.iterrows():

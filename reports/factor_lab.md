@@ -83,7 +83,7 @@ Best single: **book/market**, +3.5 points, t +1.83, p after correction 0.774.
 | book/market + accruals | +3.4 pts | 11/16 | +3.0 | +3.9 | 47% | +1.84 | 0.033 | 1.000 | - |
 | book/market + cash flow/assets | +3.3 pts | 10/16 | +2.1 | +4.7 | 41% | +2.04 | 0.021 | 1.000 | - |
 | book/market + gross profit/assets | +3.3 pts | 12/16 | +5.0 | +1.8 | 37% | +2.11 | 0.018 | 1.000 | - |
-| book/market + gross margin | +3.3 pts | 13/16 | +4.5 | +2.2 | 38% | +2.33 | 0.010 | 1.000 | - |
+| book/market + gross margin | +3.1 pts | 13/16 | +4.3 | +2.2 | 38% | +2.26 | 0.012 | 1.000 | - |
 
 Best pair: **shareholder yield + low PEG**, +3.8 points, t +2.37, p after correction 1.000.
 
@@ -96,9 +96,9 @@ Best pair: **shareholder yield + low PEG**, +3.8 points, t +2.37, p after correc
 | Piotroski + shareholder yield + low PEG | +4.4 pts | 12/15 | +5.2 | +4.0 | 89% | +3.18 | 0.001 | 1.000 | - |
 | book/market + accruals + free cash flow/assets | +4.3 pts | 12/16 | +4.1 | +4.6 | 54% | +2.78 | 0.003 | 1.000 | - |
 | book/market + earnings yield + gross profit/assets | +4.0 pts | 12/16 | +4.7 | +3.6 | 44% | +2.88 | 0.002 | 1.000 | - |
-| book/market + accruals + gross margin | +3.9 pts | 11/16 | +4.7 | +3.3 | 45% | +3.20 | 0.001 | 1.000 | - |
+| book/market + earnings yield + gross margin | +3.9 pts | 13/16 | +4.7 | +3.3 | 43% | +2.96 | 0.002 | 1.000 | - |
 | earnings yield + low PEG + ROIC | +3.8 pts | 12/16 | +3.1 | +4.9 | 79% | +2.68 | 0.004 | 1.000 | - |
-| book/market + accruals + ROIC | +3.7 pts | 11/16 | +2.3 | +5.3 | 53% | +2.36 | 0.009 | 1.000 | - |
+| book/market + accruals + gross margin | +3.8 pts | 11/16 | +4.8 | +3.1 | 45% | +3.08 | 0.001 | 1.000 | - |
 
 Best triple: **book/market + accruals + low net operating assets**, +4.6 points, t +2.51, p after correction 1.000.
 

@@ -1,6 +1,6 @@
 # The whole record
 
-Written 2026-12-13 06:35 UTC by `tools/record_report.py`.
+Written 2026-12-13 12:04 UTC by `tools/record_report.py`.
 
 We tested 2,062 ways to rank stocks on 4,731 company-years. One method is frozen for the forward record: the four-signal mix. After costs it beat the average member of the index by a few points a year. It is not a proven edge. The deflated Sharpe fails, the walk-forward test passed in 1 of 2 windows, and the alpha against a simple factor mix is negative. The point of this page is that you can see all of that, not just the good part.
 

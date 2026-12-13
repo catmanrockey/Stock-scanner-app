@@ -61,7 +61,7 @@ def main() -> None:
         try:
             return path.exists() and sum(1 for _ in path.open()) > MIN_ROWS
         except OSError:
-            return False
+            return False  # an unreadable file counts as missing, so it is fetched again
 
     todo = [t for t in delisted["ticker"].str.upper() if not usable(t)]
     print(f"{len(delisted)} delisted names, {len(delisted) - len(todo)} already saved, "

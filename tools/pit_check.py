@@ -69,7 +69,9 @@ def annual_rows(us_gaap: dict, tags: list[str], needs_start: bool) -> pd.DataFra
                         continue
                     try:
                         days = (pd.Timestamp(x["end"]) - pd.Timestamp(x["start"])).days
-                    except Exception:
+                    except (TypeError, ValueError):
+                        # A date that is not a date cannot be sized. The filing
+                        # is skipped and the next one is read.
                         continue
                     if not (330 <= days <= 400):
                         continue

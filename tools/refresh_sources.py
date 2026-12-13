@@ -56,15 +56,19 @@ def last_date() -> dict:
     try:
         f = pd.read_csv(DATA / "factors.csv", usecols=["yyyymm"])
         out["factors"] = f"{int(f['yyyymm'].iloc[-1]) // 100:04d}-{int(f['yyyymm'].iloc[-1]) % 100:02d}"
-    except Exception:
-        pass
+    except FileNotFoundError:
+        pass  # a fresh clone has no saved table yet, so the stamp line stays short
+    except Exception as exc:
+        print(f"note: data/factors.csv will not read: {type(exc).__name__}", flush=True)
     for key, name, col in (("insider", "insider_monthly.csv.gz", "month"),
                            ("short interest", "short_interest.csv.gz", "settlement")):
         try:
             d = pd.read_csv(DATA / name, usecols=[col])
             out[key] = str(d[col].max())[:10]
-        except Exception:
-            pass
+        except FileNotFoundError:
+            pass  # no saved table yet, so the stamp line stays short
+        except Exception as exc:
+            print(f"note: data/{name} will not read: {type(exc).__name__}", flush=True)
     # Read the last date inside the files, not the file time: a fresh clone sets
     # every file time to today, which would always print today's date.
     dates = [_last_date(p) for p in CACHE.glob("daily_*.csv")]

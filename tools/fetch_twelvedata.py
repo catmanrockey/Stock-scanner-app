@@ -42,11 +42,14 @@ def fetch(key: str, ticker: str) -> tuple[str, pd.DataFrame | None]:
         r = requests.get(URL, params={"symbol": ticker.replace("-", "."),
                                       "interval": "1day", "outputsize": 5000,
                                       "apikey": key}, timeout=30)
-    except requests.RequestException:
+    except requests.RequestException as exc:
+        # The caller counts a skip but prints nothing, so name the name and why.
+        print(f"skip {ticker}: {type(exc).__name__}", flush=True)
         return "skip", None
     try:
         body = r.json()
     except ValueError:
+        print(f"skip {ticker}: reply is not JSON", flush=True)
         return "skip", None
     if isinstance(body, dict) and str(body.get("status")) == "error":
         code = body.get("code")

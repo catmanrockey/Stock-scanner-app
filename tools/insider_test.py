@@ -39,7 +39,10 @@ def load_monthly_prices() -> pd.DataFrame:
             if len(s) < 250 or int((s.pct_change().abs() > 0.6).sum()) > 5:
                 continue
             series.setdefault(ticker, s.resample("ME").last())
-        except Exception:
+        except Exception as exc:
+            # A file that will not read is one name lighter, not a market fact.
+            print(f"note: {path.name} will not read as prices ({type(exc).__name__})",
+                  flush=True)
             continue
     return pd.DataFrame(series)
 

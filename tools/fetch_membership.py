@@ -65,7 +65,11 @@ def cik_map() -> dict:
         data = requests.get(SEC_MAP, headers={"User-Agent": SEC_UA}, timeout=60).json()
         d = pd.DataFrame(data.values())
         return dict(zip(clean(d["ticker"]), d["cik_str"].astype("int64")))
-    except Exception:
+    except Exception as exc:
+        # An empty map is a real loss: every name without a saved CIK drops out
+        # of the filings and the panel, so name the failure instead of hiding it.
+        print(f"note: the SEC ticker map did not load ({type(exc).__name__}); "
+              "rows keep only the CIK already saved in the file", flush=True)
         return {}
 
 

@@ -33,10 +33,8 @@ names that have a price file, so a name that failed and vanished is never bought
 The -30% case is too harsh for the whole set. Most index removals are acquisitions,
 which paid a premium. The truth sits between the first row and the middle row.
 
-The fix has two parts. First, tools/build_panel.py now skips a price window that
-is more than 20 days short (31 rows, 0.66%), so a short window is never read as a
-year in either direction. Those years stay out of the sample until a full-window
-price exists. Second, the names
+The fix has two parts. First, tools/build_panel.py must book the part-year return
+and the exit, because most of these names already have prices. Second, the names
 with no file need one: tools/prefetch_tiingo.py fills about 45 names an hour from
 Tiingo (about 50 calls an hour, 500 different names a month), and
 tools/fetch_delisted.py takes the rest from Yahoo where a ticker still has a

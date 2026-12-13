@@ -14,6 +14,7 @@ Usage:
     python3 tools/build_panel_mid.py --years 2014 2016
     python3 tools/build_panel_mid.py --limit 40   # first 40 names, quick check
     python3 tools/build_panel_mid.py --no-write   # print the summary only
+    python3 tools/build_panel_mid.py --repair     # apply the signal bands, no network
     python3 tools/build_panel_mid.py --check      # hand-worked cases, no data
 """
 import argparse
@@ -28,12 +29,14 @@ from build_panel import (  # noqa: E402
     fill_derived,
     f_score,
     frame,
+    guard_signal,
     merged,
     ohlson,
     pick,
     price_series,
     price_signals,
     ratio,
+    repair_panel,
     window_covered,
     yr_growth,
 )
@@ -103,7 +106,12 @@ def main() -> None:
     ap.add_argument("--years", nargs=2, type=int, default=(FIRST_YEAR, LAST_YEAR))
     ap.add_argument("--limit", type=int, default=0, help="first N members only")
     ap.add_argument("--no-write", action="store_true")
+    ap.add_argument("--repair", action="store_true",
+                    help="apply the signal bands to the saved panel and stop")
     args = ap.parse_args()
+    if args.repair:
+        repair_panel(OUT)
+        return
 
     members = pd.read_csv(MEMBERSHIP, dtype=str).fillna("")
     members["cik"] = pd.to_numeric(members["cik"], errors="coerce")
@@ -188,8 +196,7 @@ def main() -> None:
             ey_val = (ratio(ebit, ev) * 100.0
                       if (np.isfinite(ev) and ev > 0 and ev >= 0.2 * mcap) else np.nan)
             # A distressed name can post an enormous yield when EV collapses.
-            if np.isfinite(ey_val):
-                ey_val = float(np.clip(ey_val, -200.0, 200.0))
+            ey_val = guard_signal("ey", ey_val)
             # A growth rate near zero makes PEG explode. Only a real growth rate
             # gives a usable PEG.
             peg = ratio(mcap / ni, growth * 100.0) if (np.isfinite(ni) and ni > 0
@@ -213,19 +220,15 @@ def main() -> None:
             # Guards shared with build_panel.py: a thin equity base gives ROIC in
             # the thousands of percent, and a wrong revenue tag gives a margin
             # above 100%. One such row would top a rank.
-            if np.isfinite(noa):
-                noa = float(np.clip(noa, -3.0, 3.0))
+            noa = guard_signal("noa", noa)
             # Net share issuance: companies that issue stock earn less.
             shares_chg = yr_growth(sh, sh_p)
             cfo_a = ratio(cfo, assets)
             fcf_a = ratio(cfo - pick(cur, "capex", cik), assets) if np.isfinite(cfo) else np.nan
             roic = ratio(ebit, equity_now + debt - cash) \
                 if (np.isfinite(equity_now) and equity_now + debt - cash > 0) else np.nan
-            if np.isfinite(roic):
-                roic = float(np.clip(roic, -2.0, 2.0))
-            gp_margin = ratio(gp, pick(cur, "rev", cik))
-            if not (np.isfinite(gp_margin) and -1.0 < gp_margin <= 1.0):
-                gp_margin = np.nan
+            roic = guard_signal("roic", roic)
+            gp_margin = guard_signal("gp_margin", ratio(gp, pick(cur, "rev", cik)))
             # Altman Z: higher is safer. Needs working capital and retained earnings.
             wc = pick(cur, "curr_a", cik) - pick(cur, "curr_l", cik)
             re_e = pick(cur, "re_earn", cik)
@@ -237,7 +240,7 @@ def main() -> None:
                     and np.isfinite(re_e) and np.isfinite(ebit)):
                 altman = (1.2 * wc / assets + 1.4 * re_e / assets + 3.3 * ebit / assets
                           + 0.6 * mcap / liab_now + 1.0 * sales / assets)
-                altman = float(np.clip(altman, -50.0, 50.0)) if np.isfinite(altman) else np.nan
+                altman = guard_signal("altman", altman)
             rows.append({
                 "date": day.date().isoformat(), "year": year, "ticker": ticker,
                 "fwd": sig["fwd"],
@@ -370,9 +373,13 @@ def _check() -> int:
     same("duplicate rows dropped", float(len(dedupe(dup))), 2.0)
     same("first row kept", float(dedupe(dup)["fwd"].iloc[0]), 0.1, tol=1e-12)
 
+    # The MidCap file obeys the same band table as the S&P 500 file.
+    same("band drops a 9x margin", guard_signal("gp_margin", 9.57), None)
+    same("band clips a low noa", guard_signal("noa", -7.0), -3.0)
+
     for line in fails:
         print("FAIL", line)
-    total = 14
+    total = 16
     print(f"panel_mid_check: {'PASS' if not fails else 'FAIL'} ({total - len(fails)} of {total})")
     return 0 if not fails else 1
 

@@ -43,7 +43,13 @@ def _day_file() -> Path:
 def _day_count() -> int:
     try:
         return int(_day_file().read_text().strip() or 0)
-    except (OSError, ValueError):
+    except FileNotFoundError:
+        return 0  # first call of the day
+    except (OSError, ValueError) as exc:
+        # A counter that will not read would let the run spend the whole cap
+        # again, so say it out loud instead of starting from 0 in silence.
+        print(f"note: today's request counter will not read ({type(exc).__name__}); "
+              "the cap starts again at 0", flush=True)
         return 0
 
 
@@ -51,8 +57,9 @@ def _day_add() -> int:
     n = _day_count() + 1
     try:
         _day_file().write_text(str(n))
-    except OSError:
-        pass
+    except OSError as exc:
+        print(f"note: today's request counter will not save ({type(exc).__name__}); "
+              "a restart will not see this call", flush=True)
     return n
 
 
@@ -64,7 +71,12 @@ def _month_used() -> set[str]:
     """Names asked for this month, kept on disk so a restart cannot reset it."""
     try:
         return set(json.loads(_month_file().read_text()))
-    except (OSError, ValueError):
+    except FileNotFoundError:
+        return set()  # no name asked for yet this month
+    except (OSError, ValueError) as exc:
+        # Forgetting the names would spend the monthly cap on repeats.
+        print(f"note: this month's name list will not read ({type(exc).__name__}); "
+              "names already asked for could be asked for again", flush=True)
         return set()
 
 
@@ -75,8 +87,9 @@ def _month_add(ticker: str) -> None:
     used.add(ticker)
     try:
         _month_file().write_text(json.dumps(sorted(used)))
-    except OSError:
-        pass
+    except OSError as exc:
+        print(f"note: the monthly name list will not save ({type(exc).__name__}); "
+              "a restart could ask for this name again", flush=True)
 
 
 def log(msg: str) -> None:
@@ -102,7 +115,7 @@ def _ok(path: Path) -> bool:
         with path.open() as fh:
             return sum(1 for _ in fh) > MIN_ROWS
     except OSError:
-        return False
+        return False  # an unreadable file counts as missing, so it is fetched again
 
 
 def _bad() -> set[str]:
@@ -115,8 +128,9 @@ def _mark_bad(ticker: str, why: str) -> None:
     try:
         with (CACHE / "tiingo_bad.txt").open("a") as fh:
             fh.write(ticker + chr(10))
-    except OSError:
-        pass
+    except OSError as exc:
+        print(f"note: {ticker} cannot be added to tiingo_bad.txt ({type(exc).__name__}); "
+              "it will be asked for again", flush=True)
 
 
 def delisted_names() -> list[str]:

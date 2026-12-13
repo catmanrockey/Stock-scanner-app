@@ -76,7 +76,13 @@ def last_two_days(path: Path | str = LOG) -> tuple[pd.DataFrame, pd.DataFrame]:
     """
     try:
         raw = pd.read_csv(path, dtype={"Date": str})
-    except Exception:
+    except FileNotFoundError:
+        return pd.DataFrame(), pd.DataFrame()  # no scan log yet, so there is no day to compare
+    except Exception as exc:
+        # An empty pair here reads as "a second day is needed", which is wrong:
+        # the log exists and will not read. Say which file and why.
+        print(f"note: {Path(path).name} will not read as a scan log "
+              f"({type(exc).__name__})", flush=True)
         return pd.DataFrame(), pd.DataFrame()
     d = collapse(raw)
     if d.empty or "Date" not in d.columns:
