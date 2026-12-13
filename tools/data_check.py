@@ -321,6 +321,34 @@ def main() -> None:
     add("sec", "PASS" if facts else "WARN",
         f"{len(facts)} cached companyfacts files, {checked} parsed for the balance sheet")
 
+    # ------------------------------------------------- app metrics from filings
+    # A missing local name once raised inside a try and blanked Altman Z, Ohlson O,
+    # gross profit/assets, asset growth and the F-score for every company, with no
+    # error anywhere. This check runs the same code on a cached filing and fails if
+    # the numbers come back empty, so that bug cannot return in silence.
+    try:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("scan_app", ROOT / "android_scanner_app.py")
+        app = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(app)
+        facts_files = sorted((CACHE).glob("facts_*.json"))
+        got = {}
+        checked_names = 0
+        for path in facts_files:
+            digits = path.stem.split("_", 1)[1]
+            sec = app.fetch_sec_xbrl_metrics(digits, digits, 5e11)
+            checked_names += 1
+            for k in ("altman_z", "ohlson_o", "gp_assets_pct"):
+                if np.isfinite(sec.get(k, np.nan)):
+                    got[k] = got.get(k, 0) + 1
+            if checked_names >= 3:
+                break
+        detail = ", ".join(f"{k} {v}/{checked_names}" for k, v in got.items()) or "nothing filled"
+        level = "PASS" if all(got.get(k, 0) >= 2 for k in ("altman_z", "ohlson_o", "gp_assets_pct")) else "FAIL"
+        add("app", level, f"filing metrics on {checked_names} cached names: {detail}")
+    except Exception as exc:
+        add("app", "WARN", f"filing metrics check did not run: {type(exc).__name__}")
+
     # --------------------------------------------------------------- summary
     fails = [r for r in results if r[1] == "FAIL"]
     warns = [r for r in results if r[1] == "WARN"]
