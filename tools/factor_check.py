@@ -116,13 +116,19 @@ def main() -> None:
              f"The factor file ends in {df.index.max()}, one year before the panel. "
              f"Strategy {df['strat'].mean() * 100:+.1f}% a year, market excess "
              f"{df['mkt_rf'].mean() * 100:+.1f}%.", "",
-             "| Term | Value | t |", "|---|---|---|"]
+             "| Term | Alpha or beta | t |", "|---|---|---|"]
+    # Alpha is a return in percent a year. A factor row is a beta: 1.18 means the
+    # strategy moves 18% more than that factor. Printing a beta as "+118.3%"
+    # read like a return.
     names = ["alpha"] + FACTOR_COLS
-    for n, b, ti in zip(names, beta, t):
-        lines.append(f"| {n} | {b * 100:+.1f}% | {ti:+.2f} |")
+    for i, (n, b, ti) in enumerate(zip(names, beta, t)):
+        cell = f"{b * 100:+.1f}% a year" if i == 0 else f"{b:+.2f}"
+        lines.append(f"| {n} | {cell} | {ti:+.2f} |")
     lines += ["", f"R squared: {r2:.2f}.", "",
               "Alpha is what the value, quality, size, investment and momentum factors "
-              "do not explain. A t below about 2 is inside the noise."]
+              "do not explain. A t below about 2 is inside the noise.", "",
+              "Factor rows are betas, not returns: 1.00 means the strategy moves with "
+              "that factor, 0.00 means it does not."]
     REPORT.write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 

@@ -28,9 +28,9 @@ Why this one:
 | 2010-17 and 2018-25 | **+3.1 and +5.1** | both halves positive |
 | t and p on the short list | t 1.76, p 0.039 one-sided by the normal curve, 0.050 by exact t | sits on the 5% line, not under it |
 | p after six chosen tests | **0.236** | does **not** clear the bar |
-| Bootstrap, 2,000 draws | **passes**: 100% above zero, range +2.4 to +9.1 | not one lucky year |
+| Bootstrap, 2,000 draws, compounded | **passes**: 99% above zero, range +1.2 to +8.7 | not one lucky year |
 | Walk-forward, weights frozen | **passes in 1 of 2 windows**: 2017-20 -5.0 (1/4 years), 2021-25 +2.5 (4/5) | fails |
-| Deflated Sharpe after 2,062 methods | **fails**: 0.64, 55% | fails |
+| Deflated Sharpe after 2,062 methods | **fails**: 0.54 against a bar of 0.61, so 40% | fails |
 
 Source: `reports/factor_lab.csv`, `reports/preset_methods.md`,
 `reports/robustness.md`.

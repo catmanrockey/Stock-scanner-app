@@ -12,6 +12,7 @@ The trade then ends at the last price we have, which is how a real loss shows up
 Usage:
     python3 tools/sell_rules.py
 """
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -79,9 +80,20 @@ def month_ends(prices: pd.Series, start: pd.Timestamp, end: pd.Timestamp) -> pd.
     return w.groupby([w.index.year, w.index.month]).last()
 
 
+# A price exactly on a stop or target must count. 90 / 100 - 1 is
+# -0.09999999999999998, so a stop at -10% did not fire on the exact number.
+EPS = 1e-9
+
+
 def simulate(prices: pd.Series, entry: pd.Timestamp, rule: dict):
+    """(return, month number, why the trade ended) for one name and one rule.
+
+    The entry month is not checked: the first check is the last close of the
+    first full month after entry. A stop is a monthly close rule, so a stock
+    that gaps down through it is sold at that close, not at the stop price.
+    """
     end = entry + pd.DateOffset(months=12)
-    stops = month_ends(prices, entry, end).iloc[1:]  # check after the first month
+    stops = month_ends(prices, entry, end).iloc[1:]
     entry_price = float(prices.loc[entry:].iloc[0])
     path = prices.loc[entry:end]
     if path.empty:
@@ -92,17 +104,17 @@ def simulate(prices: pd.Series, entry: pd.Timestamp, rule: dict):
     for i, (_, px) in enumerate(stops.items(), start=1):
         ret = px / entry_price - 1
         peak = max(peak, float(px))
-        if "trail" in rule and px / peak - 1 <= rule["trail"]:
+        if "trail" in rule and px / peak - 1 <= rule["trail"] + EPS:
             return ret, i, "stop"
-        if "stop" in rule and ret <= rule["stop"]:
+        if "stop" in rule and ret <= rule["stop"] + EPS:
             return ret, i, "stop"
-        if "target" in rule and ret >= rule["target"]:
+        if "target" in rule and ret >= rule["target"] - EPS:
             return ret, i, "target"
         if i >= months:
             return ret, i, "time"
-    # ran out of data: delisted, or 12 months reached
+    # Ran out of data: the company left, or its last month is not a full year.
     ret = float(path.iloc[-1]) / entry_price - 1
-    return ret, 12, ("delisted" if last_date < end - pd.Timedelta(days=20) else "hold")
+    return ret, len(stops), ("delisted" if last_date < end - pd.Timedelta(days=20) else "hold")
 
 
 def main() -> None:
@@ -116,7 +128,10 @@ def main() -> None:
     d["score"] = score(d)
     prices = {}
     rows = []
-    years = sorted(y for y in d["year"].unique() if y <= 2024)
+    counts: dict[int, int] = {}
+    # Every year the panel holds a complete forward return for. The cutoff used
+    # to be 2024, which silently dropped a finished 2025 window.
+    years = sorted(int(y) for y in d["year"].unique())
     for y in years:
         g = d[d["year"] == y].dropna(subset=["score"])
         if len(g) < 8:
@@ -133,6 +148,7 @@ def main() -> None:
             if entry.empty:
                 continue
             rows.append((y, t, entry.index[0], px))
+            counts[y] = counts.get(y, 0) + 1
     print(f"{len(rows)} trades with price data, {len(prices)} names checked", flush=True)
 
     out = []
@@ -150,7 +166,10 @@ def main() -> None:
             by_year.setdefault(y, []).append(ret)
         if not rets:
             continue
-        yr_cagr = np.prod([1 + np.mean(v) for v in by_year.values()]) ** (1 / len(by_year)) - 1
+        # A year whose average return is -100% or worse would make the product
+        # zero or negative; growth is floored so the root stays real.
+        growth = [max(1.0 + float(np.mean(v)), 1e-6) for v in by_year.values()]
+        yr_cagr = float(np.prod(growth)) ** (1 / len(by_year)) - 1
         per_rule[label] = {"mean": np.mean(rets), "median": np.median(rets), "worst": np.min(rets),
                            "share_down_20": np.mean([r < -0.2 for r in rets]),
                            "cagr": yr_cagr, "years": len(by_year), "trades": len(rets), "exits": exits}
@@ -159,13 +178,21 @@ def main() -> None:
         out.append({"rule": label, **s, "vs_hold": (s["cagr"] - base) * 100})
     res = pd.DataFrame(out).sort_values("cagr", ascending=False)
     REPORT.parent.mkdir(parents=True, exist_ok=True)
+    lo, hi = (min(counts.values()), max(counts.values())) if counts else (0, 0)
+    per_year = len(rows) / max(len(counts), 1)
     lines = ["# Sell rules", "",
-             f"Trades: {len(rows)}. Buy rule: best fifth of the panel each July.",
-             "A price file that ends early means delisting; the trade ends there.",
-             "Rules are checked once a month, on the last close. A stock that gaps down "
-             "through a stop is sold at the gapped price, so a stop cannot cap every loss.",
-             "The sample is small: about 9 trades a year, survivors only until the "
-             "delisted prices are all in.", "",
+             f"Trades: {len(rows)}. One trade is one name, bought at the first July close and "
+             f"held for up to a year. The buy rule takes the best fifth of the panel each July: "
+             f"{lo} to {hi} names a year, {per_year:.0f} on average.",
+             f"Years {min(counts)}-{max(counts)}, every year the panel has a complete 12-month "
+             "return for. The newest year has none yet, so it is not used.",
+             "Rules are checked on the last close of each full month after entry. The entry "
+             "month is not checked. A stock that gaps down through a stop is sold at the "
+             "gapped close, so a stop cannot cap every loss.",
+             "The ranking is the pooled one used in the rest of this project: every "
+             "company-year is ranked against every other, not inside its own year.",
+             "A price file that ends early means the company left the index. The trade then "
+             "ends at the last price we have, which is how a real loss shows up.", "",
              "| Exit rule | Return a year | Meaning | vs hold | Trades | Worst trade | Stops | Targets |", "|---|---|---|---|---|---|---|---|"]
     for _, r in res.iterrows():
         lines.append(f"| {r['rule']} | {r['cagr'] * 100:+.1f}% | {r['mean'] * 100:+.1f}% a trade | "
@@ -176,5 +203,58 @@ def main() -> None:
     print(res[["rule", "cagr", "mean", "worst", "trades"]].to_string(index=False))
 
 
+def _check() -> int:
+    """Hand-worked cases for the exit rules. Exit 1 on any wrong answer.
+
+    One price per month end, so the month number in the answer can be counted
+    by eye. The entry month is July; the first check is the end of August.
+    """
+    idx = pd.to_datetime(["2020-07-01", "2020-07-31", "2020-08-31", "2020-09-30",
+                          "2020-10-30", "2020-11-30", "2020-12-31", "2021-01-29",
+                          "2021-02-26", "2021-03-31", "2021-04-30", "2021-05-28",
+                          "2021-06-30"])
+
+    def run(values, rule):
+        series = pd.Series(values, index=idx[:len(values)])
+        return simulate(series, idx[0], rule)
+
+    flat = [100, 100]
+    cases = [
+        # exactly -10% must fire, though 90 / 100 - 1 is -0.09999999999999998
+        ("stop at exactly -10%", run(flat + [90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100],
+                                     {"stop": -0.10}), (-0.10, 1, "stop")),
+        # a gap through the stop is sold at the gapped close, not at -10%
+        ("gap through -10%", run(flat + [80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90],
+                                  {"stop": -0.10}), (-0.20, 1, "stop")),
+        ("target +20% in month 2", run(flat + [105, 120, 121, 122, 123, 124, 125, 126, 127,
+                                               128, 129], {"target": 0.20}), (0.20, 2, "target")),
+        # peak 120, then 100: -16.7% from the peak, which is a -15% trailing stop
+        ("trailing -15% from 120", run(flat + [110, 120, 100, 101, 102, 103, 104, 105, 106,
+                                              107, 108], {"trail": -0.15}), (0.0, 3, "stop")),
+        ("exit after 3 months", run(flat + [101, 102, 103, 104, 105, 106, 107, 108, 109, 110,
+                                            111], {"months": 3}), (0.03, 3, "time")),
+        # two closes: July is the entry month, so only August is a full month
+        ("data ends early", run([100, 100, 101], {"months": 6}), (0.01, 1, "delisted")),
+        ("stop -20 / target +30", run(flat + [105, 110, 115, 120, 125, 130, 131, 132, 133,
+                                              134, 135], {"stop": -0.20, "target": 0.30}),
+         (0.30, 6, "target")),
+    ]
+    bad = 0
+    for label, got, want in cases:
+        if got is None:
+            print(f"FAIL {label}: no result")
+            bad += 1
+            continue
+        ret, month, why = got
+        ok = abs(ret - want[0]) < 1e-6 and month == want[1] and why == want[2]
+        print(f"{'ok  ' if ok else 'FAIL'} {label}: {ret:+.4f} month {month} {why}"
+              + ("" if ok else f"  (want {want[0]:+.4f} month {want[1]} {want[2]})"))
+        bad += 0 if ok else 1
+    print(f"sell_rules_check: {'PASS' if not bad else 'FAIL'} ({len(cases)} cases)")
+    return 0 if not bad else 1
+
+
 if __name__ == "__main__":
+    if "--check" in sys.argv:
+        raise SystemExit(_check())
     main()

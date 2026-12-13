@@ -54,6 +54,10 @@ def save_scan(df: pd.DataFrame, slot: str = "manual",
     folder.mkdir(parents=True, exist_ok=True)
 
     out = df[_scalar_columns(df)].copy()
+    # Re-saving a frame that came from the archive already has these columns.
+    for col in ("saved_utc", "slot"):
+        if col in out.columns:
+            out = out.drop(columns=[col])
     for col in out.columns:
         if pd.api.types.is_float_dtype(out[col]):
             # Four decimals is far more than a backtest needs and keeps the
@@ -81,22 +85,44 @@ def save_scan(df: pd.DataFrame, slot: str = "manual",
         "file": path.name,
         "bytes": int(path.stat().st_size),
     }
-    index = INDEX if folder == SCANS else folder / "index.csv"
-    old = pd.read_csv(index) if index.exists() else pd.DataFrame(columns=INDEX_COLUMNS)
+    # A broken index must stop the save. Appending to it would write a new file
+    # that no reader can trust, and the history would be lost for good.
+    index = (folder or SCANS) / "index.csv"
+    old = read_index(folder)
     new = pd.concat([old, pd.DataFrame([row])], ignore_index=True)
     index.parent.mkdir(parents=True, exist_ok=True)
     new.to_csv(index, index=False)
     return path
 
 
+class BadIndex(RuntimeError):
+    """The index file exists but is not a scan index. Never overwrite it."""
+
+
 def read_index(folder: Path | None = None) -> pd.DataFrame:
     path = (folder or SCANS) / "index.csv"
-    return pd.read_csv(path) if path.exists() else pd.DataFrame(columns=INDEX_COLUMNS)
+    if not path.exists():
+        return pd.DataFrame(columns=INDEX_COLUMNS)
+    try:
+        got = pd.read_csv(path)
+    except Exception as exc:
+        raise BadIndex(f"{path.name} will not read: {type(exc).__name__}") from exc
+    missing = [c for c in INDEX_COLUMNS if c not in got.columns]
+    if missing:
+        raise BadIndex(f"{path.name} has no {', '.join(missing)} column")
+    return got
 
 
 def write_report(folder: Path | None = None) -> Path:
     """A short page a person can read: what is saved, newest first."""
-    index = read_index(folder)
+    try:
+        index = read_index(folder)
+    except BadIndex as exc:
+        REPORT.parent.mkdir(parents=True, exist_ok=True)
+        REPORT.write_text("# Saved scans\n\nThe index will not read: " + str(exc) +
+                          "\n\nNo scan can be listed until it is fixed. The saved files "
+                          "themselves are not touched by this page.\n")
+        return REPORT
     lines = ["# Saved scans", "",
              "Every scan is kept in full under `cache/scans`, one compressed file per run.",
              "The scan log keeps the first row per name and day; this keeps every run, with "
@@ -124,9 +150,12 @@ def write_report(folder: Path | None = None) -> Path:
 
 def check(folder: Path | None = None) -> tuple[bool, str]:
     """Every index row must point at a readable file with the same row count."""
-    index = read_index(folder)
+    try:
+        index = read_index(folder)
+    except BadIndex as exc:
+        return False, str(exc)
     if index.empty:
-        return True, "no scans saved yet"
+        return True, "no scans saved yet, so there is nothing to check"
     folder = folder or SCANS
     bad = []
     for _, r in index.iterrows():

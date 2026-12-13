@@ -105,6 +105,10 @@ def _robustness() -> dict:
     if m:
         out["methods_tried"] = int(m.group(1).replace(",", ""))
     m = re.search(r"a Sharpe of [-\d.]+ is not distinguishable from luck\s*\(\s*(\d+)%", text)
+    if not m:
+        # The report was reworded in 2026-12 and the old sentence is gone. Accept
+        # the plain form too, so a wording change cannot empty a headline number.
+        m = re.search(r"deflated score is (\d+)%", text)
     if m:
         out["deflated_prob_pct"] = int(m.group(1))
     m = re.search(r"Walk-forward: \*\*passes in (\d+) of (\d+) windows\*\*", text)
@@ -148,7 +152,9 @@ def _alpha() -> float | None:
         if line.startswith("| alpha |"):
             cells = [c.strip() for c in line.strip().strip("|").split("|")]
             if len(cells) >= 2:
-                m = re.fullmatch(r"([+-]?\d+\.\d)%", cells[1])
+                # The cell reads "-1.1% a year" so a beta row cannot be
+                # mistaken for a return; accept the words and the bare number.
+                m = re.fullmatch(r"([+-]?\d+\.\d)%( a year)?", cells[1])
                 if m:
                     return round(float(m.group(1)), 1)
     return None
@@ -165,11 +171,16 @@ def _preset_short_list() -> dict:
     """
     out = {"four_signal_mean": None, "four_signal_mean_years": None,
            "four_signal_p_adj6": None}
+    header: dict[str, int] = {}
     for line in _read(REPORTS / "preset_methods.md").splitlines():
+        if line.startswith("| Method |"):
+            # Column names, not positions: the table gained a p exact t column
+            # once, and a fixed index silently picked the wrong p.
+            header = {c.strip(): i for i, c in
+                      enumerate(line.strip().strip("|").split("|"))}
+            continue
         if not line.startswith("| Book/market + gross profit/assets + accruals + Ohlson O |"):
             continue
-        # cells[0] is the method name. Then: mean, all years, years beaten,
-        # turnover, t, p, p after 6 tests.
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         if len(cells) < 8:
             return out
@@ -178,9 +189,10 @@ def _preset_short_list() -> dict:
             out["four_signal_mean"] = round(float(m.group(1)), 1)
         if re.fullmatch(r"\d+/\d+", cells[3]):
             out["four_signal_mean_years"] = cells[3]
+        adj_col = header.get("p after 6 tests", 8)
         try:
-            out["four_signal_p_adj6"] = round(float(cells[7]), 2)
-        except ValueError:
+            out["four_signal_p_adj6"] = round(float(cells[adj_col]), 2)
+        except (ValueError, IndexError):
             pass
         return out
     return out

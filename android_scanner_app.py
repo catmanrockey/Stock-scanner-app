@@ -3019,8 +3019,8 @@ LEADER_TESTS: list = [
     # drift away from the evidence.
     {"name": "Value + quality trio", "tested": "Piotroski + shareholder yield + low PEG",
      "note": "Piotroski's checks, cash paid to owners, and a low price against earnings. "
-             "The strongest result in the search, but weak in mid-caps. PEG is not computed "
-             "in this app, so P/E stands in for it.",
+             "One of the strongest results in the search (+4.4 large caps), but weak in "
+             "mid-caps (+1.6). PEG is not computed in this app, so P/E stands in for it.",
      "parts": [("_pio", True, "Piotroski"), ("Shareholder Yield %", True, "Shareholder yield %"),
                ("P/E", False, "P/E")]},
     {"name": "Fama-French value", "tested": "book/market",
@@ -3057,23 +3057,30 @@ LEADER_TESTS: list = [
      "note": "A low price with the business still earning well. Growth at a fair price.",
      "parts": [("P/E", False, "P/E"), ("GP/Assets %", True, "Gross profit / assets %")]},
     {"name": "Quality minus junk", "tested": "Quality minus Junk (AQR): profit, safety",
-     "note": "Profitability plus safety, the AQR idea. Shown because funds run it.",
+     "note": "Profitability plus safety, the AQR idea. Shown because funds run it. The "
+             "tested version is gross profit/assets, accruals and Ohlson O; accruals is read "
+             "here from cash conversion, the same stand-in the low-accruals test uses.",
      "parts": [("GP/Assets %", True, "Gross profit / assets %"),
-               ("Altman Z", True, "Altman Z"), ("Ohlson O", False, "Ohlson O")]},
+               ("Cash Conv %", True, "Cash conversion % (low accruals)"),
+               ("Ohlson O", False, "Ohlson O")]},
     {"name": "Fama-French profitability (RMW)", "tested": "gross profit/assets",
-     "note": "Gross profit over assets. Real in the literature, negative in our sample.",
+     "note": "Gross profit over assets. Real in the literature, negative in large caps "
+             "(-2.8) and flat in mid-caps (+0.5) in our sample.",
      "parts": [("GP/Assets %", True, "Gross profit / assets %")]},
     {"name": "Fama-French momentum", "tested": "momentum 12-1",
      "note": "Price gain over the past year, skipping the last month.",
      "parts": [("12-1M Mom %", True, "12-1 month momentum %")]},
     {"name": "Low volatility", "tested": "low volatility",
-     "note": "Quiet stocks, measured over three years.",
+     "note": "Quiet stocks. The tested number uses one year of daily returns; this table "
+             "ranks three years. The two usually agree, but it is not the same measurement.",
      "parts": [("3Y Vol %", False, "3Y volatility %")]},
     {"name": "Near 52-week high", "tested": "near 52w high",
      "note": "Price close to its high for the year.",
      "parts": [("52W Pos %", True, "52-week position %")]},
     {"name": "Magic Formula", "tested": "Magic Formula (Greenblatt): EBIT/EV + ROC",
-     "note": "Greenblatt's screen: cheap on earnings and high return on capital.",
+     "note": "Greenblatt's screen: cheap on earnings and high return on capital. EBIT/EV is "
+             "read here as P/E, and return on capital as gross profit/assets, so this is a "
+             "close stand-in, not the original formula.",
      "parts": [("P/E", False, "P/E"), ("GP/Assets %", True, "Gross profit / assets %")]},
     {"name": "Low asset growth", "tested": "low asset growth",
      "note": "Companies that grow their balance sheet slowly.",
@@ -3610,6 +3617,11 @@ def render_test_leaders(df: pd.DataFrame) -> None:
     if not per_test:
         st.info("Run a scan first. The page needs the scan results to rank.")
         return
+    if len(per_test) < len(LEADER_TESTS):
+        shown = {t["name"] for t in per_test}
+        hidden = [spec["name"] for spec in LEADER_TESTS if spec["name"] not in shown]
+        st.caption(f"{len(per_test)} of {len(LEADER_TESTS)} tests have enough numbers in this "
+                   f"scan. Not shown today: {', '.join(hidden)}.")
 
     if not board.empty:
         st.markdown("#### Names that appear in more than one top ten")

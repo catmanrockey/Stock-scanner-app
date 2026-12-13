@@ -2,8 +2,9 @@
 """Build data/panel.csv: one row per company-year, for every S&P 500 member.
 
 The number a screen would see on July 1 of a year, plus the return over the next
-twelve months. Delisted members are included, and a price file that stops early
-marks the loss at its last trade, so failures stay in the sample.
+twelve months. Delisted members are included. A price file that stops more
+than 20 days before the year end is skipped, because a part-year is not a
+12-month return; the loss is not invented from a shorter window.
 
 Fundamentals come from the SEC XBRL "frames" API: one request returns a tag for
 every company in one period, which is far lighter than a companyfacts file per
@@ -35,6 +36,9 @@ except Exception:         # a renamed ticker is then left unresolved
     def change_date(t: str) -> str | None:
         return None
 import requests
+
+# One window rule for both builders: a part-year is not a 12-month return.
+from build_panel import window_covered  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "cache"
@@ -228,6 +232,10 @@ def price_signals(s: pd.Series, day: pd.Timestamp, next_day: pd.Timestamp) -> di
                                            and np.isfinite(start)) else np.nan
     # Bali's MAX: the mean of the five best days. Lottery-like names underperform.
     max_ret = float(rets.nlargest(5).mean()) if len(rets) >= 120 else np.nan
+    # A series that stops before the 12-month mark is not a 12-month return.
+    # Same rule and same trap as build_panel.py (XEC 2019, VAR 2020).
+    if not later.empty and not window_covered(later.index[-1], next_day):
+        end = np.nan
     return {
         "price": start,
         "fwd": (end / start - 1.0) if (np.isfinite(start) and start > 0 and np.isfinite(end)) else np.nan,
@@ -279,7 +287,8 @@ def f_score(cur: dict, prev: dict, cik: int) -> float:
     lev_t = ratio(g(cur, "debt"), g(cur, "assets"))
     lev_p = ratio(g(prev, "debt"), g(prev, "assets"))
     if np.isfinite(lev_t) and np.isfinite(lev_p):
-        checks.append(1 if lev_t <= lev_p else 0)
+        # A decrease only: equal leverage is not an improvement (Piotroski).
+        checks.append(1 if lev_t < lev_p else 0)
     cr_t = ratio(g(cur, "curr_a"), g(cur, "curr_l"))
     cr_p = ratio(g(prev, "curr_a"), g(prev, "curr_l"))
     if np.isfinite(cr_t) and np.isfinite(cr_p):
@@ -437,7 +446,16 @@ def main() -> None:
             fcf_a = ratio(cfo - pick(cur, "capex", cik), assets) if np.isfinite(cfo) else np.nan
             roic = ratio(ebit, equity_now + debt - cash) \
                 if (np.isfinite(equity_now) and equity_now + debt - cash > 0) else np.nan
+            # Guards copied from build_panel.py: a thin equity base gives ROIC in
+            # the thousands of percent, and a wrong revenue tag gives a margin
+            # above 100%. One such row would top a rank.
+            if np.isfinite(roic):
+                roic = float(np.clip(roic, -2.0, 2.0))
+            if np.isfinite(noa):
+                noa = float(np.clip(noa, -3.0, 3.0))
             gp_margin = ratio(gp, pick(cur, "rev", cik))
+            if np.isfinite(gp_margin) and not (-1.0 < gp_margin < 1.0):
+                gp_margin = np.nan
             # Altman Z: higher is safer. Needs working capital and retained earnings.
             wc = pick(cur, "curr_a", cik) - pick(cur, "curr_l", cik)
             re_e = pick(cur, "re_earn", cik)

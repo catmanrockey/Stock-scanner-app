@@ -149,17 +149,17 @@
     {
       "name": "Bootstrap of the yearly spread, 2,000 draws",
       "result": "pass",
-      "detail": "100% of resamples keep the best mix above zero, and the range is +2.4 to +9.1 points a year."
+      "detail": "99% of resamples keep the winner above zero, and the range is +1.2 to +8.7 points a year."
     },
     {
       "name": "Walk-forward, weights frozen on old years",
       "result": "partial",
-      "detail": "passed in 1 of 2 windows. Frozen weights gave: 2017-2020 -5.0 points, 1/4 years beaten; 2021-2025 +2.5 points, 4/5 years beaten."
+      "detail": "passed in 1 of 2 windows. With pooled ranks (2017-2020 -5.0 points, 1/4 years; 2021-2025 +2.5 points, 4/5 years). Ranking each year on its own gives 1 of 2 (2017-2020 +0.9 points, 2/4 years; 2021-2025 +2.7 points, 4/5 years). One of the two windows fails either way, so the out-of-sample test is not passed."
     },
     {
       "name": "Deflated Sharpe, after every method tried",
       "result": "fail",
-      "detail": "After 2,062 methods are counted, a Sharpe of 0.64 is not distinguishable from luck (55%, below the 95% bar)."
+      "detail": "With 2,062 methods counted, the bar is a Sharpe of 0.61. The winner reaches 0.54, so the deflated score is 40%, below the 95% bar."
     },
     {
       "name": "Alpha against market, size, value, profit, investment, momentum",
@@ -169,12 +169,12 @@
     {
       "name": "Sector-neutral ranking",
       "result": "pass",
-      "detail": "ranking inside sectors beat the whole-index rank by 0.7 points a year, in 8 of 16 years. The app still ranks across the whole index, so this is not used yet."
+      "detail": "ranking inside sectors beat the whole-index rank by 0.8 points a year, in 8 of 16 years. The app still ranks across the whole index, so this is not used yet."
     },
     {
       "name": "Survivorship: the names that left the index",
       "result": "pass",
-      "detail": "with the missing names left out the spread is +4.0 points a year, 10/16 years. With every missing name counted as a total loss it is +13.7 points, 16/16 years. Counting the failures makes the result larger, not smaller."
+      "detail": "with the missing names left out the spread is +4.0 points a year, 10/16 years. With every missing name counted as a total loss it is +12.2 points, 15/16 years. Counting the failures makes the result larger, not smaller."
     }
   ],
   "failed_tests": [
@@ -242,11 +242,18 @@
     "sell_alerts": 2,
     "days": 1,
     "finished_12m": 0,
-    "verdict": "Too early. The bar needs 30 finished buy alerts at 12 months; there are 0. No verdict yet."
+    "verdict": "Too early. The bar needs 30 finished buy alerts at 12 months; there are 0. No verdict yet.",
+    "bar_finished": 30,
+    "bar_beat": 55
   },
+  "point_in_time": {
+    "checked": 2213,
+    "changed_5pct": 3.3
+  },
+  "missing_sources": [],
   "panel_rows": 4731,
   "methods_tried": 2062,
-  "generated": "2026-12-13T03:28:45Z",
+  "generated": "2026-12-13T06:03:19Z",
   "source_files": [
     "factor_lab.csv",
     "factor_lab_mid.csv",

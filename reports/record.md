@@ -1,6 +1,6 @@
 # The whole record
 
-Written 2026-12-13 03:28 UTC by `tools/record_report.py`.
+Written 2026-12-13 06:03 UTC by `tools/record_report.py`.
 
 We tested 2,062 ways to rank stocks on 4,731 company-years. One method is frozen for the forward record: the four-signal mix. After costs it beat the average member of the index by a few points a year. It is not a proven edge. The deflated Sharpe fails, the walk-forward test passed in 1 of 2 windows, and the alpha against a simple factor mix is negative. The point of this page is that you can see all of that, not just the good part.
 
@@ -35,12 +35,12 @@ Each row is one year's return, so the rows do not add up. The all-years figure c
 
 | Check | Result | What it found |
 |---|---|---|
-| Bootstrap of the yearly spread, 2,000 draws | pass | 100% of resamples keep the best mix above zero, and the range is +2.4 to +9.1 points a year. |
-| Walk-forward, weights frozen on old years | partly | passed in 1 of 2 windows. Frozen weights gave: 2017-2020 -5.0 points, 1/4 years beaten; 2021-2025 +2.5 points, 4/5 years beaten. |
-| Deflated Sharpe, after every method tried | fail | After 2,062 methods are counted, a Sharpe of 0.64 is not distinguishable from luck (55%, below the 95% bar). |
+| Bootstrap of the yearly spread, 2,000 draws | pass | 99% of resamples keep the winner above zero, and the range is +1.2 to +8.7 points a year. |
+| Walk-forward, weights frozen on old years | partly | passed in 1 of 2 windows. With pooled ranks (2017-2020 -5.0 points, 1/4 years; 2021-2025 +2.5 points, 4/5 years). Ranking each year on its own gives 1 of 2 (2017-2020 +0.9 points, 2/4 years; 2021-2025 +2.7 points, 4/5 years). One of the two windows fails either way, so the out-of-sample test is not passed. |
+| Deflated Sharpe, after every method tried | fail | With 2,062 methods counted, the bar is a Sharpe of 0.61. The winner reaches 0.54, so the deflated score is 40%, below the 95% bar. |
 | Alpha against market, size, value, profit, investment, momentum | fail | -1.1% a year, t -0.33. The strategy does not beat a simple factor mix. |
-| Sector-neutral ranking | pass | ranking inside sectors beat the whole-index rank by 0.7 points a year, in 8 of 16 years. The app still ranks across the whole index, so this is not used yet. |
-| Survivorship: the names that left the index | pass | with the missing names left out the spread is +4.0 points a year, 10/16 years. With every missing name counted as a total loss it is +13.7 points, 16/16 years. Counting the failures makes the result larger, not smaller. |
+| Sector-neutral ranking | pass | ranking inside sectors beat the whole-index rank by 0.8 points a year, in 8 of 16 years. The app still ranks across the whole index, so this is not used yet. |
+| Survivorship: the names that left the index | pass | with the missing names left out the spread is +4.0 points a year, 10/16 years. With every missing name counted as a total loss it is +12.2 points, 15/16 years. Counting the failures makes the result larger, not smaller. |
 
 3 of 6 checks pass. That is why this is sold as a research tool with a visible record, not as a signal service.
 
@@ -67,7 +67,7 @@ The bar was fixed before the answers arrived: 30 finished buy alerts at 12 month
 
 ## What would change our mind
 
-1. **Thirty finished buy alerts** that clear the bar above. Real money, real dates.
+1. **30 finished buy alerts** that clear the bar above. Real money, real dates.
 2. **Point-in-time fundamentals.** A check of 2,213 company-years found 3.3% of filed numbers changed later, so the backtest carries a small optimism. A paid feed would remove it.
 3. **A better test of the same four signals.** More years, or a market outside the United States. Not another search on this panel.
 

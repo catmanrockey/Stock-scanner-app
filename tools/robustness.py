@@ -1,24 +1,32 @@
 #!/usr/bin/env python3
 """Test whether the research edge is real, or a lucky draw.
 
-The method search tries about 500 weight mixes and keeps the best one. That
-search is a lottery unless the winner survives three checks:
+The method search tries many weight mixes and keeps the best one by a fixed
+rule: the highest of the two weaker 8-year spreads. That search is a lottery
+unless the winner survives three checks:
 
-  1. Bootstrap: resample the years with replacement and see how often the mean
-     yearly spread is still above zero.
-  2. Deflated Sharpe: the winner's Sharpe, reduced by the fact that about 500
+  1. Bootstrap: resample the years with replacement and see how often the
+     compounded spread is still above zero.
+  2. Deflated Sharpe: the winner's Sharpe, reduced by the fact that 2,062
      methods were tried. Bailey and Lopez de Prado (2014) give the formula.
   3. Walk-forward: pick the weights on old years only, then trade the next years
      with those frozen weights. Repeat with a later split.
 
-The scoring, the yearly hold and the spread are copied from
-tools/method_search.py, so the numbers match that report. The copy is deliberate:
-two processes must be able to run side by side without one changing the other.
+Two things are checked here that earlier versions of this report did not say:
 
-The script writes reports/robustness.md and prints the same numbers.
+  * The saved search table (reports/method_search.csv) was built on an older
+    panel. Every candidate is recomputed on today's panel, and the winner is
+    chosen from that recomputation, not from the saved number.
+  * Ranking can be done across all years together (as method_search did) or
+    inside each year (what a live screen does). Both are shown, because the
+    answer to the walk-forward test depends on which one you use.
+
+The scoring and the yearly hold copy tools/method_search.py, so a spread here
+means the same thing as a spread there.
 
 Usage:
     python3 tools/robustness.py
+    python3 tools/robustness.py --check     # hand-worked cases only, no data
 """
 import sys
 import time
@@ -39,6 +47,7 @@ CORE = ["book/market", "earnings yield", "gross profit/assets",
 SIMPLE_PAIR = {"book/market": 1.0, "gross profit/assets": 1.0}
 N_BOOT = 2000
 SEED = 7
+HALF = 2017          # first half ends here, second half starts the year after
 
 # The 12 signals this report needs, read from the one shared table. The other
 # 11 exist for other tools; this report keeps its own short list on purpose.
@@ -51,6 +60,7 @@ CLIP = {"bm": (-0.5, 5.0), "ey": (-50, 50), "gpa": (-1, 2), "sy": (-20, 20),
         "accruals": (-1, 1)}
 
 
+# ----------------------------------------------------------------- the panel
 def load(path: Path) -> pd.DataFrame:
     d = pd.read_csv(path).dropna(subset=["fwd"]).copy()
     for col, hi in (("bm", 20.0), ("ey", 200.0), ("sy", 150.0)):
@@ -61,11 +71,18 @@ def load(path: Path) -> pd.DataFrame:
     return d
 
 
-def score_frame(d: pd.DataFrame, weights: dict) -> pd.Series:
+def score_frame(d: pd.DataFrame, weights: dict, by_year: bool = False) -> pd.Series:
+    """Weighted mean of rank percentiles, 0 to 1.
+
+    by_year=False ranks every row against every other row in the frame, which is
+    what tools/method_search.py does. by_year=True ranks inside each year, which
+    is what a screen does: on one day you can only compare the names you see.
+    """
     parts = []
     for name, w in weights.items():
         col, higher = SIGNALS[name]
-        r = pd.to_numeric(d[col], errors="coerce").rank(pct=True)
+        s = pd.to_numeric(d[col], errors="coerce")
+        r = s.groupby(d["year"]).rank(pct=True) if by_year else s.rank(pct=True)
         if not higher:
             r = 1.0 - r
         parts.append(r * w)
@@ -86,14 +103,52 @@ def yearly(d: pd.DataFrame, score: pd.Series, frac: float = 0.2):
     return out
 
 
-def spread_stats(rows) -> dict:
-    """Same definitions as method_search.stats: CAGR of the picks minus the universe."""
+def _growth(returns) -> float:
+    if not len(returns):
+        return 0.0
+    return float(np.prod([1 + r for r in returns]) ** (1 / len(returns)) - 1)
+
+
+def half_spread(rows, first: bool) -> float:
+    part = [r for r in rows if (r[0] <= HALF if first else r[0] > HALF)]
+    if not part:
+        return 0.0
+    return (_growth([r[1] for r in part]) - _growth([r[2] for r in part])) * 100
+
+
+def evaluate(d: pd.DataFrame, weights: dict, by_year: bool = False) -> dict:
+    """Every number a row needs, from one pass over the years."""
+    rows = yearly(d, score_frame(d, weights, by_year=by_year))
     if not rows:
         return {}
-    p = np.prod([1 + r[1] for r in rows]) ** (1 / len(rows)) - 1
-    u = np.prod([1 + r[2] for r in rows]) ** (1 / len(rows)) - 1
+    x = pd.Series({r[0]: (r[1] - r[2]) * 100.0 for r in rows}).sort_index()
+    first, second = half_spread(rows, True), half_spread(rows, False)
+    return {
+        "rows": rows, "x": x,
+        "cagr": _growth([r[1] for r in rows]) * 100,
+        "universe": _growth([r[2] for r in rows]) * 100,
+        "spread": (_growth([r[1] for r in rows]) - _growth([r[2] for r in rows])) * 100,
+        "beat": sum(1 for r in rows if r[1] > r[2]), "years": len(rows),
+        "first": first, "second": second, "worst": min(first, second),
+        "mean_year": float(x.mean()),
+    }
+
+
+def spread_stats(rows) -> dict:
+    """Compatibility helper: the same numbers from a yearly() result."""
+    if not rows:
+        return {}
+    p, u = _growth([r[1] for r in rows]), _growth([r[2] for r in rows])
+    first = [r for r in rows if r[0] <= HALF]
+    second = [r for r in rows if r[0] > HALF]
+
+    def sp(part):
+        return (_growth([r[1] for r in part]) - _growth([r[2] for r in part])) * 100
+
     return {"cagr": p * 100, "universe": u * 100, "spread": (p - u) * 100,
-            "beat": sum(1 for r in rows if r[1] > r[2]), "years": len(rows)}
+            "beat": sum(1 for r in rows if r[1] > r[2]), "years": len(rows),
+            "first": sp(first), "second": sp(second),
+            "worst": min(sp(first), sp(second))}
 
 
 def parse_weights(label: str) -> dict:
@@ -112,13 +167,7 @@ def parse_weights(label: str) -> dict:
     return out
 
 
-def yearly_spreads(d: pd.DataFrame, weights: dict) -> pd.Series:
-    rows = yearly(d, score_frame(d, weights))
-    if not rows:
-        return pd.Series(dtype=float)
-    return pd.Series({r[0]: (r[1] - r[2]) * 100.0 for r in rows}).sort_index()
-
-
+# ------------------------------------------------------------------ statistics
 def sharpe(x: pd.Series) -> float:
     sd = x.std(ddof=1) if len(x) > 2 else np.nan
     if not np.isfinite(sd) or sd == 0:
@@ -127,9 +176,11 @@ def sharpe(x: pd.Series) -> float:
 
 
 def deflated_sharpe(sr: float, x: pd.Series, n_trials: int, var_sr: float):
-    """Probability the true Sharpe is above zero after the trials are counted.
+    """Probability the observed Sharpe beats the best of n_trials lucky draws.
 
-    Bailey and Lopez de Prado (2014), "The Deflated Sharpe Ratio".
+    Bailey and Lopez de Prado (2014), "The Deflated Sharpe Ratio". The figure
+    is NOT the chance that the true Sharpe is above zero: it is the chance it
+    sits above the bar that n_trials zero-skill trials would reach by luck.
     """
     t = len(x)
     if not np.isfinite(sr) or t < 3 or not np.isfinite(var_sr) or var_sr <= 0 or n_trials < 2:
@@ -144,172 +195,326 @@ def deflated_sharpe(sr: float, x: pd.Series, n_trials: int, var_sr: float):
     return float(nd.cdf((sr - sr0) * np.sqrt(t - 1) / denom)), float(sr0)
 
 
-def bootstrap(x: pd.Series, rng, runs: int = N_BOOT):
-    vals = x.values
-    draws = rng.choice(vals, size=(runs, len(vals)), replace=True).mean(axis=1)
-    return (float(np.percentile(draws, 5)), float(np.percentile(draws, 95)),
-            float((draws > 0).mean()))
+def bootstrap(x: pd.Series, seed: int, runs: int = N_BOOT):
+    """5th and 95th percentile of the COMPOUNDED spread, and the share above 0.
+
+    Resampling the years and averaging would describe the mean year, while the
+    table shows a compounded spread. This resamples the years and recompounds,
+    so the interval belongs to the number beside it.
+    """
+    rng = np.random.default_rng(seed)
+    draws = rng.choice(x.values, size=(runs, len(x)), replace=True)
+    comp = (np.prod(1 + draws / 100.0, axis=1) ** (1.0 / draws.shape[1]) - 1) * 100
+    return float(np.percentile(comp, 5)), float(np.percentile(comp, 95)), float((comp > 0).mean())
 
 
-def fit_weights(train: pd.DataFrame) -> tuple[dict, float]:
-    """Best equal-weight mix on the training years only, by plain spread."""
-    best, best_spread = {}, -1e9
-    for k in range(1, len(CORE) + 1):
-        for combo in combinations(CORE, k):
-            w = {c: 1.0 for c in combo}
-            s = spread_stats(yearly(train, score_frame(train, w)))
-            if s and s["spread"] > best_spread:
-                best, best_spread = w, s["spread"]
-    return best, best_spread
-
-
+# ---------------------------------------------------------------- the search
 def trial_sharpes(d: pd.DataFrame, labels: list[str]) -> np.ndarray:
     out = []
     for label in labels:
         w = parse_weights(label)
         if not w:
             continue
-        x = yearly_spreads(d, w)
-        if len(x) >= 5:
-            v = sharpe(x)
+        e = evaluate(d, w)
+        if e and e["years"] >= 5:
+            v = sharpe(e["x"])
             if np.isfinite(v):
                 out.append(v)
     return np.array(out)
 
 
-def main() -> None:
-    rng = np.random.default_rng(SEED)
-    d = load(PANEL)
-    table = pd.read_csv(RESULTS)
-    best_row = table.sort_values("worst_half", ascending=False).iloc[0]
-    best_label = str(best_row["method"])
-    cases = [("Best of the search", parse_weights(best_label), best_label),
-             ("Simple value pair", dict(SIMPLE_PAIR),
-              "book/market + gross profit/assets")]
-
-    # Count every method the project tried, not only the ones this script can
-    # recompute. The search that picked the winner looked at the whole grid, so
-    # the deflation must pay for the whole grid.
-    n_trials = len(table)
-    try:
-        _grid = pd.read_csv(REPORTS / "factor_lab.csv")
-        n_trials = max(n_trials, len(_grid))
-    except Exception:
-        pass
-    trials = None
-    rows_out = []
-    for name, weights, label in cases:
-        if not weights:
+def rebuild_table(d: pd.DataFrame, labels: list[str]) -> pd.DataFrame:
+    """Every saved method, recomputed on today's panel."""
+    rows = []
+    for label in labels:
+        w = parse_weights(label)
+        if not w:
             continue
-        x = yearly_spreads(d, weights)
-        s = spread_stats(yearly(d, score_frame(d, weights)))
-        lo, hi, above = bootstrap(x, rng)
-        sr = sharpe(x)
-        if trials is None:
-            trials = trial_sharpes(d, table["method"].astype(str).tolist())
-        var_sr = float(np.var(trials, ddof=1)) if len(trials) > 2 else float("nan")
-        dsr, sr0 = deflated_sharpe(sr, x, n_trials, var_sr)
-        rows_out.append({"name": name, "label": label, "spread": s.get("spread", np.nan),
-                         "universe": s.get("universe", np.nan), "beat": s.get("beat", 0),
-                         "years": s.get("years", 0), "mean_year": float(x.mean()),
-                         "boot_lo": lo, "boot_hi": hi, "boot_pos": above,
-                         "sharpe": sr, "sr0": sr0, "dsr": dsr})
+        e = evaluate(d, w)
+        if not e:
+            continue
+        rows.append({"method": label, "spread": e["spread"], "first": e["first"],
+                     "second": e["second"], "worst": e["worst"]})
+    return pd.DataFrame(rows)
 
-    # Walk-forward: weights picked on old years, then frozen for later years.
+
+def fit_weights(train: pd.DataFrame, by_year: bool = False) -> tuple[dict, float]:
+    """Best equal-weight mix on the training years only, by plain spread."""
+    best, best_spread = {}, -1e9
+    for k in range(1, len(CORE) + 1):
+        for combo in combinations(CORE, k):
+            w = {c: 1.0 for c in combo}
+            e = evaluate(train, w, by_year=by_year)
+            if e and e["spread"] > best_spread:
+                best, best_spread = w, e["spread"]
+    return best, best_spread
+
+
+def walk_forward(d: pd.DataFrame, by_year: bool = False) -> list[dict]:
     splits = [("2010-2016", 2016, "2017-2020", 2017, 2020),
               ("2010-2020", 2020, "2021-2025", 2021, 2025)]
-    walk = []
+    out = []
     for train_label, train_end, test_label, test_start, test_end in splits:
         train = d[d["year"] <= train_end]
         test = d[(d["year"] >= test_start) & (d["year"] <= test_end)]
-        w, train_spread = fit_weights(train)
-        s = spread_stats(yearly(test, score_frame(test, w)))
-        walk.append({"train": train_label, "test": test_label,
-                     "weights": " + ".join(w) or "none",
-                     "train_spread": train_spread,
-                     "test_spread": s.get("spread", np.nan),
-                     "test_beat": s.get("beat", 0),
-                     "test_years": s.get("years", 0)})
+        w, train_spread = fit_weights(train, by_year=by_year)
+        e = evaluate(test, w, by_year=by_year)
+        out.append({"train": train_label, "test": test_label,
+                    "weights": " + ".join(w) or "none",
+                    "train_spread": train_spread,
+                    "test_spread": e.get("spread", float("nan")),
+                    "test_beat": e.get("beat", 0),
+                    "test_years": e.get("years", 0),
+                    "by_year": by_year})
+    return out
+
+
+# ------------------------------------------------------------------ self test
+def _check() -> int:
+    """Hand-worked cases. No panel, no network. Exit 1 on any wrong number."""
+    fails = []
+
+    def same(label, got, want, tol=1e-9):
+        if want is None:
+            ok = not np.isfinite(got)
+        else:
+            ok = np.isfinite(got) and abs(got - want) <= tol
+        if not ok:
+            fails.append(f"{label}: got {got!r}, want {want!r}")
+
+    # parse_weights
+    w = parse_weights("book/market(2) + Piotroski(0.5) + accruals(1)")
+    same("parse weights", sum(w.values()), 3.5)
+    same("parse weight value", w.get("Piotroski", np.nan), 0.5)
+
+    # Sharpe of a series with mean 2 and sd 1: sd(ddof=1) of [1,2,3] is 1
+    same("sharpe [1,2,3]", sharpe(pd.Series([1.0, 2.0, 3.0])), 2.0)
+
+    # Compounded spread of +10% every year for 2 years is +10%, not +20%
+    x2 = pd.Series([10.0, 10.0])
+    same("bootstrap repeat 5th", bootstrap(x2, SEED)[0], 10.0, 1e-9)
+    same("bootstrap repeat share", bootstrap(x2, SEED)[2], 1.0)
+
+    # Bootstrap of +10, -10, +10, -10 resamples the years: every draw is the
+    # geometric mean of four picks, so the answer cannot exceed +10%.
+    x4 = pd.Series([10.0, -10.0, 10.0, -10.0])
+    lo, hi, share = bootstrap(x4, SEED)
+    if not (lo <= hi <= 10.0 + 1e-9 and 0 < share < 1):
+        fails.append(f"bootstrap bounds: {lo}, {hi}, {share}")
+
+    # Deflated Sharpe, worked by hand: one series, N=2, var=1
+    x = pd.Series([1.0, 2.0, 3.0, 4.0, 5.0])
+    sr = sharpe(x)
+    nd, g = NormalDist(), 0.5772156649
+    sr0 = 1.0 * ((1 - g) * nd.inv_cdf(0.5) + g * nd.inv_cdf(1 - 1 / (2 * np.e)))
+    sk, ku = x.skew(), x.kurt() + 3
+    want = nd.cdf((sr - sr0) * np.sqrt(4) / np.sqrt(1 - sk * sr + (ku - 1) / 4 * sr ** 2))
+    same("deflated hand", deflated_sharpe(sr, x, 2, 1.0)[0], want)
+    same("deflated bar", deflated_sharpe(sr, x, 2, 1.0)[1], sr0)
+    # More trials cannot raise the score for the same Sharpe.
+    if not deflated_sharpe(sr, x, 200, 1.0)[0] < deflated_sharpe(sr, x, 2, 1.0)[0]:
+        fails.append("deflated: 200 trials scored better than 2")
+
+    # Halves: the picks make 10% a year, the universe 0%, so the spread is
+    # 10 points in both halves (a difference of growth rates, not a growth).
+    rows = [(y, 0.10, 0.0, 10) for y in range(2010, 2026)]
+    same("first half", half_spread(rows, True), 10.0, 1e-9)
+    same("second half", half_spread(rows, False), 10.0, 1e-9)
+    # A flat method has no spread, and the two halves must split at 2017/2018.
+    same("flat first half", half_spread([(2017, 0.05, 0.05, 10)], True), 0.0, 1e-12)
+    same("2017 is not in the second half", half_spread([(2017, 0.05, 0.05, 10)], False), 0.0, 1e-12)
+    same("one-sided half is zero, not NaN", half_spread([(2020, 0.1, 0.0, 10)], True), 0.0, 1e-12)
+
+    for f in fails:
+        print("FAIL", f)
+    print(f"robustness_check: {'PASS' if not fails else 'FAIL'} ({len(fails)} failed)")
+    return 1 if fails else 0
+
+
+# ----------------------------------------------------------------------- main
+def main() -> None:
+    d = load(PANEL)
+    saved = pd.read_csv(RESULTS)
+    # Five labels appear twice with identical numbers. They are one method, so
+    # they are counted once here, and the count is stated in the report.
+    labels = saved["method"].astype(str).drop_duplicates().tolist()
+    saved_pick = str(saved.sort_values("worst_half", ascending=False).iloc[0]["method"])
+
+    rebuilt = rebuild_table(d, labels)
+    winner = str(rebuilt.sort_values("worst", ascending=False).iloc[0]["method"])
+
+    # How far the saved table has drifted from a recomputation on today's panel.
+    saved_unique = saved.drop_duplicates("method")[["method", "spread"]]
+    merged = rebuilt.merge(saved_unique.rename(columns={"spread": "saved_spread"}),
+                           on="method", how="inner")
+    gap = (merged["spread"] - merged["saved_spread"]).abs()
+    drift = {"n": int(len(merged)), "close": int((gap <= 0.05).sum()),
+             "mean": float(gap.mean()) if len(gap) else float("nan"),
+             "worst": float(gap.max()) if len(gap) else float("nan"),
+             "moved": int((gap > 0.5).sum())}
+
+    # Every method the project tried is counted in the deflation, not only the
+    # ones this script can rebuild: the search that picked the winner looked at
+    # the whole grid, so the bar must cover the whole grid.
+    n_trials = len(saved)
+    try:
+        n_trials = max(n_trials, len(pd.read_csv(REPORTS / "factor_lab.csv")))
+    except Exception:
+        pass
+    trials = trial_sharpes(d, labels)
+    var_sr = float(np.var(trials, ddof=1)) if len(trials) > 2 else float("nan")
+
+    cases = [("Best of the search", winner), ("Saved pick from the table", saved_pick),
+             ("Simple value pair", "book/market + gross profit/assets")]
+    rows_out = []
+    for i, (name, label) in enumerate(cases):
+        w = parse_weights(label)
+        if not w:
+            continue
+        pooled = evaluate(d, w)
+        by_year = evaluate(d, w, by_year=True)
+        lo, hi, above = bootstrap(pooled["x"], SEED + i)
+        sr = sharpe(pooled["x"])
+        dsr, sr0 = deflated_sharpe(sr, pooled["x"], n_trials, var_sr)
+        rows_out.append({"name": name, "label": label, "e": pooled, "by_year": by_year,
+                         "boot": (lo, hi, above), "sharpe": sr, "sr0": sr0, "dsr": dsr})
+
+    walk = walk_forward(d)
+    walk_year = walk_forward(d, by_year=True)
+
+    def window_ok(r):
+        return np.isfinite(r["test_spread"]) and r["test_spread"] > 0 and r["test_beat"] * 2 > r["test_years"]
 
     checks = {
-        "bootstrap": rows_out[0]["boot_pos"] >= 0.95,
+        "bootstrap": rows_out[0]["boot"][2] >= 0.95,
         "deflated": np.isfinite(rows_out[0]["dsr"]) and rows_out[0]["dsr"] >= 0.95,
-        "walk_forward": all(np.isfinite(r["test_spread"]) and r["test_spread"] > 0 for r in walk),
+        "walk_forward": all(window_ok(r) for r in walk),
     }
     survived = all(checks.values())
 
-    REPORT.parent.mkdir(parents=True, exist_ok=True)
+    best = rows_out[0]
     out = ["# Robustness check", "",
            f"Run {time.strftime('%Y-%m-%d %H:%M')} on {len(d):,} company-years, "
-           f"{d['ticker'].nunique()} names, {int(d['year'].min())}-{int(d['year'].max())}.",
-           "", "Held: best fifth, equal weight, one year. Spread is the picked fifth "
-           "minus the average member, in points a year, compounded. "
+           f"{d['ticker'].nunique()} names, {int(d['year'].min())}-{int(d['year'].max())}.", "",
+           "Held: best fifth, equal weight, one year. **Spread is in points a year** "
+           "(the picked fifth's yearly growth minus the average member's, compounded). "
            "Mean year is the plain average of the yearly gaps, so it is higher.", "",
-           "| Portfolio | Spread | Beaten | Mean year | Bootstrap 5-95 | Share above 0 | "
-           "Sharpe | Deflated prob. |", "|---|---|---|---|---|---|---|---|"]
+           "Ranks are taken across all years together, as tools/method_search.py does. "
+           "The section on the ranking basis shows what changes when each year is ranked "
+           "on its own, which is what a screen does.", ""]
+
+    out += ["| Portfolio | Spread (pts) | Beaten | Mean year | Bootstrap 5-95 | Share above 0 | "
+            "Sharpe | Deflated |", "|---|---|---|---|---|---|---|---|"]
     for r in rows_out:
-        out.append(f"| {r['name']} | {r['spread']:+.1f}% | {r['beat']}/{r['years']} | "
-                   f"{r['mean_year']:+.1f} | {r['boot_lo']:+.1f} to {r['boot_hi']:+.1f} | "
-                   f"{r['boot_pos'] * 100:.0f}% | {r['sharpe']:.2f} | {r['dsr'] * 100:.0f}% |")
+        e = r["e"]
+        out.append(f"| {r['name']} | {e['spread']:+.1f} | {e['beat']}/{e['years']} | "
+                   f"{e['mean_year']:+.1f} | {r['boot'][0]:+.1f} to {r['boot'][1]:+.1f} | "
+                   f"{r['boot'][2] * 100:.0f}% | {r['sharpe']:.2f} | {r['dsr'] * 100:.0f}% |")
+
+    out += ["", "The bootstrap resamples the 16 years, 2,000 times, seed fixed, and "
+                "recompounds each draw, so the interval belongs to the compounded spread.", ""]
+
+    out += ["## Where the winner comes from", "",
+            f"The saved table holds {len(saved)} rows ({len(labels)} distinct methods). It does "
+            f"not match a recomputation on the current panel, so either the panel or the scoring "
+            f"code changed after the table was written. Recomputed, {drift['close']} of "
+            f"{drift['n']} methods are within 0.05 points of their saved spread, the mean gap is "
+            f"{drift['mean']:.2f} and the largest is {drift['worst']:.2f}; {drift['moved']} moved "
+            f"by more than half a point.",
+            "",
+            f"So the winner is chosen from the recomputation, by the frozen rule (the highest of "
+            f"the two weaker 8-year spreads), not from the saved number. That winner is "
+            f"**{winner}**, with halves {rebuilt.set_index('method').loc[winner, 'first']:+.1f} "
+            f"and {rebuilt.set_index('method').loc[winner, 'second']:+.1f} points. The saved "
+            f"table's own pick was {saved_pick}, which recomputes to halves "
+            f"{rebuilt.set_index('method').loc[saved_pick, 'first']:+.1f} and "
+            f"{rebuilt.set_index('method').loc[saved_pick, 'second']:+.1f}. Both are in the table "
+            f"above so the difference cannot pass unseen.",
+            ""]
+
     sd_trials = np.sqrt(np.var(trials, ddof=1)) if len(trials) > 2 else float("nan")
-    out += ["", f"Methods tried in the search: {n_trials}. Spread of the Sharpe across "
-                f"the {len(trials)} methods it could recompute: {sd_trials:.2f}.", ""]
+    out += [f"Methods tried in the search: {n_trials:,}. Spread of the Sharpe across the "
+            f"{len(trials)} methods this script could rebuild: {sd_trials:.2f}. The deflation "
+            f"bar for {n_trials:,} trials is a Sharpe of {best['sr0']:.2f}; the winner's is "
+            f"{best['sharpe']:.2f}. Deflated is the chance the winner clears that bar, not the "
+            f"chance its true Sharpe is above zero.", ""]
+
+    out += ["## Ranking basis", "",
+            "| Portfolio | Spread, all years pooled | Spread, each year ranked alone |", "|---|---|---|"]
+    for r in rows_out:
+        out.append(f"| {r['name']} | {r['e']['spread']:+.1f} | {r['by_year']['spread']:+.1f} |")
+    out += ["", "Pooling compares a 2010 name with a 2025 name, which no live screen can do. "
+                "The pooled column is kept because the frozen record was measured that way.", ""]
+
     out += ["## Walk-forward", "",
             "| Weights picked on | Frozen for | Weights | Train spread | Test spread | Test beaten |",
             "|---|---|---|---|---|---|"]
     for r in walk:
-        out.append(f"| {r['train']} | {r['test']} | {r['weights']} | {r['train_spread']:+.1f}% | "
-                   f"{r['test_spread']:+.1f}% | {r['test_beat']}/{r['test_years']} |")
+        out.append(f"| {r['train']} | {r['test']} | {r['weights']} | {r['train_spread']:+.1f} | "
+                   f"{r['test_spread']:+.1f} | {r['test_beat']}/{r['test_years']} |")
+    out += ["", "With each year ranked on its own:", "",
+            "| Weights picked on | Frozen for | Weights | Train spread | Test spread | Test beaten |",
+            "|---|---|---|---|---|---|"]
+    for r in walk_year:
+        out.append(f"| {r['train']} | {r['test']} | {r['weights']} | {r['train_spread']:+.1f} | "
+                   f"{r['test_spread']:+.1f} | {r['test_beat']}/{r['test_years']} |")
+
+    good = [r for r in walk if window_ok(r)]
+    good_year = [r for r in walk_year if window_ok(r)]
     out += ["", "## Verdict", ""]
     if survived:
-        out.append("The edge survives all three checks: the bootstrap stays above zero, the "
-                   "deflated Sharpe is high enough after counting every method tried, and the "
-                   "frozen weights still beat the average member out of sample. Keep it.")
+        out.append("The edge survives all three checks under the pooled ranking: the bootstrap "
+                   "stays above zero, the deflated Sharpe clears the bar for every method tried, "
+                   "and the frozen weights still beat the average member out of sample.")
     else:
         failed = [k for k, ok in checks.items() if not ok]
-        best = rows_out[0]
-        pair = rows_out[1] if len(rows_out) > 1 else None
         out.append("The edge does not clear every check. Failed: " + ", ".join(failed) + ".")
         out.append("")
         out.append(f"- Bootstrap: **{'passes' if checks['bootstrap'] else 'fails'}**. "
-                   f"{best['boot_pos'] * 100:.0f}% of resamples keep the best mix above zero, "
-                   f"and the range is {best['boot_lo']:+.1f} to {best['boot_hi']:+.1f} points a year.")
-        # A frozen window passes only if it keeps a positive spread and beats the
-        # average member in more than half its years. One window did not, so the
-        # word "passes" on its own would be wrong.
-        good = [r for r in walk if r["test_spread"] > 0 and r["test_beat"] * 2 > r["test_years"]]
-        detail = "; ".join(f"{r['test']} {r['test_spread']:+.1f} points, "
-                           f"{r['test_beat']}/{r['test_years']} years beaten" for r in walk)
-        out.append(f"- Walk-forward: **passes in {len(good)} of {len(walk)} windows** "
-                   f"({'passes' if len(good) == len(walk) else 'fails'}). Frozen weights gave: "
-                   f"{detail}.")
-        out.append(f"- Deflated Sharpe: **{'passes' if checks['deflated'] else 'fails'}**. After "
-                   f"{n_trials:,} methods are counted, a Sharpe of {best['sharpe']:.2f} "
-                   f"{'is' if checks['deflated'] else 'is not'} distinguishable from luck "
-                   f"({best['dsr'] * 100:.0f}%, {'' if checks['deflated'] else 'below '}the 95% bar).")
-        if pair:
+                   f"{best['boot'][2] * 100:.0f}% of resamples keep the winner above zero, and the "
+                   f"range is {best['boot'][0]:+.1f} to {best['boot'][1]:+.1f} points a year.")
+        detail = "; ".join(f"{r['test']} {r['test_spread']:+.1f} points, {r['test_beat']}/{r['test_years']} years"
+                           for r in walk)
+        detail_year = "; ".join(f"{r['test']} {r['test_spread']:+.1f} points, {r['test_beat']}/{r['test_years']} years"
+                                for r in walk_year)
+        out.append(f"- Walk-forward: **passes in {len(good)} of {len(walk)} windows** with pooled ranks "
+                   f"({detail}). Ranking each year on its own gives {len(good_year)} of "
+                   f"{len(walk_year)} ({detail_year}). One of the two windows fails either way, so "
+                   f"the out-of-sample test is not passed.")
+        out.append(f"- Deflated Sharpe: **{'passes' if checks['deflated'] else 'fails'}**. With "
+                   f"{n_trials:,} methods counted, the bar is a Sharpe of {best['sr0']:.2f}. The "
+                   f"winner reaches {best['sharpe']:.2f}, so the deflated score is "
+                   f"{best['dsr'] * 100:.0f}%, {'' if checks['deflated'] else 'below '}the 95% bar.")
+        if len(rows_out) > 2:
+            pair = rows_out[2]["e"]
             out.append("")
-            out.append(f"The simpler pair is not the answer either: Sharpe {pair['sharpe']:.2f}, "
-                       f"{pair['boot_pos'] * 100:.0f}% of resamples above zero, deflated "
-                       f"{pair['dsr'] * 100:.0f}%. "
-                       "Read it as: the signals are worth keeping, but the size of the edge is "
-                       "not established. Use the simpler mix for decisions and let the forward "
-                       "record settle it.")
-    out += ["", "Caveats: 16 yearly observations, so the confidence range is wide. Costs are "
-                "not included here. The panel starts in 2010, so 16 years is the whole record."]
+            out.append(f"The simple value pair is not the answer either: Sharpe "
+                       f"{rows_out[2]['sharpe']:.2f}, deflated {rows_out[2]['dsr'] * 100:.0f}%, "
+                       f"spread {pair['spread']:+.1f} points. Read it as: the signals are worth "
+                       f"keeping, but the size of the edge is not established.")
+
+    out += ["", "Caveats: 16 yearly observations, so the range is wide. Costs are not included "
+                "in this file. The panel starts in 2010, so 16 years is the whole record. The "
+                "search table is frozen, but the panel under it has been rebuilt since, which is "
+                "why the winner is recomputed here."]
     REPORT.write_text("\n".join(out) + "\n")
 
     for r in rows_out:
-        print(f"{r['name']}: spread {r['spread']:+.1f}%/yr, beaten {r['beat']}/{r['years']}, "
-              f"bootstrap {r['boot_lo']:+.1f} to {r['boot_hi']:+.1f} "
-              f"({r['boot_pos'] * 100:.0f}% above zero), Sharpe {r['sharpe']:.2f}, "
-              f"deflated {r['dsr'] * 100:.0f}%")
+        e = r["e"]
+        print(f"{r['name']}: spread {e['spread']:+.1f} pts/yr, beaten {e['beat']}/{e['years']}, "
+              f"bootstrap {r['boot'][0]:+.1f} to {r['boot'][1]:+.1f} ({r['boot'][2] * 100:.0f}%), "
+              f"Sharpe {r['sharpe']:.2f}, deflated {r['dsr'] * 100:.0f}% "
+              f"(bar {r['sr0']:.2f})")
     for r in walk:
-        print(f"walk-forward {r['train']} -> {r['test']}: {r['test_spread']:+.1f}%/yr, "
-              f"beaten {r['test_beat']}/{r['test_years']}")
+        print(f"walk-forward {r['train']} -> {r['test']}: {r['test_spread']:+.1f} pts/yr, "
+              f"beaten {r['test_beat']}/{r['test_years']} | by year: ", end="")
+        yr = next(y for y in walk_year if y["test"] == r["test"])
+        print(f"{yr['test_spread']:+.1f}, beaten {yr['test_beat']}/{yr['test_years']}")
     print("verdict:", "survives" if survived else "does not survive", checks)
     print("wrote", REPORT.relative_to(ROOT))
 
 
 if __name__ == "__main__":
+    if "--check" in sys.argv:
+        sys.exit(_check())
     main()

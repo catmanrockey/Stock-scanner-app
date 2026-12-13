@@ -111,12 +111,17 @@ def checks() -> list[dict]:
         out.append({"name": "Bootstrap of the yearly spread, 2,000 draws",
                     "result": "pass" if boot.group(1) == "passes" else "fail",
                     "detail": boot.group(2).strip()})
-    walk = re.search(r"Walk-forward: \*\*passes in (\d+) of (\d+) windows\*\*[^.]*\.(.+)", rob)
+    # Read to the end of the line. Stopping at the first full stop cut the
+    # detail in the middle of a number such as -5.0.
+    walk = re.search(r"Walk-forward: \*\*passes in (\d+) of (\d+) windows\*\*([^\n]*)", rob)
     if walk:
         got, total = int(walk.group(1)), int(walk.group(2))
+        detail = walk.group(3).strip().lstrip(".").strip()
+        detail = detail[:1].upper() + detail[1:] if detail else detail
         out.append({"name": "Walk-forward, weights frozen on old years",
                     "result": "pass" if got == total else ("partial" if got else "fail"),
-                    "detail": f"passed in {got} of {total} windows. " + walk.group(3).strip()})
+                    "detail": f"passed in {got} of {total} windows. {detail}" if detail
+                              else f"passed in {got} of {total} windows"})
     dfl = re.search(r"Deflated Sharpe: \*\*(passes|fails)\*\*\. (.+)", rob)
     if dfl:
         out.append({"name": "Deflated Sharpe, after every method tried",
@@ -182,16 +187,7 @@ def failed_tests() -> list[dict]:
 # ------------------------------------------------------------------- summary
 def frozen_block(big: float, mid: float, beat: int, years: int) -> dict:
     dec = _text(REPORTS / "decisions.md")
-    presets = _text(REPORTS / "preset_methods.md")
-    p6 = None
-    for line in presets.splitlines():
-        if line.startswith(f"| {FROZEN_ROW_IN_PRESETS} |"):
-            cells = [c.strip() for c in line.strip().strip("|").split("|")]
-            if len(cells) >= 8:
-                try:
-                    p6 = float(cells[-1])
-                except ValueError:
-                    p6 = None
+    p6 = preset_p6()
     date = _one(r"Frozen on (\d{4}-\d{2}-\d{2})", dec, str)
     return {
         "method": FROZEN_LABEL,
@@ -213,8 +209,47 @@ def forward_block() -> dict:
     days = _one(r"on (\d+) day\(s\)", al, int, 0)
     verdict = _one(r"\*\*Current verdict: (.+?)\*\*", al, str, "no verdict yet")
     finished = _one(r"12m: too few finished signals \((\d+)\)", al, int, 0)
+    # The bar was written into alerts.md before the results arrived. Read it
+    # there, so a later change to the bar cannot leave this page quoting an old
+    # one that was never used.
+    bar_finished = _one(r"At least (\d+) finished buy alerts", al, int, None)
+    bar_beat = _one(r"At least (\d+)% of those alerts beat", al, int, None)
     return {"buy_alerts": buy, "sell_alerts": sell, "days": days,
-            "finished_12m": finished, "verdict": verdict}
+            "finished_12m": finished, "verdict": verdict,
+            "bar_finished": bar_finished, "bar_beat": bar_beat}
+
+
+def pit_block() -> dict:
+    """The point-in-time numbers, read from the check that measured them."""
+    t = _text(REPORTS / "point_in_time.md")
+    checked = _one(r"\| Checked \| ([\d,]+) \|", t, lambda s: int(s.replace(",", "")), None)
+    moved = _one(r"\| Changed by more than 5% \| \d+ \| ([\d.]+)% \|", t, float, None)
+    return {"checked": checked, "changed_5pct": moved}
+
+
+def preset_p6() -> float | None:
+    """p after six tests, read by column name, not by position."""
+    header = None
+    for line in _text(REPORTS / "preset_methods.md").splitlines():
+        if not line.startswith("|"):
+            header = None
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if cells and cells[0] == "Method":
+            header = cells
+            continue
+        if header and cells and cells[0] == FROZEN_ROW_IN_PRESETS:
+            for name in header:
+                if name.startswith("p after"):
+                    try:
+                        return float(cells[header.index(name)])
+                    except (ValueError, IndexError):
+                        return None
+            try:
+                return float(cells[-1])
+            except ValueError:
+                return None
+    return None
 
 
 def record() -> dict:
@@ -236,6 +271,11 @@ def record() -> dict:
         "frozen": frozen_block(csv_spread, float(mid.iloc[0]) if len(mid) else float("nan"),
                                csv_beat, st["years"]),
         "forward": forward_block(),
+        "point_in_time": pit_block(),
+        "missing_sources": [f for f in ("robustness.md", "factor_check.md", "sector_test.md",
+                                         "survivorship.md", "point_in_time.md", "alerts.md",
+                                         "decisions.md", "preset_methods.md")
+                             if not (REPORTS / f).exists()],
         "panel_rows": int(len(pd.read_csv(DATA / "panel.csv"))),
         "methods_tried": int(len(pd.read_csv(REPORTS / "factor_lab.csv"))),
         "generated": datetime.datetime.now(datetime.timezone.utc)
@@ -297,6 +337,9 @@ def write_report(rec: dict) -> None:
         "",
         f"{len(good)} of {len(rec['checks'])} checks pass. That is why this is sold as a "
         "research tool with a visible record, not as a signal service.",
+        *(["", "Sources that could not be read, so a check above is missing: " +
+           ", ".join(f"`{m}`" for m in rec["missing_sources"]) + "."]
+          if rec.get("missing_sources") else []),
         "",
         "## Tests that did not work",
         "",
@@ -320,14 +363,24 @@ def write_report(rec: dict) -> None:
         f"{fw['days']} scan day(s). {fw['finished_12m']} of them have a finished 12-month result. "
         f"Verdict so far: **{verdict}**.",
         "",
-        "The bar was fixed before the answers arrived: 30 finished buy alerts at 12 months, an "
-        "average spread above zero, and at least 55% beating the same day's scan.",
+        (f"The bar was fixed before the answers arrived: {fw['bar_finished']} finished buy "
+         f"alerts at 12 months, an average spread above zero, and at least {fw['bar_beat']}% "
+         "beating the same day's scan." if fw.get("bar_finished") and fw.get("bar_beat") else
+         "The bar was fixed before the answers arrived. reports/alerts.md holds it, but the "
+         "file could not be read here, so check it before you quote a bar."),
         "",
         "## What would change our mind",
         "",
-        "1. **Thirty finished buy alerts** that clear the bar above. Real money, real dates.",
-        "2. **Point-in-time fundamentals.** A check of 2,213 company-years found 3.3% of filed "
-        "numbers changed later, so the backtest carries a small optimism. A paid feed would remove it.",
+        (f"1. **{fw['bar_finished']} finished buy alerts** that clear the bar above. Real money, "
+         "real dates." if fw.get("bar_finished") else
+         "1. **Finished buy alerts** that clear the bar above. Real money, real dates."),
+        (f"2. **Point-in-time fundamentals.** A check of {rec['point_in_time']['checked']:,} "
+         f"company-years found {rec['point_in_time']['changed_5pct']:.1f}% of filed numbers "
+         "changed later, so the backtest carries a small optimism. A paid feed would remove it."
+         if rec["point_in_time"].get("checked") and
+         rec["point_in_time"].get("changed_5pct") is not None else
+         "2. **Point-in-time fundamentals.** The point-in-time check has not run, so this page "
+         "cannot say how much the backtest is flattered by later-filed numbers."),
         "3. **A better test of the same four signals.** More years, or a market outside the "
         "United States. Not another search on this panel.",
         "",

@@ -29,13 +29,16 @@ PANEL = ROOT / "data" / "panel.csv"
 SECTORS = ROOT / "data" / "sectors.csv"
 REPORT = ROOT / "reports" / "sector_test.md"
 
-# name: (column, higher is better), same set and weights as the app's six signals
-SIGNALS = {"book/market": ("bm", True), "earnings yield": ("ey", True),
-           "gross profit/assets": ("gpa", True), "Piotroski": ("fscore", True),
-           "accruals": ("accruals", False), "Ohlson O": ("ohlson", False)}
+# The same six signals as the app's mix, read from the one shared table in
+# tools/signals.py so this test cannot drift away from it.
+from signals import SIGNALS as _ALL_SIGNALS  # noqa: E402
+SIX = ("book/market", "earnings yield", "gross profit/assets", "Piotroski",
+       "accruals", "Ohlson O")
+SIGNALS = {name: _ALL_SIGNALS[name] for name in SIX}
 CLIP = {"bm": (-0.5, 5.0), "ey": (-50, 50), "gpa": (-1, 2), "accruals": (-1, 1)}
 FRAC = 0.2
 MIN_PER_SECTOR = 5
+SPLIT = 2017            # years up to here are the first half of the table
 
 
 def load() -> pd.DataFrame:
@@ -68,8 +71,8 @@ def stats(rows: list[tuple]) -> dict:
         return (float(np.prod([1 + r for r in x])) ** (1 / len(x)) - 1) * 100 if x else 0.0
     picked = [r[1] for r in rows]
     univ = [r[2] for r in rows]
-    first = [r for r in rows if r[0] <= 2017]
-    second = [r for r in rows if r[0] >= 2018]
+    first = [r for r in rows if r[0] <= SPLIT]
+    second = [r for r in rows if r[0] > SPLIT]
     spread = cagr(picked) - cagr(univ)
     return {"cagr": cagr(picked), "universe": cagr(univ), "spread": spread,
             "beat": sum(1 for r in rows if r[1] > r[2]), "years": len(rows),
@@ -121,25 +124,29 @@ def year_sector_pct(d: pd.DataFrame, score: pd.Series) -> list[tuple]:
     """
     tmp = d.assign(_s=score)
     out = []
-    for y, g in tmp.groupby("year"):
-        g = g[g["_s"].notna()].copy()
-        if len(g) < 8:
+    for y, g_all in tmp.groupby("year"):
+        g_all = g_all[g_all["_s"].notna()].copy()
+        if len(g_all) < 8:
             continue
-        pct = pd.Series(np.nan, index=g.index)
-        for _, sg in g[g["sector"] != ""].groupby("sector"):
+        pct = pd.Series(np.nan, index=g_all.index)
+        for _, sg in g_all[g_all["sector"] != ""].groupby("sector"):
             if len(sg) >= MIN_PER_SECTOR:
                 pct.loc[sg.index] = sg["_s"].rank(pct=True)
-        g = g.assign(_p=pct).dropna(subset=["_p"])
+        g = g_all.assign(_p=pct).dropna(subset=["_p"])
         if len(g) < 8:
             continue
-        k = max(2, int(len(g) * FRAC))
-        out.append((y, g.nlargest(k, "_p").fwd.mean(), g.fwd.mean(), k))
+        # The basket keeps the size of the whole-index run, and the universe is
+        # every scored name, so this row is comparable with the other two. The
+        # earlier version measured against names that had a sector only, which
+        # moved the average by half a point.
+        k = max(2, int(len(g_all) * FRAC))
+        out.append((y, g.nlargest(k, "_p").fwd.mean(), g_all.fwd.mean(), k))
     return out
 
 
 def line(label: str, s: dict) -> str:
-    return (f"| {label} | {s['cagr']:+.1f}% | {s['universe']:+.1f}% | {s['spread']:+.1f}% | "
-            f"{s['beat']}/{s['years']} | {s['first']:+.1f}% | {s['second']:+.1f}% |")
+    return (f"| {label} | {s['cagr']:+.1f}% | {s['universe']:+.1f}% | {s['spread']:+.2f} pts | "
+            f"{s['beat']}/{s['years']} | {s['first']:+.1f} pts | {s['second']:+.1f} pts |")
 
 
 def main() -> None:
@@ -163,9 +170,12 @@ def main() -> None:
         per_year.append((y, w_by[y][1], w_by[y][2], s_by[y][1], info.get(y, {}).get("picks", 0)))
 
     REPORT.parent.mkdir(parents=True, exist_ok=True)
-    best_sector = max([sector, pct], key=lambda s: s["spread"])
+    best_name, best_sector = max((("the union of sector winners", sector),
+                                 ("the sector percentile run", pct)),
+                                key=lambda kv: kv[1]["spread"])
     diff = best_sector["spread"] - whole["spread"]
     winner = "inside sectors" if diff > 0 else "across the whole index"
+    winning_line = best_name if diff > 0 else "the whole-index run"
     lines = [
         "# Sector-neutral ranking test", "",
         f"Panel: {len(d):,} rows over {d['ticker'].nunique()} names, "
@@ -176,17 +186,20 @@ def main() -> None:
         f"have one ({cov:,} of {len(scored):,} scored rows). {len(no_sector)} names have none.",
         f"A sector enters only with at least {MIN_PER_SECTOR} scored names.",
         "",
-        "| Ranking | Held a year | Average member | Spread | Years beaten | 2010-17 | 2018-25 |",
+        f"| Ranking | Held a year | Average scored member | Spread | Years beaten | "
+        f"{int(d['year'].min())}-{SPLIT} | {SPLIT + 1}-{int(d['year'].max())} |",
         "|---|---|---|---|---|---|---|",
         line("Across the whole index", whole),
         line("Inside each sector, union of winners", sector),
         line("Sector percentile, same size", pct),
         "",
-        f"**Result: ranking {winner} wins by {abs(diff):.1f} points a year.**",
+        f"**Result: ranking {winner} wins by {abs(diff):.2f} points a year.** "
+        f"The best sector line is {winning_line} at {best_sector['spread']:+.2f} points, "
+        f"against {whole['spread']:+.2f} for the whole index.",
         "",
-        f"Whole index: {whole['spread']:+.1f} points, {whole['beat']} of {whole['years']} years. "
-        f"Union of sector winners: {sector['spread']:+.1f} points, {sector['beat']} of {sector['years']} years. "
-        f"Sector percentile at the same size: {pct['spread']:+.1f} points, "
+        f"Whole index: {whole['spread']:+.2f} points, {whole['beat']} of {whole['years']} years. "
+        f"Union of sector winners: {sector['spread']:+.2f} points, {sector['beat']} of {sector['years']} years. "
+        f"Sector percentile at the same size: {pct['spread']:+.2f} points, "
         f"{pct['beat']} of {pct['years']} years.",
         "",
         "## Year by year",

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Measure how much the missing delisted price files flatter the result.
 
-A member that left the index during the year and has no price file is dropped
-from the panel. Dropping it also drops its bad year, so the average member looks
-better and so does anything measured against it.
+A member that left the index part-way through the year has no full-year row in
+the panel, so it is dropped. Dropping it also drops its bad year, so the average
+member looks better and so does anything measured against it. Most of these
+names do have prices; the row is missing because the year is not complete.
 
 This tool puts those rows back with three honest assumptions and shows the
 result under each:
@@ -45,17 +46,23 @@ def growth(values) -> float:
     return float(np.prod(v) ** (1 / len(v)) - 1)
 
 
-def missing_rows(d: pd.DataFrame, members: pd.DataFrame) -> dict[int, int]:
-    """{year: how many members delisted in that year and have no panel row}."""
+def missing_rows(d: pd.DataFrame, members: pd.DataFrame) -> dict[int, list[str]]:
+    """{year: tickers that left during that holding year with no panel row}.
+
+    The holding year runs from 1 July to the next 1 July, so a name belongs to
+    exactly one year: the year it left. An earlier version added 370 days to the
+    end of the window, which put 176 names in two years and more than doubled
+    the count (421 against 205).
+    """
     out = {}
     for y in sorted(d.year.unique()):
         cut = pd.Timestamp(year=int(y), month=7, day=1)
         nxt = pd.Timestamp(year=int(y) + 1, month=7, day=1)
         live = members[(members.start <= cut) & (members.end >= cut)]
         # Left the index during this holding year, so its return belongs here.
-        gone = live[(live.end < nxt + pd.Timedelta(days=370))]
+        gone = live[live.end < nxt]
         have = set(d.loc[d.year == y, "ticker"].str.upper())
-        out[int(y)] = int(sum(1 for t in gone.ticker.str.upper() if t not in have))
+        out[int(y)] = [t for t in gone.ticker.str.upper() if t not in have]
     return out
 
 
@@ -66,29 +73,46 @@ def main() -> None:
     d = ms.load(ms.PANEL)
 
     m = pd.read_csv(MEMBERSHIP, dtype=str).fillna("")
-    m = m[m["end_date"].str.slice(0, 4).astype(int) < 2100].copy()
     m["start"] = pd.to_datetime(m.start_date, errors="coerce")
     m["end"] = pd.to_datetime(m.end_date, errors="coerce")
+    # A live member ends on 9999-12-31. Parse first, then keep the ones that
+    # really left, so one blank date cannot stop the whole report.
     m = m.dropna(subset=["start", "end"])
+    m = m[m["end"] < pd.Timestamp("2100-01-01")].copy()
     missing = missing_rows(d, m)
-    total_missing = sum(missing.values())
+    total_missing = sum(len(v) for v in missing.values())
+    # Many of these names do have a price file; the row is missing because the
+    # year is not complete. That changes what the fix is, so count it.
+    with_file = sum(1 for names in missing.values() for t in names
+                    if any(ms.ROOT.glob(f"cache/*_{t}.csv")))
+    no_file = total_missing - with_file
 
     lines = ["# What the missing delisted names do to the answer", "",
-             f"{total_missing} member-years that could have been scored belong to a name that",
-             f"left the index and has no",
-             "price file. Each one is a missing data point, and most delistings are bad news.",
+             f"{total_missing} member-years are missing from the panel.",
+             "The name left the index part-way through the holding year, so there is no",
+             "full-year return for it. Each one is a missing data point, and most delistings",
+             "are bad news.",
              "",
-             "| Assumption | Method | Basket a year | Average member | Spread | Years beaten |",
+             f"{with_file} of the {total_missing} names do have a saved price file, so this is not",
+             f"only a price gap. {no_file} have none.",
+             "",
+             "| Assumption | Method | Basket a year | Average scored member | Spread | Years beaten |",
              "|---|---|---|---|---|---|"]
+    results = {name: ms.yearly(d, ms.score_frame(d, w))[0] for name, w in METHODS.items()}
+    scored = {name: ms.score_frame(d, w) for name, w in METHODS.items()}
     for label, ret in ASSUMPTIONS.items():
-        for name, w in METHODS.items():
-            rows, _ = ms.yearly(d, ms.score_frame(d, w))
+        for name, rows in results.items():
             if not rows:
                 continue
+            # How many names the member mean was taken over. It must be the
+            # scored names, not every panel row: the average is over names with
+            # all signals, and weighting it by the larger count overstates the
+            # missing names.
+            count = scored[name].notna().groupby(d["year"]).sum()
             basket, univ = [], []
             for y, b, u, k, turn in rows:
-                extra = missing.get(int(y), 0) if ret is not None else 0
-                n_rows = int((d.year == y).sum())
+                extra = len(missing.get(int(y), [])) if ret is not None else 0
+                n_rows = int(count.get(int(y), 0))
                 if extra and n_rows + extra > 0:
                     u = ((1 + u) * n_rows + (1 + ret) * extra) / (n_rows + extra) - 1
                     u = float(u)
@@ -102,8 +126,9 @@ def main() -> None:
     share = total_missing / max(len(d) + total_missing, 1)
     lines += ["",
               f"The missing rows are {share * 100:.0f}% of all member-years, so the spread against",
-              "the average member depends heavily on what those names did. Nobody should quote",
-              "that spread as a fact until the rows are filled.",
+              "the average scored member depends on what those names did. Nobody should quote",
+              "that spread as a fact until the rows are filled. A name is counted in one holding",
+              "year only: the year it left.",
               "",
               "The gap over the index fund is not affected the same way, because the index return",
               "comes from the published factor file, not from our panel. That gap (about +6 points",
@@ -113,10 +138,12 @@ def main() -> None:
               "The -30% case is too harsh for the whole set. Most index removals are acquisitions,",
               "which paid a premium. The truth sits between the first row and the middle row.",
               "",
-              "The fix is real prices. tools/prefetch_tiingo.py fills about 45 names an hour from",
-              "Tiingo, and tools/fetch_delisted.py takes the rest from Yahoo where a ticker still",
-              "has a chart. Both save the same file the panel reads. The hourly GitHub job",
-              "`backfill-prices.yml` runs the Tiingo fill with no laptop open.",
+              "The fix has two parts. First, tools/build_panel.py must book the part-year return",
+              "and the exit, because most of these names already have prices. Second, the names",
+              "with no file need one: tools/prefetch_tiingo.py fills about 45 names an hour from",
+              "Tiingo (about 50 calls an hour, 500 different names a month), and",
+              "tools/fetch_delisted.py takes the rest from Yahoo where a ticker still has a",
+              "chart. Both save the same file the panel reads.",
               ]
     REPORT.write_text("\n".join(lines) + "\n")
     print("\n".join(lines))

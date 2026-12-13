@@ -3,7 +3,15 @@
 
 The number a screen would see on July 1 of a year, plus the return over the next
 twelve months. Delisted members are included, and a price file that stops early
-marks the loss at its last trade, so failures stay in the sample.
+marks the loss at its last trade, so failures stay in the sample. A row whose
+price series stops more than 20 days before the 12-month mark is skipped: a
+part-year return is not a 12-month return (see window_covered).
+
+Known limit: the SEC frames endpoint returns the value of record today, so a
+restated figure can include work filed after the cut. In the cached filings,
+9.1% of company-years were restated by more than 0.5%. A rebuild from
+companyfacts, keeping only facts with filed <= the cut, would remove that; it
+costs one request per company.
 
 Fundamentals come from the SEC XBRL "frames" API: one request returns a tag for
 every company in one period, which is far lighter than a companyfacts file per
@@ -211,7 +219,8 @@ def price_signals(s: pd.Series, day: pd.Timestamp, next_day: pd.Timestamp) -> di
     # is not close to the cut-off date, the row cannot be trusted.
     if before.empty or abs((before.index[-1] - day).days) > 10:
         return {"price": np.nan, "fwd": np.nan, "mom": np.nan, "prox": np.nan,
-                "vol": np.nan, "mom12_1": np.nan, "rev1m": np.nan, "max_ret": np.nan}
+                "vol": np.nan, "mom12_1": np.nan, "rev1m": np.nan, "max_ret": np.nan,
+                "last": pd.NaT}
     start = last_on(s, day)
     prior = last_on(s, day - pd.DateOffset(years=1))
     window = s.loc[day - pd.DateOffset(years=1):day]
@@ -232,6 +241,9 @@ def price_signals(s: pd.Series, day: pd.Timestamp, next_day: pd.Timestamp) -> di
     max_ret = float(rets.nlargest(5).mean()) if len(rets) >= 120 else np.nan
     return {
         "price": start,
+        # Last date the window actually reached, so the caller can tell a full
+        # year from a series that stopped early.
+        "last": later.index[-1] if len(later) > 1 else pd.NaT,
         "fwd": (end / start - 1.0) if (np.isfinite(start) and start > 0 and np.isfinite(end)) else np.nan,
         "mom": (start / prior - 1.0) if (np.isfinite(prior) and prior > 0 and np.isfinite(start)) else np.nan,
         "prox": (start / float(window.max())) if (not window.empty and window.max() > 0 and np.isfinite(start)) else np.nan,
@@ -240,6 +252,17 @@ def price_signals(s: pd.Series, day: pd.Timestamp, next_day: pd.Timestamp) -> di
         "rev1m": rev1m,
         "max_ret": max_ret,
     }
+
+
+def window_covered(last, nxt, grace_days: int = 20) -> bool:
+    """True when the price series reaches the end of the 12-month window.
+
+    A partial window is not a 12-month return, and reading it as one is wrong in
+    both directions: XEC 2019 stopped at a COVID low and booked -77% (-21% by the
+    real year end), while VAR 2020 booked a takeover premium earned in 78 days as
+    a full year (+45.7%). 31 of 4,731 rows (0.66%) ended early; they are skipped.
+    """
+    return pd.notna(last) and (nxt - last).days <= grace_days
 
 
 def pick(data: dict[str, dict[int, float]], field: str, cik: int) -> float:
@@ -281,7 +304,8 @@ def f_score(cur: dict, prev: dict, cik: int) -> float:
     lev_t = ratio(g(cur, "debt"), g(cur, "assets"))
     lev_p = ratio(g(prev, "debt"), g(prev, "assets"))
     if np.isfinite(lev_t) and np.isfinite(lev_p):
-        checks.append(1 if lev_t <= lev_p else 0)
+        # Piotroski asks for a decrease. Equal leverage is not a decrease.
+        checks.append(1 if lev_t < lev_p else 0)
     cr_t = ratio(g(cur, "curr_a"), g(cur, "curr_l"))
     cr_p = ratio(g(prev, "curr_a"), g(prev, "curr_l"))
     if np.isfinite(cr_t) and np.isfinite(cr_p):
@@ -349,7 +373,7 @@ def main() -> None:
     members["end"] = pd.concat([members["end"], cut], axis=1).min(axis=1)
 
     prices = {}
-    rows, skipped = [], 0
+    rows, skipped, gaps = [], 0, 0
     for year in range(args.years[0], args.years[1] + 1):
         day = pd.Timestamp(year=year, month=7, day=1)
         nxt = day + pd.DateOffset(years=1)
@@ -382,6 +406,13 @@ def main() -> None:
                 continue
             sig = price_signals(s, day, nxt)
             if not np.isfinite(sig["fwd"]):
+                skipped += 1
+                continue
+            # A window that stops early is not a 12-month return. See
+            # window_covered().
+            last = sig.pop("last", pd.NaT)
+            if not window_covered(last, nxt):
+                gaps += 1
                 skipped += 1
                 continue
             assets = pick(cur, "assets", cik)
@@ -434,13 +465,26 @@ def main() -> None:
             noa = ratio((assets - cash) - (pick(cur, "liab", cik) - debt), assets_p) \
                 if (np.isfinite(ratio(assets, assets_p)) and 0.01 <= ratio(assets, assets_p) <= 20) \
                 else np.nan
+            # Net operating assets above three times last year's assets is a
+            # units mismatch, not a company. Clip so it keeps its place near the
+            # bottom of the rank without breaking any mean.
+            noa = float(np.clip(noa, -3.0, 3.0)) if np.isfinite(noa) else np.nan
             # Net share issuance: companies that issue stock earn less.
             shares_chg = yr_growth(sh, sh_p)
             cfo_a = ratio(cfo, assets)
             fcf_a = ratio(cfo - pick(cur, "capex", cik), assets) if np.isfinite(cfo) else np.nan
             roic = ratio(ebit, equity_now + debt - cash) \
                 if (np.isfinite(equity_now) and equity_now + debt - cash > 0) else np.nan
+            # A firm with almost no book capital reports a meaningless return on
+            # it (Marriott 2023 came out at 2,260%). Clip the same way Altman Z
+            # and the earnings yield are clipped, so one row cannot top a rank.
+            roic = float(np.clip(roic, -2.0, 2.0)) if np.isfinite(roic) else np.nan
             gp_margin = ratio(gp, pick(cur, "rev", cik))
+            # A gross margin is a share of revenue. Above 1 the profit or revenue
+            # tag is wrong (SIAL came out at 31x), below -1 the cost tag is. Drop
+            # the value instead of letting it take the top of the rank.
+            if not (np.isfinite(gp_margin) and -1.0 < gp_margin <= 1.0):
+                gp_margin = np.nan
             # Altman Z: higher is safer. Needs working capital and retained earnings.
             wc = pick(cur, "curr_a", cik) - pick(cur, "curr_l", cik)
             re_e = pick(cur, "re_earn", cik)
@@ -478,14 +522,96 @@ def main() -> None:
     df = pd.DataFrame(rows).sort_values(["year", "ticker"]).reset_index(drop=True)
     listed = members["ticker"].str.upper().nunique()
     print(f"\n{len(df)} rows, {df['ticker'].nunique()} names of {listed} in the list, "
-          f"{skipped} company-years skipped for missing data")
+          f"{skipped} company-years skipped for missing data ({gaps} because the "
+          f"price file stopped more than two months before the member left)")
     if not df.empty:
         print(df.groupby("year")["fwd"].agg(["count", "mean"]).round(3).to_string())
+        # A name that drops out for years looks like a company that was never in
+        # the index. Print the worst holes, so a rebuild cannot hide them.
+        holes = []
+        for ticker, g in df.groupby("ticker"):
+            ys = set(g["year"])
+            missing = [y for y in range(min(ys), max(ys) + 1) if y not in ys]
+            if missing:
+                holes.append((len(missing), ticker, min(ys), max(ys)))
+        holes.sort(reverse=True)
+        if holes:
+            worst = ", ".join(f"{t} {a}-{b} ({n} year gap)" for n, t, a, b in holes[:5])
+            print(f"coverage: {len(holes)} names have a missing year inside their span: {worst}")
     if not args.no_write and not df.empty:
         OUT.parent.mkdir(parents=True, exist_ok=True)
         df.to_csv(OUT, index=False)
         print(f"wrote {OUT.relative_to(ROOT)}")
 
 
+def _check() -> int:
+    """Hand-worked cases for the two formulas. Exit 1 on a wrong number.
+
+    No file, network or scan is needed. Run: python tools/build_panel.py --check
+    """
+    import math
+
+    fails: list[str] = []
+
+    def same(label, got, want, tol=1e-9):
+        missing = got is None or (isinstance(got, float) and got != got)
+        if want is None:
+            ok = missing
+        else:
+            ok = (not missing) and abs(got - want) <= tol
+        if not ok:
+            fails.append(f"{label}: got {got!r}, want {want!r}")
+
+    def panel(rows):
+        return {k: {1: v} for k, v in rows.items()}
+
+    # Nine signals. ROA 5.0% -> 8.3%, margin 30% -> 34.6%, turnover 2.0 -> 2.17,
+    # debt/assets 0.40 -> 0.33, current ratio 2.0 -> 2.5, no new shares.
+    base_cur = dict(ni=10, assets=120, cfo=12, debt=40, curr_a=50, curr_l=20,
+                    shares=100, gp=90, rev=260)
+    base_prev = dict(ni=5, assets=100, cfo=6, debt=40, curr_a=40, curr_l=20,
+                     shares=100, gp=60, rev=200)
+    same("F-score 9/9", f_score(panel(base_cur), panel(base_prev), 1), 9.0)
+
+    # Sales rise 30% and gross profit 17%, so the margin falls to 23.3%.
+    same("F-score margin trap",
+         f_score(panel({**base_cur, "gp": 70, "rev": 300}), panel(base_prev), 1), 8.0)
+
+    # Assets double and profit stays 10: ROA 5.0% against 5.0% is no improvement.
+    same("F-score ROA trap",
+         f_score(panel({**base_cur, "assets": 200, "rev": 420, "gp": 150}),
+                 panel(base_prev), 1), 8.0)
+
+    same("F-score thin data", f_score(panel(dict(ni=10, assets=120)),
+                                      panel(dict(ni=5, assets=100)), 1), None)
+
+    # Ohlson O by hand: assets 1,000, liabilities 600, working capital 100,
+    # net income 50 (40 last year), cash flow 80.
+    # -1.32 - 0.407*ln(1000/1e6) + 6.03*0.6 - 1.43*0.1 + 0.0757*(200/300)
+    #  - 2.37*0.05 - 1.83*(80/600) - 0.521*(10/90)
+    o = ohlson(panel(dict(assets=1000, liab=600, curr_a=300, curr_l=200, ni=50, cfo=80)),
+               panel(dict(ni=40)), 1, mcap=800.0)
+    want = (-1.32 - 0.407 * math.log(1000 / 1e6) + 6.03 * 0.6 - 1.43 * 0.1
+            + 0.0757 * (200 / 300) - 2.37 * 0.05 - 1.83 * (80 / 600) - 0.521 * (10 / 90))
+    same("Ohlson O", o, want, tol=1e-6)
+
+    # A window that reaches the year end is used. One day short is fine; a
+    # takeover 2.5 months early, or a file that stops a year early, is not.
+    nxt = pd.Timestamp("2021-07-01")
+    same("window full", window_covered(pd.Timestamp("2021-06-30"), nxt), True)
+    same("window 19 days short", window_covered(pd.Timestamp("2021-06-12"), nxt), True)
+    same("window 78 days short", window_covered(pd.Timestamp("2021-04-14"), nxt), False)
+    same("window no date", window_covered(pd.NaT, nxt), False)
+
+    for line in fails:
+        print("FAIL", line)
+    print(f"panel_check: {'PASS' if not fails else 'FAIL'} ({10 - len(fails)} of 10)")
+    return 0 if not fails else 1
+
+
 if __name__ == "__main__":
+    import sys
+
+    if "--check" in sys.argv:
+        sys.exit(_check())
     main()

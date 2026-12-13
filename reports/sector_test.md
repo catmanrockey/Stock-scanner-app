@@ -6,15 +6,15 @@ Best fifth held one year, equal weight, no costs, no cash.
 Sectors from data/sectors.csv: 4,442 of 4,731 rows have one (2,470 of 2,693 scored rows). 50 names have none.
 A sector enters only with at least 5 scored names.
 
-| Ranking | Held a year | Average member | Spread | Years beaten | 2010-17 | 2018-25 |
+| Ranking | Held a year | Average scored member | Spread | Years beaten | 2010-2017 | 2018-2025 |
 |---|---|---|---|---|---|---|
-| Across the whole index | +16.0% | +15.9% | +0.1% | 8/16 | +0.8% | -0.5% |
-| Inside each sector, union of winners | +16.8% | +15.9% | +0.9% | 8/16 | +0.3% | +1.5% |
-| Sector percentile, same size | +16.4% | +16.4% | -0.0% | 8/16 | -0.5% | +0.5% |
+| Across the whole index | +16.0% | +15.9% | +0.15 pts | 8/16 | +0.8 pts | -0.5 pts |
+| Inside each sector, union of winners | +16.8% | +15.9% | +0.89 pts | 8/16 | +0.3 pts | +1.5 pts |
+| Sector percentile, same size | +16.9% | +15.9% | +1.00 pts | 7/16 | +1.4 pts | +0.6 pts |
 
-**Result: ranking inside sectors wins by 0.7 points a year.**
+**Result: ranking inside sectors wins by 0.85 points a year.** The best sector line is the sector percentile run at +1.00 points, against +0.15 for the whole index.
 
-Whole index: +0.1 points, 8 of 16 years. Union of sector winners: +0.9 points, 8 of 16 years. Sector percentile at the same size: -0.0 points, 8 of 16 years.
+Whole index: +0.15 points, 8 of 16 years. Union of sector winners: +0.89 points, 8 of 16 years. Sector percentile at the same size: +1.00 points, 7 of 16 years.
 
 ## Year by year
 

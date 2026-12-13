@@ -490,7 +490,10 @@ def check_math() -> None:
     import subprocess
 
     for label, args in (("scoring", ["tools/scoring.py", "--check"]),
-                        ("backtest", ["tools/custom_backtest.py", "--selftest"])):
+                        ("backtest", ["tools/custom_backtest.py", "--selftest"]),
+                        ("robustness", ["tools/robustness.py", "--check"]),
+                        ("sell rules", ["tools/sell_rules.py", "--check"]),
+                        ("panel", ["tools/build_panel.py", "--check"])):
         try:
             run = subprocess.run([sys.executable] + args, cwd=ROOT, capture_output=True,
                                  text=True, timeout=240)
@@ -537,7 +540,18 @@ def main() -> None:
     dup_dates = zero_px = bad_split = 0
     bad_split_names: list[str] = []
     jumpy: list[tuple[str, int]] = []
+    huge: list[tuple[str, float, pd.Timestamp]] = []
+    clean_splits: list[tuple[str, float]] = []
+    odd_note: list[tuple[str, float, object]] = []
     stale = []
+    try:
+        _pr = pd.read_csv(DATA / "panel.csv", usecols=["ticker", "date"])
+        _pr["date"] = pd.to_datetime(_pr["date"], errors="coerce")
+        panel_windows = [(str(t).upper(), d) for t, d in zip(_pr["ticker"], _pr["date"])
+                         if pd.notna(d)]
+        panel_tickers = {t for t, _d in panel_windows}
+    except Exception:
+        panel_windows, panel_tickers = [], set()
     series: dict[str, dict[str, pd.Series]] = {}
     for path in files:
         p = Path(path)
@@ -554,14 +568,41 @@ def main() -> None:
             dup_dates += 1
         if (s <= 0).any():
             zero_px += 1
-        jumps = int((s.pct_change().abs() > 0.6).sum())
+        daily = s.pct_change()
+        jumps = int((daily.abs() > 0.6).sum())
         if jumps >= 5:
             jumpy.append((f"{src}:{ticker}", jumps))
+        if len(daily.dropna()):
+            # One 10x day is not a return and not a split: the adjusted series
+            # already removes splits. It is a reused ticker or a broken
+            # adjustment, and a return computed across it would be garbage.
+            if float(daily.abs().max()) > 10:
+                huge.append((f"{src}:{ticker}", float(daily.abs().max()), daily.abs().idxmax()))
         if "adjClose" in raw.columns and "close" in raw.columns and len(raw) > 5:
-            ratio = raw["adjClose"] / raw["close"].replace(0, np.nan)
-            if ratio.notna().sum() > 5 and (ratio.max() / max(ratio.min(), 1e-9)) > 50:
-                bad_split += 1
-                bad_split_names.append(ticker)
+            ratio = (raw["adjClose"] / raw["close"].replace(0, np.nan)).dropna()
+            if len(ratio) > 5:
+                factor = float(ratio.max() / max(ratio.min(), 1e-9))
+                if factor > 50:
+                    # A ratio that ends at 1.0 and never steps by 1% is exactly a
+                    # reverse split, which is what the column is for. Only a
+                    # ratio that wanders is a broken adjustment.
+                    ends_at_one = abs(float(ratio.iloc[-1]) - 1.0) < 0.01
+                    # A reverse split is one big step in the ratio and leaves
+                    # the newest ratio at 1.0. Do not compare the adjusted total
+                    # return with the raw one: for a 1-for-200 split the raw
+                    # price is not a return at all and the two must differ.
+                    steps = (ratio / ratio.shift()).sub(1).abs().dropna()
+                    split_steps = int((steps >= 0.5).sum())
+                    odd = steps[(steps > 0.02) & (steps < 0.5)]
+                    if ends_at_one and split_steps <= 4 and len(odd) <= 2:
+                        clean_splits.append((ticker, factor))
+                        if len(odd):
+                            odd_note.append((ticker, float(odd.max()),
+                                             pd.to_datetime(raw.loc[int(odd.idxmax()), "date"],
+                                                            errors="coerce", utc=True)))
+                    else:
+                        bad_split += 1
+                        bad_split_names.append(ticker)
         series.setdefault(ticker, {})[src] = s
         # Only a name that is still in the index can be stale. A delisted name
         # ends because it delisted, not because a feed broke.
@@ -572,15 +613,38 @@ def main() -> None:
         f"{len(files)} files read, {dup_dates} with duplicate dates")
     add("prices", "PASS" if not zero_px else "FAIL",
         f"{zero_px} files hold a zero or negative price")
-    # A real squeeze (GME) and a real takeover (PARA) also jump. The panel
-    # builder drops a series with more than five, so this is a review list.
+    # A real squeeze (GME) and a real takeover (PARA) also jump, so a 60% day on
+    # the adjusted series is a review item, not a fault. A 10x day is not: the
+    # adjusted series already removes splits, so 10x is a reused ticker or a
+    # broken adjustment. Those files must never reach a backtest.
     add("prices", "PASS" if not jumpy else "WARN",
         f"{len(jumpy)} files jump 60% or more on five days or more: "
         + ", ".join(f"{t}({n})" for t, n in jumpy[:6])
         if jumpy else "no file jumps 60% or more on five days")
+    if huge:
+        # Only a jump inside a panel row's return window can hurt a backtest.
+        # CHK's 2024 jump is real history, but the panel holds CHK for 2015 and
+        # 2016 only, so that row is not touched.
+        used = []
+        for n, m, d in huge:
+            tk = n.split(":", 1)[1]
+            if any(t == tk and d0 <= d <= d0 + pd.Timedelta(days=370) for t, d0 in panel_windows):
+                used.append((n, m, d))
+        add("prices", "FAIL" if used else "PASS",
+            f"{len(huge)} files move more than 10x in one day, which is a split or a reused "
+            f"ticker, not a return: "
+            + ", ".join(f"{n} {m:.0f}x on {d:%Y-%m-%d}" for n, m, d in huge[:4])
+            + (" and " + ", ".join(n for n, _m, _d in used) + " IS in the research panel"
+               if used else"; none of them is in the research panel"))
+    if clean_splits:
+        add("prices", "PASS",
+            f"{len(clean_splits)} files where the adjusted close is a clean reverse split "
+            f"({', '.join(f'{t} {f:.0f}x' for t, f in clean_splits[:6])}); the ratio ends at "
+            f"1.0 in each, so the adjustment is right")
     add("prices", "PASS" if not bad_split else "WARN",
-        f"{bad_split} files where adjusted and raw close disagree by more than 50x"
-        + (f" ({bad_split_names})" if bad_split_names else ""))
+        f"{bad_split} files whose adjusted close does not follow a clean split: "
+        + "; ".join(bad_split_names[:4])
+        if bad_split else "no file has a split factor that is not a clean step")
     if LIVE_MEMBERS:
         add("prices", "PASS" if not stale else "WARN",
             f"{len(stale)} live names have no price for 45+ days"
@@ -592,8 +656,7 @@ def main() -> None:
     # ------------------------------------------------------ two price sources
     both = {t: v for t, v in series.items() if len(v) == 2}
     if both:
-        worst = []
-        corrs = []
+        checked = []   # ticker, total gap, months, correlation, years over 5 pts, worst year
         compared = 0
         for ticker, v in both.items():
             m = pd.concat([complete_month_ends(v["yahoo"]),
@@ -605,24 +668,45 @@ def main() -> None:
             if not np.isfinite(c):
                 continue  # a flat series has no correlation; it proves nothing
             compared += 1
-            corrs.append(c)
-            diff = ((m.iloc[-1] / m.iloc[0]) - 1)
-            worst.append((ticker, float(diff.iloc[0] - diff.iloc[1]), len(m), c))
-        worst.sort(key=lambda x: abs(x[1]), reverse=True)
-        big = [w for w in worst if abs(w[1]) > 0.02]
-        low = [w for w in worst if w[3] < 0.99]
+            total = (m.iloc[-1] / m.iloc[0]) - 1
+            ay = v["yahoo"].resample("YE").last().pct_change()
+            at = v["tiingo"].resample("YE").last().pct_change()
+            jy = pd.concat([ay, at], axis=1).dropna()
+            gaps = (jy.iloc[:, 0] - jy.iloc[:, 1]).abs() if len(jy) else pd.Series(dtype=float)
+            checked.append((ticker, float(total.iloc[0] - total.iloc[1]), len(m), c,
+                            int((gaps > 0.05).sum()),
+                            float(gaps.max()) if len(gaps) else float("nan")))
+        checked.sort(key=lambda x: abs(x[1]), reverse=True)
+        low = [w for w in checked if w[3] < 0.99]
         if not compared:
             add("prices x2", "WARN",
                 f"{len(both)} names are saved twice, but none had 24 good months, "
                 "so the returns were not compared")
         else:
-            add("prices x2", "PASS" if not big else "WARN",
-                f"{compared} of {len(both)} doubled names compared, "
-                f"{len(big)} disagree on total return by 2+ points"
-                + (f" (worst {worst[0][0]} {worst[0][1]:+.1%})" if worst else ""))
+            # Year by year first. A dividend convention moves every year a little;
+            # a broken series moves one year a lot. The total gap alone cannot
+            # tell those apart: T differs by 70 points over 16 matching years.
+            broken = [w for w in checked if w[4] >= 2]
+            one_year = [w for w in checked if w[4] == 1]
+            detail = (f"{compared} of {len(both)} doubled names compared year by year; "
+                      f"{compared - len(one_year) - len(broken)} agree within 5 points every year")
+            if one_year:
+                detail += ("; one year apart: " + ", ".join(
+                    f"{t} {g * 100:.0f} pts" for t, _gp, _n, _c, _y, g in
+                    sorted(one_year, key=lambda x: -(x[5] if np.isfinite(x[5]) else 0))[:4]))
+            if broken:
+                detail += ("; more than one year apart: " + ", ".join(
+                    f"{t} ({y} years)" for t, _gp, _n, _c, y, _g in broken[:3]))
+            add("prices x2", "PASS" if not broken else "WARN", detail)
+            if checked and np.isfinite(checked[0][5]):
+                w = checked[0]
+                add("prices x2", "PASS",
+                    f"largest total gap {w[0]} {w[1] * 100:+.1f} pts over {w[2]} months, but "
+                    f"its worst single year is {w[5] * 100:.1f} pts: the gap builds from "
+                    f"dividends, not from one broken year")
             add("prices x2", "PASS" if not low else "FAIL",
                 f"monthly returns match on {compared} names: worst correlation "
-                f"{min(corrs):.3f}" + (f" ({low[0][0]})" if low else ""))
+                f"{min(w[3] for w in checked):.3f}" + (f" ({low[0][0]})" if low else ""))
 
     # --------------------------------------------------- Nasdaq against Tiingo
     # Nasdaq quotes a split-adjusted close with no dividend adjustment. Tiingo's
@@ -658,14 +742,28 @@ def main() -> None:
         r = m.pct_change(fill_method=None).dropna()
         c = float(r.iloc[:, 0].corr(r.iloc[:, 1]))
         if np.isfinite(c):
-            pairs.append((ticker, c, len(m)))
+            diff = (r.iloc[:, 0] - r.iloc[:, 1]).abs()
+            worst = (diff.idxmax(), float(diff.max())) if len(diff) else (None, 0.0)
+            pairs.append((ticker, c, len(m), worst, int((diff > 0.05).sum())))
     if pairs:
         pairs.sort(key=lambda x: x[1])
         weak = [p for p in pairs if p[1] < 0.99]
-        add("prices x3", "PASS" if not weak else "WARN",
-            f"Nasdaq close and Tiingo adjusted close: {len(pairs)} names, worst "
-            f"monthly correlation {pairs[0][1]:.3f} ({pairs[0][0]})"
-            + (f", {len(weak)} below 0.99" if weak else ""))
+        if weak and all(w[4] <= 1 for w in weak):
+            # One month apart, every other month in line: a spin-off handled
+            # differently by the two sources. DD, June 2019, is the Corteva
+            # spin-off. This is not a broken series, and the file is not used
+            # for a return, so it is stated, not alarmed.
+            t, c, n, (wm, wg), _nb = weak[0]
+            add("prices x3", "PASS",
+                f"Nasdaq close against Tiingo adjusted close: {len(pairs)} names; "
+                f"{t} is the only one under 0.99 ({c:.3f}) and the gap is one month, "
+                f"{wm:%Y-%m} {wg * 100:.0f} pts, its spin-off; the other "
+                f"{len(pairs) - len(weak)} agree at 0.99 or better")
+        else:
+            add("prices x3", "PASS" if not weak else "WARN",
+                f"Nasdaq close and Tiingo adjusted close: {len(pairs)} names, worst "
+                f"monthly correlation {pairs[0][1]:.3f} ({pairs[0][0]})"
+                + (f", {len(weak)} below 0.99" if weak else ""))
     else:
         add("prices x3", "WARN", "no name is saved from both Nasdaq and Tiingo yet")
 
@@ -681,11 +779,28 @@ def main() -> None:
         add("short", "PASS" if dup == 0 else "FAIL",
             f"{len(si):,} reports, {dup} duplicate (ticker, date) rows, "
             f"{si.ticker.nunique()} tickers")
-        add("short", "PASS" if (per_year >= 10).all() else "WARN",
-            "reports per year: " + ", ".join(f"{y}:{n}" for y, n in per_year.items()))
-        add("short", "WARN" if sentinel else "PASS",
-            f"{sentinel:,} rows hold 999.99, FINRA's no-volume placeholder; "
-            f"the real days-to-cover range is {real.min():.2f} to {real.max():.2f}")
+        first_year = int(per_year.index.min())
+        thin_years = [int(y) for y, n in per_year.items() if int(y) != first_year and n < 10]
+        add("short", "PASS" if not thin_years else "WARN",
+            "reports per year: " + ", ".join(f"{y}:{n}" for y, n in per_year.items())
+            + (f" (the first year, {first_year}, holds one report because the test starts in "
+               f"Dec {first_year})" if per_year.get(first_year, 0) == 1 else "")
+            + (f"; thin: {thin_years}" if thin_years else ""))
+        # The placeholder only matters if a report ranks days to cover. The one
+        # report that does drops the placeholder first, so say that instead of
+        # warning about rows nothing reads.
+        try:
+            consumer = (ROOT / "tools" / "short_interest_test.py").read_text()
+            drops = bool(re.search(r'days_to_cover"\]\s*>=\s*999', consumer))
+        except Exception:
+            drops = False
+        add("short", "PASS" if (drops or not sentinel) else "WARN",
+            f"{sentinel:,} rows hold 999.99, FINRA's no-volume placeholder; the one report "
+            f"that ranks days to cover drops them first, so the real range is "
+            f"{real.min():.2f} to {real.max():.2f}"
+            if drops else
+            f"{sentinel:,} rows hold 999.99 and no report was found that drops them; "
+            f"a ranked days-to-cover could be wrong")
     except Exception as exc:
         add("short", "FAIL", f"could not read the file: {exc}")
 
@@ -766,8 +881,15 @@ def main() -> None:
             f"{no_cik} rows without a CIK")
         add("list", "WARN" if abs(live_rows - 500) > 5 else "PASS",
             f"{live_rows} names are marked as current members; the index holds 500")
+        peak_y = max(counts, key=counts.get)
+        low_y = min(counts, key=counts.get)
         add("list", "PASS" if max(counts.values()) <= 510 else "WARN",
-            f"members per July: {min(counts.values())} to {max(counts.values())}")
+            f"members per July: {counts[low_y]} in {low_y} to {counts[peak_y]} in {peak_y}; "
+            f"the index holds 500 to 505, so {counts[peak_y] - 505} extra names in {peak_y} "
+            f"come from approximate historical dates, not a doubled current list "
+            f"({live_rows} live)"
+            if max(counts.values()) > 510 else
+            f"members per July: {counts[low_y]} in {low_y} to {counts[peak_y]} in {peak_y}")
     except Exception as exc:
         add("list", "FAIL", f"could not read the file: {exc}")
 
