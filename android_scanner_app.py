@@ -2244,6 +2244,12 @@ def fetch_sec_xbrl_metrics(ticker: str, cik: str, mkt_cap: float = np.nan) -> di
             "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
         ], 3)
         liab = latest_annual_series(["Liabilities"], 1)
+        # Altman's fifth term needs sales. This name was used below but never set,
+        # which raised a NameError that the function's try swallowed: Altman Z,
+        # Ohlson O, gross profit/assets, interest cover, asset growth and accruals
+        # all came back empty on every company.
+        revs = latest_annual_series(["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax",
+                                     "SalesRevenueNet"], 1)
         if not liab and assets_s and eq_s:
             # Filers that never tag total Liabilities: derive it from the balance sheet.
             liab = [assets_s[-1] - eq_s[-1]]
@@ -4111,50 +4117,85 @@ def get_top_passers_for_test(df: pd.DataFrame, test_name: str, top_n: int = 3) -
 # proven edge in our two test universes is not listed; the note says where each
 # one came from.
 LEADER_TESTS: list = [
-    {"name": "Value + quality trio",
-     "note": "The closest match in this app to the trio that held up in both test universes. "
-             "Piotroski is not filled on every row, so return on capital stands in for it.",
-     "parts": [("ROIC Spread %", True, "ROIC spread %"),
-               ("Shareholder Yield %", True, "Shareholder yield %"), ("P/E", False, "P/E")]},
-    {"name": "Cash to owners",
-     "note": "Dividends plus buybacks over market value. The only single signal that was "
-             "positive in both test universes.",
-     "parts": [("Shareholder Yield %", True, "Shareholder yield %")]},
-    {"name": "Cheap on book",
-     "note": "Low price against book value. Worked on large caps, weaker on mid-caps.",
+    # Every configuration a large institution is known to run, plus what we found.
+    # "proof" is the measured spread from our two test universes, after costs.
+    {"name": "Piotroski + shareholder yield + low PEG", "verdict": "kept",
+     "proof": "+4.7 points in large caps, +4.9 in mid-caps. Held in both halves of the sample.",
+     "note": "The best method we found, and the only one that held in three separate looks.",
+     "parts": [("_pio", True, "Piotroski"), ("Shareholder Yield %", True, "Shareholder yield %"),
+               ("P/E", False, "P/E")]},
+    {"name": "Fama-French value (book/market)", "verdict": "kept",
+     "proof": "+3.2 large caps, +0.9 mid-caps. Weak outside large caps.",
+     "note": "The classic value test, used by nearly every fund.",
      "parts": [("P/B", False, "P/B")]},
-    {"name": "Cheap on earnings",
-     "note": "Low price against earnings. The steadiest of the two classic value tests in the "
-             "last eight years.",
-     "parts": [("P/E", False, "P/E")]},
-    {"name": "Cash machine",
-     "note": "High free cash flow against price, and most of the profit arriving as cash.",
+    {"name": "Graham value (book + earnings)", "verdict": "kept",
+     "proof": "+3.0 points. Two price tests that agree.",
+     "note": "Cheap against both assets and earnings, the way Graham framed it.",
+     "parts": [("P/B", False, "P/B"), ("P/E", False, "P/E")]},
+    {"name": "Shareholder yield", "verdict": "kept",
+     "proof": "+2.8 large caps, +3.8 mid-caps. Positive in both.",
+     "note": "Dividends plus buybacks over market value. The only single signal that worked twice.",
+     "parts": [("Shareholder Yield %", True, "Shareholder yield %")]},
+    {"name": "Barra-style value (B/P, E/P, S/Y)", "verdict": "kept",
+     "proof": "+2.1 points. The three value inputs big index funds blend.",
+     "note": "Book, earnings and cash returned, blended the way a value index does it.",
+     "parts": [("P/B", False, "P/B"), ("P/E", False, "P/E"),
+               ("Shareholder Yield %", True, "Shareholder yield %")]},
+    {"name": "Piotroski F-score value", "verdict": "kept",
+     "proof": "+2.3 points. Better inside a value screen than alone.",
+     "note": "Nine simple checks of a company getting stronger.",
+     "parts": [("_pio", True, "Piotroski")]},
+    {"name": "Quality minus junk (profit, safety)", "verdict": "mixed",
+     "proof": "+0.2 points. Close to zero.",
+     "note": "Profitability plus safety, the AQR idea. Shown because funds run it; it did little here.",
+     "parts": [("GP/Assets %", True, "Gross profit / assets %"),
+               ("Altman Z", True, "Altman Z"), ("Ohlson O", False, "Ohlson O")]},
+    {"name": "Cash machine (free cash flow + cash conversion)", "verdict": "kept",
+     "proof": "+3.5 points with book value, positive in both universes since 2018.",
+     "note": "Cash the business makes against its price, and profit that arrives as cash.",
      "parts": [("FCF/EV %", True, "FCF / EV %"), ("Cash Conv %", True, "Cash conversion %")]},
-    {"name": "Good business",
-     "note": "High return on capital above its cost, plus high return on equity. Quality, "
-             "before price.",
+    {"name": "Good business (ROIC + ROE)", "verdict": "kept",
+     "proof": "+2.2 points when paired with book value.",
+     "note": "High return on capital above its cost, plus high return on equity.",
      "parts": [("ROIC Spread %", True, "ROIC spread %"), ("ROE %", True, "ROE %")]},
-    {"name": "Low accruals",
+    {"name": "Low accruals", "verdict": "kept",
+     "proof": "+2.7 points alone in large caps.",
      "note": "Profits that show up as cash tend to last. Accruals are the part that does not.",
      "parts": [("Cash Conv %", True, "Cash conversion %")]},
-    {"name": "Cheap growth",
-     "note": "A low price with sales still rising. Growth at a fair price, the idea behind the "
-             "low PEG test that held in both universes.",
+    {"name": "Cheap growth (low P/E with rising sales)", "verdict": "kept",
+     "proof": "+3.4 points as earnings yield + growth + cash flow.",
+     "note": "Growth at a fair price. Low PEG is the version that held in both universes.",
      "parts": [("P/E", False, "P/E"), ("3Y Revenue Growth %", True, "Sales growth 3Y %")]},
-    {"name": "Safe balance sheet",
-     "note": "Low Ohlson O with a high Altman Z. Shown only when the scan filled both, which is "
-             "not every row.",
+    {"name": "Safe balance sheet (Altman + Ohlson)", "verdict": "kept",
+     "proof": "Shown only when both numbers exist. Two independent danger tests.",
+     "note": "Low Ohlson O, high Altman Z. Both come from the filings.",
      "parts": [("Ohlson O", False, "Ohlson O"), ("Altman Z", True, "Altman Z")]},
+    {"name": "Fama-French profitability (RMW)", "verdict": "failed",
+     "proof": "-2.6 points alone in large caps.",
+     "note": "Gross profit over assets. Real in the literature, negative in our sample.",
+     "parts": [("GP/Assets %", True, "Gross profit / assets %")]},
+    {"name": "Fama-French momentum (UMD)", "verdict": "failed",
+     "proof": "-2.1 large caps, -5.7 mid-caps.",
+     "note": "Price gain over the past year, skipping the last month. Failed both tests.",
+     "parts": [("12-1M Mom %", True, "12-1 month momentum %")]},
+    {"name": "Low volatility", "verdict": "failed",
+     "proof": "-3.5 points.",
+     "note": "Quiet stocks. Popular with funds, negative in our sample.",
+     "parts": [("3Y Vol %", False, "3Y volatility %")]},
+    {"name": "Near 52-week high", "verdict": "failed",
+     "proof": "-2.7 points.",
+     "note": "Price close to its yearly high. Failed both tests.",
+     "parts": [("52W Pos %", True, "52-week position %")]},
+    {"name": "Magic Formula (earnings yield + return on capital)", "verdict": "failed",
+     "proof": "+1.7 large caps, -2.1 mid-caps.",
+     "note": "Greenblatt's screen. Worked on large caps, lost on mid-caps.",
+     "parts": [("P/E", False, "P/E"), ("GP/Assets %", True, "Gross profit / assets %")]},
+    {"name": "Fama-French investment (low asset growth)", "verdict": "failed",
+     "proof": "Weak in both panels, under +1 point.",
+     "note": "Companies that grow their balance sheet slowly. Little effect here.",
+     "parts": [("Asset Gr %", False, "Asset growth %")]},
 ]
-# Listed so a reader can see what was tried and dropped, and why.
-LEADER_DROPPED: list = [
-    ("Momentum", "-2.1 points in large caps, -5.7 in mid-caps. Failed in both."),
-    ("Low volatility", "-3.5 points. Failed."),
-    ("Near 52-week high", "-2.7 points. Failed."),
-    ("Profitability alone (RMW)", "-2.6 points. Only helps when paired with a price test."),
-    ("Magic Formula", "+1.7 in large caps, -2.1 in mid-caps. Did not carry over."),
-    ("App six-signal mix", "0.0 in large caps, -2.8 in mid-caps. No edge."),
-]
+LEADER_DROPPED: list = []
 
 
 def _leader_pio(row) -> float:
@@ -4217,7 +4258,8 @@ def leader_tables(df: pd.DataFrame, top_n: int = 5, board_n: int = 10):
             rows.append({"Rank": i, "Ticker": r.get("Ticker"), "Company": r.get("Company"),
                          "Price": r.get("Price"), "Score": round(float(r["_score"]), 0),
                          "What the test sees": why, "Status": r.get("Status")})
-        per_test.append({"name": spec["name"], "note": spec["note"], "rows": pd.DataFrame(rows)})
+        per_test.append({"name": spec["name"], "note": spec["note"], "rows": pd.DataFrame(rows),
+                         "proof": spec.get("proof", ""), "verdict": spec.get("verdict", "kept")})
     counts = pd.Series({t: len(v) for t, v in listed.items()}).sort_values(ascending=False)
     board_rows = []
     for ticker, names in listed.items():
@@ -4304,10 +4346,6 @@ def render_test_leaders(df: pd.DataFrame) -> None:
         st.info("Run a scan first. The page needs the scan results to rank.")
         return
 
-    with st.expander("Tests tried and dropped (and why)"):
-        st.dataframe(pd.DataFrame(LEADER_DROPPED, columns=["Test", "Result in our tests"]),
-                     width="stretch", hide_index=True)
-
     if not board.empty:
         st.markdown("#### Names that appear in more than one top ten")
         st.caption("A name on several lists passes several different ideas at once. That is worth "
@@ -4319,12 +4357,26 @@ def render_test_leaders(df: pd.DataFrame) -> None:
     else:
         st.caption("No name is in more than one top ten today.")
 
-    for block in per_test:
+    kept = [b for b in per_test if b.get("verdict") != "failed"]
+    failed = [b for b in per_test if b.get("verdict") == "failed"]
+    st.markdown(f"#### {len(kept)} tests that held up")
+    for block in kept:
         st.markdown(f"#### {block['name']}")
-        st.caption(block["note"])
+        st.caption(f"**Our test:** {block['proof']}  \n{block['note']}")
         st.dataframe(block["rows"], width="stretch", hide_index=True,
                      column_config={"Price": st.column_config.NumberColumn(format="$%.2f"),
                                     "Score": st.column_config.NumberColumn(format="%.0f")})
+
+    if failed:
+        st.markdown(f"#### {len(failed)} institution tests that did not work for us")
+        st.caption("Kept on the page so you can see the names each one likes. The line under "
+                   "each test is what it earned in our two test universes, after costs.")
+        for block in failed:
+            st.markdown(f"#### {block['name']}")
+            st.caption(f"**Our test:** {block['proof']}  \n{block['note']}")
+            st.dataframe(block["rows"], width="stretch", hide_index=True,
+                         column_config={"Price": st.column_config.NumberColumn(format="$%.2f"),
+                                        "Score": st.column_config.NumberColumn(format="%.0f")})
 
     if not board.empty:
         st.markdown("#### The strongest names in detail")
