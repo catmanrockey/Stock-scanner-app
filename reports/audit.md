@@ -1,8 +1,10 @@
-# App audit, 2026-12-12
+# App audit, 2026-12-13
 
-Five reviewers read the app in parallel: scoring, valuation, data flow, screens,
+Four reviewers read the app in parallel: scoring, valuation, data flow, screens,
 and the scheduled jobs. Every finding below was checked against the code, and
-most were checked against live output. Fixes are in the same commit.
+most were checked against live output. All numbers in this file were re-run on
+2026-12-13 on a 4,714 company-year panel (518 names) and a 2,576 company-year
+mid-cap panel (426 names). Fixes are in the same commit.
 
 ## What was wrong and is now fixed
 
@@ -12,7 +14,7 @@ most were checked against live output. Fixes are in the same commit.
 | 2 | Critical | Every asset-light financial (MA, V, AXP, COF) was valued on a 13x earnings table | Mastercard fair value $50.33 (-92%), so the app said trim | New "Payments & Card Networks" row at 26x with a wide P/B cap; MA fair value is now $640.55 |
 | 3 | High | "Inst Pts (/18)" could reach 20 | A perfect non-financial showed 20/18 | Column and label are now /20 |
 | 4 | High | One flag was enough for "Review / Exit Risk", and Beneish alone flags about 17% of honest firms | MSFT read "Review / Exit Risk" on an accruals flag alone | Two independent flags now needed; one flag reads "Hold (Watch Risk)" with the reason |
-| 5 | High | Manual scan capped at 250 names | The screen could never cover the S&P 500 | Slider now goes to 520 and defaults to 520 |
+| 5 | High | Manual scan capped at 250 names | The screen could never cover the S&P 500 | Slider now goes to 1,600 and defaults to 1,500, the size of the S&P 1500 |
 | 6 | High | Scheduled scan got only three secrets | Phone push and holdings alerts could never fire from GitHub | All settings the run reads are passed in the workflow |
 | 7 | High | Slice chosen by clock hour | A 53-minute late start skipped one third of the index | The slice now comes from the cron string, with the hour only as a fallback |
 | 8 | Medium | Holdings were read from the secret only, three times a day | Holdings saved in the app produced no alert; three repeats | The run reads `holdings.json`, once a day, in the first slice |
@@ -23,24 +25,27 @@ most were checked against live output. Fixes are in the same commit.
 | 13 | Medium | A corrupt SEC cache file was served for 7 days | One company scored with no filings | `sec_get` validates the JSON, deletes a bad file and refetches |
 | 14 | Medium | Price-jump guard existed in the panel builder only | Reports included series the panel had rejected | Same guard in sell rules, factor check and insider test |
 | 15 | Low | Six screen crashes on NaN price or score, a name with " - " in it, a text share count, an empty holding row | A page or a tab could die, or a 25-minute scan be lost at the end | Guards added in each place |
-| 16 | Low | Captions quoted 1,760 rows, 7.2% and 10.9 points | The screen claimed three times the measured edge | Captions and docstrings now quote 4,553 company-years and the measured 8.2 / 5.0 point results |
+| 16 | Low | Captions quoted 1,760 rows, 7.2% and 10.9 points | The screen claimed three times the measured edge | Captions now quote 4,714 company-years and the measured +4.7 after costs / +3.9 all-years results, and the leader page reads its numbers from the reports at run time |
 
-## New tests run after the audit (same day)
+## New tests run after the audit (re-run 2026-12-13)
 
 | Test | Result | Read |
 |---|---|---|
-| Costs and turnover, 10 bp a side | best method +4.9% after costs on all 16 years; 46% turnover, 81 trades | cost is not the problem. Turnover is the number to watch |
-| Bootstrap of the yearly spread, 2,000 draws | +4.9% a year, 5-95% range +2.5 to +9.3, 100% of draws above zero | not one lucky year |
-| Deflated Sharpe after 469 methods tried | probability the true Sharpe is above zero is **73%** | better than before, still under the 95% bar |
-| Six methods chosen in advance | best is 4.5 points a year, t 1.92, p 0.027, which is **p 0.16 after six tests** | not significant, but the bar is now reachable |
-| The app's equal-weight six-signal mix | **-0.06 points a year**, 7 of 16 years | no edge. Do not present it as one |
-| Sector-neutral ranking | +3.2% whole index against -2.7% best sector version | sector neutrality **loses** by 5.8 points. Keep the whole-index rank |
-| Alpha against market, size and value | **-1.2% a year, t -0.31** | the strategy does not beat a simple factor mix |
+| Costs and turnover, 10 bp a side | best of the search +4.8% after costs on all 16 years; 473 methods counted | cost is not the problem. Turnover is the number to watch |
+| Bootstrap of the yearly spread, 2,000 draws | +4.8% a year, 5-95% range +2.4 to +9.2, 100% of draws above zero | not one lucky year |
+| Walk-forward, weights frozen | 2017-2020: -4.8 points, 1 of 4 years beaten. 2021-2025: +2.6 points, 4 of 5 years beaten | passes in 1 of 2 windows, so it does not pass |
+| Deflated Sharpe after 473 methods tried | probability the true Sharpe is above zero is **67%** | under the 95% bar |
+| Six methods chosen in advance | best is +4.7 points a year after costs (+3.9 all years), t 1.73, p 0.042, which is **p 0.25 after six tests** | not significant, but the bar is reachable |
+| The app's equal-weight six-signal mix | **-0.0 points a year**, 7 of 16 years | no edge. Do not present it as one |
+| Sector-neutral ranking | +0.1% whole index against +0.9% for the union of sector winners | sector neutrality **wins by 0.7 points**. Not proven: 8 of 16 years each |
+| Alpha against market, size, value, profitability, investment, momentum | **-1.0% a year, t -0.30** | the strategy does not beat a simple factor mix |
 
-What this means: once signal coverage was fixed (all six signals on 2,572 rows,
-up from 813), the edge shrank from 8 points to about 5, and the alpha turned
-slightly negative. The honest claim is "this screen ranks companies sensibly",
-not "this method beats the market".
+What this means: with all six signals on 2,583 of 4,714 rows, the best method
+earns +4.4 points a year, and the app's own six-signal mix earns nothing. The
+honest claim is "this screen ranks companies sensibly", not "this method beats
+the market". The 2025 semiconductor rows (+839% WDC, +756% MU) are real market
+moves: the data check compares 80 sampled rows against the price files and they
+match.
 
 ## Still open, with the fix I recommend
 
@@ -48,17 +53,17 @@ not "this method beats the market".
 the bar. Pick the current four-signal mix, then measure it forward, not backward.
 2. **Paper-trade the live alerts.** Buy alerts are logged; a report that scores
    them at 3, 6 and 12 months is the only test the real signal cannot cheat.
-2. **Point-in-time data.** Our fundamentals come from the latest filing. Compustat
+3. **Point-in-time data.** Our fundamentals come from the latest filing. Compustat
    and FactSet keep every restatement. Our backtest uses first filed values
    through `annual_facts(filed<=date)`, which is the right idea, but restated
    figures still creep in through the frames API.
-3. **Costs and turnover.** The reports use no cost or a flat 20 bps. Add per-name
+4. **Costs and turnover.** The reports use no cost or a flat 20 bps. Add per-name
    spread and a turnover limit.
-4. **Cash cushion is a rule of thumb.** Institutions size risk with volatility
+5. **Cash cushion is a rule of thumb.** Institutions size risk with volatility
    and correlation. Ours is a fixed percentage per regime.
-5. **Quality score missing on some names.** HIG can be Core Quality with no
+6. **Quality score missing on some names.** HIG can be Core Quality with no
    quality score. Require a finite score for the Core label.
-6. **Two price paths.** The in-app backtest reads live Yahoo prices; the reports
+7. **Two price paths.** The in-app backtest reads live Yahoo prices; the reports
    read the saved files. Unify them, or say so on the screen.
 
 ## How institutions do it, and where we stand
@@ -70,12 +75,12 @@ the bar. Pick the current four-signal mix, then measure it forward, not backward
 | Sloan accruals | Sloan (1996), standard in quality screens | Yes |
 | Beneish M-score | Beneish (1999), forensic accounting desks | Yes, now a warning not an exit |
 | Altman Z, Ohlson O | Credit and distress desks | Yes |
-| Sector-neutral ranking | All large quant funds | No |
+| Sector-neutral ranking | All large quant funds | Tested: +0.7 points, not used in the app |
 | Multi-factor risk model | Barra, Axioma, Northfield | No |
 | Point-in-time fundamentals | Compustat, FactSet, Bloomberg | Partly |
 | Consensus estimates (IBES) | Most sell-side and buy-side | Analyst target only, from Yahoo |
 | Transaction cost model | Every live book | Flat bps only |
-| Out-of-sample and deflated Sharpe | Standard for any published factor | Shuffle test only, 200 runs |
+| Out-of-sample and deflated Sharpe | Standard for any published factor | Yes: bootstrap, frozen-weight walk-forward, deflated Sharpe after 473 methods |
 
 The honest read: the signals are mainstream and defensible. The gaps are in
 portfolio construction and data quality, not in the ideas.
@@ -94,7 +99,7 @@ portfolio construction and data quality, not in the ideas.
 5. **Test the edge out of sample.** Split 2010-2017 from 2018-2025 (the reports
    already do this) and require both halves to work before a method is promoted.
 
-## Second round: 11 new equations, 2,062 tests
+## Second round: 11 new equations, a 2,062-method grid
 
 The panel gained eleven signals that the app did not have: net operating assets,
 asset growth, share issuance, cash flow to assets, free cash flow to assets,
@@ -103,15 +108,13 @@ Each one comes from a published study, and each is built from the same filings.
 
 | Question | Answer |
 |---|---|
-| Did any single new signal beat book/market (+3.2)? | No. Best new one is low net operating assets, +1.9 points, t 1.23 |
-| Did any new signal improve a pair? | Yes, a little. Book/market + cash flow/assets reached +3.5 |
-| Best of 2,062 tests | Piotroski + shareholder yield + low PEG, +4.7, t 3.44, p 0.507 after correction |
-| Did the best five chosen on 2010-17 survive 2018-25? | **No.** Four of five turned negative: -1.8, -0.1, -1.2, -0.4 |
+| Did any single new signal beat book/market (+3.4)? | No. Best new one is low net operating assets, +2.0 points, t 1.28 |
+| Did any new signal improve a pair? | Yes, a little. Book/market + cash flow/assets reached +3.3 |
+| Best of 2,062 methods | Piotroski + shareholder yield + low PEG, +4.4, t 3.21, p 1.000 after correction |
+| Which five looked best on 2010-17? | Three of the five lost money in 2018-25: -1.8, -1.1, -2.3. The other two gave +0.2 and +0.4 |
+| Did the best chosen combination hold in both halves? | Yes: the Piotroski trio +5.4 then +3.8; book/market + accruals +3.0 then +4.1 |
 
-The holdout test is the important line. It shows that a method which looks
-strong in the first half can lose money in the second. That is why we do not
-promote a method on its full-sample score.
-
-What still holds in both halves: Piotroski + shareholder yield + low PEG (+5.2
-then +4.7), and book/market + accruals (+3.1 then +4.8). Both are worth a
-forward test. Neither is proven.
+The holdout lines matter more than the full-sample score. A method that is
+strong in the first half and negative in the second is a fitted result. Both
+methods above are worth a forward test. Neither is proven: after 2,062 tries,
+the correction takes the best p to 1.000.

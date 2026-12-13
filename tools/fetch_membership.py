@@ -98,7 +98,10 @@ def update(path: Path, page: pd.DataFrame, ciks: dict, today: str) -> str:
     missing = out["cik"].isna() | (out["cik"].astype(str) == "")
     if missing.any() and ciks:
         out.loc[missing, "cik"] = out.loc[missing, "ticker"].map(ciks)
-    out = out.drop_duplicates(["ticker", "start_date"]).sort_values(["ticker", "start_date"])
+    # A name that kept its original join date appears twice: once as a closed
+    # spell, once as today's open row. Keep the last, which is the open one,
+    # or the company looks delisted and drops out of the scan.
+    out = out.drop_duplicates(["ticker", "start_date"], keep="last").sort_values(["ticker", "start_date"])
     out.to_csv(path, index=False)
     return (f"{path.name}: +{len(came)} -{len(gone)} "
             f"(now {int((out['end_date'] == OPEN).sum())} live, {len(out)} rows)")

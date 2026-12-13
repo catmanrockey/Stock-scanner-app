@@ -269,15 +269,22 @@ def main() -> None:
         pair = rows_out[1] if len(rows_out) > 1 else None
         out.append("The edge does not clear every check. Failed: " + ", ".join(failed) + ".")
         out.append("")
-        out.append(f"- Bootstrap: **passes**. {best['boot_pos'] * 100:.0f}% of resamples keep the "
-                   f"best mix above zero, and the range is {best['boot_lo']:+.1f} to "
-                   f"{best['boot_hi']:+.1f} points a year.")
-        out.append(f"- Walk-forward: **passes**. Weights frozen on the old years still beat the "
-                   f"average member by {walk[0]['test_spread']:+.1f} and "
-                   f"{walk[1]['test_spread']:+.1f} points a year on unseen years.")
-        out.append(f"- Deflated Sharpe: **fails**. After {len(table)} methods are counted, a "
-                   f"Sharpe of {best['sharpe']:.2f} is not distinguishable from luck "
-                   f"({best['dsr'] * 100:.0f}%, below the 95% bar).")
+        out.append(f"- Bootstrap: **{'passes' if checks['bootstrap'] else 'fails'}**. "
+                   f"{best['boot_pos'] * 100:.0f}% of resamples keep the best mix above zero, "
+                   f"and the range is {best['boot_lo']:+.1f} to {best['boot_hi']:+.1f} points a year.")
+        # A frozen window passes only if it keeps a positive spread and beats the
+        # average member in more than half its years. One window did not, so the
+        # word "passes" on its own would be wrong.
+        good = [r for r in walk if r["test_spread"] > 0 and r["test_beat"] * 2 > r["test_years"]]
+        detail = "; ".join(f"{r['test']} {r['test_spread']:+.1f} points, "
+                           f"{r['test_beat']}/{r['test_years']} years beaten" for r in walk)
+        out.append(f"- Walk-forward: **passes in {len(good)} of {len(walk)} windows** "
+                   f"({'passes' if len(good) == len(walk) else 'fails'}). Frozen weights gave: "
+                   f"{detail}.")
+        out.append(f"- Deflated Sharpe: **{'passes' if checks['deflated'] else 'fails'}**. After "
+                   f"{len(table)} methods are counted, a Sharpe of {best['sharpe']:.2f} "
+                   f"{'is' if checks['deflated'] else 'is not'} distinguishable from luck "
+                   f"({best['dsr'] * 100:.0f}%, {'' if checks['deflated'] else 'below '}the 95% bar).")
         if pair:
             out.append("")
             out.append(f"The simpler pair is not the answer either: Sharpe {pair['sharpe']:.2f}, "

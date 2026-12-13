@@ -89,6 +89,9 @@ def main() -> None:
         lines += [f"| {r.label} | {r.train:+.1f} | {r.test:+.1f} |" for _, r in top.iterrows()]
         return lines, df
 
+    overlap = len(set(pd.read_csv(ROOT / "data" / "panel.csv").ticker) &
+                  set(pd.read_csv(ROOT / "data" / "panel_mid.csv").ticker))
+
     fwd, df1 = run(train_500, test_mid, "Choose on the S&P 500 to 2017, test on mid-caps 2018-2025",
                    ("S&P 500 2010-17", "mid-cap 2018-25"))
     rev, df2 = run(train_mid, test_500, "Choose on mid-caps to 2017, test on the S&P 500 2018-2025",
@@ -97,7 +100,7 @@ def main() -> None:
     df1.sort_values("train", ascending=False).to_csv(ROOT / "reports" / "joint_test.csv", index=False)
     lines = ["# Choose on one sample, judge on another", "",
              f"The split is {SPLIT}. The choice never sees a year after it, and the test names are",
-             "not the names the choice was made on (only 88 tickers appear in both panels).", "",
+             f"not the names the choice was made on (only {overlap} tickers appear in both panels).", "",
              *fwd, "", *rev, "",
              "## What this means", "",
              "- A rank correlation near zero means the training score tells you nothing about the",

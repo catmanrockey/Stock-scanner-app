@@ -119,6 +119,9 @@ def build_membership() -> None:
             rows.append({"ticker": ticker, "start_date": start, "end_date": end,
                          "cik": ciks.get(ticker, "")})
     df = pd.DataFrame(rows).sort_values(["ticker", "start_date"]).reset_index(drop=True)
+    # Yahoo and the price loader use a dash for a share class (MOG-A), the
+    # page uses a dot (MOG.A). Without this the price fetch fails silently.
+    df["ticker"] = df["ticker"].str.replace(".", "-", regex=False)
     df = df.drop_duplicates(subset=["ticker", "start_date", "end_date"])
     OUT.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(OUT, index=False)

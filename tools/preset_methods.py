@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test a short, chosen-in-advance list of methods instead of searching 469.
+"""Test a short, chosen-in-advance list of methods instead of searching the whole grid.
 
 A wide search can find an 8-point spread by luck. A narrow list, fixed before
 the test, keeps the bar for "not luck" reachable. The six methods here are the
@@ -59,6 +59,15 @@ def t_stat(series: list[float]) -> tuple[float, float]:
     return float(t), float(p)
 
 
+def searched_methods() -> int:
+    """How many methods the search tried, read from its own table."""
+    path = ROOT / "reports" / "factor_lab.csv"
+    try:
+        return len(pd.read_csv(path))
+    except Exception:
+        return 0
+
+
 def main() -> None:
     ms = load_method_search()
     d = ms.load(ms.PANEL)
@@ -101,6 +110,7 @@ def main() -> None:
         lines.append(
             f"| {r.method} | {r.net_spread:+.1f} pts | {r.all_years:+.1f} pts | "
             f"{r.beat}/{r.years} | {r.turnover:.0f}% | {r.t:+.2f} | {r.p:.3f} | {r.p_adj:.3f} |")
+    searched = searched_methods()
     lines += [
         "",
         f"Best on this short list: **{best.method}**, {best.net_spread:+.1f} points a year "
@@ -108,7 +118,7 @@ def main() -> None:
         f"after six tests.",
         "",
         "A p after correction above 0.05 means the result could be luck even on this "
-        "short list. Six tests is a far lower bar than the 469-method search, but the "
+        f"short list. Six tests is a far lower bar than the {searched:,}-method grid, but the "
         "bar still has to be cleared, not assumed.",
     ]
     REPORT.parent.mkdir(parents=True, exist_ok=True)

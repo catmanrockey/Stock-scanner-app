@@ -1,15 +1,15 @@
 # Data check
 
-Run 2026-12-13 00:59. 19 pass, 8 warn, 0 fail.
+Run 2026-12-13 01:50. 20 pass, 7 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
-| prices | PASS | 1339 files read, 0 with duplicate dates |
+| prices | PASS | 1381 files read, 0 with duplicate dates |
 | prices | PASS | 0 files hold a zero or negative price |
 | prices | WARN | 13 files jump 60% or more on five days or more: yahoo:CHRD(7), yahoo:CYN(6), yahoo:PARA(5), yahoo:SRPT(5), yahoo:SUNE(15), tiingo:CHK(5) |
 | prices | WARN | 4 files where adjusted and raw close disagree by more than 50x (['CHK', 'MI', 'NBR', 'STI']) |
-| prices | WARN | 1 live names have no price for 45+ days (e.g. [('SEDG', '2023-12-29')]) |
-| prices x2 | WARN | 47 names in both sources, 13 disagree on total return by 2+ points (worst APH -17.7%) |
+| prices | PASS | 0 live names have no price for 45+ days |
+| prices x2 | WARN | 52 names in both sources, 15 disagree on total return by 2+ points (worst T +76.5%) |
 | prices x2 | PASS | monthly returns match: worst correlation 0.994 |
 | prices x3 | WARN | Nasdaq and Tiingo raw close: 43 names, worst monthly correlation 0.145 (DD), 6 below 0.99 |
 | short | PASS | 1,839,379 reports, 0 duplicate (ticker, date) rows, 29613 tickers |
@@ -23,10 +23,10 @@ Run 2026-12-13 00:59. 19 pass, 8 warn, 0 fail.
 | factors | PASS | largest monthly market move 13.6% |
 | list | PASS | 0 rows without a valid date |
 | list | PASS | 0 repeated tickers (), 25 rows without a CIK |
-| list | PASS | 502 names are marked as current members; the index holds 500 |
-| list | WARN | members per July: 494 to 524 |
-| panel | PASS | 4,553 rows, 488 names, 0 duplicate (ticker, year) |
-| panel | PASS | forward return -75.3% to +839.8% |
+| list | PASS | 503 names are marked as current members; the index holds 500 |
+| list | WARN | members per July: 495 to 525 |
+| panel | PASS | 4,714 rows, 518 names, 0 duplicate (ticker, year) |
+| panel | PASS | forward return -77.1% to +839.8% |
 | panel | PASS | signals inside their stated units |
 | panel | PASS | 0 of 80 sampled forward returns differ from the price files |
 | sec | PASS | 516 cached companyfacts files, 1 parsed for the balance sheet |

@@ -39,6 +39,13 @@ TODAY = pd.Timestamp.today().normalize()
 
 results: list[tuple[str, str, str]] = []
 
+# Names still in the S&P 500 today. A file may end only for these.
+try:
+    _m = pd.read_csv(ROOT / "sp500_membership.csv", dtype=str).fillna("")
+    LIVE_MEMBERS = set(_m.loc[_m["end_date"] == "9999-12-31", "ticker"].str.upper())
+except Exception:
+    LIVE_MEMBERS = set()
+
 
 def add(check: str, level: str, detail: str) -> None:
     results.append((check, level, detail))
@@ -94,8 +101,9 @@ def main() -> None:
                 bad_split += 1
                 bad_split_names.append(ticker)
         series.setdefault(ticker, {})[src] = s
-        live = src == "yahoo"
-        if live and (TODAY - s.index[-1]).days > 45:
+        # Only a name that is still in the index can be stale. A delisted name
+        # ends because it delisted, not because a feed broke.
+        if ticker in LIVE_MEMBERS and (TODAY - s.index[-1]).days > 45:
             stale.append((ticker, s.index[-1].date().isoformat()))
 
     add("prices", "PASS" if not dup_dates else "FAIL",

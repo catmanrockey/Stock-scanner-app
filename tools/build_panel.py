@@ -193,7 +193,9 @@ def price_signals(s: pd.Series, day: pd.Timestamp, next_day: pd.Timestamp) -> di
     prior = last_on(s, day - pd.DateOffset(years=1))
     window = s.loc[day - pd.DateOffset(years=1):day]
     later = s.loc[day:next_day]
-    end = float(later.iloc[-1]) if not later.empty else np.nan
+    # A series that stops on the cut-off day has no later price. Taking the
+    # cut-off price as the end would book a forward return of 0%.
+    end = float(later.iloc[-1]) if len(later) > 1 else np.nan
     rets = window.pct_change().dropna()
     # Momentum that skips the last month. The last month tends to reverse, so
     # the 12-1 version is the one most studies find works.
