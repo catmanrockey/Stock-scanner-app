@@ -49,7 +49,7 @@ point-in-time fundamentals and prices for companies that have left the index.
 | SEC frames API | Works, not needed now: the facts layer covers these tags |
 | Hugging Face ZipLime facts | Used, as the first source for every field |
 | `github.com/Johnbrick123/sp500-data` | Used. 719 tickers compared over 2.8M days; one ticker disagrees on more than 1% of days |
-| Stooq bulk files | Blocked from a cloud machine by a browser check, so it was not used |
+| Stooq bulk files | The 632 MB US archive holds only live symbols: 2 of our 47 names, both reused tickers with recent rows only |
 | Papers With Backtest HF datasets | Gated: needs a paid subscription to download |
 | MarketParquet | Free sample is the last 365 days only; the archive is paid |
 | Kaggle Arandkei delisted archive | CC BY 4.0, but a Kaggle account is needed to download |

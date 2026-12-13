@@ -60,6 +60,9 @@ def read_one(data: bytes, ticker: str) -> pd.DataFrame | None:
         d = pd.read_csv(io.StringIO(text), header=0 if has_header else None, names=cols)
     except (ValueError, pd.errors.ParserError):
         return None
+    # The bulk header keeps its angle brackets, so '<CLOSE>' must read as
+    # 'close'. Without this every bulk file looked like it had no close column.
+    d.columns = [str(c).strip().lower().strip("<>") for c in d.columns]
     low = {c.lower(): c for c in d.columns}
     date_col = low.get("date")
     close_col = low.get("close")
@@ -72,8 +75,7 @@ def read_one(data: bytes, ticker: str) -> pd.DataFrame | None:
     d["date"] = pd.to_datetime(d["date"].astype(str).str.strip(), errors="coerce",
                                format="mixed")
     d["close"] = pd.to_numeric(d["close"], errors="coerce")
-    d = d.dropna().sort_values("date")
-    return d if len(d) >= MIN_ROWS else None
+    return d.dropna().sort_values("date")
 
 
 def main() -> int:
@@ -83,6 +85,10 @@ def main() -> int:
     args = ap.parse_args()
     src = Path(args.archive)
     todo = wanted()
+    m = pd.read_csv(MEMBERSHIP, dtype=str).fillna("")
+    m["end"] = pd.to_datetime(m["end_date"], errors="coerce")
+    ends = {str(t).upper(): int(e.year) for t, e in zip(m["ticker"], m["end"])
+            if pd.notna(e) and str(e) != "9999-12-31 00:00:00"}
     print(f"{len(todo)} members have no price file")
     rows, saved = [], []
     if src.is_dir():
@@ -102,10 +108,23 @@ def main() -> int:
             continue
         reader = dict(files)[name]
         d = read_one(reader(), t)
-        if d is None:
+        if d is None or d.empty:
             rows.append((t, 0, "", "no usable close column"))
             continue
-        rows.append((t, len(d), f"{d.date.min():%Y-%m-%d} to {d.date.max():%Y-%m-%d}", "ok"))
+        span = f"{d.date.min():%Y-%m-%d} to {d.date.max():%Y-%m-%d}"
+        # A ticker is reused. PCL left the index in 2016 and the 2026 archive
+        # holds a different company under that symbol. A file that starts after
+        # the member's last year is not the member.
+        last_year = ends.get(t)
+        if last_year is not None and d.date.min().year > last_year:
+            rows.append((t, len(d), span,
+                         f"archive starts {d.date.min().year}, after the member left "
+                         f"in {last_year}: a reused ticker"))
+            continue
+        if len(d) < MIN_ROWS:
+            rows.append((t, len(d), span, f"only {len(d)} rows, too short to use"))
+            continue
+        rows.append((t, len(d), span, "ok"))
         if not args.dry_run:
             out = d.rename(columns={"close": "adjClose"})
             out["date"] = out["date"].dt.strftime("%Y-%m-%d")
