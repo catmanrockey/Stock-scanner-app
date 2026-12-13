@@ -16,21 +16,21 @@ Why this one:
 - It keeps the most usable history. The biggest large-cap spread in the grid,
   book/market + accruals + low net operating assets at +4.6 points, falls to
   0.0 in mid-caps. Piotroski + shareholder yield + low PEG holds better (+4.4
-  and +1.6), but a PEG is filled for only 53% of the panel, so half the names
+  and +1.4), but a PEG is filled for only 53% of the panel, so half the names
   cannot be scored. A method that cannot score half the list is not a method.
 
 ## What it measured
 
 | Test | Result | Read |
 |---|---|---|
-| Spread over the average member, after 10 bp a side | **+4.0 points a year**, 10 of 16 years (2010-25) | real in the sample, small |
-| After costs on the six-method short list | **+4.8 points a year**, 10 of 16 years | costs are not the problem |
-| 2010-17 and 2018-25 | **+3.1 and +5.1** | both halves positive |
-| t and p on the short list | t 1.76, p 0.039 one-sided by the normal curve, 0.050 by exact t | sits on the 5% line, not under it |
-| p after six chosen tests | **0.236** | does **not** clear the bar |
-| Bootstrap, 2,000 draws, compounded | **passes**: 99% above zero, range +1.2 to +8.7 | not one lucky year |
-| Walk-forward, weights frozen | **passes in 1 of 2 windows**: 2017-20 -5.0 (1/4 years), 2021-25 +2.5 (4/5) | fails |
-| Deflated Sharpe after 3,325 tries | **fails**: 0.54 against a bar of 1.05, so 2% | fails |
+| Spread over the average member, after 10 bp a side | **+4.3 points a year**, 11 of 16 years (2010-25) | real in the sample, small |
+| After costs on the six-method short list | **+5.1 points a year** (mean; +4.3 all years compounded), 11 of 16 years | costs are not the problem |
+| 2010-17 and 2018-25, after costs | **+3.1 and +5.5** | both halves positive |
+| t and p on the short list | t 1.84, p 0.033 one-sided by the normal curve, 0.043 by exact t | sits between 3% and 5%, not under 1% |
+| p after six chosen tests | **0.197** | does **not** clear the bar |
+| Bootstrap, 2,000 draws, compounded | **passes**: 100% above zero, range +2.2 to +9.0 | not one lucky year |
+| Walk-forward, weights frozen | **passes in 1 of 2 windows**: 2017-20 -4.8 (1/4 years), 2021-25 +2.5 (4/5) | fails |
+| Deflated Sharpe after 3,325 tries | **fails**: 0.63 against a bar of 0.90, so 14% | fails |
 
 Source: `reports/factor_lab.csv`, `reports/preset_methods.md`,
 `reports/robustness.md`.
@@ -41,7 +41,8 @@ Source: `reports/factor_lab.csv`, `reports/preset_methods.md`,
 253 pairs, 1,771 triples, the all-in mix, 14 presets), 63 subset mixes, and 1,200
 random weight mixes. The grid corrects each family by its own size (23, 253,
 1,771, 1, 14), so a "corrected p" from the one-row all-in family is not corrected
-at all. Corrected across the whole grid, the smallest p is **0.533**. That is far
+at all. Corrected across the whole grid, the smallest p is **0.311** (earnings
+yield + low net operating assets + free cash flow/assets). That is far
 above 0.05. A larger search finds a bigger number, not a better method.
 
 `tools/method_search.py` and `tools/factor_lab.py` now stop and exit with code 2
@@ -83,11 +84,11 @@ weaker spreads.
 
 | What | Method | Large caps | Mid-caps |
 |---|---|---|---|
-| Best by the rule (14 configurations written first) | Shareholder yield | +2.4 | +3.6 |
+| Best by the rule (14 configurations written first) | Shareholder yield | +2.7 | +3.7 |
 | Biggest large-cap spread in the whole grid | book/market + accruals + low net operating assets | +4.6 | 0.0 |
-| Best of the whole grid by its weaker spread | low PEG + one-month reversal + ROIC | +3.1 | +2.9 |
+| Best of the whole grid by its weaker spread | book/market + accruals + free cash flow/assets | +4.2 | 0.1 |
 
 Read it this way: the biggest large-cap number does not carry over (+4.6 to
-0.0). The method with the best weaker spread in the whole grid scores +3.1 and
-+2.9, but it was not one of the 14 written down in advance, so it is a finding,
+0.0). The method with the best weaker spread in the whole grid scores +4.2 and
++0.1, but it was not one of the 14 written down in advance, so it is a finding,
 not the rule. The rule still lands on the simplest idea: cash paid to owners.

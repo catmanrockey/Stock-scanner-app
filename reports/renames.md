@@ -5,6 +5,10 @@ not missing data at all. The company stayed, but the ticker changed, and the
 price file is saved under the new name. This note lists the changes we could
 confirm, and the ones we could not.
 
+The two counts in the reports use different denominators: this 60 is every
+ticker in `sp500_membership.csv` without a price file, while the 49 in
+`reports/factor_lab.md` counts only the 378 members that left the index.
+
 A change is on the list only when all three of these are true:
 
 1. A company filing, an exchange notice or a company release states the change.

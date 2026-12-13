@@ -2,6 +2,9 @@
 
 Names on the day: 519. Price checked against the saved price files: 503. Disagreements over 1%: 0 (0.0%).
 
+This is a replay of the 2026-12-12 run, when a scan covered 519 names. A manual
+scan now defaults to 1,500 names, so a new replay will not have these counts.
+
 ## Status counts
 
 | Status | Names |

@@ -30,12 +30,25 @@ if str(_TOOLS) not in sys.path:
     sys.path.insert(0, str(_TOOLS))
 
 
+# Why a helper module did not load. A syntax error and a missing file look the
+# same to a caller that only sees None, so the reason is kept per module and the
+# message that hides the section says which one it was.
+_HELPER_ERRORS: dict = {}
+
+
 def _helper(name: str):
     """One helper module, or None. A missing helper hides its section, never a crash."""
     try:
         return importlib.import_module(name)
-    except Exception:
+    except Exception as exc:
+        _HELPER_ERRORS[name] = f"{type(exc).__name__}: {exc}"
+        _swallow(f"helper {name}", exc)
         return None
+
+
+def _helper_reason(name: str) -> str:
+    """Why a helper did not load, for the message that hides its section."""
+    return _HELPER_ERRORS.get(name, "did not load")
 from dataclasses import dataclass, asdict, field
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
@@ -59,19 +72,29 @@ from scoring import (  # noqa: F401  (private helpers the page still calls)
 
 
 # Errors this session that the page handled and went past. A handled error must
-# leave a trace: the count is shown at the foot of the page, and the last 50 are
-# kept with the place that caught them. Nothing here raises.
-_SWALLOWED: dict = {"count": 0, "lines": []}
+# leave a trace: the count is shown at the foot of the page, and the places that
+# caught one are kept with a count each. One place that fails on every name must
+# not fill every line; 50 places is the cap. Nothing here raises.
+_SWALLOWED: dict = {"count": 0, "places": {}}
 
 
 def _swallow(where: str, exc: BaseException) -> None:
     """Record one handled error and carry on. This function never raises."""
     try:
         _SWALLOWED["count"] += 1
-        _SWALLOWED["lines"].append(f"{where}: {type(exc).__name__}: {exc}"[:300])
-        del _SWALLOWED["lines"][:-50]
+        places = _SWALLOWED["places"]
+        key = f"{type(exc).__name__}: {exc}"[:240]
+        seen, n = places.get(where, (key, 0))
+        places[where] = (seen if seen == key else f"{seen} / {key}", n + 1)
+        while len(places) > 50:
+            places.pop(next(iter(places)))
     except Exception:
         return
+
+
+def _swallowed_lines() -> list[str]:
+    """One line per place that caught an error, with how many times."""
+    return [f"{where} x{n}: {msg}" for where, (msg, n) in _SWALLOWED["places"].items()]
 
 
 # 1. PAGE CONFIG & MOBILE STYLING
@@ -3493,7 +3516,8 @@ def render_scan_changes() -> None:
     helper = _helper("scan_diff")
     st.markdown("#### What changed since the last scan")
     if helper is None:
-        st.caption("The change helper is missing (tools/scan_diff.py).")
+        st.caption(f"The change helper could not load (tools/scan_diff.py: "
+                   f"{_helper_reason('scan_diff')}).")
         return
     try:
         older, newer = helper.last_two_days(Path(__file__).resolve().parent / "cache" / "scan_log.csv")
@@ -3582,7 +3606,8 @@ def render_filings() -> None:
     st.caption("Company events and insider trades from SEC filings. A filing is a fact, not a "
                "signal: most 8-K items are routine.")
     if helper is None:
-        st.info("The filing helper is missing (tools/filing_events.py).")
+        st.info(f"The filing helper could not load (tools/filing_events.py: "
+                f"{_helper_reason('filing_events')}).")
         return
     days = st.slider("Days back", 7, 90, 30, step=7, key="filing_days")
     fetch = st.checkbox("Fetch up to 40 new names from the SEC now (0.15 s apart)",
@@ -3664,8 +3689,9 @@ def render_test_leaders(df: pd.DataFrame) -> None:
                    f"over. The method frozen for the forward record stays the four-signal mix.")
         st.caption(f"Three checks on the frozen method: {fig.get('walk_forward_windows_passed', 0)} "
                    f"of {fig.get('walk_forward_windows_total', 2)} frozen-weight windows pass, and "
-                   f"the deflated Sharpe is {_fig_text(fig, 'deflated_prob_pct')}%, under the 95% "
-                   "bar. So this is a ranking aid, not a proven edge.")
+                   f"the chance it clears the deflation bar is "
+                   f"{_fig_text(fig, 'deflated_prob_pct')}%, under the 95% bar. So this is a "
+                   "ranking aid, not a proven edge.")
         st.caption(f"Fundamentals come from the latest filing, not a point-in-time feed. A check of "
                    f"{_fig_text(fig, 'pit_rows_checked')} company-years found "
                    f"{_fig_text(fig, 'pit_change_5_pct')}% changed by more than 5% after the first "
@@ -3673,11 +3699,15 @@ def render_test_leaders(df: pd.DataFrame) -> None:
                    f"two-way uncertainty.")
 
     # A pooled rank compares a 2010 name with a 2025 name, which no live screen
-    # can do. Say so once, and give the year-by-year number beside it.
-    st.caption("Every spread on this page comes from a ranking that puts all company-years "
-               "together: a name from the first year is ranked against a name from the last year. "
-               "Ranked year by year instead, the same method reads +0.9 and +2.7 points in the two "
-               "walk-forward windows, against -5.0 and +2.5 pooled (reports/robustness.md).")
+    # can do. The four numbers come from reports/robustness.md through the one
+    # reader in tools/method_ui.py, so this line and the method page cannot show
+    # two different pairs after a rerun.
+    _mu = _helper("method_ui")
+    _note = (_mu.pooled_rank_note() if _mu is not None
+             else "The ranking puts every company-year together: a name from the first year is "
+                  "ranked against a name from the last year. reports/robustness.md holds the "
+                  "year-by-year numbers beside the pooled ones.")
+    st.caption("Every spread on this page comes from that ranking. " + _note)
 
     per_test, board, counts = leader_tables(df)
     if not per_test:
@@ -4335,8 +4365,27 @@ def value_quality_score(item_data):
         return (label, _fmt_value(v, unit), f"{'>=' if pts == 2 else ('>=' if pts == 1 else '<')} "
                 f"{_fmt_value(full if pts == 2 else partial, unit)}", pts)
 
-    bm = (1.0 / pb) if (np.isfinite(pb) and pb > 0) else np.nan
-    ey = (100.0 / ev_ebit) if (np.isfinite(ev_ebit) and ev_ebit > 0) else np.nan
+    # The bands are on P/B and EV/EBIT, so the test uses those numbers directly.
+    # Testing 1/P/B against 0.67 made P/B 1.5 a one-point row (1/1.5 = 0.6667),
+    # while the band cell and the caption both said 1.5 is a full pass.
+    # The points come from tools/scoring.py, where the edge cases are tested.
+    def pb_tier(value):
+        v = _num(value)
+        pts = pb_points(v)
+        if pts is None:
+            return ("Book-to-market (1 / P/B)", "N/A", "no data", None)
+        return ("Book-to-market (1 / P/B)", _fmt_value(1.0 / v, ""),
+                "P/B <= 1.5" if pts == 2 else ("P/B <= 3.0" if pts == 1 else "P/B > 3.0"), pts)
+
+    def ey_tier(value):
+        v = _num(value)
+        pts = ey_points(v)
+        if pts is None:
+            return ("Earnings yield (1 / EV/EBIT)", "N/A", "no data", None)
+        return ("Earnings yield (1 / EV/EBIT)", _fmt_value(100.0 / v, "%"),
+                "EV/EBIT <= 12.5" if pts == 2 else ("EV/EBIT <= 20" if pts == 1 else "EV/EBIT > 20"),
+                pts)
+
     f_pts = None
     f_txt = scores.get("Piotroski", "")
     if "/" in f_txt:
@@ -4356,12 +4405,25 @@ def value_quality_score(item_data):
 
     # The 0-9 F-score is the number the caption promises. The 0-2 band is what
     # earns the points, so keep it beside the score and fall back to it when the
-    # row has no F-score column.
+    # row has no F-score column. When the scan holds the score but not the band,
+    # the score decides the band: a 7/9 company must not earn 0 points for a
+    # number it does have.
     f_score = _num(item_data.get("F-Score (0-9)"))
+    band_from_score = False
+    if f_pts is None and np.isfinite(f_score):
+        f_pts = 2 if f_score >= 7 else (1 if f_score >= 4 else 0)
+        band_from_score = True
     if np.isfinite(f_score):
         f_show = f"{f_score:.0f}/9" + (f" (band {f_pts}/2)" if f_pts is not None else "")
     else:
         f_show = f"{f_pts}/2" if f_pts is not None else "N/A"
+    if f_pts is None:
+        f_band = "no data"
+    elif not band_from_score:
+        f_band = "pass at 2/2"
+    else:
+        f_band = (f">= 7 (from F-score)" if f_pts == 2 else
+                  (f">= 4 (from F-score)" if f_pts == 1 else "< 4 (from F-score)"))
 
     o = _num(item_data.get("Ohlson O"))
     if np.isfinite(o):
@@ -4373,10 +4435,9 @@ def value_quality_score(item_data):
         ohlson_row = ("Ohlson O (lower is safer)", "N/A", "no data", None)
 
     rows = [
-        tier(bm, 0.67, 0.33, "", "Book-to-market (1 / P/B)"),
-        tier(ey, 8.0, 5.0, "%", "Earnings yield (1 / EV/EBIT)"),
-        ("Piotroski F-score", f_show,
-         "pass at 2/2" if f_pts is not None else "no data", f_pts),
+        pb_tier(pb),
+        ey_tier(ev_ebit),
+        ("Piotroski F-score", f_show, f_band, f_pts),
         tier(altman, 3.0, 1.8, "", "Altman Z (safety)"),
         ohlson_row,
         tier(_num(item_data.get("Shareholder Yield %")), 4.0, 2.0, "%",
@@ -4391,6 +4452,10 @@ def value_quality_score(item_data):
         verdict = "No value or quality data"
     elif len(known) < 4:
         verdict = "Too little data to judge"  # one or two numbers cannot carry a verdict
+    elif len(known) < 6:
+        # Four full rows out of seven is not evidence of strength. The caption
+        # beside this verdict says 6 of 7 is the bar.
+        verdict = "Too few checks to judge"
     elif total >= 0.8 * top:
         verdict = "Strong on value and quality"
     elif total >= 0.6 * top:
@@ -4408,7 +4473,7 @@ def render_value_verdict(item_data):
     rows, total, top, verdict = value_quality_score(item_data)
     known = [r[3] for r in rows if r[3] is not None]
     st.markdown(f"**💵 Value and quality check — {verdict}** "
-                f"({total} of {top} points, {len(known)} of 7 checks)")
+                f"({total} of {top} points, {len(known)} of 7 checks; Good or Strong needs 6)")
     st.dataframe(pd.DataFrame([{"Check": r[0], "Value": r[1], "Band": r[2],
                                 "Points": "N/A" if r[3] is None else r[3]}
                                for r in rows]), width="stretch", hide_index=True)
@@ -4419,7 +4484,7 @@ def render_value_verdict(item_data):
                f"{_fig_text(_fig, 'panel_rows')} company-years, with delisted names included, "
                "the value-plus-quality subset (book/market, gross profit/assets, accruals, "
                f"Ohlson O) put the top fifth about {_fig_text(_fig, 'four_signal_mean')} points "
-               "a year above the average member, in "
+               "a year above the average member after costs, in "
                f"{_fig.get('four_signal_mean_years', 'N/A')} years. That is the mean of the "
                "yearly rows; all years together compound to "
                f"{_fig_text(_fig, 'four_signal_big')} points. After six tests the correction "
@@ -6149,7 +6214,8 @@ if "scan_df" in st.session_state:
         # One method, two views: today's scan, then the saved panel.
         helper = _helper("method_ui")
         if helper is None:
-            st.info("The method page is missing (tools/method_ui.py).")
+            st.info(f"The method page could not load (tools/method_ui.py: "
+                    f"{_helper_reason('method_ui')}).")
         else:
             helper.render_method_lab(df)
 
@@ -6417,6 +6483,7 @@ if "scan_df" in st.session_state:
     if _SWALLOWED["count"]:
         with st.expander(f"⚠️ {_SWALLOWED['count']} handled error(s) this session",
                          expanded=False):
-            st.caption("The page caught these and kept going. Each line names the place and "
-                       "the error, so a blank value can be told apart from a real one.")
-            st.code("\n".join(_SWALLOWED["lines"]), language="text")
+            st.caption("The page caught these and kept going. Each line names the place, how "
+                       "many times it failed, and the error, so a blank value can be told "
+                       "apart from a real one.")
+            st.code("\n".join(_swallowed_lines()), language="text")

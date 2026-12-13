@@ -144,18 +144,23 @@ def checks() -> list[dict]:
                                  "edge over a simple factor mix.")})
 
     sec = _text(REPORTS / "sector_test.md")
-    win = re.search(r"ranking inside sectors wins by ([\d.]+) points a year", sec)
-    if win:
-        out.append({"name": "Sector-neutral ranking",
-                    "result": "pass",
-                    # Two different counts. 8 of 16 belongs to the whole-index
-                    # pick; the sector pick's own count is 7 of 16. Saying
-                    # "in 8 of 16 years" for the sector line had no source.
-                    "detail": f"ranking inside sectors beat the whole-index rank by "
-                              f"{float(win.group(1)):.1f} points a year. The whole-index pick "
-                              "beat the average member in 8 of 16 years and the sector pick in "
-                              "7 of 16. The app still ranks across the whole index, so this is "
-                              "not used yet."})
+    # Read both rows of the table and compare them. The old code read one
+    # sentence that only existed while the sector rank won; when the panel
+    # repair reversed the result the row silently vanished from this page.
+    whole = re.search(r"\| Across the whole index \|[^|]*\|[^|]*\| ([+-][\d.]+) pts \| (\d+/\d+) \|", sec)
+    sector = re.search(r"\| Inside each sector, union of winners \|[^|]*\|[^|]*\| "
+                       r"([+-][\d.]+) pts \| (\d+/\d+) \|", sec)
+    if whole and sector:
+        w, s = float(whole.group(1)), float(sector.group(1))
+        gap = s - w
+        verdict = "pass" if gap >= 0.5 else ("fail" if gap <= -0.5 else "partly")
+        out.append({"name": "Sector-neutral ranking", "result": verdict,
+                    "detail": f"the sector rank scored {s:+.2f} points a year against {w:+.2f} "
+                              f"for the whole-index rank ({sector.group(2)} against "
+                              f"{whole.group(2)} years beaten), so ranking inside sectors "
+                              + ("won by " if gap >= 0 else "lost by ") + f"{abs(gap):.2f} points. "
+                              "The app ranks across the whole index, which this test does not "
+                              "ask it to change."})
 
     surv = _text(REPORTS / "survivorship.md")
     none = re.search(r"\| none \| App four-signal mix \| [\d.]+% \| [\d.]+% \| ([+-][\d.]+) pts \| (\d+/\d+) \|", surv)
@@ -180,14 +185,19 @@ def failed_tests() -> list[dict]:
         row = mid.loc[mid["label"] == r["label"]]
         m = float(row.iloc[0]["spread"]) if len(row) else float("nan")
         b = float(r["spread"])
-        if b >= 0 and (not np.isfinite(m) or m >= 0):
+        # Half a point is the floor for "works": a spread of +0.0 or +0.1 is a
+        # flat result, and the old test called any number >= 0 a working edge.
+        flat = 0.5
+        if b >= flat and (not np.isfinite(m) or m >= flat):
             continue
         if not np.isfinite(m):
             note = "not tested on mid-caps"
-        elif b >= 0:
+        elif b >= flat:
             note = "works in large caps only"
-        elif m >= 0:
+        elif m >= flat:
             note = "works in mid-caps only"
+        elif b > -flat or m > -flat:
+            note = "flat in at least one universe, so no edge"
         else:
             note = "fails in both universes"
         out.append({"name": str(r["label"]), "large_cap": round(b, 1),
@@ -368,7 +378,8 @@ def write_report(rec: dict) -> None:
         "",
         "## Tests that did not work",
         "",
-        "Each of these is a well-known idea. Each one lost money in at least one of our two "
+        "Each of these is a well-known idea. Each one failed to earn a spread of half a point "
+        "or more in at least one of our two "
         "test universes. They stay on the page because a record that only keeps the winners "
         "is a brochure.",
         "",

@@ -195,7 +195,7 @@ def main() -> None:
              f"held for up to a year. The buy rule takes the best fifth of the panel each July: "
              f"{lo} to {hi} names a year, {per_year:.0f} on average.",
              f"Years {min(counts)}-{max(counts)}, every year the panel has a complete 12-month "
-             "return for. The newest year has none yet, so it is not used.",
+             "return for. 2026 has no complete 12-month return yet, so it is not used.",
              "Rules are checked on the last close of each full month after entry. The entry "
              "month is not checked. A stock that gaps down through a stop is sold at the "
              "gapped close, so a stop cannot cap every loss.",

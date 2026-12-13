@@ -1,20 +1,20 @@
 # Six methods chosen in advance
 
-Tested on 4,731 company-years over 522 names, 2010-2025.
+Tested on 4,700 company-years over 518 names, 2010-2025.
 Best fifth, equal weight, one year, 10 basis points a side on names that change.
 
 p is one-sided. The normal curve is a little generous with few years, so the exact t value is shown beside it.
 
 | Method | Spread after costs a year | All years | Years beaten | Turnover | t | p (normal) | p exact t | p after 6 tests |
 |---|---|---|---|---|---|---|---|---|
-| Book/market + gross profit/assets | +3.6 pts | +3.3 pts | 12/16 | 37% | +2.11 | 0.018 | 0.026 | 0.105 |
-| Book/market only | +4.4 pts | +3.5 pts | 11/16 | 35% | +1.83 | 0.034 | 0.044 | 0.202 |
-| Book/market + gross profit/assets + accruals + Ohlson O | +4.8 pts | +4.0 pts | 10/16 | 47% | +1.76 | 0.039 | 0.050 | 0.236 |
-| Book/market + earnings yield | +3.6 pts | +2.8 pts | 7/16 | 41% | +1.65 | 0.049 | 0.059 | 0.295 |
-| Piotroski + book/market | +2.8 pts | +2.0 pts | 10/16 | 67% | +1.39 | 0.083 | 0.093 | 0.495 |
-| Six-signal app mix | -0.0 pts | +0.0 pts | 7/16 | 53% | -0.03 | 0.511 | 0.510 | 1.000 |
+| Book/market + gross profit/assets | +3.6 pts | +3.2 pts | 12/16 | 37% | +1.99 | 0.023 | 0.032 | 0.139 |
+| Book/market + gross profit/assets + accruals + Ohlson O | +5.1 pts | +4.3 pts | 11/16 | 47% | +1.84 | 0.033 | 0.043 | 0.197 |
+| Book/market only | +4.5 pts | +3.5 pts | 11/16 | 35% | +1.81 | 0.035 | 0.045 | 0.210 |
+| Book/market + earnings yield | +3.8 pts | +3.1 pts | 10/16 | 41% | +1.78 | 0.038 | 0.048 | 0.226 |
+| Piotroski + book/market | +2.9 pts | +2.2 pts | 11/16 | 67% | +1.44 | 0.075 | 0.085 | 0.448 |
+| Six-signal app mix | +1.0 pts | +1.0 pts | 7/16 | 53% | +0.64 | 0.261 | 0.266 | 1.000 |
 
-Steadiest on this short list (highest t): **Book/market + gross profit/assets**, +3.6 points a year after costs, t +2.11, p 0.018 by the normal curve and 0.026 by exact t, which becomes 0.105 after six tests.
+Steadiest on this short list (highest t): **Book/market + gross profit/assets**, +3.6 points a year after costs, t +1.99, p 0.023 by the normal curve and 0.032 by exact t, which becomes 0.139 after six tests.
 
 Highest t is not the same as the biggest spread. The four-signal mix has the larger spread and the weaker t, so it is not the best on both counts.
 

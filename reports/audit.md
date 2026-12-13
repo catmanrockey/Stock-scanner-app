@@ -3,8 +3,12 @@
 Four reviewers read the app in parallel: scoring, valuation, data flow, screens,
 and the scheduled jobs. Every finding below was checked against the code, and
 most were checked against live output. All numbers in this file were re-run on
-2026-12-13 on a 4,731 company-year panel (522 names) and a 2,576 company-year
-mid-cap panel (429 names). Fixes are in the same commit.
+2026-12-13 on a 4,700 company-year panel (518 names) and a 2,572 company-year
+mid-cap panel (428 names). Two rows of the tables below were corrected after
+the panel repair: see the note under each one. The fixes below are in this file's commit; two rows
+of the second table were corrected later, in commit 4fae592 (the deflated bar
+and the alpha), and the panel found two data faults of its own (see the note
+below).
 
 ## What was wrong and is now fixed
 
@@ -23,24 +27,24 @@ mid-cap panel (429 names). Fixes are in the same commit.
 | 11 | Medium | Margin stability paired different fiscal years | Wrong "Margin Stab" test for filers with a missing tag | Revenue and operating income are now joined on the fiscal year end |
 | 12 | Medium | Unknown macro regime fell to 5% cash | A feed outage advised almost no cash | Unknown regime now 20% |
 | 13 | Medium | A corrupt SEC cache file was served for 7 days | One company scored with no filings | `sec_get` validates the JSON, deletes a bad file and refetches |
-| 14 | Medium | Price-jump guard existed in the panel builder only | Reports included series the panel had rejected | Same guard in sell rules, factor check and insider test |
+| 14 | Medium | Price-jump guard existed in the panel builder only | Reports included series the panel had rejected | The same rule in sell rules and factor check: one move of 10x in a single session refuses the series. `insider_test` builds its own monthly panel, so it has no such guard yet |
 | 15 | Low | Six screen crashes on NaN price or score, a name with " - " in it, a text share count, an empty holding row | A page or a tab could die, or a 25-minute scan be lost at the end | Guards added in each place |
-| 16 | Low | Captions quoted 1,760 rows, 7.2% and 10.9 points | The screen claimed three times the measured edge | Captions now quote 4,731 company-years and the measured +4.8 after costs / +4.0 all-years results, and the leader page reads its numbers from the reports at run time |
+| 16 | Low | Captions quoted 1,760 rows, 7.2% and 10.9 points | The screen claimed three times the measured edge | Captions now quote 4,700 company-years and the measured +5.1 after costs / +4.3 all-years results, and the leader page reads its numbers from the reports at run time |
 
 ## New tests run after the audit (re-run 2026-12-13)
 
 | Test | Result | Read |
 |---|---|---|
-| Costs and turnover, 10 bp a side | best of the search +4.8 points after costs on all 16 years; 2,062 methods in the grid, 3,325 tries in all | cost is not the problem. Turnover is the number to watch |
-| Bootstrap of the yearly spread, 2,000 draws, recompounded | +4.8 points a year, 5-95% range +1.2 to +8.7, 99% of draws above zero | not one lucky year |
-| Walk-forward, weights frozen | 2017-2020: -5.0 points, 1 of 4 years beaten. 2021-2025: +2.5 points, 4 of 5 years beaten | passes in 1 of 2 windows, so it does not pass |
-| Deflated Sharpe after 3,325 tries | the winner's Sharpe is 0.54 against a 3,325-trial bar of 1.05, so the chance it clears that bar is **2%**. The bar is measured on the spread of Sharpes across the whole 2,062-method grid, not only the mixes that survived their two halves (that narrower spread gives a 0.63 bar and 36%) | under the 95% bar |
-| Six methods chosen in advance | best is +4.8 points a year after costs (+4.0 all years), t 1.76, p 0.039 one-sided by the normal curve (**0.050 by exact t**), which is **p 0.24 after six tests** | not significant, but the bar is reachable |
-| The app's equal-weight six-signal mix | **+0.0 points a year**, 7 of 16 years | no edge. Do not present it as one |
-| Sector-neutral ranking | +0.15 points for the whole index, +1.00 points for ranking inside sectors at the same basket size | ranking inside sectors **wins by 0.85 points**. Not proven: 7 of 16 years |
-| Alpha against market, size, value, profitability, investment, momentum | **+3.0% a year, t +1.21** on the frozen four-signal mix (this row used to test a Piotroski mix instead) | the alpha is positive but inside the noise, so it is not proof of skill |
+| Costs and turnover, 10 bp a side | best of the 473-row search table +4.9 points after costs on all 16 years; 2,062 methods in the grid, 3,325 tries in all | cost is not the problem. Turnover is the number to watch |
+| Bootstrap of the yearly spread, 2,000 draws, recompounded | +4.9 points a year, 5-95% range +2.2 to +9.0, 100% of draws above zero | not one lucky year |
+| Walk-forward, weights frozen | 2017-2020: -4.8 points, 1 of 4 years beaten. 2021-2025: +2.5 points, 4 of 5 years beaten | passed in 1 of 2 windows, so it does not pass |
+| Deflated Sharpe after 3,325 tries | the winner's Sharpe is 0.63 against a 3,325-trial bar of 0.90, so the chance it clears that bar is **14%**. The bar is measured on the spread of Sharpes across the whole grid (sd 0.25), not only the 468 mixes that survived their two halves (sd 0.17, which gives a lower bar) | under the 95% bar |
+| Six methods chosen in advance | best is +5.1 points a year after costs (+4.3 all years), t 1.84, p 0.033 one-sided by the normal curve (**0.043 by exact t**), which is **p 0.20 after six tests** | not significant, but the bar is reachable |
+| The app's equal-weight six-signal mix | **+1.0 points a year**, 7 of 16 years | no edge yet. Do not present it as one |
+| Sector-neutral ranking | +1.11 points for the whole index, +0.89 points for ranking inside sectors at the same basket size | ranking inside sectors **loses by 0.22 points** after the panel repair. The earlier +0.85 win came from an extra clip and 31 part-year rows. Neither result is proven: 8 of 16 years against 7 |
+| Alpha against market, size, value, profitability, investment, momentum | **+2.7% a year, t +1.19** on the frozen four-signal mix (this row used to test a Piotroski mix instead) | the alpha is positive but inside the noise, so it is not proof of skill |
 
-What this means: with all six signals on 2,693 of 4,731 rows, the biggest
+What this means: with all six signals on 2,669 of 4,700 rows, the biggest
 large-cap spread in the search is +4.6 points a year, the configuration that holds in both universes
 is shareholder yield at +2.4 and +3.6, and the app's own six-signal mix earns
 nothing. The
@@ -48,6 +52,25 @@ honest claim is "this screen ranks companies sensibly", not "this method beats
 the market". The 2025 semiconductor rows (+839% WDC, +756% MU) are real market
 moves: the data check compares 80 sampled rows against the price files and they
 match.
+
+## What this round found in the panel itself
+
+Two faults sit in the data, not in the app:
+
+- **Fiscal periods can mix.** The builder takes the balance sheet from the
+  calendar year-end frame and the income statement from the calendar-year frame.
+  For a company whose fiscal year does not end in December, those two can be up
+  to 300 days apart. Of the 1,337 panel rows whose two dates could be resolved
+  from the cached filings, **415 (31%)** pair a balance sheet with an income
+  period 60 to 300 days away; the median gap is 182 days. The mix reaches roa,
+  gpa, accruals, altman, ohlson and noa. It is **not fixed**: the fix is a
+  rebuild that takes both from the company's own fiscal period.
+- **Part-year rows were found and dropped.** 31 rows in the S&P 500 panel and 4
+  in the mid-cap panel (0.66% of all rows) held a return over less than 12
+  months: their price file stops before the 12-month mark, and the builder's own
+  rule would skip them. `tools/build_panel.py --repair` drops them, and
+  `tools/data_check.py` now tests the rule on every run. The repair also moved
+  the frozen mix from +4.0 to +4.3 points a year, 10 to 11 years beaten.
 
 ## Still open, with the fix I recommend
 
@@ -67,6 +90,12 @@ the bar. Pick the current four-signal mix, then measure it forward, not backward
    quality score. Require a finite score for the Core label.
 7. **Two price paths.** The in-app backtest reads live Yahoo prices; the reports
    read the saved files. Unify them, or say so on the screen.
+8. **Panel coverage is 57%.** The panel holds 4,700 of the 8,234 live member-years
+   on 1 July of each year (2010-2025), and the mid-cap panel 2,572 of 5,821. A
+   name is missing when its price window or a filing tag is not there. The data
+   check now prints this share as a warning, so nobody reads "4,700 company-years"
+   as the whole index. Closing the gap needs a rebuild with a skip counter and a
+   companyfacts fallback for the share count.
 
 ## How institutions do it, and where we stand
 
@@ -77,7 +106,7 @@ the bar. Pick the current four-signal mix, then measure it forward, not backward
 | Sloan accruals | Sloan (1996), standard in quality screens | Yes |
 | Beneish M-score | Beneish (1999), forensic accounting desks | Yes, now a warning not an exit |
 | Altman Z, Ohlson O | Credit and distress desks | Yes |
-| Sector-neutral ranking | All large quant funds | Tested: +0.85 points, not used in the app |
+| Sector-neutral ranking | All large quant funds | Tested: the whole-index rank won by 0.22 points, so the app keeps it |
 | Multi-factor risk model | Barra, Axioma, Northfield | No |
 | Point-in-time fundamentals | Compustat, FactSet, Bloomberg | Partly |
 | Consensus estimates (IBES) | Most sell-side and buy-side | Analyst target only, from Yahoo |
@@ -110,13 +139,15 @@ Each one comes from a published study, and each is built from the same filings.
 
 | Question | Answer |
 |---|---|
-| Did any single new signal beat book/market (+3.5)? | No. Best new one is low net operating assets, +2.0 points, t 1.30 |
-| Did any new signal improve a pair? | Not in both universes. Book/market + cash flow/assets reached +3.3 in large caps but -1.8 in mid-caps |
-| Best triple that held in both halves | Piotroski + shareholder yield + low PEG, +4.4, t 3.18, p 1.000 after correction |
-| Which five looked best on 2010-17? | Three of the five lost money in 2018-25: -0.9, -2.1, -1.1. The other two gave +0.6 and +0.8 |
-| Did the best chosen combination hold in both halves? | Yes: the Piotroski trio +5.2 then +4.0; book/market + accruals +3.0 then +3.9 |
+| Did any single new signal beat book/market (+3.5)? | No. Best new one is low net operating assets, +2.1 points, t 1.31 |
+| Did any new signal improve a pair? | Not in both universes. Book/market + cash flow/assets reached +3.5 in large caps but -1.7 in mid-caps |
+| Best triple that held in both halves | Piotroski + shareholder yield + low PEG, +4.4, t 3.13, p 1.000 after its 1,771-test triple family |
+| Which five looked best on 2010-17? | Three of the five lost money in 2018-25: -0.5, -1.9, -0.9. The other two gave +0.6 and +0.2 |
+| Did the best chosen combination hold in both halves? | Yes: the Piotroski trio +5.3 then +3.9; book/market + accruals +3.0 then +4.3 |
 
 The holdout lines matter more than the full-sample score. A method that is
 strong in the first half and negative in the second is a fitted result. Both
-methods above are worth a forward test. Neither is proven: after 2,062 tries,
-the correction takes the best p to 1.000.
+methods above are worth a forward test. Neither is proven: the best triple's p
+after its 1,771 tests is 1.000. Across the whole grid the smallest corrected p
+is 0.311, on earnings yield + low net operating assets + free cash flow/assets;
+on the one-row all-in family it is 0.460, which is not corrected at all.

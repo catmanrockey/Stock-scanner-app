@@ -1,6 +1,6 @@
 # Short interest signals
 
-Run 2026-12-13 12:42.
+Run 2026-12-13 13:21.
 1307 stocks with prices and 118,006 stock-months of short interest (from 1,839,379 FINRA rows). Excess return is against the average of those stocks in the same month, in percentage points.
 
 324,180 raw rows hold 999.99, FINRA's no-volume placeholder. They are dropped, or they take the whole top fifth of days to cover.

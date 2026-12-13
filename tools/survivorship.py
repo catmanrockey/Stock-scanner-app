@@ -132,7 +132,7 @@ def main() -> None:
               "year only: the year it left.",
               "",
               "The gap over the index fund is not affected the same way, because the index return",
-              "comes from the published factor file, not from our panel. That gap (about +6 points",
+              "comes from the published factor file, not from our panel. That gap (about +5.7 points",
               "a year for the four-signal mix) is still an upper bound: the basket can only hold",
               "names that have a price file, so a name that failed and vanished is never bought.",
               "",

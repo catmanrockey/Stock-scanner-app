@@ -2,28 +2,28 @@
 
 The S&P 500 panel is the one the methods were found on. A method found there can
 be a coincidence of those names. So we built a second panel from the S&P MidCap
-400, rebuilt from the dated change log on Wikipedia (2012-2025, 2,576 rows,
-429 names). 103 of 522 large-cap names appear in both panels, so the sample
+400, rebuilt from the dated change log on Wikipedia (2012-2025, 2,572 rows,
+428 names). 103 of 522 large-cap names appear in both panels, so the sample
 is close to independent, not fully independent.
 
 Same test in both: best fifth held one year, equal weight, 10 basis points a side.
 
 | Method | S&P 500 | MidCap 400 | Holds up |
 |---|---|---|---|
-| Shareholder yield | +2.4 (11/16) | +3.6 (8/14) | **yes** |
-| Shareholder yield + low share issuance | +1.4 (9/15) | +4.0 (9/14) | **yes** |
-| Free cash flow/assets + gross margin | +1.4 (11/16) | +3.5 (8/14) | **yes** |
-| Book/market + shareholder yield + low share issuance | +0.6 (8/15) | +3.8 (8/14) | weak yes |
-| App four-signal mix | +4.0 (10/16) | +0.3 (8/14) | no |
+| Shareholder yield | +2.7 (11/16) | +3.7 (8/14) | **yes** |
+| Shareholder yield + low share issuance | +1.4 (9/15) | +4.1 (9/14) | **yes** |
+| Free cash flow/assets + gross margin | +1.3 (11/16) | +3.5 (8/14) | **yes** |
+| Book/market + shareholder yield + low share issuance | +0.6 (8/15) | +3.9 (8/14) | weak yes |
+| App four-signal mix | +4.3 (11/16) | +0.2 (8/14) | no |
 | Fama-French value (book/market) | +3.5 (11/16) | +0.6 (7/14) | no |
-| Piotroski + shareholder yield + low PEG | +4.4 (12/15) | +1.6 (6/14) | no |
-| Magic Formula | +1.6 (7/16) | -2.7 (7/14) | no |
-| App six-signal mix | +0.0 (7/16) | -2.7 (4/14) | no |
+| Piotroski + shareholder yield + low PEG | +4.4 (12/15) | +1.4 (6/14) | no |
+| Magic Formula | +1.6 (8/16) | -2.6 (7/14) | no |
+| App six-signal mix | +1.0 (7/16) | -2.7 (4/14) | no |
 
 ## What this means
 
 1. **The best S&P 500 methods did not carry over.** The four-signal mix fell from
-   +4.0 to +0.3 points; the Piotroski trio from +4.4 to +1.6. A method that only
+   +4.3 to +0.2 points; the Piotroski trio from +4.4 to +1.4. A method that only
    works in the sample it was found in is a fitted result.
 2. **One theme did carry over: what the company does with its cash.** Shareholder
    yield (dividends plus buybacks) is positive in both panels, and adding low
@@ -35,7 +35,7 @@ Same test in both: best fifth held one year, equal weight, 10 basis points a sid
 
 ## Limits of this test
 
-- 14 years and 429 names. The panel holds 2,576 of the 5,821 MidCap 400
+- 14 years and 428 names. The panel holds 2,572 of the 5,821 MidCap 400
   member-years; the rest were skipped for a missing price file or a missing CIK.
   215 of the 988 rows in `data/sp400_membership.csv` carry no CIK, so those
   names are dropped before any data test. 49 names in the S&P 500 list have no

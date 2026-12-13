@@ -37,6 +37,7 @@ from build_panel import (  # noqa: E402
     price_signals,
     ratio,
     repair_panel,
+    repair_panel_windows,
     window_covered,
     yr_growth,
 )
@@ -107,10 +108,11 @@ def main() -> None:
     ap.add_argument("--limit", type=int, default=0, help="first N members only")
     ap.add_argument("--no-write", action="store_true")
     ap.add_argument("--repair", action="store_true",
-                    help="apply the signal bands to the saved panel and stop")
+                    help="apply the signal bands and drop part-year rows, then stop")
     args = ap.parse_args()
     if args.repair:
         repair_panel(OUT)
+        repair_panel_windows(OUT)
         return
 
     members = pd.read_csv(MEMBERSHIP, dtype=str).fillna("")

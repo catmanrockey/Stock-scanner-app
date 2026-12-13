@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-13 12:49. 49 pass, 4 warn, 0 fail.
+Run 2026-12-13 13:27. 50 pass, 4 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -29,20 +29,21 @@ Run 2026-12-13 12:49. 49 pass, 4 warn, 0 fail.
 | list | PASS | 0 repeated tickers (), 25 rows without a CIK |
 | list | PASS | 503 names are marked as current members; the index holds 500 |
 | list | WARN | members per July: 495 in 2010 to 525 in 2019; the index holds 500 to 505, so 20 extra names in 2019 come from approximate historical dates, not a doubled current list (503 live) |
-| panel x2 | PASS | 2,576 mid-cap rows, 429 names, 0 duplicate (ticker, year) |
+| panel x2 | PASS | 2,572 mid-cap rows, 428 names, 0 duplicate (ticker, year) |
 | panel x2 | PASS | every banded signal is inside its band |
-| panel | PASS | 4,731 rows, 522 names, 0 duplicate (ticker, year) |
-| panel | WARN | covers 4,731 of 8,234 member-years (57%): the rest have no price window or no filing tag |
-| panel | PASS | 4,731 forward returns, -77.1% to +839.8% |
+| panel | PASS | 4,700 rows, 518 names, 0 duplicate (ticker, year) |
+| panel | WARN | covers 4,700 of 8,234 member-years (57%): the rest have no price window or no filing tag |
+| panel | PASS | 4,700 forward returns, -75.3% to +839.8% |
 | panel | PASS | signals inside their stated units |
 | panel | PASS | every banded signal is inside its band |
+| panel | PASS | every row covers its 12-month window |
 | panel | PASS | every signal is filled on at least half the rows |
 | panel | PASS | dates 2010-07-01 to 2025-07-01, 0 unreadable or in the future |
 | panel | PASS | 80 sampled forward returns recomputed from the price files, 0 differ |
 | sec | PASS | 516 cached filings, 3 of the first 5 parsed a balance sheet |
 | app | PASS | filing metrics on 3 cached names: altman_z 3/3, ohlson_o 3/3, gp_assets_pct 3/3 |
 | weights | PASS | 14 signals, and one frozen four-signal mix the same in 3 files |
-| sources | PASS | 1046 Yahoo names, 516 SEC files, 4731 panel rows |
+| sources | PASS | 1046 Yahoo names, 516 SEC files, 4700 panel rows |
 | scans | PASS | 1 scan, all readable, row counts match |
 | scan cols | WARN | 2026-12-13_041311_manual.csv.gz has no Accruals %; the frozen method cannot be scored from it. A new scan will carry the column. |
 | fscore | PASS | 3 hand-worked companies: all nine passes each rule, and the ROA and gross-margin traps each cost one point |

@@ -1,6 +1,6 @@
 # Insider signals
 
-Run 2026-12-13 12:49 on 320,250 insider rows (2006-01 to 2026-09).
+Run 2026-12-13 13:20 on 320,250 insider rows (2006-01 to 2026-09).
 Prices for 1307 stocks over 2009-2026. Excess return is against the average of those stocks, so the market is removed.
 
 | Signal | Name-months | 3 months | 6 months | 12 months | t (12m) | 2009-2017 | 2018-2026 |

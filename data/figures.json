@@ -1,13 +1,13 @@
 {
-  "panel_rows": 4731,
-  "panel_names": 522,
+  "panel_rows": 4700,
+  "panel_names": 518,
   "panel_years": "2010-2025",
-  "mid_rows": 2576,
-  "mid_names": 429,
+  "mid_rows": 2572,
+  "mid_names": 428,
   "best_rule": "among the 14 configurations fixed in advance, the highest of the smaller of the two universes' spreads",
   "best_method": "Shareholder yield (Boudoukh)",
-  "best_spread_big": 2.4,
-  "best_spread_mid": 3.6,
+  "best_spread_big": 2.7,
+  "best_spread_mid": 3.7,
   "best_years_beaten": "11/16",
   "grid_max_method": "book/market + accruals + low net operating assets",
   "grid_max_spread_big": 4.6,
@@ -15,25 +15,25 @@
   "search_best_method": "book/market + accruals + low net operating assets",
   "search_best_big": 4.6,
   "search_best_mid": 0.0,
-  "four_signal_big": 4.0,
-  "four_signal_mid": 0.3,
-  "six_signal_big": 0.0,
+  "four_signal_big": 4.3,
+  "four_signal_mid": 0.2,
+  "six_signal_big": 1.0,
   "six_signal_mid": -2.7,
-  "single_best_in_both": "accruals",
-  "single_best_big": 2.5,
-  "single_best_mid": 2.5,
-  "deflated_prob_pct": 2,
+  "single_best_in_both": "shareholder yield",
+  "single_best_big": 2.7,
+  "single_best_mid": 3.7,
+  "deflated_prob_pct": 14,
   "methods_tried": 3325,
   "walk_forward_windows_passed": 1,
   "walk_forward_windows_total": 2,
-  "bootstrap_low": 1.2,
-  "bootstrap_high": 8.7,
-  "four_signal_mean": 4.8,
-  "four_signal_mean_years": "10/16",
-  "four_signal_p_adj6": 0.24,
+  "bootstrap_low": 2.2,
+  "bootstrap_high": 9.0,
+  "four_signal_mean": 5.1,
+  "four_signal_mean_years": "11/16",
+  "four_signal_p_adj6": 0.2,
   "index_return_pct": 14.1,
-  "four_signal_return": 19.8,
-  "alpha_pct": 3.0,
+  "four_signal_return": 20.1,
+  "alpha_pct": 2.7,
   "pit_rows_checked": 2213,
   "pit_change_5_pct": 3.3,
   "alert_buy_count": 61,
@@ -42,15 +42,15 @@
   "source_files": [
     {
       "file": "factor_lab.csv",
-      "mtime": "2026-12-13T12:37:40"
+      "mtime": "2026-12-13T13:15:51"
     },
     {
       "file": "factor_lab_mid.csv",
-      "mtime": "2026-12-13T12:38:40"
+      "mtime": "2026-12-13T13:16:52"
     },
     {
       "file": "robustness.md",
-      "mtime": "2026-12-13T12:39:50"
+      "mtime": "2026-12-13T13:18:17"
     },
     {
       "file": "alerts.md",
@@ -58,15 +58,15 @@
     },
     {
       "file": "factor_lab.md",
-      "mtime": "2026-12-13T12:37:40"
+      "mtime": "2026-12-13T13:15:51"
     },
     {
       "file": "survivorship.md",
-      "mtime": "2026-12-13T12:42:21"
+      "mtime": "2026-12-13T13:20:47"
     },
     {
       "file": "factor_check.md",
-      "mtime": "2026-12-13T12:40:00"
+      "mtime": "2026-12-13T13:18:26"
     },
     {
       "file": "point_in_time.md",
@@ -74,17 +74,17 @@
     },
     {
       "file": "preset_methods.md",
-      "mtime": "2026-12-13T12:38:41"
+      "mtime": "2026-12-13T13:16:53"
     },
     {
       "file": "data/panel.csv",
-      "mtime": "2026-12-13T11:50:38"
+      "mtime": "2026-12-13T13:13:29"
     },
     {
       "file": "data/panel_mid.csv",
-      "mtime": "2026-12-13T12:36:32"
+      "mtime": "2026-12-13T13:13:31"
     }
   ],
   "missing": [],
-  "generated_utc": "2026-12-13T12:49:14Z"
+  "generated_utc": "2026-12-13T13:29:23Z"
 }

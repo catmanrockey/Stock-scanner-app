@@ -413,16 +413,60 @@ def repair_panel(path: Path) -> int:
     return sum(changed.values())
 
 
+def windows_short(path: Path) -> list[tuple[str, int]]:
+    """[(ticker, year)] for rows whose price file stops early in the 12 months.
+
+    The builder skips such a row when it makes it, but a panel saved before that
+    rule holds rows whose window is only part of a year (HES 2025 stopped 17
+    days after the cut-off). A part-year is not a 12-month return, and it is
+    kept in the sample as if it were.
+    """
+    df = pd.read_csv(path)
+    out: list[tuple[str, int]] = []
+    cache: dict[str, pd.Series | None] = {}
+    for ticker, date, year in zip(df["ticker"], df["date"], df["year"]):
+        if ticker not in cache:
+            cache[ticker] = price_series(str(ticker))
+        s = cache[ticker]
+        if s is None:
+            continue
+        day = pd.Timestamp(date)
+        nxt = day + pd.DateOffset(years=1)
+        w = s.loc[day:nxt]
+        last = w.index[-1] if not w.empty else pd.NaT
+        if not window_covered(last, nxt):
+            out.append((str(ticker), int(year)))
+    return out
+
+
+def repair_panel_windows(path: Path) -> int:
+    """Drop the rows that hold a part-year window. Return how many went."""
+    short = windows_short(path)
+    if not short:
+        print(f"{path.name}: every row covers its 12-month window")
+        return 0
+    df = pd.read_csv(path)
+    drop = {(t, y) for t, y in short}
+    keep = [i for i, (t, y) in enumerate(zip(df["ticker"], df["year"]))
+            if (str(t), int(y)) not in drop]
+    shown = ", ".join(f"{t} {y}" for t, y in short[:8])
+    print(f"{path.name}: {len(short)} rows dropped for a window under 12 months: "
+          f"{shown}{' ...' if len(short) > 8 else ''}")
+    df.iloc[keep].to_csv(path, index=False)
+    return len(short)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--years", nargs=2, type=int, default=(FIRST_YEAR, LAST_YEAR))
     ap.add_argument("--limit", type=int, default=0, help="first N members only")
     ap.add_argument("--no-write", action="store_true")
     ap.add_argument("--repair", action="store_true",
-                    help="apply the signal bands to the saved panel and stop")
+                    help="apply the signal bands and drop part-year rows, then stop")
     args = ap.parse_args()
     if args.repair:
         repair_panel(OUT)
+        repair_panel_windows(OUT)
         return
 
     members = pd.read_csv(MEMBERSHIP, dtype=str).fillna("")

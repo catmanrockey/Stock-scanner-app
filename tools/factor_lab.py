@@ -401,7 +401,9 @@ def main() -> None:
         "",
         "The same years, from the published factor file in data/factors.csv.",
         "These are not the same quantity. HML is a long-short over all stocks; our number is a",
-        "top-fifth against average-member spread inside the S&P 500, equal weight, June cut-offs.",
+        "top-fifth against average-member spread inside the "
+        f"{'S&P MidCap 400' if 'mid' in panel.name else 'S&P 500'}, equal weight, "
+        "June cut-offs.",
         "So a sign mismatch is expected. The rank IC in the tables is the better comparison; the",
         f"largest single-signal rank IC here is {_ic_best['ic']:+.2f} ({_ic_best['label']}), and "
         f"book/market is {_ic_value:+.2f}.",
@@ -478,7 +480,7 @@ def main() -> None:
         "  p below 0.05",
         "  means it is worth keeping.",
         "- A method that works in one half but loses in the other is marked unsteady. Do not use it.",
-        "- The full list is in reports/factor_lab.csv, grouped by family and sorted by spread",
+        f"- The full list is in reports/{csv_out.name}, grouped by family and sorted by spread",
         "  inside each family.",
     ]
     report.write_text("\n".join(lines) + "\n")

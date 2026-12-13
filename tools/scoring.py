@@ -960,9 +960,11 @@ def score_stock(f: Fundamentals, sector_pe=None) -> ScoreResult:
                 # Cheap, but no dip yet. "At 52W High" would be a false claim.
                 status = "In Buy Zone (no dip)"
             elif diff_pct >= -8.0:
-                status = f"Near ({abs(diff_pct):.0f}% dip)"
+                # diff_pct is negative while the price is above the safe buy, so
+                # this is the dip still needed, not one already taken.
+                status = f"Near (needs a {abs(diff_pct):.0f}% dip)"
             else:
-                status = f"Wait ({abs(diff_pct):.0f}% dip)"
+                status = f"Wait ({abs(diff_pct):.0f}% dip still needed)"
         else:
             pct_hi = _num(f.pct_from_hi())
             # A missing 52-week range must not read as "at the high".
@@ -974,9 +976,9 @@ def score_stock(f: Fundamentals, sector_pe=None) -> ScoreResult:
                 # Cheap but still near the high: say how near, do not claim the high.
                 status = f"Near 52W High ({abs(pct_hi) * 100:.0f}% off)"
             elif diff_pct >= -8.0:
-                status = f"Near ({abs(diff_pct):.0f}% dip)"
+                status = f"Near (needs a {abs(diff_pct):.0f}% dip)"
             else:
-                status = f"Wait ({abs(diff_pct):.0f}% dip)"
+                status = f"Wait ({abs(diff_pct):.0f}% dip still needed)"
     else:
         # No buy zone without a margin of safety, and no invented safe buy.
         safe_buy = np.nan
@@ -1025,6 +1027,33 @@ def score_stock(f: Fundamentals, sector_pe=None) -> ScoreResult:
         fair_value_growth=branch["fv"]["growth"],
         fair_gap_pct=round(fair_gap_pct, 1) if np.isfinite(fair_gap_pct) else np.nan,
     )
+
+
+def pb_points(pb) -> int | None:
+    """Graham's P/B bands: 2 points at 1.5 or less, 1 at 3.0 or less, else 0.
+
+    The test is on P/B itself. Testing 1/P/B against 0.67 made P/B 1.5 a one
+    point row, because 1/1.5 is 0.6666..., while the caption called 1.5 a full
+    pass. None means the number is missing or cannot be a P/B.
+    """
+    try:
+        v = float(pb)
+    except (TypeError, ValueError):
+        return None
+    if not np.isfinite(v) or v <= 0:
+        return None
+    return 2 if v <= 1.5 else (1 if v <= 3.0 else 0)
+
+
+def ey_points(ev_ebit) -> int | None:
+    """An 8% earnings yield on EV is EV/EBIT 12.5; 5% is 20. Same edge rule."""
+    try:
+        v = float(ev_ebit)
+    except (TypeError, ValueError):
+        return None
+    if not np.isfinite(v) or v <= 0:
+        return None
+    return 2 if v <= 12.5 else (1 if v <= 20.0 else 0)
 
 
 def _check() -> int:
@@ -1265,6 +1294,18 @@ def _check() -> int:
         same("a gate multiplies by 0.70", r.composite, 70.0, 1e-9)
     finally:
         globals()["_score_nonfinancial"] = saved
+
+    print("Graham P/B bands: 1.5 is a full pass and 3.0 is a half")
+    same("P/B 1.5 -> 2", pb_points(1.5), 2)
+    same("P/B 1.4 -> 2", pb_points(1.4), 2)
+    same("P/B 3.0 -> 1", pb_points(3.0), 1)
+    same("P/B 3.1 -> 0", pb_points(3.1), 0)
+    same("P/B 0 has no band", pb_points(0.0) is None, True)
+    print("Earnings yield bands: EV/EBIT 12.5 is a full pass and 20 is a half")
+    same("EV/EBIT 12.5 -> 2", ey_points(12.5), 2)
+    same("EV/EBIT 20 -> 1", ey_points(20.0), 1)
+    same("EV/EBIT 20.1 -> 0", ey_points(20.1), 0)
+    same("a negative EV/EBIT has no band", ey_points(-4.0) is None, True)
 
     print("A bad price is refused, not scored")
     try:

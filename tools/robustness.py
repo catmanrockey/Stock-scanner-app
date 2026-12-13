@@ -49,15 +49,17 @@ N_BOOT = 2000
 SEED = 7
 HALF = 2017          # first half ends here, second half starts the year after
 
-# The 12 signals this report needs, read from the one shared table. The other
-# 11 exist for other tools; this report keeps its own short list on purpose.
-from signals import SIGNALS as SIGNALS_ALL  # noqa: E402
-SIGNALS = {k: SIGNALS_ALL[k] for k in (
-    "book/market", "earnings yield", "gross profit/assets", "Piotroski",
-    "accruals", "Ohlson O", "shareholder yield", "ROA", "momentum",
-    "low PEG", "low volatility", "near 52w high")}
-CLIP = {"bm": (-0.5, 5.0), "ey": (-50, 50), "gpa": (-1, 2), "sy": (-20, 20),
-        "accruals": (-1, 1)}
+# Every signal in the one shared table. A short list here silently dropped 245
+# of the 2,062 grid methods from the deflation variance, including all 14
+# published configurations, so the bar came out too low.
+from signals import SIGNALS as SIGNALS  # noqa: E402
+# The same clip table the search uses, so this engine cannot rank a value that
+# the search would have clipped.
+CLIP = {"bm": (-0.5, 5.0), "ey": (-200, 200), "gpa": (-1, 2), "sy": (-20, 20),
+        "accruals": (-1, 1), "noa": (-3, 3), "roic": (-2, 2), "gp_margin": (-1, 1),
+        "altman": (-50, 50), "mom12_1": (-0.9, 5.0), "rev1m": (-0.6, 1.0),
+        "max_ret": (0, 0.5), "asset_growth": (-0.9, 3.0), "shares_chg": (-0.9, 1.0),
+        "cfo_a": (-1, 1), "fcf_a": (-1, 1)}
 
 
 # ----------------------------------------------------------------- the panel
@@ -98,6 +100,10 @@ def yearly(d: pd.DataFrame, score: pd.Series, frac: float = 0.2):
         if len(g) < 8:
             continue
         k = max(2, int(len(g) * frac))
+        # The same floor the search uses: a basket under 8 names is not a test.
+        # Without it a year could be scored on 6 names here and skipped there.
+        if k < 8:
+            continue
         pick = g.nlargest(k, "_s")
         out.append((int(y), float(pick.fwd.mean()), float(g.fwd.mean()), len(pick)))
     return out

@@ -2,8 +2,9 @@
 
 # Docs audit: every number against its own data
 
-Checked 2026-12-13. Panels today: `data/panel.csv` **4,702 rows / 518 names**
-(2010-2025); `data/panel_mid.csv` **2,553 rows / 421 names** (2012-2025).
+Checked 2026-12-13. The panel this audit used: `data/panel.csv` **4,702 rows /
+518 names** (2010-2025); `data/panel_mid.csv` **2,553 rows / 421 names**
+(2012-2025). Both have since been rebuilt, to 4,731 / 522 and 2,576 / 429.
 
 Method: read each report, then compare every performance number with the CSV or
 tool next to it (`reports/factor_lab.csv`, `method_search.csv`, `joint_test.csv`,

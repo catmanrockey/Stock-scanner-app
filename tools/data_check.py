@@ -55,7 +55,7 @@ results: list[tuple[str, str, str]] = []
 
 # The band table the two panel builders apply, so a saved value outside its band
 # is a FAIL here and not a silent number in a screen.
-from build_panel import SIGNAL_BAND, guard_signal  # noqa: E402  (same folder)
+from build_panel import SIGNAL_BAND, guard_signal, windows_short  # noqa: E402  (same folder)
 
 
 def band_outsiders(df: pd.DataFrame) -> dict[str, int]:
@@ -972,6 +972,15 @@ def main() -> None:
             "every banded signal is inside its band" if not band
             else "outside its band: " + ", ".join(f"{c} {n}" for c, n in band.items())
             + " (run tools/build_panel.py --repair)")
+        # A row whose price file stops early holds a part-year return. The
+        # builder skips such a row now, so a saved file that still holds one was
+        # made before that rule, and it must not pass as a 12-month row.
+        short = windows_short(DATA / "panel.csv")
+        add("panel", "PASS" if not short else "FAIL",
+            "every row covers its 12-month window" if not short
+            else f"{len(short)} rows hold a window under 12 months: "
+            + ", ".join(f"{t} {y}" for t, y in short[:6])
+            + (" ..." if len(short) > 6 else "") + " (run tools/build_panel.py --repair)")
         # A column that is empty passes the range test, because NaN is not a
         # number outside the range. Say so instead of calling it good.
         thin = {c: float(p[c].notna().mean()) for c, _lo, _hi in checks

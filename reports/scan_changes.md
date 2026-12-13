@@ -4,7 +4,7 @@ Run 2026-12-13. 2026-12-12 (519 names) against 2026-12-13 (100 names).
 
 ## Read this first
 
-- The newer scan covers 100 names against 519 before, so some names below are 'dropped' only because that run was smaller.
+- The newer scan covers 100 names against 519 before, so some names below are 'dropped' only because that run was smaller. These counts come from the scan log. The saved-run archive holds 25 names for 2026-12-13. The two stores are different; `reports/scans.md` explains the three counts.
 - The scoring version changed (15T-2026.4 to 16T-2026.5), so part of a score move is the new version, not the company.
 
 ## 470 changes

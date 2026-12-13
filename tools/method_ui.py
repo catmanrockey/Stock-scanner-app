@@ -16,12 +16,52 @@ The app loads this through the usual helper path:
 from __future__ import annotations
 
 import importlib.util
+import re
 from pathlib import Path
 
 import pandas as pd
 import streamlit as st
 
 MAX_SHOWN = 100
+
+
+def pooled_rank_numbers() -> dict | None:
+    """The four walk-forward spreads a pooled rank has to be compared with.
+
+    Two pooled numbers and two year-by-year numbers, read from
+    reports/robustness.md so this page and the leader page cannot quote an old
+    copy after the report is rerun. Returns None when the file or the line is
+    not there, and the caller keeps its plain wording.
+    """
+    path = Path(__file__).resolve().parent.parent / "reports" / "robustness.md"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return None
+    line = next((ln for ln in text.splitlines()
+                 if ln.startswith("- Walk-forward:")), "")
+    if not line or "Ranking each year" not in line:
+        return None
+    pooled = re.findall(r"(-?\d+\.\d) points", line.split("Ranking each year")[0])
+    by_year = re.findall(r"(-?\d+\.\d) points", line.split("Ranking each year")[-1])
+    if len(pooled) < 2 or len(by_year) < 2:
+        return None
+    return {"pooled_first": float(pooled[0]), "pooled_second": float(pooled[1]),
+            "year_first": float(by_year[0]), "year_second": float(by_year[1])}
+
+
+def pooled_rank_note() -> str:
+    """One sentence on the pooling, with the numbers read from the report."""
+    got = pooled_rank_numbers()
+    if not got:
+        return ("The ranking puts every company-year together: a name from the first year is "
+                "ranked against a name from the last year. A year-by-year rank is the live "
+                "test; reports/robustness.md holds both numbers.")
+    return (f"The ranking puts every company-year together: a name from the first year is "
+            f"ranked against a name from the last year. Ranked year by year instead, the two "
+            f"walk-forward windows read {got['year_first']:+.1f} and {got['year_second']:+.1f} "
+            f"points against {got['pooled_first']:+.1f} and {got['pooled_second']:+.1f} pooled "
+            f"(reports/robustness.md).")
 
 
 def _module(name: str):
@@ -285,10 +325,7 @@ def render_method_lab(df: pd.DataFrame) -> None:
                f"Cost is {cost:.0f} basis points a side.")
     # A pooled rank compares a 2010 name with a 2025 name, which no live screen
     # can do. Say so, and give the number the year-by-year rank gives instead.
-    st.caption(f"The ranking puts every company-year together ({data.get('rank', 'pooled years')}): "
-               "a name from the first year is ranked against a name from the last year. Ranked "
-               "year by year instead, the walk-forward windows read +0.9 and +2.7 points against "
-               "-5.0 and +2.5 pooled (reports/robustness.md).")
+    st.caption(pooled_rank_note())
     if tried > 1:
         st.caption(f"This is one more test on top of {tried - 1:,} already tried, so the p is not "
                    "corrected for your search.")
