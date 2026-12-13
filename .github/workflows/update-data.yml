@@ -6,11 +6,10 @@ name: Update filings and prices data
 # logs each one and never exits non-zero.
 
 on:
-  # OFF 2026-12-13, with the weekday scans: every one of these jobs spends a
-  # free data-source limit, and the user asked to keep the limits until the
-  # data work is done. Uncomment the two lines below to turn it back on.
-  # schedule:
-  #    - cron: "20 6 * * *"
+  # ON 2026-12-13, at the owner's request: new filings, short interest and
+  # factors arrive once a day, and the limits are small enough for one run.
+  schedule:
+    - cron: "20 6 * * *"
   workflow_dispatch:
 
 permissions:

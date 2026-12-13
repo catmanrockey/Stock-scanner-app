@@ -1,0 +1,63 @@
+# A data request anyone can answer
+
+This page is written so it can be copied into an AI chat, a forum or an email.
+It says what the project holds, what it still needs, and what would count as an
+answer. Every number was measured on 2026-12-13 from the files named beside it.
+
+## The project in one line
+
+A free S&P 500 and S&P 400 ranking tool with an honest backtest record. It needs
+point-in-time fundamentals and prices for companies that have left the index.
+
+## What we have
+
+- **Fundamentals.** 1,511 cached SEC companyfacts files, a 5.0M-row facts extract
+  from the public ZipLime dataset, and an annual statements table. Every fact
+  carries the date it was filed, and a row uses only facts filed by its cut date.
+- **Panel.** 6,809 company-years for 659 S&P 500 names, 2010-2025, in
+  `data/panel.csv`. Each row records which source supplied each field.
+- **Prices.** 834 of 881 S&P 500 tickers have a split-adjusted daily file in
+  `cache/`. Two sources are compared name by name.
+- **Membership.** S&P 500 spells with dates, and 1,686 S&P 600 spells replayed
+  from a dated change log.
+- **Checks.** 0 fail and 4 warnings in `reports/data_check.md`.
+
+## What we still need, in order of value
+
+1. **Daily prices for these S&P 500 names with no price file (47).** The list is
+   in `reports/missing_prices.md`. Any free source, any format.
+2. **A correct SEC CIK for 57 membership rows that point at a number the SEC does
+   not know.** A name match is needed, not a ticker match, because a ticker can
+   be reused. `cache/cik_fill_new.csv` shows the 13 that were solved this way.
+3. **Price and fundamental history for S&P 600 names that left before 2013.**
+   The change log gives the dates; the prices are the gap.
+4. **A free, legal, survivorship-free daily price archive older than 2007.** We
+   found that free sources start to fail before 2007.
+
+## What would be a useful answer
+
+- A URL that opens without an account, plus the licence.
+- The date range and the number of tickers it covers.
+- One sample row so the columns can be checked.
+- If it is a paid source, the price and whether it allows research use.
+
+## What we already tried, so the same ground is not covered twice
+
+| Source | Result |
+|---|---|
+| SEC companyfacts API and bulk ZIPs | Used. 268 files pulled this round; 57 CIKs answer 404 |
+| SEC frames API | Works, not needed now: the facts layer covers these tags |
+| Hugging Face ZipLime facts | Used, as the first source for every field |
+| `github.com/Johnbrick123/sp500-data` | Used. 719 tickers compared over 2.8M days; one ticker disagrees on more than 1% of days |
+| Stooq bulk files | Blocked from a cloud machine by a browser check, so it was not used |
+| Papers With Backtest HF datasets | Gated: needs a paid subscription to download |
+| MarketParquet | Free sample is the last 365 days only; the archive is paid |
+| Kaggle Arandkei delisted archive | CC BY 4.0, but a Kaggle account is needed to download |
+| Wayback Machine Yahoo CSVs | Possible, slow, and the pages are incomplete |
+| Tiingo free plan | Used, 500 symbols a month, running hourly until the cap |
+
+## What not to send
+
+- A file with no licence.
+- A price series with no split adjustment, unless it says so.
+- Anything that cannot be checked against a second source.

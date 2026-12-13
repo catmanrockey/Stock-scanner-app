@@ -5,11 +5,11 @@ name: Nightly data check
 # The report is committed back to main, which keeps a dated record.
 
 on:
-  # OFF 2026-12-13, with the weekday scans: every one of these jobs spends a
-  # free data-source limit, and the user asked to keep the limits until the
-  # data work is done. Uncomment the two lines below to turn it back on.
-  # schedule:
-  #    - cron: "15 3 * * *"
+  # ON 2026-12-13, at the owner's request: this job spends no data-source limit
+  # unless it has to fetch, and it is the guard that keeps a broken feed red
+  # instead of quiet.
+  schedule:
+    - cron: "15 3 * * *"
   workflow_dispatch:
 
 permissions:
