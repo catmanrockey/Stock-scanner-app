@@ -34,12 +34,12 @@ account, not another free API.
 So the filer exists at the SEC, but the SEC publishes no XBRL fact set for it.
 A holding company made for an acquisition is one cause; a filer that stopped
 filing XBRL is another. The operating company can sit under a different number:
-Aetna Inc /PA/ (1022657) is 404, while 896159 has 5.5 MB of facts.
+Aetna Inc (1122304) is the operating filer; its 10 annual reports 2009-2018 sit in the SEC quarterly XBRL dumps, not in companyfacts, which answers 404 for a company that has left the index. (896159 is Chubb, an earlier note in this file was wrong.)
 
 A name match is needed to find that number, and the free tools tried did not
 give a reliable one:
 
-- EDGAR company search returns many namesakes and did not list 896159 for
+- EDGAR company search returns many namesakes and did not list 1122304 for
   "AETNA";
 - EDGAR full-text search returns filing-level hits, mostly the same CIK;
 - today's ticker file has no entry for a delisted name.

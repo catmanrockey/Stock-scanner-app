@@ -38,3 +38,6 @@ holdings.json
 # Python bytecode is rebuilt, never shipped
 __pycache__/
 *.pyc
+
+# SEC data set ZIPs are large and can be fetched again
+cache/dera/

@@ -1,0 +1,41 @@
+ticker,shell_cik,shell_name,candidate_cik,candidate_name,evidence,verified
+ABS,1284719,ALBERTSONS INC,,,,no: no candidate with facts in the spell
+AET,1022658,AETNA HOLDINGS INC,1122304,AETNA INC /PA/,name matches; 10 annual filings 2009-2018 inside spell 2010-2018,likely
+AKS,918192,AK STEEL CORP,918160,Cleveland-Cliffs Steel Holding Corp,same EIN 311401455; name matches; 5 annual filings 2009-2013 inside spell 2010-2011,yes
+CBE,1584296,Cooper Industries Unlimited Co,1141982,Cooper Industries plc,same EIN 980632292; 3 annual filings 2010-2012 inside spell 2011-2012,yes
+COV,1494396,Covidien Ltd,1385187,Covidien plc,name matches; 6 annual filings 2010-2015 inside spell 2011-2015,likely
+CSRA,1412943,"CSRA Holdings, LLC",,,,no: no candidate with facts in the spell
+CXO,1364389,Concho Resources Inc,1358071,CONCHO RESOURCES INC,name matches; 6 annual filings 2015-2020 inside spell 2016-2021,likely
+DAY,1496678,Dayforce Corp,1725057,"Dayforce, Inc.",name matches; 6 annual filings 2020-2025 inside spell 2021-2025,likely
+DISCA,1383884,"DISCOVERY GROUP HOLDING COMPANY, LLC",1437107,"Warner Bros. Discovery, Inc.",name matches; 16 annual filings 2009-2024 inside spell 2010-2022,likely
+DISCK,1422852,"Discovery Communications Holding, LLC",1437107,"Warner Bros. Discovery, Inc.",name matches; 12 annual filings 2013-2024 inside spell 2014-2022,likely
+ESV,1866293,ENSCO HOLDING Co,,,,no: no candidate with facts in the spell
+FDO,1672099,"Family Dollar Holdings, Inc.",34408,FAMILY DOLLAR STORES INC,name matches; 6 annual filings 2009-2014 inside spell 2010-2015,likely
+FRC,1132979,FIRST REPUBLIC BANK,,,,no: no candidate with facts in the spell
+FRX,1591352,Forest Laboratories Holdings Ltd,38074,"Forest Laboratories, LLC",name matches; 6 annual filings 2009-2014 inside spell 2010-2014,likely
+FSR,1074023,FIRSTAR CORP /NEW/,,,,no: no candidate with facts in the spell
+GGP,40626,GENERAL GROWTH PROPERTIES,1496048,Brookfield Property REIT Inc.,name matches; 9 annual filings 2012-2020 inside spell 2013-2018,likely
+GPS,1493635,"GAP Holdings, LLC",39911,GAP INC,name matches; 16 annual filings 2009-2024 inside spell 2010-2022,likely
+HRS,1068983,HARRIS CO,,,,no: no candidate with facts in the spell
+JDSU,1257179,JDS UNIPHASE CORP,912093,VIAVI SOLUTIONS INC.,name matches; 7 annual filings 2009-2015 inside spell 2010-2013,likely
+JNS,812295,JANUS HENDERSON INVESTORS US LLC,,,,no: no candidate with facts in the spell
+JNY,1131759,JONES APPAREL GROUP HOLDINGS INC,874016,JONES GROUP INC,name matches; 4 annual filings 2009-2012 inside spell 2010-2010,likely
+KSE,1062379,KEYSPAN CORP,,,,no: no candidate with facts in the spell
+LEH,1382976,Lehman Brothers Holdings,,,,no: no candidate with facts in the spell
+LO,862178,"LORILLARD TOBACCO COMPANY, LLC",,,,no: no candidate with facts in the spell
+MJN,1444904,Mead Johnson Nutrition CO,1452575,Mead Johnson Nutrition Co,name matches; 9 annual filings 2009-2017 inside spell 2010-2017,likely
+MRO,357293,MARATHON OIL CO/NEW,101778,MARATHON OIL CORP,name matches; 16 annual filings 2009-2024 inside spell 2010-2024,likely
+NAVI,1297086,Navient Corp,1593538,Navient LLC,name matches; 6 annual filings 2015-2020 inside spell 2014-2018,likely
+NLSN,864640,Nielsen CO,1492633,Nielsen Holdings plc,name matches; 11 annual filings 2012-2022 inside spell 2013-2022,likely
+PCS,1121026,METROPCS INC,,,,no: no candidate with facts in the spell
+QTRN,919623,QUINTILES TRANSNATIONAL CORP,,,,no: no candidate with facts in the spell
+RTN,82267,RAYTHEON CO,1047122,RAYTHEON CO/,name matches; 12 annual filings 2009-2020 inside spell 2010-2020,likely
+SBL,278352,SYMBOL TECHNOLOGIES INC,,,,no: no candidate with facts in the spell
+SBNY,1288784,Signature Bank Corp,,,,no: no candidate with facts in the spell
+SLE,1080839,SARA LEE CORP,23666,Hillshire Brands Co,name matches; 6 annual filings 2009-2014 inside spell 2010-2012,likely
+SLR,835541,SOLECTRON CORP,,,,no: no candidate with facts in the spell
+TMC,98349,TIMES MIRROR CO,,,,no: no candidate with facts in the spell
+TWX,736157,TIME WARNER COMPANIES INC,1105705,"WARNER MEDIA, LLC",name matches; 10 annual filings 2009-2018 inside spell 2010-2018,likely
+TYC,100441,TYCO INTERNATIONAL LTD,833444,Johnson Controls International plc,name matches; 10 annual filings 2009-2018 inside spell 2010-2016,likely
+WBA,1669077,Walgreens Boots Alliance Holdings LLC,1618921,"Walgreens Boots Alliance, Inc.",name matches; 10 annual filings 2015-2024 inside spell 2010-2025,likely
+WFM,1681416,"Whole Foods Market Group, Inc.",865436,WHOLE FOODS MARKET INC,name matches; 9 annual filings 2009-2017 inside spell 2010-2017,likely
