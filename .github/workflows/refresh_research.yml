@@ -13,6 +13,12 @@ on:
 permissions:
   contents: write
 
+# Same write group as the other eight jobs: a rebuild and a scan must not push
+# over each other.
+concurrency:
+  group: repo-write
+  cancel-in-progress: false
+
 jobs:
   refresh:
     runs-on: ubuntu-latest
@@ -44,6 +50,17 @@ jobs:
           python tools/record_report.py
           python tools/build_figures.py
           python tools/data_check.py
+
+      # A rebuild that leaves a FAIL line must not be committed, and the job
+      # must not stay green. This is the same gate as the nightly data check.
+      - name: Fail when the data check holds a FAIL line
+        run: |
+          if grep -q "| FAIL |" reports/data_check.md; then
+            echo "The data check found a failure:"
+            grep "| FAIL |" reports/data_check.md
+            exit 1
+          fi
+          echo "No FAIL line in the data check report."
 
       - name: Save the result
         run: |

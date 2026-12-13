@@ -104,6 +104,7 @@ def main() -> None:
     res = pd.DataFrame(rows)
     second_year = px.index.max().year
     lines = ["# Short interest signals", "",
+             f"Run {pd.Timestamp.now():%Y-%m-%d %H:%M}.",
              f"{px.shape[1]} stocks with prices and {len(si):,} stock-months of short "
              f"interest (from {raw_rows:,} FINRA rows). Excess return is against the "
              "average of those stocks in the same month, in percentage points.", "",
@@ -130,4 +131,11 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    import sys
+
+    # This tool has no self-test. Say so instead of quietly running the whole
+    # job and rewriting its report when a reader types --check.
+    if "--check" in sys.argv:
+        print("no self-test in this tool: nothing ran and no report was written")
+        raise SystemExit(0)
     main()

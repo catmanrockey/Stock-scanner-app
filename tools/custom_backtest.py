@@ -61,6 +61,7 @@ TOLERANCE = 0.02          # points a year between this engine and the saved CSV.
 # and it was compared on a number already rounded to one decimal, where rounding
 # alone can move the last digit by 0.05.
 MIN_HOLDINGS = 8          # same floor as method_search.py
+HALF = 2017               # the first half ends here; the second half starts in 2018
 
 from signals import FROZEN_MIX, SIGNALS as SHARED_SIGNALS  # noqa: E402
 
@@ -315,11 +316,13 @@ def summarise(rows: list[dict], skipped: int) -> dict | None:
         p2 = 0.5 * erfc(abs(t) / sqrt(2)) * 2
         p_t = t_p_one_sided(t, len(spreads) - 1)   # exact for this many years
     halves = []
-    for lo, hi in ((rows[0]["year"], 2017), (2018, rows[-1]["year"])):
+    for lo, hi in ((rows[0]["year"], HALF), (HALF + 1, rows[-1]["year"])):
         part = [r for r in rows if lo <= r["year"] <= hi]
+        # A half with no years has no spread. It used to print 0.0, which reads
+        # as a measured flat year for a range that does not reach it.
         halves.append(round((_growth([r["net_pct"] / 100.0 for r in part])
                              - _growth([r["member_pct"] / 100.0 for r in part])) * 100, 1)
-                      if part else 0.0)
+                      if part else float("nan"))
     return {
         "years": len(rows), "skipped": skipped, "mean_spread": round(mean_spread, 1),
         "compounded_spread": round(compounded, 1),

@@ -5,8 +5,10 @@ Each file it writes is the same file the app reads, so a saved price is
 never fetched again. Commit the cache/ folder to GitHub: the app and both
 of us then use the same copy, and it survives an app restart.
 
-Free Tiingo allows about 50 calls an hour. Run this script once an hour
-until it says nothing is left to fetch.
+Free Tiingo allows 50 calls an hour, 1,000 a day and 500 different symbols a
+month. The counters live in the same cache/ files tools/tiingo_worker.py uses,
+so a restart or a second run cannot spend the same hour or the same month twice.
+Run this script once an hour until it says nothing is left to fetch.
 
 Usage:
     TIINGO_API_KEY=... python tools/prefetch_tiingo.py
@@ -21,8 +23,35 @@ from pathlib import Path
 import pandas as pd
 import requests
 
+from tiingo_worker import (  # noqa: E402  (the one counter set, in cache/)
+    DAILY_CAP,
+    MONTHLY_CAP,
+    _day_add,
+    _day_count,
+    _month_add,
+    _month_used,
+)
+
 COLUMNS = ["date", "adjClose", "close", "splitFactor"]
 MIN_ROWS = 60  # the price loaders drop anything shorter, so a shorter file is useless
+HOURLY_CAP = 50  # the vendor's hourly limit; --limit keeps a margin under it
+
+
+def cap_state() -> str:
+    return (f"{_day_count()} of {DAILY_CAP} calls today, "
+            f"{len(_month_used())} of {MONTHLY_CAP} names this month")
+
+
+def over_cap(ticker: str, calls: int) -> str:
+    """The name of the cap this call would pass, or "" when it is allowed."""
+    if calls >= HOURLY_CAP:
+        return f"hourly cap reached ({HOURLY_CAP} calls)"
+    if _day_count() >= DAILY_CAP:
+        return f"daily cap reached ({DAILY_CAP} calls)"
+    used = _month_used()
+    if ticker not in used and len(used) >= MONTHLY_CAP:
+        return f"monthly cap reached ({MONTHLY_CAP} new names)"
+    return ""
 
 
 def _write(rows: pd.DataFrame, path: Path) -> None:
@@ -66,14 +95,22 @@ def main() -> None:
     todo = [t for t in delisted["ticker"].str.upper() if not usable(t)]
     print(f"{len(delisted)} delisted names, {len(delisted) - len(todo)} already saved, "
           f"{len(todo)} to fetch")
+    print(f"cap state: {cap_state()}")
 
     saved = calls = 0
+    stop = ""
     for ticker in todo:
         # The free plan counts calls, not files, so every request is counted,
         # including one that returns an error or no rows.
         if calls >= args.limit:
-            print("Reached --limit. Run again in the next hour.")
+            stop = f"Reached --limit ({args.limit} calls)"
             break
+        over = over_cap(ticker, calls)
+        if over:
+            stop = over
+            break
+        _day_add()
+        _month_add(ticker)
         calls += 1
         try:
             r = requests.get(
@@ -114,7 +151,10 @@ def main() -> None:
         print(f"saved {ticker}: {len(rows)} rows")
         time.sleep(2)
 
-    print(f"\n{calls} calls, saved {saved} files. Commit the cache/ folder to keep them.")
+    if stop:
+        print(f"stopped: {stop}. Run again in the next hour.")
+    print(f"\n{calls} calls, saved {saved} files. {cap_state()}. "
+          "Commit the cache/ folder to keep them.")
 
 
 if __name__ == "__main__":

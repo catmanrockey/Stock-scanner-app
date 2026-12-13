@@ -18,11 +18,11 @@
   "four_signal_big": 4.0,
   "four_signal_mid": 0.3,
   "six_signal_big": 0.0,
-  "six_signal_mid": -3.2,
+  "six_signal_mid": -2.7,
   "single_best_in_both": "accruals",
   "single_best_big": 2.5,
   "single_best_mid": 2.5,
-  "deflated_prob_pct": 36,
+  "deflated_prob_pct": 2,
   "methods_tried": 3325,
   "walk_forward_windows_passed": 1,
   "walk_forward_windows_total": 2,
@@ -33,7 +33,7 @@
   "four_signal_p_adj6": 0.24,
   "index_return_pct": 14.1,
   "four_signal_return": 19.8,
-  "alpha_pct": -1.1,
+  "alpha_pct": 3.0,
   "pit_rows_checked": 2213,
   "pit_change_5_pct": 3.3,
   "alert_buy_count": 61,
@@ -42,31 +42,31 @@
   "source_files": [
     {
       "file": "factor_lab.csv",
-      "mtime": "2026-12-13T11:59:55"
+      "mtime": "2026-12-13T12:37:40"
     },
     {
       "file": "factor_lab_mid.csv",
-      "mtime": "2026-12-13T12:00:55"
+      "mtime": "2026-12-13T12:38:40"
     },
     {
       "file": "robustness.md",
-      "mtime": "2026-12-13T12:01:28"
+      "mtime": "2026-12-13T12:39:50"
     },
     {
       "file": "alerts.md",
-      "mtime": "2026-12-13T06:30:04"
+      "mtime": "2026-12-13T12:10:45"
     },
     {
       "file": "factor_lab.md",
-      "mtime": "2026-12-13T11:59:55"
+      "mtime": "2026-12-13T12:37:40"
     },
     {
       "file": "survivorship.md",
-      "mtime": "2026-12-13T12:04:16"
+      "mtime": "2026-12-13T12:42:21"
     },
     {
       "file": "factor_check.md",
-      "mtime": "2026-12-13T12:01:41"
+      "mtime": "2026-12-13T12:40:00"
     },
     {
       "file": "point_in_time.md",
@@ -74,7 +74,7 @@
     },
     {
       "file": "preset_methods.md",
-      "mtime": "2026-12-13T12:00:56"
+      "mtime": "2026-12-13T12:38:41"
     },
     {
       "file": "data/panel.csv",
@@ -82,9 +82,9 @@
     },
     {
       "file": "data/panel_mid.csv",
-      "mtime": "2026-12-13T11:50:39"
+      "mtime": "2026-12-13T12:36:32"
     }
   ],
   "missing": [],
-  "generated_utc": "2026-12-13T12:04:36Z"
+  "generated_utc": "2026-12-13T12:49:14Z"
 }

@@ -55,6 +55,13 @@ jobs:
           ALERT_DAILY_SUMMARY: ${{ secrets.ALERT_DAILY_SUMMARY }}
           MY_HOLDINGS_JSON: ${{ secrets.MY_HOLDINGS_JSON }}
           SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
+          # Read by the headless run too: the sell stop, the research key and the
+          # two price-fallback keys. Each has a default, so an unset secret is
+          # safe, but a set secret must reach the run.
+          STOP_LOSS_PCT: ${{ secrets.STOP_LOSS_PCT }}
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+          TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
+          ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}
           # The cron string picks the third of the index. A run that starts late
           # still takes its own part instead of repeating the one before it.
           SCAN_SLOT: ${{ github.event.schedule }}

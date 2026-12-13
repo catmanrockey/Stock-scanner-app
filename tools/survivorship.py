@@ -93,8 +93,9 @@ def main() -> None:
              "full-year return for it. Each one is a missing data point, and most delistings",
              "are bad news.",
              "",
-             f"{with_file} of the {total_missing} names do have a saved price file, so this is not",
-             f"only a price gap. {no_file} have none.",
+             f"{with_file} of the {total_missing} member-years do have a saved price file, so this",
+             f"is not only a price gap. {no_file} have none. (A member-year is one name in one",
+             "holding year, so a name can appear in two of them.)",
              "",
              "| Assumption | Method | Basket a year | Average scored member | Spread | Years beaten |",
              "|---|---|---|---|---|---|"]
@@ -135,14 +136,15 @@ def main() -> None:
               "a year for the four-signal mix) is still an upper bound: the basket can only hold",
               "names that have a price file, so a name that failed and vanished is never bought.",
               "",
-              "The -30% case is too harsh for the whole set. Most index removals are acquisitions,",
-              "which paid a premium. The truth sits between the first row and the middle row.",
+              "The -30% case is probably too harsh for the whole set. The membership list does",
+              "not say why each name left. A takeover usually pays a premium, so the truth sits",
+              "between the first row and the middle row; treat the middle row as a range, not a number.",
               "",
               "The fix has two parts. First, tools/build_panel.py must book the part-year return",
               "and the exit, because most of these names already have prices. Second, the names",
-              "with no file need one: tools/prefetch_tiingo.py fills about 45 names an hour from",
-              "Tiingo (about 50 calls an hour, 500 different names a month), and",
-              "tools/fetch_delisted.py takes the rest from Yahoo where a ticker still has a",
+              "with no file need one: tools/prefetch_tiingo.py runs on Tiingo, which allows 50",
+              "calls an hour and 500 different names a month, so a run saves about 16 to 17 names,",
+              "and tools/fetch_delisted.py takes the rest from Yahoo where a ticker still has a",
               "chart. Both save the same file the panel reads.",
               ]
     REPORT.write_text("\n".join(lines) + "\n")
@@ -150,4 +152,11 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    import sys
+
+    # This tool has no self-test. Say so instead of quietly running the whole
+    # job and rewriting its report when a reader types --check.
+    if "--check" in sys.argv:
+        print("no self-test in this tool: nothing ran and no report was written")
+        raise SystemExit(0)
     main()

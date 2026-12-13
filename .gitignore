@@ -10,6 +10,16 @@ __pycache__/
 # Headline links are read per symbol and rebuilt in a day, so they stay out of git.
 cache/news_*.json
 
+# A fetch that is killed mid-write leaves a .part file. It is not data, and it
+# must never be committed by the cache/ add in a workflow.
+cache/*.part
+
+# Logs change on every run, so tracking them keeps the tree dirty.
+logs/
+
+# Local secrets
+.env
+
 # Research frames cache
 /tmp/panel_frames/
 holdings.json

@@ -246,7 +246,7 @@ def main() -> None:
                 "fwd": sig["fwd"],
                 "fscore": f_score(cur, prev, cik),
                 "accruals": ratio(ni - cfo, assets) if np.isfinite(cfo) else np.nan,
-                "gpa": ratio(gp, assets),
+                "gpa": guard_signal("gpa", ratio(gp, assets)),
                 "ey": ey_val,
                 "bm": bm,
                 "ohlson": ohlson(cur, prev, cik, mcap),

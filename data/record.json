@@ -159,12 +159,12 @@
     {
       "name": "Deflated Sharpe, after every method tried",
       "result": "fail",
-      "detail": "With 3,325 methods counted, the bar is a Sharpe of 0.63. The winner reaches 0.54, so the deflated score is 36%, below the 95% bar."
+      "detail": "With 3,325 methods counted, the bar is a Sharpe of 1.05. The winner reaches 0.54, so the deflated score is 2%, below the 95% bar."
     },
     {
       "name": "Sector-neutral ranking",
       "result": "pass",
-      "detail": "ranking inside sectors beat the whole-index rank by 0.8 points a year, in 8 of 16 years. The app still ranks across the whole index, so this is not used yet."
+      "detail": "ranking inside sectors beat the whole-index rank by 0.8 points a year. The whole-index pick beat the average member in 8 of 16 years and the sector pick in 7 of 16. The app still ranks across the whole index, so this is not used yet."
     },
     {
       "name": "Survivorship: the names that left the index",
@@ -180,28 +180,28 @@
       "note": "fails in both universes"
     },
     {
-      "name": "App six-signal mix",
-      "large_cap": 0.0,
-      "mid_cap": -3.2,
+      "name": "Fama-French profitability (RMW)",
+      "large_cap": -2.8,
+      "mid_cap": 0.6,
+      "note": "works in mid-caps only"
+    },
+    {
+      "name": "Magic Formula (Greenblatt): EBIT/EV + ROC",
+      "large_cap": 1.6,
+      "mid_cap": -2.7,
       "note": "works in large caps only"
     },
     {
-      "name": "Fama-French profitability (RMW)",
-      "large_cap": -2.8,
-      "mid_cap": 0.5,
-      "note": "works in mid-caps only"
+      "name": "App six-signal mix",
+      "large_cap": 0.0,
+      "mid_cap": -2.7,
+      "note": "works in large caps only"
     },
     {
       "name": "52-week high momentum (George-Hwang)",
       "large_cap": -2.7,
       "mid_cap": -2.6,
       "note": "fails in both universes"
-    },
-    {
-      "name": "Magic Formula (Greenblatt): EBIT/EV + ROC",
-      "large_cap": 1.6,
-      "mid_cap": -2.4,
-      "note": "works in large caps only"
     },
     {
       "name": "Fama-French momentum (UMD)",
@@ -218,8 +218,14 @@
     {
       "name": "Quality minus Junk (AQR): profit, safety",
       "large_cap": -0.5,
-      "mid_cap": -1.1,
+      "mid_cap": -1.0,
       "note": "fails in both universes"
+    },
+    {
+      "name": "Quality (ROA + gross profit)",
+      "large_cap": 0.1,
+      "mid_cap": -0.1,
+      "note": "works in large caps only"
     }
   ],
   "frozen": {
@@ -248,7 +254,7 @@
   "missing_sources": [],
   "panel_rows": 4731,
   "methods_tried": 2062,
-  "generated": "2026-12-13T12:04:37Z",
+  "generated": "2026-12-13T12:49:14Z",
   "source_files": [
     "factor_lab.csv",
     "factor_lab_mid.csv",

@@ -184,6 +184,12 @@ def save_batch(key: str) -> int:
         if _day_add() > DAILY_CAP:
             log(f"daily request cap reached locally ({DAILY_CAP}); stopping")
             return -3
+        # The month cap is checked inside the batch too: a last batch of 48 that
+        # started at 470 names would otherwise reach 518 against a cap of 480.
+        used = _month_used()
+        if ticker not in used and len(used) >= MONTHLY_CAP:
+            log(f"monthly symbol cap reached locally ({MONTHLY_CAP}); stopping")
+            return -2
         _month_add(ticker)
         try:
             r = requests.get(

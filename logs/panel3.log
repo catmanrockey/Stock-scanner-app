@@ -1,7 +1,0 @@
-Traceback (most recent call last):
-  File "/workspace/chats/80c8917edef6a33d1b7bbb56/tools/build_panel.py", line 461, in <module>
-    main()
-  File "/workspace/chats/80c8917edef6a33d1b7bbb56/tools/build_panel.py", line 402, in main
-    asset_growth = growth(assets, assets_p)
-                   ^^^^^^^^^^^^^^^^^^^^^^^^
-TypeError: 'float' object is not callable

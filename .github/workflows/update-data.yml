@@ -25,7 +25,10 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # tools/refresh_sources.py allows each of its three filing jobs 1500 s, so a
+    # slow night can need 75 minutes. A 45-minute limit killed the run and lost
+    # that night's data, so the limit is 80 and the script keeps its timeouts.
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
 

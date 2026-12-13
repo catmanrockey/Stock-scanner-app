@@ -2,9 +2,10 @@
 """Compare ways to leave a position: hold, stop-loss, take-profit, time.
 
 Buy rule is fixed: on the first trading day of July each year, take the best
-fifth of the panel by the four-signal score (book/market, Piotroski, accruals,
-Ohlson O). Then each exit rule is applied to the same trades, so the rules are
-compared on identical positions.
+fifth of the panel by the frozen four-signal mix (book/market, gross
+profit/assets, accruals, Ohlson O), read from tools/signals.py. Then each exit
+rule is applied to the same trades, so the rules are compared on identical
+positions.
 
 A price file that stops before the exit date means the company was delisted.
 The trade then ends at the last price we have, which is how a real loss shows up.
@@ -18,13 +19,18 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from signals import FROZEN_MIX, SIGNALS as SIGNAL_TABLE
+
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "cache"
 PANEL = ROOT / "data" / "panel.csv"
 REPORT = ROOT / "reports" / "sell_rules.md"
 CLIP = {"bm": (-0.5, 5.0), "ey": (-50, 50), "gpa": (-1, 2), "accruals": (-1, 1),
         "sy": (-20, 20)}
-SIGNALS = {"bm": True, "fscore": True, "accruals": False, "ohlson": False}
+# Column name -> is a bigger number better, taken from the frozen mix. Before
+# this, the file used Piotroski here and the frozen mix uses gross profit/assets,
+# so the report called a different four-signal score "the four-signal score".
+SIGNALS = {SIGNAL_TABLE[name][0]: SIGNAL_TABLE[name][1] for name in FROZEN_MIX}
 
 RULES = {
     "hold 12 months": {},
@@ -54,8 +60,9 @@ def load_prices(ticker: str) -> pd.Series | None:
             s = pd.Series(pd.to_numeric(d[col], errors="coerce").values,
                           index=pd.to_datetime(d["date"], errors="coerce", utc=True).dt.tz_localize(None))
             s = s.dropna().sort_index()
-            # Same guard as the panel builder: five 60% jumps is a broken series.
-            if len(s) > 60 and int((s.pct_change().abs() > 0.6).sum()) <= 5:
+            # Same rule as the panel builder: a 10x day is a reused ticker or an
+            # unadjusted split, so the series is refused; real squeeze days are kept.
+            if len(s) > 60 and float(s.pct_change().abs().max() or 0.0) < 10.0:
                 return s
         except Exception:
             continue
@@ -181,6 +188,9 @@ def main() -> None:
     lo, hi = (min(counts.values()), max(counts.values())) if counts else (0, 0)
     per_year = len(rows) / max(len(counts), 1)
     lines = ["# Sell rules", "",
+             f"Run {pd.Timestamp.now():%Y-%m-%d %H:%M} on {len(d):,} company-years, "
+             f"{d['ticker'].nunique()} names. The buy rule is the frozen four-signal mix "
+             "(book/market, gross profit/assets, accruals, Ohlson O).",
              f"Trades: {len(rows)}. One trade is one name, bought at the first July close and "
              f"held for up to a year. The buy rule takes the best fifth of the panel each July: "
              f"{lo} to {hi} names a year, {per_year:.0f} on average.",
@@ -193,7 +203,12 @@ def main() -> None:
              "company-year is ranked against every other, not inside its own year.",
              "A price file that ends early means the company left the index. The trade then "
              "ends at the last price we have, which is how a real loss shows up.", "",
-             "| Exit rule | Return a year | Meaning | vs hold | Trades | Worst trade | Stops | Targets |", "|---|---|---|---|---|---|---|---|"]
+             "A rule that leaves early holds cash for the rest of the year at 0%, so its",
+             "column is not an annual rate: the 3-month row is three months of return, not",
+             "a year of it. Read those rows against hold within the same exposure.",
+             "",
+             "| Exit rule | Return a year (then cash) | Meaning | vs hold | Trades | Worst trade | "
+             "Stops | Targets |", "|---|---|---|---|---|---|---|---|"]
     for _, r in res.iterrows():
         lines.append(f"| {r['rule']} | {r['cagr'] * 100:+.1f}% | {r['mean'] * 100:+.1f}% a trade | "
                      f"{r['vs_hold']:+.1f}% | {int(r['trades'])} | {r['worst'] * 100:+.0f}% | "

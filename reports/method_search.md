@@ -1,4 +1,4 @@
-> **Frozen snapshot, 2026-12-12.** This search was run before the last two panel rebuilds and the method is now frozen (reports/decisions.md). Its numbers are kept as the record of what the search saw. The current headline numbers are in reports/factor_lab.md and data/figures.json.
+> **Frozen snapshot, 2026-12-12.** This search was run before the panel rebuilds, the last of them on 2026-12-13 11:50 (the signal-band repair), and the method is now frozen (reports/decisions.md). Its numbers are kept as the record of what the search saw. The current headline numbers are in reports/factor_lab.md and data/figures.json.
 >
 > Two searches, two counts. This file holds the 63 core subsets and the 410 random mixes that beat zero after costs. The `2,062 methods` in decisions.md is the separate grid in reports/factor_lab.md, not this run. The mixes that failed this run are not saved, so the true number of methods tried on this panel is larger than either count alone.
 

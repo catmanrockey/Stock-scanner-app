@@ -25,7 +25,7 @@ combinations, the correction is severe: a top result needs a t near 4 to survive
 
 ## The published configurations
 
-| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p (one side, normal) | p after correction (14 tests) | Rank IC |
+| Method | Spread after costs | Years beaten | 2010-17 (gross) | 2018-25 (gross) | Turnover | t | p (one side, normal) | p after correction (14 tests) | Rank IC |
 |---|---|---|---|---|---|---|---|---|---|
 | App four-signal mix | +4.0 pts | 10/16 | +3.1 | +5.1 | 47% | +1.76 | 0.039 | 0.551 | - |
 | Fama-French value (B/M) | +3.5 pts | 11/16 | +2.7 | +4.4 | 35% | +1.83 | 0.034 | 0.471 | - |
@@ -33,7 +33,7 @@ combinations, the correction is severe: a top result needs a t near 4 to survive
 | Shareholder yield (Boudoukh) | +2.4 pts | 11/16 | +3.0 | +2.1 | 55% | +1.83 | 0.033 | 0.467 | - |
 | Barra-style value (B/P, E/P, S/Y) | +2.4 pts | 9/16 | +2.9 | +2.2 | 46% | +1.44 | 0.075 | 1.000 | - |
 | Piotroski F-score value | +2.0 pts | 10/16 | +2.7 | +1.6 | 67% | +1.39 | 0.083 | 1.000 | - |
-| Magic Formula (Greenblatt): EBIT/EV + ROC | +1.6 pts | 7/16 | +1.6 | +1.7 | 40% | +0.86 | 0.196 | 1.000 | - |
+| Magic Formula (Greenblatt): EBIT/EV + ROC | +1.6 pts | 7/16 | +1.6 | +1.7 | 40% | +0.85 | 0.198 | 1.000 | - |
 | Quality (ROA + gross profit) | +0.1 pts | 8/16 | -2.0 | +2.4 | 37% | -0.03 | 0.513 | 1.000 | - |
 | App six-signal mix | +0.0 pts | 7/16 | +0.8 | -0.5 | 53% | -0.03 | 0.511 | 1.000 | - |
 | Quality minus Junk (AQR): profit, safety | -0.5 pts | 7/16 | +0.5 | -1.3 | 42% | -0.26 | 0.603 | 1.000 | - |
@@ -61,7 +61,7 @@ p after correction 0.551.
 
 ## Best single signals
 
-| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p (one side, normal) | p after correction (23 tests) | Rank IC |
+| Method | Spread after costs | Years beaten | 2010-17 (gross) | 2018-25 (gross) | Turnover | t | p (one side, normal) | p after correction (23 tests) | Rank IC |
 |---|---|---|---|---|---|---|---|---|---|
 | book/market | +3.5 pts | 11/16 | +2.7 | +4.4 | 35% | +1.83 | 0.034 | 0.774 | +0.039 |
 | accruals | +2.5 pts | 10/16 | +2.5 | +2.7 | 58% | +1.71 | 0.044 | 1.000 | +0.028 |
@@ -74,7 +74,7 @@ Best single: **book/market**, +3.5 points, t +1.83, p after correction 0.774.
 
 ## Best pairs
 
-| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p (one side, normal) | p after correction (253 tests) | Rank IC |
+| Method | Spread after costs | Years beaten | 2010-17 (gross) | 2018-25 (gross) | Turnover | t | p (one side, normal) | p after correction (253 tests) | Rank IC |
 |---|---|---|---|---|---|---|---|---|---|
 | shareholder yield + low PEG | +3.8 pts | 12/16 | +3.4 | +4.5 | 87% | +2.37 | 0.009 | 1.000 | - |
 | book/market + Ohlson O | +3.6 pts | 11/16 | +2.8 | +4.5 | 39% | +1.80 | 0.036 | 1.000 | - |
@@ -89,7 +89,7 @@ Best pair: **shareholder yield + low PEG**, +3.8 points, t +2.37, p after correc
 
 ## Best triples
 
-| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | p (one side, normal) | p after correction (1771 tests) | Rank IC |
+| Method | Spread after costs | Years beaten | 2010-17 (gross) | 2018-25 (gross) | Turnover | t | p (one side, normal) | p after correction (1771 tests) | Rank IC |
 |---|---|---|---|---|---|---|---|---|---|
 | book/market + accruals + low net operating assets | +4.6 pts | 11/16 | +3.6 | +5.7 | 48% | +2.51 | 0.006 | 1.000 | - |
 | shareholder yield + low PEG + ROIC | +4.5 pts | 12/16 | +3.3 | +6.0 | 84% | +3.14 | 0.001 | 1.000 | - |

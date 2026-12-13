@@ -1,6 +1,0 @@
-Best of the search: spread +4.9%/yr, beaten 12/16, bootstrap +2.5 to +9.3 (100% above zero), Sharpe 0.64, deflated 73%
-Simple value pair: spread +3.2%/yr, beaten 10/16, bootstrap +0.6 to +6.2 (98% above zero), Sharpe 0.48, deflated 47%
-walk-forward 2010-2016 -> 2017-2020: -4.6%/yr, beaten 1/4
-walk-forward 2010-2020 -> 2021-2025: +2.6%/yr, beaten 4/5
-verdict: does not survive {'bootstrap': True, 'deflated': False, 'walk_forward': False}
-wrote reports/robustness.md

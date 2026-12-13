@@ -65,8 +65,9 @@ the exchange:
 `sp500_membership.csv` marks some dead companies as current members. COG, RE and
 TSO end on 2026-12-12, but Coterra, Everest Group and Andeavor are the names that
 trade today. WLP, NCC, JOYG, SATS and UA-C have the same shape. The map above
-does not change the membership list; the panel builder must clip a spell at the
-change date, or the same company is counted twice under two tickers.
+does not change the membership list; the panel builder clips a spell at the
+change date (`tools/build_panel.py`, the `change_date` block), so the same
+company is not counted twice under two tickers.
 
 ## How to use it
 

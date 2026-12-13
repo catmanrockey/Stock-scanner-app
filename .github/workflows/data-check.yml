@@ -31,8 +31,11 @@ jobs:
           python-version: "3.12"
           cache: pip
 
+      # The page check imports android_scanner_app.py, which needs every library
+      # in requirements.txt (yfinance, streamlit, finvizfinance, lxml). A short
+      # install made that step fail on good data, which turned the job red.
       - name: Install
-        run: pip install --quiet pandas requests numpy
+        run: pip install --quiet -r requirements.txt
 
       - name: Check every source
         run: python tools/data_check.py

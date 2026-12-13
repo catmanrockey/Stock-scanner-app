@@ -1,8 +1,8 @@
 name: Update prices
 
-# Runs every day at 22:30 UTC, after the US close. Refreshes the daily price
-# files in cache/ for the 140 panel names. Delisted names are left alone: they
-# come from Tiingo and their history never changes.
+# Runs every day at 22:30 UTC, after the US close. Refreshes every daily price
+# file in cache/ (1,046 names), which is why the limit below is 50 minutes.
+# Delisted names are left alone: they come from Tiingo and never change.
 
 on:
   # OFF 2026-12-13, with the weekday scans: every one of these jobs spends a

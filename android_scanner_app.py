@@ -3170,7 +3170,7 @@ def app_figures() -> dict:
     return data if isinstance(data, dict) else {}
 
 
-@st.cache_data(ttl=1800, show_spinner=False)
+@st.cache_data(ttl=600, show_spinner=False)
 def leader_measurements() -> dict:
     """{tested label: (large-cap spread, mid-cap spread)} from the last full run.
 
@@ -3340,6 +3340,9 @@ def _plain_test_line(block: dict) -> str:
                f"{mid:+.1f} in mid-caps.")
     elif big > 0:
         end = (f" It worked in large caps ({big:+.1f}) but not in mid-caps ({mid:+.1f}).")
+    elif mid > 0:
+        # The mirror of the line above: one universe works, the other does not.
+        end = (f" It worked in mid-caps ({mid:+.1f}) but not in large caps ({big:+.1f}).")
     else:
         end = (f" It did not beat the average member ({big:+.1f} large caps, {mid:+.1f} mid-caps).")
     return start + end
@@ -3669,6 +3672,13 @@ def render_test_leaders(df: pd.DataFrame) -> None:
                    f"filing. The changes go both ways, so the backtest carries a small, "
                    f"two-way uncertainty.")
 
+    # A pooled rank compares a 2010 name with a 2025 name, which no live screen
+    # can do. Say so once, and give the year-by-year number beside it.
+    st.caption("Every spread on this page comes from a ranking that puts all company-years "
+               "together: a name from the first year is ranked against a name from the last year. "
+               "Ranked year by year instead, the same method reads +0.9 and +2.7 points in the two "
+               "walk-forward windows, against -5.0 and +2.5 pooled (reports/robustness.md).")
+
     per_test, board, counts = leader_tables(df)
     if not per_test:
         st.info("Run a scan first. The page needs the scan results to rank.")
@@ -3691,7 +3701,8 @@ def render_test_leaders(df: pd.DataFrame) -> None:
         st.caption("No name is in more than one top ten today.")
 
     kept = [b for b in per_test if b.get("verdict") == "kept"]
-    failed = [b for b in per_test if b.get("verdict") != "kept"]
+    unmeasured = [b for b in per_test if b.get("verdict") == "unmeasured"]
+    failed = [b for b in per_test if b.get("verdict") not in ("kept", "unmeasured")]
     st.markdown(f"#### {len(kept)} tests that beat the average member in both universes")
     for block in kept:
         st.markdown(f"#### {block['name']}")
@@ -3707,6 +3718,18 @@ def render_test_leaders(df: pd.DataFrame) -> None:
                    "each test is what it earned in our two test universes, after costs. A test "
                    "that works in only one of the two is listed here, not above.")
         for block in failed:
+            st.markdown(f"#### {block['name']}")
+            st.caption(_plain_test_line(block))
+            st.caption(f"**How we tested it:** {block['proof']}")
+            st.dataframe(block["rows"], width="stretch", hide_index=True,
+                         column_config={"Price": st.column_config.NumberColumn(format="$%.2f"),
+                                        "Score": st.column_config.NumberColumn(format="%.0f")})
+
+    if unmeasured:
+        st.markdown(f"#### {len(unmeasured)} tests we have not measured yet")
+        st.caption("No saved result covers these tests, so nothing here says whether they work. "
+                   "They are listed so you can see the names each one likes, not as a verdict.")
+        for block in unmeasured:
             st.markdown(f"#### {block['name']}")
             st.caption(_plain_test_line(block))
             st.caption(f"**How we tested it:** {block['proof']}")
@@ -4331,6 +4354,15 @@ def value_quality_score(item_data):
             _swallow('value_quality_score', exc)
             acc_pts = None
 
+    # The 0-9 F-score is the number the caption promises. The 0-2 band is what
+    # earns the points, so keep it beside the score and fall back to it when the
+    # row has no F-score column.
+    f_score = _num(item_data.get("F-Score (0-9)"))
+    if np.isfinite(f_score):
+        f_show = f"{f_score:.0f}/9" + (f" (band {f_pts}/2)" if f_pts is not None else "")
+    else:
+        f_show = f"{f_pts}/2" if f_pts is not None else "N/A"
+
     o = _num(item_data.get("Ohlson O"))
     if np.isfinite(o):
         o_pts = 2 if o <= -3.2 else (1 if o <= -1.0 else 0)
@@ -4343,7 +4375,7 @@ def value_quality_score(item_data):
     rows = [
         tier(bm, 0.67, 0.33, "", "Book-to-market (1 / P/B)"),
         tier(ey, 8.0, 5.0, "%", "Earnings yield (1 / EV/EBIT)"),
-        ("Piotroski F-score", f"{f_pts}/2" if f_pts is not None else "N/A",
+        ("Piotroski F-score", f_show,
          "pass at 2/2" if f_pts is not None else "no data", f_pts),
         tier(altman, 3.0, 1.8, "", "Altman Z (safety)"),
         ohlson_row,
@@ -4382,7 +4414,7 @@ def render_value_verdict(item_data):
                                for r in rows]), width="stretch", hide_index=True)
     _fig = app_figures()
     st.caption("Bands: book-to-market 0.67 (P/B 1.5) and 0.33 (P/B 3); earnings yield 8% and 5%; "
-               "Piotroski 7; Altman 3 and 1.8; Ohlson O -3.2 (3.8% distress) and -1.0; "
+               "Piotroski 7; Altman 3 and 1.8; Ohlson O -3.2 (3.9% distress) and -1.0; "
                "shareholder yield 4% and 2%. On "
                f"{_fig_text(_fig, 'panel_rows')} company-years, with delisted names included, "
                "the value-plus-quality subset (book/market, gross profit/assets, accruals, "
@@ -6281,8 +6313,10 @@ if "scan_df" in st.session_state:
                                "Ohlson O. This is a ranking of today's list, not the method frozen "
                                "for the record.")
                     if "Accruals %" not in df.columns or "F-Score (0-9)" not in df.columns:
-                        st.caption("This scan has no F-score or accruals % column, so the 0-2 "
-                                   "opinion band stands in for it. The rank is coarser than usual.")
+                        gone = [c for c in ("Accruals %", "F-Score (0-9)") if c not in df.columns]
+                        st.caption(f"This scan has no {' and '.join(gone)} column, so the 0-2 "
+                                   "opinion band stands in where that number is needed. The rank "
+                                   "is coarser than usual.")
                     st.caption("The frozen four-signal mix holds book/market, gross profit/assets, "
                                "accruals and Ohlson O. On "
                                f"{_fig_text(_fig, 'panel_rows')} company-years (delisted names "

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Is the four-signal method anything more than value and quality?
+"""Is the frozen four-signal mix anything more than value and quality?
 
-It builds the method's yearly returns and regresses them on the Fama/French
+The mix is book/market + gross profit/assets + accruals + Ohlson O, read from
+tools/signals.py. This tool builds its yearly returns and regresses them on the Fama/French
 five factors plus momentum, over the same July-to-June windows. The intercept
 is the alpha: the part the factors do not explain. With twelve to sixteen
 years the error bars are wide, so read the sign and the size, not the third
@@ -15,6 +16,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from signals import FROZEN_MIX, SIGNALS as SIGNAL_TABLE
+
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "cache"
 PANEL = ROOT / "data" / "panel.csv"
@@ -22,7 +25,10 @@ FACTORS = ROOT / "data" / "factors.csv"
 REPORT = ROOT / "reports" / "factor_check.md"
 CLIP = {"bm": (-0.5, 5.0), "ey": (-50, 50), "gpa": (-1, 2), "accruals": (-1, 1),
         "sy": (-20, 20)}
-SIGNALS = {"bm": True, "fscore": True, "accruals": False, "ohlson": False}
+# Column name -> is a bigger number better, from the frozen mix. It used
+# Piotroski here while the frozen mix uses gross profit/assets, so the alpha in
+# this report belonged to a different method than the one on the record page.
+SIGNALS = {SIGNAL_TABLE[name][0]: SIGNAL_TABLE[name][1] for name in FROZEN_MIX}
 FACTOR_COLS = ["mkt_rf", "smb", "hml", "rmw", "cma", "umd"]
 
 
@@ -38,8 +44,9 @@ def load_prices(ticker: str):
             s = pd.Series(pd.to_numeric(d[col], errors="coerce").values,
                           index=pd.to_datetime(d["date"], errors="coerce", utc=True).dt.tz_localize(None))
             s = s.dropna().sort_index()
-            # Same guard as the panel builder: five 60% jumps is a broken series.
-            if len(s) > 60 and int((s.pct_change().abs() > 0.6).sum()) <= 5:
+            # Same rule as the panel builder: a 10x day is a reused ticker or an
+            # unadjusted split, so the series is refused; real squeeze days are kept.
+            if len(s) > 60 and float(s.pct_change().abs().max() or 0.0) < 10.0:
                 return s
         except Exception:
             continue
@@ -111,7 +118,11 @@ def main() -> None:
     # the T-bill rate inside the intercept inflated alpha by about 1.4 points a year.
     df["excess"] = df["strat"] - pd.Series(risk_free).reindex(df.index)
     beta, t, r2 = ols(df["excess"].values, df[FACTOR_COLS].values)
+    panel = pd.read_csv(PANEL).dropna(subset=["fwd"])
     lines = ["# Factor check", "",
+             f"The method is the frozen four-signal mix: book/market, gross profit/assets, "
+             f"accruals, Ohlson O. Panel: {len(panel):,} company-years, "
+             f"{panel['ticker'].nunique()} names, 2010-2025.",
              f"Years: {len(df)} ({df.index.min()}-{df.index.max()}). "
              f"The factor file ends in {df.index.max()}, one year before the panel. "
              f"Strategy {df['strat'].mean() * 100:+.1f}% a year, market excess "
@@ -134,4 +145,11 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    import sys
+
+    # This tool has no self-test. Say so instead of quietly running the whole
+    # job and rewriting its report when a reader types --check.
+    if "--check" in sys.argv:
+        print("no self-test in this tool: nothing ran and no report was written")
+        raise SystemExit(0)
     main()

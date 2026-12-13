@@ -193,7 +193,12 @@ def fmt_table(df: pd.DataFrame, top: int = 15, family_n: int | None = None) -> l
     # 14 tests here and 0.236 after the six-test short list, and a reader who
     # sees only "p after correction" cannot tell why the two differ.
     adj = "p after correction" + (f" ({family_n} tests)" if family_n else "")
-    lines = [f"| Method | Spread after costs | Years beaten | 2010-17 | 2018-25 | Turnover | t | "
+    # The two half columns are before costs while the first column is after
+    # them: the halves exist to show whether a result holds in both periods, and
+    # the after-cost number for the full run is beside them. The header says so,
+    # because a reader took the halves as after-cost numbers.
+    lines = [f"| Method | Spread after costs | Years beaten | 2010-17 (gross) | 2018-25 (gross) | "
+             f"Turnover | t | "
              f"p (one side, normal) | {adj} | Rank IC |",
              "|---|---|---|---|---|---|---|---|---|---|"]
     for _, r in df.head(top).iterrows():

@@ -1,14 +1,16 @@
 # The whole record
 
-Written 2026-12-13 12:04 UTC by `tools/record_report.py`.
+Written 2026-12-13 12:49 UTC by `tools/record_report.py`.
 
-We tested 2,062 ways to rank stocks on 4,731 company-years. One method is frozen for the forward record: the four-signal mix. After costs it beat the average member of the index by a few points a year. It is not a proven edge. The deflated Sharpe fails, the walk-forward test passed in 1 of 2 windows, and the alpha against a simple factor mix is negative. The point of this page is that you can see all of that, not just the good part.
+We tested 2,062 ways to rank stocks on 4,731 company-years. One method is frozen for the forward record: the four-signal mix. After costs it beat the average member of the index by a few points a year. It is not a proven edge. The deflated Sharpe fails, the walk-forward test passed in 1 of 2 windows, and the alpha against a simple factor mix is +3.0% a year with t +1.21, which is inside the noise. The point of this page is that you can see all of that, not just the good part.
 
 ## The frozen method, year by year
 
 App four-signal mix: book/market + gross profit/assets + accruals + Ohlson O, equal weight. Best fifth, held one year, 10 basis points a side on the names that change.
 
-| Year | Basket | Average member | Spread | Beat the average? |
+Each year's spread below is before costs; the all-years line after the table is after costs.
+
+| Year | Basket | Average member | Spread (before costs) | Beat the average? |
 |---|---|---|---|---|
 | 2010 | +47.2% | +41.4% | +5.6 pts | yes |
 | 2011 | +8.7% | +1.4% | +7.1 pts | yes |
@@ -37,8 +39,8 @@ Each row is one year's return, so the rows do not add up. The all-years figure c
 |---|---|---|
 | Bootstrap of the yearly spread, 2,000 draws | pass | 99% of resamples keep the winner above zero, and the range is +1.2 to +8.7 points a year. |
 | Walk-forward, weights frozen on old years | partly | passed in 1 of 2 windows. With pooled ranks (2017-2020 -5.0 points, 1/4 years; 2021-2025 +2.5 points, 4/5 years). Ranking each year on its own gives 1 of 2 (2017-2020 +0.9 points, 2/4 years; 2021-2025 +2.7 points, 4/5 years). One of the two windows fails either way, so the out-of-sample test is not passed. |
-| Deflated Sharpe, after every method tried | fail | With 3,325 methods counted, the bar is a Sharpe of 0.63. The winner reaches 0.54, so the deflated score is 36%, below the 95% bar. |
-| Sector-neutral ranking | pass | ranking inside sectors beat the whole-index rank by 0.8 points a year, in 8 of 16 years. The app still ranks across the whole index, so this is not used yet. |
+| Deflated Sharpe, after every method tried | fail | With 3,325 methods counted, the bar is a Sharpe of 1.05. The winner reaches 0.54, so the deflated score is 2%, below the 95% bar. |
+| Sector-neutral ranking | pass | ranking inside sectors beat the whole-index rank by 0.8 points a year. The whole-index pick beat the average member in 8 of 16 years and the sector pick in 7 of 16. The app still ranks across the whole index, so this is not used yet. |
 | Survivorship: the names that left the index | pass | with the missing names left out the spread is +4.0 points a year, 10/16 years. With every missing name counted as a total loss it is +12.2 points, 15/16 years. Counting the failures makes the result larger, not smaller. |
 
 3 of 5 checks pass. That is why this is sold as a research tool with a visible record, not as a signal service.
@@ -50,13 +52,14 @@ Each of these is a well-known idea. Each one lost money in at least one of our t
 | Test | Large caps | Mid-caps | Read |
 |---|---|---|---|
 | Low volatility (Baker-Bradley-Wurgler) | -3.3 | -2.4 | fails in both universes |
-| App six-signal mix | +0.0 | -3.2 | works in large caps only |
-| Fama-French profitability (RMW) | -2.8 | +0.5 | works in mid-caps only |
+| Fama-French profitability (RMW) | -2.8 | +0.6 | works in mid-caps only |
+| Magic Formula (Greenblatt): EBIT/EV + ROC | +1.6 | -2.7 | works in large caps only |
+| App six-signal mix | +0.0 | -2.7 | works in large caps only |
 | 52-week high momentum (George-Hwang) | -2.7 | -2.6 | fails in both universes |
-| Magic Formula (Greenblatt): EBIT/EV + ROC | +1.6 | -2.4 | works in large caps only |
 | Fama-French momentum (UMD) | -2.3 | +0.0 | works in mid-caps only |
 | Piotroski F-score value | +2.0 | -2.2 | works in large caps only |
-| Quality minus Junk (AQR): profit, safety | -0.5 | -1.1 | fails in both universes |
+| Quality minus Junk (AQR): profit, safety | -0.5 | -1.0 | fails in both universes |
+| Quality (ROA + gross profit) | +0.1 | -0.1 | works in large caps only |
 
 ## The forward record
 

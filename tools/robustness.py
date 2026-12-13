@@ -368,10 +368,29 @@ def main() -> None:
         n_trials = max(n_trials, len(pd.read_csv(REPORTS / "factor_lab.csv")))
     except Exception:
         pass
+    # Bailey-Lopez de Prado want the spread of Sharpes across the trials that
+    # were tried, not across the ones still standing. The saved table dropped
+    # every mix whose weaker half was negative, so its spread is too narrow and
+    # its deflation bar too low. The grid in factor_lab.csv holds every method,
+    # so its spread is the one to use. Both are printed.
     trials = trial_sharpes(d, labels)
-    var_sr = float(np.var(trials, ddof=1)) if len(trials) > 2 else float("nan")
+    grid_labels: list[str] = []
+    try:
+        grid_labels = (pd.read_csv(REPORTS / "factor_lab.csv")["label"]
+                       .astype(str).drop_duplicates().tolist())
+    except Exception as exc:
+        print(f"factor_lab.csv not read for the deflation bar: {type(exc).__name__}")
+    trials_all = trial_sharpes(d, grid_labels) if grid_labels else trials
+    if len(trials_all) <= len(trials):
+        trials_all = trials
+    var_sr = float(np.var(trials_all, ddof=1)) if len(trials_all) > 2 else float("nan")
+    var_kept = float(np.var(trials, ddof=1)) if len(trials) > 2 else float("nan")
 
-    cases = [("Best of the search", winner), ("Saved pick from the table", saved_pick),
+    # The name says which search. "Best of the search" meant the 473-row table
+    # here and the 2,062-method grid in data/figures.json, so one phrase carried
+    # two methods and two numbers.
+    cases = [("Best of the frozen 473-row table (recomputed)", winner),
+             ("Saved pick from the table", saved_pick),
              ("Simple value pair", "book/market + gross profit/assets")]
     rows_out = []
     for i, (name, label) in enumerate(cases):
@@ -439,12 +458,14 @@ def main() -> None:
             f"above so the difference cannot pass unseen.",
             ""]
 
-    sd_trials = np.sqrt(np.var(trials, ddof=1)) if len(trials) > 2 else float("nan")
+    sd_all = np.sqrt(var_sr) if np.isfinite(var_sr) else float("nan")
+    sd_kept = np.sqrt(var_kept) if np.isfinite(var_kept) else float("nan")
     out += [f"Methods tried in the search: {n_trials:,}. Spread of the Sharpe across the "
-            f"{len(trials)} methods this script could rebuild: {sd_trials:.2f}. The deflation "
-            f"bar for {n_trials:,} trials is a Sharpe of {best['sr0']:.2f}; the winner's is "
-            f"{best['sharpe']:.2f}. Deflated is the chance the winner clears that bar, not the "
-            f"chance its true Sharpe is above zero.", ""]
+            f"{len(trials_all)} grid methods this script could rebuild: {sd_all:.2f}; across the {len(trials)} "
+            f"methods that survived their two halves: {sd_kept:.2f}. The deflation bar uses the "
+            f"wider spread, because the search looked at every method: a Sharpe of "
+            f"{best['sr0']:.2f} against the winner's {best['sharpe']:.2f}. Deflated is the chance "
+            f"the winner clears that bar, not the chance its true Sharpe is above zero.", ""]
 
     out += ["## Ranking basis", "",
             "| Portfolio | Spread, all years pooled | Spread, each year ranked alone |", "|---|---|---|"]

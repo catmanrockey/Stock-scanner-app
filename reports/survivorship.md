@@ -5,8 +5,9 @@ The name left the index part-way through the holding year, so there is no
 full-year return for it. Each one is a missing data point, and most delistings
 are bad news.
 
-183 of the 205 names do have a saved price file, so this is not
-only a price gap. 22 have none.
+183 of the 205 member-years do have a saved price file, so this
+is not only a price gap. 22 have none. (A member-year is one name in one
+holding year, so a name can appear in two of them.)
 
 | Assumption | Method | Basket a year | Average scored member | Spread | Years beaten |
 |---|---|---|---|---|---|
@@ -30,12 +31,13 @@ comes from the published factor file, not from our panel. That gap (about +6 poi
 a year for the four-signal mix) is still an upper bound: the basket can only hold
 names that have a price file, so a name that failed and vanished is never bought.
 
-The -30% case is too harsh for the whole set. Most index removals are acquisitions,
-which paid a premium. The truth sits between the first row and the middle row.
+The -30% case is probably too harsh for the whole set. The membership list does
+not say why each name left. A takeover usually pays a premium, so the truth sits
+between the first row and the middle row; treat the middle row as a range, not a number.
 
 The fix has two parts. First, tools/build_panel.py must book the part-year return
 and the exit, because most of these names already have prices. Second, the names
-with no file need one: tools/prefetch_tiingo.py fills about 45 names an hour from
-Tiingo (about 50 calls an hour, 500 different names a month), and
-tools/fetch_delisted.py takes the rest from Yahoo where a ticker still has a
+with no file need one: tools/prefetch_tiingo.py runs on Tiingo, which allows 50
+calls an hour and 500 different names a month, so a run saves about 16 to 17 names,
+and tools/fetch_delisted.py takes the rest from Yahoo where a ticker still has a
 chart. Both save the same file the panel reads.

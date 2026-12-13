@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-13 12:05. 49 pass, 3 warn, 0 fail.
+Run 2026-12-13 12:49. 49 pass, 4 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -18,7 +18,7 @@ Run 2026-12-13 12:05. 49 pass, 3 warn, 0 fail.
 | short | PASS | 1,839,379 reports, 0 duplicate (ticker, date) rows, 29613 tickers |
 | short | PASS | reports per year: 2017:1, 2018:22, 2019:24, 2020:24, 2021:22, 2022:23, 2023:24, 2024:22, 2025:24, 2026:21 (the first year, 2017, holds one report because the test starts in Dec 2017) |
 | short | PASS | 324,180 rows hold 999.99, FINRA's no-volume placeholder; the one report that ranks days to cover drops them first, so the real range is 1.00 to 998.98 |
-| insider | PASS | 324,538 rows, 0 duplicate (ticker, month), 14003 tickers, 2006-01 to 2026-09 |
+| insider | PASS | 320,250 rows, 0 duplicate (ticker, month), 13204 tickers, 2006-01 to 2026-09 |
 | insider | PASS | 0 negative dollar amounts |
 | insider | PASS | quarters marked done: 67, last 2026q3 |
 | factors | PASS | 1198 rows, 0 missing months, 192701 to 202610 |
@@ -32,6 +32,7 @@ Run 2026-12-13 12:05. 49 pass, 3 warn, 0 fail.
 | panel x2 | PASS | 2,576 mid-cap rows, 429 names, 0 duplicate (ticker, year) |
 | panel x2 | PASS | every banded signal is inside its band |
 | panel | PASS | 4,731 rows, 522 names, 0 duplicate (ticker, year) |
+| panel | WARN | covers 4,731 of 8,234 member-years (57%): the rest have no price window or no filing tag |
 | panel | PASS | 4,731 forward returns, -77.1% to +839.8% |
 | panel | PASS | signals inside their stated units |
 | panel | PASS | every banded signal is inside its band |
@@ -53,6 +54,6 @@ Run 2026-12-13 12:05. 49 pass, 3 warn, 0 fail.
 | math | PASS | mid panel: panel_mid_check: PASS (16 of 16) |
 | math | PASS | search: method_search_check: PASS (0 failed) |
 | math | PASS | factor lab: factor_lab_check: PASS |
-| page | PASS | cold page and a saved scan both draw; 418 draws, 11 tabs |
+| page | PASS | cold page and a saved scan both draw; 419 draws, 11 tabs |
 | figures | PASS | 40 headline numbers match their sources, from 11 files (figure file rebuilt, hashes refreshed) |
 | figures doc | PASS | 40 keys in both the JSON and figures.md |

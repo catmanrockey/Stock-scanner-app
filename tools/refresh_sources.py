@@ -120,12 +120,24 @@ def prune(days: int = 30) -> None:
     cut_web = now - 2 * 86400
     gone = 0
     for p in CACHE.glob("facts_*.json"):
-        if p.stat().st_mtime < cut_sec:
+        # A file can vanish between the glob and the stat (another job, a manual
+        # clean-up). That must not stop the prune and the stamp that follows it.
+        try:
+            old = p.stat().st_mtime < cut_sec
+        except OSError:
+            continue
+        if old:
             p.unlink()
             gone += 1
-    for pat in ("tavily_*.json", "*.tmp"):
+    # *.part is a half-written file from a killed fetch: never data, always safe
+    # to remove.
+    for pat in ("tavily_*.json", "*.tmp", "*.part"):
         for p in CACHE.glob(pat):
-            if p.stat().st_mtime < cut_web:
+            try:
+                old = p.stat().st_mtime < cut_web
+            except OSError:
+                continue
+            if old:
                 p.unlink()
                 gone += 1
     log("cache prune", "OK", f"{gone} old files removed")

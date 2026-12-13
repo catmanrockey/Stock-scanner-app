@@ -123,6 +123,8 @@ def main() -> None:
 
     res = pd.DataFrame(rows)
     lines = ["# Insider signals", "",
+             f"Run {pd.Timestamp.now():%Y-%m-%d %H:%M} on {len(ins):,} insider rows "
+             f"({ins['month'].min()} to {ins['month'].max()}).",
              f"Prices for {px.shape[1]} stocks over {px.index.min().year}-"
              f"{px.index.max().year}. Excess return is against the average of those "
              "stocks, so the market is removed.", "",
@@ -147,4 +149,11 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    import sys
+
+    # This tool has no self-test. Say so instead of quietly running the whole
+    # job and rewriting its report when a reader types --check.
+    if "--check" in sys.argv:
+        print("no self-test in this tool: nothing ran and no report was written")
+        raise SystemExit(0)
     main()

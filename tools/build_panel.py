@@ -198,10 +198,13 @@ def _series(ticker: str) -> pd.Series | None:
                           index=pd.to_datetime(d["date"], errors="coerce", utc=True)
                           .dt.tz_localize(None))
             s = s.dropna().sort_index()
-            # A series with many 60%+ daily jumps is a reused ticker or a broken
-            # feed, not a company. One jump can be a reverse split; five cannot.
-            jumps = int((s.pct_change().abs() > 0.6).sum())
-            if len(s) > 60 and jumps <= 5:
+            # A 10x move in one day is a reused ticker or a split the feed did
+            # not adjust, not a company. A count of smaller jumps used to reject
+            # a whole series, which threw away GME (six real squeeze days) and
+            # CHRD; one 257x day in CHRD is the error, so the rule now looks for
+            # that day instead of counting 60% moves.
+            worst = float(s.pct_change().abs().max() or 0.0)
+            if len(s) > 60 and worst < 10.0:
                 return s
         except Exception:
             continue
@@ -360,6 +363,7 @@ SIGNAL_BAND = {
     "roic": (-2.0, 2.0, "clip"),
     "gp_margin": (-1.0, 1.0, "drop"),
     "altman": (-50.0, 50.0, "clip"),
+    "gpa": (-1.0, 2.0, "drop"),
 }
 
 
@@ -567,7 +571,7 @@ def main() -> None:
                 "fwd": sig["fwd"],
                 "fscore": f_score(cur, prev, cik),
                 "accruals": ratio(ni - cfo, assets) if np.isfinite(cfo) else np.nan,
-                "gpa": ratio(gp, assets),
+                "gpa": guard_signal("gpa", ratio(gp, assets)),
                 "ey": ey_val,
                 "bm": bm,
                 "ohlson": ohlson(cur, prev, cik, mcap),

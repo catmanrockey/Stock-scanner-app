@@ -30,7 +30,7 @@ Why this one:
 | p after six chosen tests | **0.236** | does **not** clear the bar |
 | Bootstrap, 2,000 draws, compounded | **passes**: 99% above zero, range +1.2 to +8.7 | not one lucky year |
 | Walk-forward, weights frozen | **passes in 1 of 2 windows**: 2017-20 -5.0 (1/4 years), 2021-25 +2.5 (4/5) | fails |
-| Deflated Sharpe after 3,325 tries | **fails**: 0.54 against a bar of 0.63, so 36% | fails |
+| Deflated Sharpe after 3,325 tries | **fails**: 0.54 against a bar of 1.05, so 2% | fails |
 
 Source: `reports/factor_lab.csv`, `reports/preset_methods.md`,
 `reports/robustness.md`.

@@ -1,6 +1,6 @@
 # What data we have
 
-Written 2026-12-13 04:44 UTC by `tools/source_coverage.py`.
+Written 2026-12-13 12:42 UTC by `tools/source_coverage.py`.
 
 The scan reads only saved files. A field with no saved data stays blank; nothing is filled in. This page shows what is saved, so a gap is visible before it reaches a screen.
 
@@ -13,8 +13,8 @@ The scan reads only saved files. A field with no saved data stays blank; nothing
 | Nasdaq prices | 491 | 491 | 2026-12-12 | price history |
 | Twelve Data prices | 150 | 150 | 2026-12-12 | price history |
 | SEC company facts | 516 | 516 | 2026-12-12 | filings, ratios, tests |
-| FINRA short interest | 1 | 1,839,379 | 2026-12-12 | short data |
-| Insider Form 4 summary | 1 | 324,538 | 2026-12-12 | insider data |
+| FINRA short interest | 1 | 1,839,379 | 2026-12-13 | short data |
+| Insider Form 4 summary | 1 | 320,373 | 2026-12-13 | insider data |
 | Saved panel (S&P 500) | 1 | 4,731 | 2026-12-13 | backtest |
 | Saved panel (MidCap 400) | 1 | 2,576 | 2026-12-13 | backtest |
 | Fama-French factors | 1 | 1,198 | 2026-12-12 | index comparison |
@@ -44,7 +44,7 @@ The scan reads only saved files. A field with no saved data stays blank; nothing
 | ohlson | 3,972 of 4,731 | 84.0 |
 | altman | 3,713 of 4,731 | 78.5 |
 | gpa | 3,045 of 4,731 | 64.4 |
-| gp_margin | 2,947 of 4,731 | 62.3 |
+| gp_margin | 2,921 of 4,731 | 61.7 |
 | peg | 2,495 of 4,731 | 52.7 |
 
 A signal under 50% leaves few names scored. The backtest page shows the fill rate for the signals a user picks, so a thin signal is not hidden.

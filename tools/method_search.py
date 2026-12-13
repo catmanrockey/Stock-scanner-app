@@ -54,11 +54,14 @@ RESULTS = ROOT / "reports" / "method_search.csv"
 from signals import SIGNALS  # noqa: E402  (kept where the table used to sit)
 # Units in data/panel.csv: book/market, gross profit/assets, accruals, ROA and
 # momentum are ratios; earnings yield and shareholder yield are percent.
-CLIP = {"bm": (-0.5, 5.0), "ey": (-50, 50), "gpa": (-1, 2), "sy": (-20, 20),
+# The five columns with a stated band use the same band as the panel builder, so
+# a consumer cannot narrow a value that the builder left in place (Altman Z used
+# to be clipped to 20 here and 50 there).
+CLIP = {"bm": (-0.5, 5.0), "ey": (-200, 200), "gpa": (-1, 2), "sy": (-20, 20),
         "accruals": (-1, 1), "mom12_1": (-0.9, 5.0), "rev1m": (-0.6, 1.0),
         "max_ret": (0, 0.5), "asset_growth": (-0.9, 3.0), "noa": (-3, 3),
         "shares_chg": (-0.9, 1.0), "cfo_a": (-1, 1), "fcf_a": (-1, 1),
-        "roic": (-2, 3), "gp_margin": (-1, 1), "altman": (-20, 20)}
+        "roic": (-2, 2), "gp_margin": (-1, 1), "altman": (-50, 50)}
 
 SPREAD_BPS = 10.0        # one side, one large-cap name
 MIN_HOLDINGS = 8         # a basket thinner than this is not a test

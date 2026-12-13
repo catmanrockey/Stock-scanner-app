@@ -98,9 +98,17 @@ def main() -> None:
                    ("mid-cap 2012-17", "S&P 500 2018-25"))
 
     df1.sort_values("train", ascending=False).to_csv(ROOT / "reports" / "joint_test.csv", index=False)
+    # The reverse direction gets its own file. Before this, the second table had
+    # no saved data, so a reader could not check it.
+    df2.sort_values("train", ascending=False).to_csv(
+        ROOT / "reports" / "joint_test_reverse.csv", index=False)
     lines = ["# Choose on one sample, judge on another", "",
              f"The split is {SPLIT}. The choice never sees a year after it, and the test names are",
-             f"not the names the choice was made on (only {overlap} tickers appear in both panels).", "",
+             f"not the names the choice was made on (only {overlap} tickers appear in both panels).",
+             "",
+             "The forward table is saved as reports/joint_test.csv and the reverse table as",
+             "reports/joint_test_reverse.csv. A count of 2,061 is the 2,062-method grid",
+             "minus the all-in mix, which has no family of its own to correct against.", "",
              *fwd, "", *rev, "",
              "## What this means", "",
              "- A rank correlation near zero means the training score tells you nothing about the",
@@ -114,4 +122,11 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    import sys
+
+    # This tool has no self-test. Say so instead of quietly running the whole
+    # job and rewriting its report when a reader types --check.
+    if "--check" in sys.argv:
+        print("no self-test in this tool: nothing ran and no report was written")
+        raise SystemExit(0)
     main()

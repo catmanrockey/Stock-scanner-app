@@ -11,4 +11,9 @@ The scan log keeps the first row per name and day; this keeps every run, with ev
 
 Older rows are in `cache/scans/index.csv`. A scan is never overwritten.
 
+The same day appears in three places with three numbers: this archive (25 names,
+every run), the scan log (100 names, the first row per name and day) and the
+alert log (61 buy and 2 sell alerts over 2 days). They measure different stores,
+so the counts are not meant to match.
+
 These files are for reference and for backtests. They are not a promise that a method works: read `reports/record.md` first.

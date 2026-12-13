@@ -9,8 +9,14 @@ settlement date. The raw file is not kept.
 Usage:
     python3 tools/fetch_short_interest.py          # everything since 2017
     python3 tools/fetch_short_interest.py 2026     # only this year
+    python3 tools/fetch_short_interest.py --clean  # clean the saved file, no download
+
+A stored change above 1,000% is impossible. It is a share count multiplied by
+100, or a mistyped field. Such a value is rebuilt from the two share counts
+when that gives a number inside the cap, and left empty when it does not.
 """
 import io
+import os
 import sys
 import time
 import urllib.request
@@ -25,6 +31,43 @@ BASE = "https://cdn.finra.org/equity/otcmarket/biweekly/shrt{stamp}.csv"
 AGENT = "Mozilla/5.0 (stock-scanner research)"
 COLS = ["symbolCode", "currentShortPositionQuantity", "daysToCoverQuantity",
         "changePercent", "settlementDate"]
+# A half-month change in short interest is never above this. WCVC 2020-01-15
+# stored 1,048,616,500%, which is its own share count times 100.
+CHANGE_CAP = 1000.0
+
+
+def fix_change(d: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]:
+    """Clean an impossible change_pct. Return the frame and what moved.
+
+    FINRA's changePercent compares a report with the one before it. Our saved
+    rows skip a report when the position is under 50,000 shares, so the row
+    before in the file is not always the report before in time. The stored
+    value is therefore kept unless it is impossible: only above 1,000% is it
+    rebuilt from the two share counts, and only when that gives a value inside
+    the cap. Anything else becomes empty rather than a fake number.
+    """
+    d = d.sort_values(["ticker", "settlement"]).copy()
+    prev = d.groupby("ticker")["short_shares"].shift(1)
+    calc = (d["short_shares"] / prev - 1.0) * 100.0
+    bad = pd.to_numeric(d["change_pct"], errors="coerce").abs() > CHANGE_CAP
+    use = bad & prev.notna() & (prev > 0) & (calc.abs() <= CHANGE_CAP)
+    out = {"rebuilt": int(use.sum()), "blanked": int((bad & ~use).sum())}
+    d.loc[use, "change_pct"] = calc[use]
+    d.loc[bad & ~use, "change_pct"] = float("nan")
+    return d, out
+
+
+def clean_saved(path: Path = OUT) -> int:
+    """Apply the change_pct rule to the saved file, with an atomic write."""
+    d = pd.read_csv(path)
+    before = len(d)
+    d, out = fix_change(d)
+    tmp = path.with_name(path.name + ".part")
+    d.to_csv(tmp, index=False, compression="gzip")
+    os.replace(tmp, path)
+    print(f"{before:,} rows before and after. change_pct rebuilt from the share "
+          f"counts on {out['rebuilt']:,} rows, set empty on {out['blanked']:,} rows.")
+    return 0
 
 
 def settlement_dates(start_year: int):
@@ -78,6 +121,8 @@ def one_file(day: date) -> pd.DataFrame | None:
 
 
 def main() -> None:
+    if "--clean" in sys.argv[1:]:
+        sys.exit(clean_saved())
     start = int(sys.argv[1]) if len(sys.argv) > 1 else 2017
     old = pd.read_csv(OUT) if OUT.exists() else pd.DataFrame(columns=["ticker", "settlement"])
     have = set(old["settlement"].astype(str)) if not old.empty else set()
@@ -94,8 +139,12 @@ def main() -> None:
         have.add(stamp)
         OUT.parent.mkdir(parents=True, exist_ok=True)
         allrows = pd.concat(parts, ignore_index=True).drop_duplicates(["ticker", "settlement"])
+        allrows, fixed = fix_change(allrows)
         allrows.sort_values(["settlement", "ticker"]).to_csv(OUT, index=False, compression="gzip")
         print(f"{stamp}: {len(d)} rows", flush=True)
+        if fixed["rebuilt"] or fixed["blanked"]:
+            print(f"  change_pct rebuilt on {fixed['rebuilt']} rows, set empty on "
+                  f"{fixed['blanked']} rows", flush=True)
         time.sleep(0.5)
     total = pd.read_csv(OUT)
     print(f"saved {len(total)} rows, {total.ticker.nunique()} tickers, "

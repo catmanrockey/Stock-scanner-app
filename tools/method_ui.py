@@ -36,6 +36,21 @@ def _cb():
     return _module("custom_backtest")
 
 
+def _tried_count() -> int:
+    """How many methods the project has tried, counted the way the reports count.
+
+    method_search.trial_count() counts from the code: the 2,062 grid, the 63
+    subset mixes and the 1,200 random weight mixes, 3,325 in all. The saved
+    search file holds only the grid rows, so reading it alone understates the
+    search. Falls back to that file when the module cannot be read.
+    """
+    try:
+        return int(_module("method_search").trial_count()["total"])
+    except Exception:
+        # Counted from the saved grid file instead; it is the best number left.
+        return int(_cb().methods_tried())
+
+
 def _rules():
     return _module("screen_rules")
 
@@ -256,7 +271,7 @@ def render_method_lab(df: pd.DataFrame) -> None:
         st.info("No year had enough names to test. Widen the years or the basket.")
         return
 
-    tried = cb.methods_tried() + 1
+    tried = _tried_count() + 1
     k1, k2, k3, k4 = st.columns(4)
     k1.metric("Points a year", f"{summary['mean_spread']:+.1f}",
               f"{summary['beat']}/{summary['years']} years")
@@ -268,6 +283,12 @@ def render_method_lab(df: pd.DataFrame) -> None:
               f"{summary['trades']} names replaced")
     st.caption(f"{data['rows']} saved rows over {data['names']} names, {data['from']}-{data['to']}. "
                f"Cost is {cost:.0f} basis points a side.")
+    # A pooled rank compares a 2010 name with a 2025 name, which no live screen
+    # can do. Say so, and give the number the year-by-year rank gives instead.
+    st.caption(f"The ranking puts every company-year together ({data.get('rank', 'pooled years')}): "
+               "a name from the first year is ranked against a name from the last year. Ranked "
+               "year by year instead, the walk-forward windows read +0.9 and +2.7 points against "
+               "-5.0 and +2.5 pooled (reports/robustness.md).")
     if tried > 1:
         st.caption(f"This is one more test on top of {tried - 1:,} already tried, so the p is not "
                    "corrected for your search.")
@@ -328,6 +349,7 @@ def render_method_lab(df: pd.DataFrame) -> None:
         st.dataframe(pd.DataFrame([{"Signal": k, "In one line": cb.SIGNAL_HELP.get(k, "")}
                                    for k in names]), width="stretch", hide_index=True)
 
-    st.caption("The saved search of 2,062 methods and its correction are in "
-               "reports/factor_lab.md. The frozen method and its record are in "
-               "reports/record.md. A mix that looks good here is one more trial, not proof.")
+    st.caption("The saved 2,062-method grid and its correction are in reports/factor_lab.md, and "
+               "3,325 tries in all (the grid, 63 subset mixes and 1,200 random mixes). The frozen "
+               "method and its record are in reports/record.md. A mix that looks good here is one "
+               "more trial, not proof.")

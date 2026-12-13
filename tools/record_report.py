@@ -132,19 +132,30 @@ def checks() -> list[dict]:
     alpha = re.search(r"\| alpha \| ([+-][\d.]+)% \| ([+-][\d.]+) \|", fc)
     if alpha:
         a, t = float(alpha.group(1)), float(alpha.group(2))
+        # The verdict and the sentence must agree. The old sentence said the
+        # strategy does not beat the factors whatever the number was.
+        ok = a > 0 and t > 2
         out.append({"name": "Alpha against market, size, value, profit, investment, momentum",
-                    "result": "pass" if (a > 0 and t > 2) else "fail",
-                    "detail": f"{a:+.1f}% a year, t {t:+.2f}. The strategy does not beat a "
-                              "simple factor mix."})
+                    "result": "pass" if ok else "fail",
+                    "detail": f"{a:+.1f}% a year, t {t:+.2f}. "
+                              + ("The alpha clears a t of 2, so it is not explained by the "
+                                 "factors." if ok else
+                                 "The alpha is inside the noise, so it is not proof of an "
+                                 "edge over a simple factor mix.")})
 
     sec = _text(REPORTS / "sector_test.md")
     win = re.search(r"ranking inside sectors wins by ([\d.]+) points a year", sec)
     if win:
         out.append({"name": "Sector-neutral ranking",
                     "result": "pass",
+                    # Two different counts. 8 of 16 belongs to the whole-index
+                    # pick; the sector pick's own count is 7 of 16. Saying
+                    # "in 8 of 16 years" for the sector line had no source.
                     "detail": f"ranking inside sectors beat the whole-index rank by "
-                              f"{float(win.group(1)):.1f} points a year, in 8 of 16 years. "
-                              "The app still ranks across the whole index, so this is not used yet."})
+                              f"{float(win.group(1)):.1f} points a year. The whole-index pick "
+                              "beat the average member in 8 of 16 years and the sector pick in "
+                              "7 of 16. The app still ranks across the whole index, so this is "
+                              "not used yet."})
 
     surv = _text(REPORTS / "survivorship.md")
     none = re.search(r"\| none \| App four-signal mix \| [\d.]+% \| [\d.]+% \| ([+-][\d.]+) pts \| (\d+/\d+) \|", surv)
@@ -292,6 +303,19 @@ def write_report(rec: dict) -> None:
     f = rec["frozen"]
     good = [c for c in rec["checks"] if c["result"] == "pass"]
     weak = [c for c in rec["checks"] if c["result"] != "pass"]
+    # The alpha is measured by tools/factor_check.py, which runs before this
+    # tool. Read its number instead of asserting a sign that a later panel or a
+    # corrected mix can flip (it was -1.1% and is now +3.0%).
+    alpha_txt = "the alpha against a simple factor mix is not measured in this build"
+    try:
+        fcm = (ROOT / "reports" / "factor_check.md").read_text()
+        row = next(ln for ln in fcm.splitlines() if ln.startswith("| alpha |"))
+        cells = [c.strip() for c in row.strip("|").split("|")]
+        t_val = float(cells[2])
+        alpha_txt = (f"the alpha against a simple factor mix is {cells[1]} with t {cells[2]}, "
+                     f"which is {'outside' if abs(t_val) >= 2 else 'inside'} the noise")
+    except (OSError, StopIteration, ValueError, IndexError) as exc:
+        print(f"factor_check.md not read for the alpha line: {type(exc).__name__}")
     lines = [
         "# The whole record",
         "",
@@ -301,16 +325,17 @@ def write_report(rec: dict) -> None:
         f"{rec['panel_rows']:,} company-years. One method is frozen for "
         "the forward record: the four-signal mix. After costs it beat the average member of the "
         "index by a few points a year. It is not a proven edge. The deflated Sharpe fails, the "
-        "walk-forward test passed in 1 of 2 windows, and the alpha against a simple factor mix "
-        "is negative. The point of this page is that you can see all of that, not just the good "
-        "part.",
+        "walk-forward test passed in 1 of 2 windows, and " + alpha_txt + ". The point of this "
+        "page is that you can see all of that, not just the good part.",
         "",
         "## The frozen method, year by year",
         "",
         f"{f['method']}: {f['parts']}. Best fifth, held one year, 10 basis points a side on the "
         "names that change.",
         "",
-        "| Year | Basket | Average member | Spread | Beat the average? |",
+        "Each year's spread below is before costs; the all-years line after the table is "
+        "after costs.", "",
+        "| Year | Basket | Average member | Spread (before costs) | Beat the average? |",
         "|---|---|---|---|---|",
     ]
     for y in rec["years"]:

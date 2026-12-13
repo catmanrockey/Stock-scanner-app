@@ -1,6 +1,6 @@
 # Headline figures
 
-Written by `tools/build_figures.py` at 2026-12-13T12:04 UTC (UTC, not local time). The app reads this file instead of keeping its own copy.
+Written by `tools/build_figures.py` at 2026-12-13T12:49 UTC (UTC, not local time). The app reads this file instead of keeping its own copy.
 
 | Key | Value |
 |---|---|
@@ -23,11 +23,11 @@ Written by `tools/build_figures.py` at 2026-12-13T12:04 UTC (UTC, not local time
 | `four_signal_big` | 4.0 |
 | `four_signal_mid` | 0.3 |
 | `six_signal_big` | 0.0 |
-| `six_signal_mid` | -3.2 |
+| `six_signal_mid` | -2.7 |
 | `single_best_in_both` | accruals |
 | `single_best_big` | 2.5 |
 | `single_best_mid` | 2.5 |
-| `deflated_prob_pct` | 36 |
+| `deflated_prob_pct` | 2 |
 | `methods_tried` | 3325 |
 | `walk_forward_windows_passed` | 1 |
 | `walk_forward_windows_total` | 2 |
@@ -38,7 +38,7 @@ Written by `tools/build_figures.py` at 2026-12-13T12:04 UTC (UTC, not local time
 | `four_signal_p_adj6` | 0.24 |
 | `index_return_pct` | 14.1 |
 | `four_signal_return` | 19.8 |
-| `alpha_pct` | -1.1 |
+| `alpha_pct` | 3.0 |
 | `pit_rows_checked` | 2213 |
 | `pit_change_5_pct` | 3.3 |
 | `alert_buy_count` | 61 |
@@ -47,16 +47,16 @@ Written by `tools/build_figures.py` at 2026-12-13T12:04 UTC (UTC, not local time
 
 | Source file | Last changed |
 |---|---|
-| factor_lab.csv | 2026-12-13T11:59:55 |
-| factor_lab_mid.csv | 2026-12-13T12:00:55 |
-| robustness.md | 2026-12-13T12:01:28 |
-| alerts.md | 2026-12-13T06:30:04 |
-| factor_lab.md | 2026-12-13T11:59:55 |
-| survivorship.md | 2026-12-13T12:04:16 |
-| factor_check.md | 2026-12-13T12:01:41 |
+| factor_lab.csv | 2026-12-13T12:37:40 |
+| factor_lab_mid.csv | 2026-12-13T12:38:40 |
+| robustness.md | 2026-12-13T12:39:50 |
+| alerts.md | 2026-12-13T12:10:45 |
+| factor_lab.md | 2026-12-13T12:37:40 |
+| survivorship.md | 2026-12-13T12:42:21 |
+| factor_check.md | 2026-12-13T12:40:00 |
 | point_in_time.md | 2026-12-13T06:32:29 |
-| preset_methods.md | 2026-12-13T12:00:56 |
+| preset_methods.md | 2026-12-13T12:38:41 |
 | data/panel.csv | 2026-12-13T11:50:38 |
-| data/panel_mid.csv | 2026-12-13T11:50:39 |
+| data/panel_mid.csv | 2026-12-13T12:36:32 |
 
 A stale file is dangerous: the app would quote an old result as today's. `tools/data_check.py` fails the check named "figures" when this file is older than any source above, when a required number is empty, or when a spread here does not match the CSV it came from.

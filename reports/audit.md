@@ -34,11 +34,11 @@ mid-cap panel (429 names). Fixes are in the same commit.
 | Costs and turnover, 10 bp a side | best of the search +4.8 points after costs on all 16 years; 2,062 methods in the grid, 3,325 tries in all | cost is not the problem. Turnover is the number to watch |
 | Bootstrap of the yearly spread, 2,000 draws, recompounded | +4.8 points a year, 5-95% range +1.2 to +8.7, 99% of draws above zero | not one lucky year |
 | Walk-forward, weights frozen | 2017-2020: -5.0 points, 1 of 4 years beaten. 2021-2025: +2.5 points, 4 of 5 years beaten | passes in 1 of 2 windows, so it does not pass |
-| Deflated Sharpe after 3,325 tries | the winner's Sharpe is 0.54 against a 3,325-trial bar of 0.63, so the chance it clears that bar is **36%** | under the 95% bar |
+| Deflated Sharpe after 3,325 tries | the winner's Sharpe is 0.54 against a 3,325-trial bar of 1.05, so the chance it clears that bar is **2%**. The bar is measured on the spread of Sharpes across the whole 2,062-method grid, not only the mixes that survived their two halves (that narrower spread gives a 0.63 bar and 36%) | under the 95% bar |
 | Six methods chosen in advance | best is +4.8 points a year after costs (+4.0 all years), t 1.76, p 0.039 one-sided by the normal curve (**0.050 by exact t**), which is **p 0.24 after six tests** | not significant, but the bar is reachable |
 | The app's equal-weight six-signal mix | **+0.0 points a year**, 7 of 16 years | no edge. Do not present it as one |
 | Sector-neutral ranking | +0.15 points for the whole index, +1.00 points for ranking inside sectors at the same basket size | ranking inside sectors **wins by 0.85 points**. Not proven: 7 of 16 years |
-| Alpha against market, size, value, profitability, investment, momentum | **-1.1% a year, t -0.33** | the strategy does not beat a simple factor mix |
+| Alpha against market, size, value, profitability, investment, momentum | **+3.0% a year, t +1.21** on the frozen four-signal mix (this row used to test a Piotroski mix instead) | the alpha is positive but inside the noise, so it is not proof of skill |
 
 What this means: with all six signals on 2,693 of 4,731 rows, the biggest
 large-cap spread in the search is +4.6 points a year, the configuration that holds in both universes

@@ -936,6 +936,22 @@ def main() -> None:
         dup = int(p.duplicated(["ticker", "year"]).sum())
         add("panel", "PASS" if dup == 0 else "FAIL",
             f"{len(p):,} rows, {p.ticker.nunique()} names, {dup} duplicate (ticker, year)")
+        # The panel is not the index. Say how much of it is here, so nobody reads
+        # 4,731 company-years as every member of the S&P 500. A name is missing
+        # when its price window or a filing tag is not available.
+        mem = pd.read_csv(ROOT / "sp500_membership.csv", dtype=str).fillna("")
+        st = pd.to_datetime(mem.get("start_date"), errors="coerce")
+        en = pd.to_datetime(mem.get("end_date").replace("9999-12-31", "2100-01-01"),
+                            errors="coerce")
+        live_years = 0
+        for y in sorted(p["year"].dropna().unique()):
+            cut = pd.Timestamp(year=int(y), month=7, day=1)
+            live_years += int(((st <= cut) & (en >= cut)).sum())
+        cover = len(p) / live_years if live_years else float("nan")
+        add("panel", "PASS" if np.isfinite(cover) and cover >= 0.9 else "WARN",
+            f"covers {len(p):,} of {live_years:,} member-years ({cover:.0%}): the rest "
+            "have no price window or no filing tag" if live_years
+            else "coverage against the membership list could not be counted")
         fwd = pd.to_numeric(p.get("fwd"), errors="coerce")
         have = fwd.dropna()
         add("panel", "PASS" if len(have) and fwd.isna().sum() == 0 and have.between(-1, 10).all() else "WARN",
@@ -1092,7 +1108,10 @@ def main() -> None:
         lines.append(f"| {check} | {level} | {detail} |")
     REPORT.write_text("\n".join(lines) + "\n")
     print(f"\nwrote {REPORT.relative_to(ROOT)}: {len(fails)} fail, {len(warns)} warn")
+    # A check that finds a FAIL must fail the job. It used to exit 0, so a
+    # scheduled run could commit broken data and still show green.
+    return 1 if fails else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
