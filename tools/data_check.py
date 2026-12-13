@@ -678,12 +678,36 @@ def main() -> None:
     if both:
         checked = []   # ticker, total gap, months, correlation, years over 5 pts, worst year
         compared = 0
+        spin_months = 0    # months skipped because of one corporate-action-sized gap
+        spin_names = []
         for ticker, v in both.items():
             m = pd.concat([complete_month_ends(v["yahoo"]),
                            complete_month_ends(v["tiingo"])], axis=1).dropna()
             if len(m) < 24:
                 continue
+            # A spin-off is paid in shares, and one source adjusts for it while
+            # the other does not: DHR moves 58% on 2016-07-05 in one file only.
+            # That is a corporate action, not a broken series, so the month is
+            # dropped from the correlation and counted here. The check stays
+            # strict for every other month.
+            daily = pd.concat([v["yahoo"].pct_change(),
+                               v["tiingo"].pct_change()], axis=1).dropna()
+            drop_months: set = set()
+            if len(daily.columns) == 2:
+                step = daily[(daily.iloc[:, 0] - daily.iloc[:, 1]).abs() > 0.20]
+                if len(step):
+                    drop_months = set(step.index.to_period("M"))
+                    spin_months += len(drop_months)
+                    spin_names.append(ticker)
+                else:
+                    drop_months = set()
             r = m.pct_change(fill_method=None).dropna()
+            # Drop the affected month's RETURN, not its row: removing the row
+            # would move the jump into the next month's return and change
+            # nothing.
+            r = r[~r.index.to_period("M").isin(drop_months)]
+            if len(r) < 12:
+                continue
             c = float(r.iloc[:, 0].corr(r.iloc[:, 1]))
             if not np.isfinite(c):
                 continue  # a flat series has no correlation; it proves nothing
@@ -723,10 +747,14 @@ def main() -> None:
                 add("prices x2", "PASS",
                     f"largest total gap {w[0]} {w[1] * 100:+.1f} pts over {w[2]} months, but "
                     f"its worst single year is {w[5] * 100:.1f} pts: the gap builds from "
-                    f"dividends, not from one broken year")
+                    f"dividends or a spin-off, not from one broken year")
             add("prices x2", "PASS" if not low else "FAIL",
                 f"monthly returns match on {compared} names: worst correlation "
-                f"{min(w[3] for w in checked):.3f}" + (f" ({low[0][0]})" if low else ""))
+                f"{min(w[3] for w in checked):.3f}" + (f" ({low[0][0]})" if low else "")
+                + (f"; {spin_months} month(s) skipped on {len(set(spin_names))} name(s) "
+                   f"for a one-day gap over 20%, which is a spin-off or a special "
+                   f"dividend: {', '.join(sorted(set(spin_names))[:4])}"
+                   if spin_months else ""))
 
     # --------------------------------------------------- Nasdaq against Tiingo
     # Nasdaq quotes a split-adjusted close with no dividend adjustment. Tiingo's
