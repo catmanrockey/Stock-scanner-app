@@ -21,14 +21,14 @@ Why this one:
 
 | Test | Result | Read |
 |---|---|---|
-| Spread over the average member, after 10 bp a side | **+3.9 points a year**, 10 of 16 years (2010-25) | real in the sample, small |
-| After costs on the six-method short list | **+4.7 points a year**, 10 of 16 years | costs are not the problem |
+| Spread over the average member, after 10 bp a side | **+4.0 points a year**, 10 of 16 years (2010-25) | real in the sample, small |
+| After costs on the six-method short list | **+4.8 points a year**, 10 of 16 years | costs are not the problem |
 | 2010-17 and 2018-25 | **+3.0 and +5.0** | both halves positive |
 | t and p on the short list | t 1.73, p 0.042 | clears one test |
 | p after six chosen tests | **0.251** | does **not** clear the bar |
-| Bootstrap, 2,000 draws | **passes**: 100% above zero, range +2.4 to +9.2 | not one lucky year |
+| Bootstrap, 2,000 draws | **passes**: 100% above zero, range +2.4 to +9.1 | not one lucky year |
 | Walk-forward, weights frozen | **passes in 1 of 2 windows**: 2017-20 -4.8 (1/4 years), 2021-25 +2.6 (4/5) | fails |
-| Deflated Sharpe after 473 methods | **fails**: 0.63, 67% | fails |
+| Deflated Sharpe after 473 methods | **fails**: 0.63, 66% | fails |
 
 Source: `reports/factor_lab.csv`, `reports/preset_methods.md`,
 `reports/robustness.md`.

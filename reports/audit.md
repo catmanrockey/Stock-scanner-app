@@ -38,7 +38,7 @@ mid-cap panel (429 names). Fixes are in the same commit.
 | Six methods chosen in advance | best is +4.8 points a year after costs (+4.0 all years), t 1.76, p 0.039, which is **p 0.24 after six tests** | not significant, but the bar is reachable |
 | The app's equal-weight six-signal mix | **+0.0 points a year**, 7 of 16 years | no edge. Do not present it as one |
 | Sector-neutral ranking | +0.1% whole index against +0.9% for the union of sector winners | sector neutrality **wins by 0.7 points**. Not proven: 8 of 16 years each |
-| Alpha against market, size, value, profitability, investment, momentum | **-1.1% a year, t -0.32** | the strategy does not beat a simple factor mix |
+| Alpha against market, size, value, profitability, investment, momentum | **-1.1% a year, t -0.33** | the strategy does not beat a simple factor mix |
 
 What this means: with all six signals on 2,592 of 4,731 rows, the best of the
 search earns +4.4 points a year, the configuration that holds in both universes

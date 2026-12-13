@@ -3,6 +3,7 @@ import base64
 import hashlib
 import os
 import re
+import importlib
 import sys
 import json
 import zipfile
@@ -20,6 +21,21 @@ import requests
 import streamlit as st
 import yfinance as yf
 from pathlib import Path
+
+# The helpers that carry the record, the change log, the custom screen, the
+# filing feed and the industry ranks live in tools/. The app reads them as plain
+# functions, so each one can be tested without Streamlit.
+_TOOLS = Path(__file__).resolve().parent / "tools"
+if str(_TOOLS) not in sys.path:
+    sys.path.insert(0, str(_TOOLS))
+
+
+def _helper(name: str):
+    """One helper module, or None. A missing helper hides its section, never a crash."""
+    try:
+        return importlib.import_module(name)
+    except Exception:
+        return None
 from dataclasses import dataclass, asdict, field
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
@@ -4434,6 +4450,214 @@ def _render_forward_record() -> None:
                "method: only the bar decides.")
 
 
+def render_whole_record() -> None:
+    """One page with the whole record: every year, every failed check, no claims."""
+    path = Path(__file__).resolve().parent / "data" / "record.json"
+    st.markdown("### The whole record")
+    st.caption("Every year we tested, every check that failed, and what the forward record "
+               "says so far. Nothing here is a promise. If a number looks bad, it stays.")
+    if not path.exists():
+        st.info("The record file is missing. Run tools/record_report.py to build it.")
+        return
+    try:
+        rec = json.loads(path.read_text())
+    except Exception:
+        st.warning("The record file could not be read. Run tools/record_report.py.")
+        return
+
+    frozen = rec.get("frozen", {})
+    if frozen:
+        st.markdown(f"#### The frozen method: {frozen.get('method', 'unknown')}")
+        st.caption(f"{frozen.get('parts', '')}. Frozen on {frozen.get('date', 'unknown')}. "
+                   f"It adds {frozen.get('large_cap', 0):+.1f} points a year in large caps and "
+                   f"{frozen.get('mid_cap', 0):+.1f} on mid-caps, and beats the average member in "
+                   f"{frozen.get('years_beaten', '?')} years. After six tests the chance it is luck "
+                   f"is p {frozen.get('p_after_six', float('nan')):.2f}.")
+
+    years = pd.DataFrame(rec.get("years", []))
+    if not years.empty:
+        st.markdown("#### Year by year")
+        st.caption("Basket is what the method earned that year. Member is the average stock in "
+                   "the same index. Spread is the difference, after costs.")
+        st.dataframe(years.rename(columns={"year": "Year", "basket": "Basket %",
+                                           "member": "Member %", "spread": "Spread pts",
+                                           "beaten": "Beat member"}),
+                     width="stretch", hide_index=True,
+                     column_config={"Basket %": st.column_config.NumberColumn(format="%.1f"),
+                                    "Member %": st.column_config.NumberColumn(format="%.1f"),
+                                    "Spread pts": st.column_config.NumberColumn(format="%+.1f")})
+        won = int(years["beaten"].sum())
+        st.caption(f"It beat the average member in {won} of {len(years)} years. "
+                   "A method that wins 10 of 16 is not a sure thing; it is a small edge at best.")
+
+    checks = pd.DataFrame(rec.get("checks", []))
+    if not checks.empty:
+        st.markdown("#### The checks, including the ones it fails")
+        st.caption("Pass, fail or partial is the result of a test fixed before it ran. "
+                   "A partial is not a pass.")
+        st.dataframe(checks.rename(columns={"name": "Check", "result": "Result",
+                                            "detail": "What it showed"}),
+                     width="stretch", hide_index=True)
+
+    failed = pd.DataFrame(rec.get("failed_tests", []))
+    if not failed.empty:
+        st.markdown("#### Tests that did not work")
+        st.caption("Published ideas that failed in at least one of our two test universes. "
+                   "They stay on the page so you can see what we tried.")
+        st.dataframe(failed, width="stretch", hide_index=True)
+
+    fwd = rec.get("forward", {})
+    if fwd:
+        st.markdown("#### The forward record")
+        st.caption(f"{fwd.get('buy_alerts', 0)} buy alerts and {fwd.get('sell_alerts', 0)} sell "
+                   f"alerts over {fwd.get('days', 0)} scan day(s). "
+                   f"Finished at 12 months: {fwd.get('finished_12m', 0)}. "
+                   f"Verdict: {fwd.get('verdict', 'too early')}. The bar was fixed in advance.")
+
+    st.markdown("#### What would change our mind")
+    st.markdown("- Two years of forward record that clears the bar written in reports/decisions.md.\n"
+                "- A point-in-time fundamentals feed, so the backtest uses only what was public "
+                "on each date.\n"
+                "- A different result in a market we have not tested, such as a non-US index.")
+    st.caption(f"Built {rec.get('generated', 'unknown')} from {rec.get('panel_rows', 0):,} "
+               f"company-years. The long form is reports/record.md.")
+
+
+def render_scan_changes() -> None:
+    """What moved since the previous saved scan, with the reasons a diff can mislead."""
+    helper = _helper("scan_diff")
+    st.markdown("#### What changed since the last scan")
+    if helper is None:
+        st.caption("The change helper is missing (tools/scan_diff.py).")
+        return
+    try:
+        older, newer = helper.last_two_days(Path(__file__).resolve().parent / "cache" / "scan_log.csv")
+    except Exception as exc:
+        st.caption(f"The scan log could not be read: {exc}")
+        return
+    if older is None or getattr(older, "empty", True) or newer is None or newer.empty:
+        st.caption("Only one scan day is saved so far. A comparison needs two days.")
+        return
+    diff = helper.compute_scan_diff(older, newer)
+    if getattr(diff, "empty", True):
+        st.caption("No meaningful change between the two saved scans.")
+        return
+    # Two honest warnings: a smaller scan and a new scoring version both look
+    # like changes but are not company news.
+    old_n, new_n = len(older), len(newer)
+    if new_n < old_n * 0.9:
+        st.warning(f"The newer scan covers {new_n} names against {old_n} before. Some "
+                   "'dropped' rows are only names the smaller run did not reach.")
+    def _one_version(frame) -> str:
+        """The scoring version of a saved scan, as plain text or an empty string."""
+        try:
+            col = frame.get("Version")
+            if col is None:
+                return ""
+            vals = pd.Series(col).dropna().astype(str).unique()
+            return str(vals[0]) if len(vals) else ""
+        except Exception:
+            return ""
+
+    old_v, new_v = _one_version(older), _one_version(newer)
+    if old_v and new_v and old_v != new_v:
+        st.warning(f"The scoring version changed ({old_v} to {new_v}), so part of a score move "
+                   "is the new version, not the company.")
+    st.caption(f"{len(diff)} changes. Score moves of 5 points or more, status and bucket "
+               "changes, fair value gaps of 10 points or more, price moves of 5% or more, "
+               "new names and dropped names.")
+    st.dataframe(diff.head(200), width="stretch", hide_index=True)
+    if len(diff) > 200:
+        st.caption(f"Showing the first 200 of {len(diff)}. The full list is in "
+                   "reports/scan_changes.md.")
+
+
+def render_formula_screen(df: pd.DataFrame) -> None:
+    """Let the user write a rule, show what it means, then show the names."""
+    helper = _helper("formula")
+    if helper is None or df is None or df.empty:
+        return
+    with st.expander("🔧 Custom screen: write your own rule", expanded=False):
+        st.caption("Combine any number the scan already shows. Use [brackets] when a name has "
+                   "a space or a slash, for example [P/B] < 1.5 and [Composite Score] > 70.")
+        examples = helper.example_formulas()
+        st.caption("Examples: " + " · ".join(f"`{e}`" for e in examples))
+        text = st.text_input("Your rule", key="custom_formula_text",
+                             placeholder=examples[0] if examples else "[P/B] < 1.5")
+        if not text.strip():
+            return
+        ok, message = helper.validate_formula(text)
+        if not ok:
+            st.error(f"That rule cannot run: {message}")
+            return
+        try:
+            filtered = helper.apply_formula(df, text)
+        except Exception as exc:
+            st.error(f"That rule cannot run: {exc}")
+            return
+        st.caption(helper.explain_formula(text))
+        if filtered.empty:
+            st.info("No name in today's scan passes this rule.")
+            return
+        st.success(f"{len(filtered)} of {len(df)} names pass.")
+        cols = [c for c in ("Ticker", "Composite Score", "Status", "Price", "P/B", "P/E",
+                            "Shareholder Yield %", "Industry") if c in filtered.columns]
+        st.dataframe(filtered[cols].sort_values("Composite Score", ascending=False)
+                     if "Composite Score" in cols else filtered[cols],
+                     width="stretch", hide_index=True)
+        st.caption("This screen tests the rule you wrote. It does not test whether the rule "
+                   "makes money. A rule that fits last year's winners is not a method.")
+
+
+def render_filings() -> None:
+    """Recent 8-K items and insider filings for the scan list, from the saved cache."""
+    helper = _helper("filing_events")
+    st.markdown("### New filings in the scan list")
+    st.caption("Company events and insider trades from SEC filings. A filing is a fact, not a "
+               "signal: most 8-K items are routine.")
+    if helper is None:
+        st.info("The filing helper is missing (tools/filing_events.py).")
+        return
+    days = st.slider("Days back", 7, 90, 30, step=7, key="filing_days")
+    fetch = st.checkbox("Fetch up to 40 new names from the SEC now (0.15 s apart)",
+                        value=False, key="filing_fetch")
+    try:
+        cik_map = load_sec_cik_map()
+    except Exception:
+        cik_map = {}
+    tickers = []
+    try:
+        tickers = sorted(set(pd.read_csv(Path(__file__).resolve().parent / "sp500_membership.csv",
+                                         dtype=str).query("end_date == '9999-12-31'")["ticker"].str.upper()))
+    except Exception:
+        pass
+    try:
+        with st.spinner("Reading saved filings..."):
+            events = helper.recent_events(cik_map, tickers, days_back=days,
+                                          allow_fetch=fetch, limit=40 if fetch else None)
+    except Exception as exc:
+        st.warning(f"The filings could not be read: {exc}")
+        return
+    if events is None or events.empty:
+        st.info("No saved filings in that window yet. Tick the box above to fetch a first batch "
+                "from the SEC, or wait for the daily job.")
+        return
+    info = helper.summary(events)
+    by_kind = info.get("by_kind", {}) or {}
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Filings", f"{len(events):,}")
+    c2.metric("8-K events", f"{int(by_kind.get('8-K', 0)):,}")
+    c3.metric("Insider trades", f"{int(by_kind.get('Form 4', 0)):,}")
+    st.caption("Only the names with a saved SEC page are covered. A name with no filing here "
+               "may still have filed; the cache is built in small batches.")
+    show = events.copy()
+    if "Link" in show.columns:
+        st.dataframe(show, width="stretch", hide_index=True,
+                     column_config={"Link": st.column_config.LinkColumn("Filing")})
+    else:
+        st.dataframe(show, width="stretch", hide_index=True)
+
+
 def render_test_leaders(df: pd.DataFrame) -> None:
     """Plain-English page: where each test stands, the top five, and the overlap."""
     fig = app_figures()
@@ -4544,6 +4768,14 @@ def render_test_leaders(df: pd.DataFrame) -> None:
                     st.caption("How it ranks in today's scan (0 = worst, 100 = best)")
                     st.bar_chart(prof)
                 st.markdown(f"**Should you look at {r['Ticker']}?** {_name_verdict(r, prof)}")
+                rank = _helper("industry_rank")
+                if rank is not None:
+                    try:
+                        line = rank.sentence(df, str(r["Ticker"]))
+                    except Exception:
+                        line = ""
+                    if line:
+                        st.caption(f"**Against its own industry:** {line}")
 
     _render_forward_record()
 
@@ -6718,7 +6950,7 @@ if "scan_df" in st.session_state:
         st.caption(f"**Saved data in the repo** — {data_line}. The daily update refreshes "
                    "these files.")
 
-    tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8 = st.tabs([
+    tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8, tab9, tab10 = st.tabs([
         "🏆 Top 10",
         "💎 Core Quality",
         "⚡ Tactical",
@@ -6727,10 +6959,18 @@ if "scan_df" in st.session_state:
         "🧪 Top 3 / Test",
         "🕒 Scan History & Accuracy",
         "🏅 Test Leaders",
+        "🏛️ The Whole Record",
+        "📰 New Filings",
     ])
 
     with tab8:
         render_test_leaders(df)
+
+    with tab9:
+        render_whole_record()
+
+    with tab10:
+        render_filings()
 
     with tab1:
         c_bz, c_div = st.columns([1, 2])
@@ -6745,6 +6985,7 @@ if "scan_df" in st.session_state:
             "Forecaster", "Test Record", "Bucket", "Alloc ($)", "Weight %", "Industry", "Company", "Rank"
         ]]
         st.dataframe(top10_display, width="stretch", hide_index=True, column_config=COMPACT_COL_CFG)
+        render_formula_screen(df)
         render_test_inspector(top10, "top10")
 
     with tab2:
@@ -6908,6 +7149,7 @@ if "scan_df" in st.session_state:
 
     with tab7:
         st.subheader("🕒 Scan History & Accuracy Scorecard")
+        render_scan_changes()
         st.caption("Compare past scan buy/sell prices against current market data to verify valuation accuracy.")
         c_save, c_ref = st.columns([1, 1])
         with c_save:

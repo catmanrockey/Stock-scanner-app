@@ -1,0 +1,389 @@
+#!/usr/bin/env python3
+"""A small, safe screen language for the scan rows.
+
+The user types a sentence like `[P/B] < 1.5 and [Composite Score] > 70` and gets
+the rows that match. The app must never run that text as Python.
+
+Why this is a parser and not `DataFrame.query`:
+- Our column names hold spaces, slashes and brackets (`P/B`, `GP/Assets %`,
+  `F-Score (0-9)`), so `query` needs renaming and the error messages are cryptic.
+- `query` accepts a lot of Python. A strict parser cannot execute code at all.
+So: tokenise, then build a boolean mask with plain pandas comparisons. No eval,
+no exec, no query.
+
+Grammar (small on purpose):
+
+    expr       := term (("and" | "or") term)*
+    term       := "not" term | "(" expr ")" | comparison
+    comparison := COLUMN OP VALUE | COLUMN ("==" | "!=") "text"
+    OP         := "<" | "<=" | ">" | ">=" | "=" | "==" | "!="
+
+A column is either bracketed, `[P/B]`, or written bare when it is unambiguous.
+Numbers may end in `%`, which is dropped: every percent column is stored in
+percent units, so `[ROIC Spread %] > 10` means ten percent.
+
+Public parts:
+    ALLOWED_COLUMNS   {name: (kind, one-line meaning)}
+    validate_formula  (ok, message) without running anything
+    apply_formula     filter a DataFrame
+    explain_formula   one plain sentence back to the user
+    example_formulas  four that work on today's rows
+"""
+from __future__ import annotations
+
+import difflib
+import re
+from typing import NamedTuple
+
+import pandas as pd
+
+# Confirmed against the row dict in android_scanner_app.py (analyze_single_ticker,
+# the `return {` block). "kind" is num or text.
+ALLOWED_COLUMNS: dict[str, tuple[str, str]] = {
+    # ---- what the name is
+    "Ticker": ("text", "the symbol"),
+    "Company": ("text", "company name"),
+    "Sector": ("text", "sector"),
+    "Industry": ("text", "industry"),
+    "Country": ("text", "home country"),
+    "Cap Tier": ("text", "size group, e.g. Large Cap"),
+    "Bucket": ("text", "the app's grouping, e.g. Core Quality"),
+    "Status": ("text", "the app's label, e.g. IN BUY ZONE"),
+    "Action": ("text", "the app's suggested action"),
+    "Gates": ("text", "risk gates that fired, or PASS"),
+    "Test Record": ("text", "passes over tests, e.g. 12/16"),
+    "Insider Signal": ("text", "insider buying or selling summary"),
+    "200 Trend": ("text", "price against its 200-day average"),
+    # ---- price and value
+    "Price": ("num", "last price in dollars"),
+    "Fair Value": ("num", "the app's fair value in dollars"),
+    "Fair Value Gap %": ("num", "price against fair value, in percent"),
+    "Buy Zone Gap %": ("num", "price against the safe buy line, in percent"),
+    "Analyst Target": ("num", "average analyst target in dollars"),
+    "Safe Buy / Stop": ("num", "the app's safe buy price"),
+    "52W High": ("num", "highest price in the last year"),
+    "52W Low": ("num", "lowest price in the last year"),
+    "200-DMA": ("num", "200-day average price"),
+    "52W Pos %": ("num", "where today sits in the 52-week range, 0 to 100"),
+    "P/E": ("num", "price over earnings"),
+    "P/B": ("num", "price over book value"),
+    "EV / EBIT": ("num", "enterprise value over operating profit"),
+    "Div Yield %": ("num", "dividend as a percent of price"),
+    "Shareholder Yield %": ("num", "dividends plus buybacks, in percent"),
+    "5Y Val Percentile": ("num", "valuation against its own five-year range, 0 to 100"),
+    # ---- quality and safety
+    "Composite Score": ("num", "the app's 0 to 100 score"),
+    "Quality Score": ("num", "the quality model's score"),
+    "Inst Pts (/20)": ("num", "institution-style points, out of 20"),
+    "Strat Pts (/12)": ("num", "strategy points, out of 12"),
+    "Moat Pillars (/5)": ("num", "moat checks passed, out of 5"),
+    "F-Score (0-9)": ("num", "Piotroski's nine checks"),
+    "Altman Z": ("num", "bankruptcy test; above 3 is safe"),
+    "Ohlson O": ("num", "bankruptcy test; below -3 is safe"),
+    "Beneish M-Score": ("num", "earnings-manipulation test; below -2.2 is clean"),
+    "ROE %": ("num", "return on equity, in percent"),
+    "ROIC Spread %": ("num", "return above the cost of money, in percent"),
+    "ROIIC %": ("num", "return on new invested capital, in percent"),
+    "GP/Assets %": ("num", "gross profit over assets, in percent"),
+    "Cash Conv %": ("num", "free cash flow over net income, in percent"),
+    "SEC SBC %": ("num", "stock pay over cash from operations, in percent"),
+    "Interest Cov": ("num", "times operating profit covers interest"),
+    "Owner EPS": ("num", "owner earnings per share"),
+    # ---- growth and risk
+    "3Y Revenue Growth %": ("num", "yearly revenue growth over three years"),
+    "Asset Gr %": ("num", "yearly growth of total assets"),
+    "12-1M Mom %": ("num", "price gain over the past year, skipping the last month"),
+    "3Y Vol %": ("num", "how much the price moves, in percent a year"),
+    "Beta": ("num", "movement against the market"),
+    "Short % Float": ("num", "shares sold short, as a percent of the float"),
+    "Days to Cover": ("num", "days of trading needed to close the short"),
+    "C-Suite Buys": ("num", "number of executive buys on record"),
+    "Evidence Coverage %": ("num", "share of the inputs that were found"),
+}
+
+# Only these numbers exist; anything else must be a comparison.
+_OPS = ("<=", ">=", "==", "!=", "<", ">", "=")
+_KEYWORDS = ("and", "or", "not")
+_FORBIDDEN = ("__", "import", "exec", "eval", "open(", "os.", "sys.", "subprocess",
+              "lambda", "def ", "class ", "query(", "@")
+_NUM_RE = re.compile(r"[-+]?\d+(?:\.\d+)?%?")
+_MAX_LEN = 300
+
+# Longest first, so "ROIC Spread %" wins over "ROIC" and "F-Score (0-9)" over
+# "F-Score". Names are compared in lower case.
+_BY_LENGTH = sorted(ALLOWED_COLUMNS, key=len, reverse=True)
+
+
+class Problem(ValueError):
+    """A formula the user should fix, with a message written for the user."""
+
+
+class _Tok(NamedTuple):
+    kind: str          # col, op, num, text, and, or, not, lp, rp
+    value: str
+    at: int
+
+
+def _boundary(text: str, start: int, end: int) -> bool:
+    """True when the match at [start, end) is a whole word."""
+    before = text[start - 1] if start > 0 else " "
+    after = text[end] if end < len(text) else " "
+    ok = lambda c: not (c.isalnum() or c == "_")
+    return ok(before) and ok(after)
+
+
+def _tokenise(text: str) -> list[_Tok]:
+    out: list[_Tok] = []
+    i = 0
+    n = len(text)
+    while i < n:
+        ch = text[i]
+        if ch.isspace():
+            i += 1
+            continue
+        if ch == "(":
+            out.append(_Tok("lp", "(", i))
+            i += 1
+            continue
+        if ch == ")":
+            out.append(_Tok("rp", ")", i))
+            i += 1
+            continue
+        if ch == "[":
+            end = text.find("]", i)
+            if end < 0:
+                raise Problem(f"Missing closing bracket after position {i + 1}.")
+            raw = text[i + 1:end].strip()
+            name = _match_name(raw)
+            if name is None:
+                raise Problem(_unknown(raw))
+            out.append(_Tok("col", name, i))
+            i = end + 1
+            continue
+        if ch in "'\"":
+            end = text.find(ch, i + 1)
+            if end < 0:
+                raise Problem(f"Missing closing quote after position {i + 1}.")
+            out.append(_Tok("text", text[i + 1:end], i))
+            i = end + 1
+            continue
+        # a column written without brackets
+        hit = None
+        for name in _BY_LENGTH:
+            end = i + len(name)
+            if end <= n and text[i:end].lower() == name.lower() and _boundary(text, i, end):
+                hit = name
+                break
+        if hit:
+            out.append(_Tok("col", hit, i))
+            i += len(hit)
+            continue
+        low = text[i:].lower()
+        word = None
+        for key in _KEYWORDS:
+            if low.startswith(key) and _boundary(text, i, i + len(key)):
+                word = key
+                break
+        if word:
+            out.append(_Tok({"and": "and", "or": "or", "not": "not"}[word], word, i))
+            i += len(word)
+            continue
+        op = next((o for o in _OPS if text.startswith(o, i)), None)
+        if op:
+            out.append(_Tok("op", op, i))
+            i += len(op)
+            continue
+        m = _NUM_RE.match(text, i)
+        if m:
+            out.append(_Tok("num", m.group(0), i))
+            i = m.end()
+            continue
+        raise Problem(f"I do not understand “{text[i:i + 12].strip()}” at position {i + 1}. "
+                      "Use a column name, a number, and and / or / not.")
+    return out
+
+
+def _match_name(raw: str) -> str | None:
+    for name in ALLOWED_COLUMNS:
+        if name.lower() == raw.lower():
+            return name
+    return None
+
+
+def _unknown(raw: str) -> str:
+    close = difflib.get_close_matches(raw.lower(), [c.lower() for c in ALLOWED_COLUMNS],
+                                      n=1, cutoff=0.5)
+    if close:
+        real = next(c for c in ALLOWED_COLUMNS if c.lower() == close[0])
+        return f"I do not know the field “{raw}”. Did you mean “{real}”?"
+    return f"I do not know the field “{raw}”. Pick a field from the list."
+
+
+class _Parser:
+    """Recursive descent over the tokens. Builds a tree, never code."""
+
+    def __init__(self, toks: list[_Tok], columns: set[str] | None):
+        self.toks = toks
+        self.i = 0
+        self.columns = columns
+
+    def peek(self):
+        return self.toks[self.i] if self.i < len(self.toks) else None
+
+    def take(self):
+        tok = self.peek()
+        if tok is None:
+            raise Problem("The formula stops too early. Add a number or a field.")
+        self.i += 1
+        return tok
+
+    def parse(self):
+        if not self.toks:
+            raise Problem("Type a rule first.")
+        node = self.expr()
+        if self.peek() is not None:
+            tok = self.peek()
+            raise Problem(f"Unexpected “{tok.value}” at position {tok.at + 1}. "
+                          "Join comparisons with and / or.")
+        return node
+
+    def expr(self):
+        node = self.term()
+        while True:
+            tok = self.peek()
+            if tok is None or tok.kind not in ("and", "or"):
+                return node
+            self.take()
+            node = (tok.kind, node, self.term())
+
+    def term(self):
+        tok = self.peek()
+        if tok is None:
+            raise Problem("The formula stops too early. Add a condition.")
+        if tok.kind == "not":
+            self.take()
+            return ("not", self.term())
+        if tok.kind == "lp":
+            self.take()
+            node = self.expr()
+            if self.peek() is None or self.peek().kind != "rp":
+                raise Problem("A bracket is not closed.")
+            self.take()
+            return node
+        return self.comparison()
+
+    def comparison(self):
+        col = self.take()
+        if col.kind != "col":
+            raise Problem(f"Expected a field where I found “{col.value}”. "
+                          "Start a comparison with a field, like [P/B] < 1.5.")
+        if self.columns is not None and col.value not in self.columns:
+            raise Problem(f"“{col.value}” is not in this scan's rows. "
+                          "Pick a field the table shows.")
+        op = self.take()
+        if op.kind != "op":
+            raise Problem(f"Expected a comparison after “{col.value}” "
+                          f"(one of < <= > >= = !=), not “{op.value}”.")
+        val = self.take()
+        kind, _ = ALLOWED_COLUMNS[col.value]
+        if kind == "text":
+            if op.value not in ("==", "!=", "="):
+                raise Problem(f"“{col.value}” holds text, so compare it with = or != "
+                              "and a quoted word, like [Sector] = 'Technology'.")
+            if val.kind != "text":
+                raise Problem(f"Put the word in quotes, like [Sector] = 'Technology'.")
+            return ("cmp", col.value, "==" if op.value == "=" else op.value, val.value.lower(), "text")
+        if val.kind != "num":
+            raise Problem(f"“{col.value}” needs a number, like [P/B] < 1.5.")
+        number = val.value.rstrip("%")
+        return ("cmp", col.value, "==" if op.value == "=" else op.value, float(number), "num")
+
+
+def _mask(node, df: pd.DataFrame) -> pd.Series:
+    kind = node[0]
+    if kind == "and":
+        return _mask(node[1], df) & _mask(node[2], df)
+    if kind == "or":
+        return _mask(node[1], df) | _mask(node[2], df)
+    if kind == "not":
+        return ~_mask(node[1], df)
+    _, col, op, value, storage = node
+    series = df[col]
+    if storage == "text":
+        text = series.astype(str).str.strip().str.lower()
+        hit = text == value
+        return hit if op == "==" else ~hit
+    num = pd.to_numeric(series, errors="coerce")
+    hit = {"<": num < value, "<=": num <= value, ">": num > value,
+           ">=": num >= value, "==": num == value, "!=": num != value}[op]
+    return hit.fillna(False).astype(bool)
+
+
+def validate_formula(text: str, columns=None) -> tuple[bool, str]:
+    """Check a formula without running it. Returns (ok, message for the user)."""
+    if not isinstance(text, str) or not text.strip():
+        return False, "Type a rule first."
+    if len(text) > _MAX_LEN:
+        return False, f"That is {len(text)} characters. Keep it under {_MAX_LEN}."
+    low = text.lower()
+    for bad in _FORBIDDEN:
+        if bad in low:
+            return False, f"I cannot accept “{bad.strip()}”. Use fields, numbers and and / or / not."
+    try:
+        # The parser checks each field against the columns it is given, so a
+        # field that is not in this scan is reported with its own message.
+        _Parser(_tokenise(text), set(columns) if columns is not None else None).parse()
+    except Problem as exc:
+        return False, str(exc)
+    return True, ""
+
+
+def apply_formula(df: pd.DataFrame, text: str) -> pd.DataFrame:
+    """Return the rows that match. Raises Problem with a message for the user."""
+    ok, msg = validate_formula(text, columns=set(df.columns))
+    if not ok:
+        raise Problem(msg)
+    tree = _Parser(_tokenise(text), set(df.columns)).parse()
+    return df[_mask(tree, df)].copy()
+
+
+_WORDS = {"<": "under", "<=": "at or under", ">": "above",
+          ">=": "at or above", "==": "equal to", "!=": "not equal to"}
+
+
+def explain_formula(text: str) -> str:
+    """One plain sentence: what the user asked for, in words."""
+    try:
+        tree = _Parser(_tokenise(text), None).parse()
+    except Problem:
+        return "This rule is not valid yet."
+    return "You asked for names with " + _say(tree) + "."
+
+
+def _say(node) -> str:
+    kind = node[0]
+    if kind in ("and", "or"):
+        return f"{_say(node[1])} {kind} {_say(node[2])}"
+    if kind == "not":
+        return f"not ({_say(node[1])})"
+    _, col, op, value, storage = node
+    shown = f"“{value}”" if storage == "text" else f"{value:g}"
+    return f"{col} {_WORDS[op]} {shown}"
+
+
+def example_formulas() -> list[str]:
+    """Four rules that work on today's rows."""
+    return [
+        "[P/B] < 1.5 and [Composite Score] > 70",
+        "[Shareholder Yield %] > 4 and [F-Score (0-9)] >= 7",
+        "[Altman Z] > 3 and [ROIC Spread %] > 0 and [P/E] < 25",
+        "[Ohlson O] < -3 and [Sector] = 'Technology'",
+    ]
+
+
+if __name__ == "__main__":
+    for rule in example_formulas():
+        ok, msg = validate_formula(rule)
+        print(("OK  " if ok else "BAD ") + rule + ("" if ok else "  -> " + msg))
+        if ok:
+            print("     " + explain_formula(rule))

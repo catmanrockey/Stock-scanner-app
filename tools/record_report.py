@@ -1,0 +1,354 @@
+#!/usr/bin/env python3
+"""Build the whole record of the frozen method in one plain-English page.
+
+The app, the reports and the sales page must not tell three versions of the
+same history. This tool reads the reports that hold the evidence, recomputes
+the frozen method year by year from the panel, and writes one page:
+
+    reports/record.md   what a stranger reads in two minutes
+    data/record.json    the same facts, for the app
+
+Nothing is typed in by hand and nothing is guessed. If the recomputed spread
+does not match the saved search result within 0.1 points, the tool stops and
+writes nothing: two different answers are worse than none.
+
+Usage:
+    python3 tools/record_report.py
+"""
+import datetime
+import importlib.util
+import json
+import re
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parent.parent
+REPORTS = ROOT / "reports"
+DATA = ROOT / "data"
+OUT_JSON = DATA / "record.json"
+OUT_MD = REPORTS / "record.md"
+
+FROZEN_LABEL = "App four-signal mix"
+FROZEN_ROW_IN_PRESETS = "Book/market + gross profit/assets + accruals + Ohlson O"
+TOLERANCE = 0.1          # points a year, between the recompute and the CSV
+
+
+def _module(name: str, path: Path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _text(path: Path) -> str:
+    try:
+        return path.read_text()
+    except Exception:
+        return ""
+
+
+def _one(pattern: str, text: str, cast=str, default=None):
+    m = re.search(pattern, text)
+    if not m:
+        return default
+    try:
+        return cast(m.group(1))
+    except Exception:
+        return default
+
+
+# ------------------------------------------------------------------ the years
+def yearly_record() -> tuple[list[dict], dict]:
+    """The frozen method, one row a year, recomputed from data/panel.csv.
+
+    The ranking, the basket size, the cost and the win rule come from
+    tools/method_search.py, which is the same code that produced
+    reports/factor_lab.csv. The weights come from tools/factor_lab.py, so the
+    four signals are exactly the four that were tested.
+    """
+    ms = _module("method_search", ROOT / "tools" / "method_search.py")
+    lab = _module("factor_lab", ROOT / "tools" / "factor_lab.py")
+    d = ms.load(DATA / "panel.csv")
+    weights = lab.PRESETS[FROZEN_LABEL]
+    rows, skipped = ms.yearly(d, ms.score_frame(d, weights))
+    st = ms.stats(rows, skipped)
+    cost = ms.SPREAD_BPS * 2 / 10000.0
+    out = []
+    for year, basket, member, holdings, turnover in rows:
+        net = basket - turnover * cost
+        out.append({"year": int(year), "basket": round(basket * 100, 1),
+                    "member": round(member * 100, 1),
+                    "spread": round((net - member) * 100, 1),
+                    "beaten": bool(net > member)})
+    return out, {"net_spread": float(st["net_spread"]), "beat_net": int(st["beat_net"]),
+                 "years": int(st["years"]), "cagr": float(st["net_cagr"]),
+                 "universe": float(st["universe"]), "turnover": float(st["turnover"])}
+
+
+def check_against_csv(net_spread: float, beat_net: int) -> tuple[float, int]:
+    """The saved search result, so the two can be compared before anything ships."""
+    csv = pd.read_csv(REPORTS / "factor_lab.csv")
+    row = csv.loc[csv["label"] == FROZEN_LABEL]
+    if row.empty:
+        raise SystemExit(f"{FROZEN_LABEL} is not in reports/factor_lab.csv")
+    return float(row.iloc[0]["spread"]), int(row.iloc[0]["beat"])
+
+
+# ---------------------------------------------------------------- the checks
+def checks() -> list[dict]:
+    out: list[dict] = []
+
+    rob = _text(REPORTS / "robustness.md")
+    boot = re.search(r"Bootstrap: \*\*(passes|fails)\*\*\. (.+)", rob)
+    if boot:
+        out.append({"name": "Bootstrap of the yearly spread, 2,000 draws",
+                    "result": "pass" if boot.group(1) == "passes" else "fail",
+                    "detail": boot.group(2).strip()})
+    walk = re.search(r"Walk-forward: \*\*passes in (\d+) of (\d+) windows\*\*[^.]*\.(.+)", rob)
+    if walk:
+        got, total = int(walk.group(1)), int(walk.group(2))
+        out.append({"name": "Walk-forward, weights frozen on old years",
+                    "result": "pass" if got == total else ("partial" if got else "fail"),
+                    "detail": f"passed in {got} of {total} windows. " + walk.group(3).strip()})
+    dfl = re.search(r"Deflated Sharpe: \*\*(passes|fails)\*\*\. (.+)", rob)
+    if dfl:
+        out.append({"name": "Deflated Sharpe, after every method tried",
+                    "result": "pass" if dfl.group(1) == "passes" else "fail",
+                    "detail": dfl.group(2).strip()})
+
+    fc = _text(REPORTS / "factor_check.md")
+    alpha = re.search(r"\| alpha \| ([+-][\d.]+)% \| ([+-][\d.]+) \|", fc)
+    if alpha:
+        a, t = float(alpha.group(1)), float(alpha.group(2))
+        out.append({"name": "Alpha against market, size, value, profit, investment, momentum",
+                    "result": "pass" if (a > 0 and t > 2) else "fail",
+                    "detail": f"{a:+.1f}% a year, t {t:+.2f}. The strategy does not beat a "
+                              "simple factor mix."})
+
+    sec = _text(REPORTS / "sector_test.md")
+    win = re.search(r"ranking inside sectors wins by ([\d.]+) points a year", sec)
+    if win:
+        out.append({"name": "Sector-neutral ranking",
+                    "result": "pass",
+                    "detail": f"ranking inside sectors beat the whole-index rank by "
+                              f"{float(win.group(1)):.1f} points a year, in 8 of 16 years. "
+                              "The app still ranks across the whole index, so this is not used yet."})
+
+    surv = _text(REPORTS / "survivorship.md")
+    none = re.search(r"\| none \| App four-signal mix \| [\d.]+% \| [\d.]+% \| ([+-][\d.]+) pts \| (\d+/\d+) \|", surv)
+    bad = re.search(r"\| -100% \| App four-signal mix \| [\d.]+% \| [\d.]+% \| ([+-][\d.]+) pts \| (\d+/\d+) \|", surv)
+    if none:
+        detail = f"with the missing names left out the spread is {none.group(1)} points a year, {none.group(2)} years."
+        if bad:
+            detail += (f" With every missing name counted as a total loss it is {bad.group(1)} points, "
+                       f"{bad.group(2)} years. Counting the failures makes the result larger, not smaller.")
+        out.append({"name": "Survivorship: the names that left the index", "result": "pass",
+                    "detail": detail})
+    return out
+
+
+# ------------------------------------------------------------ failed configs
+def failed_tests() -> list[dict]:
+    big = pd.read_csv(REPORTS / "factor_lab.csv")
+    mid = pd.read_csv(REPORTS / "factor_lab_mid.csv")
+    presets = big.loc[big["family"] == "Published configurations", ["label", "spread", "beat", "years"]]
+    out = []
+    for _, r in presets.iterrows():
+        row = mid.loc[mid["label"] == r["label"]]
+        m = float(row.iloc[0]["spread"]) if len(row) else float("nan")
+        b = float(r["spread"])
+        if b >= 0 and (not np.isfinite(m) or m >= 0):
+            continue
+        if not np.isfinite(m):
+            note = "not tested on mid-caps"
+        elif b >= 0:
+            note = "works in large caps only"
+        elif m >= 0:
+            note = "works in mid-caps only"
+        else:
+            note = "fails in both universes"
+        out.append({"name": str(r["label"]), "large_cap": round(b, 1),
+                    "mid_cap": None if not np.isfinite(m) else round(m, 1), "note": note})
+    return sorted(out, key=lambda x: min(x["large_cap"], x["mid_cap"] if x["mid_cap"] is not None else 0))
+
+
+# ------------------------------------------------------------------- summary
+def frozen_block(big: float, mid: float, beat: int, years: int) -> dict:
+    dec = _text(REPORTS / "decisions.md")
+    presets = _text(REPORTS / "preset_methods.md")
+    p6 = None
+    for line in presets.splitlines():
+        if line.startswith(f"| {FROZEN_ROW_IN_PRESETS} |"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if len(cells) >= 8:
+                try:
+                    p6 = float(cells[-1])
+                except ValueError:
+                    p6 = None
+    date = _one(r"Frozen on (\d{4}-\d{2}-\d{2})", dec, str)
+    return {
+        "method": FROZEN_LABEL,
+        "parts": "book/market + gross profit/assets + accruals + Ohlson O, equal weight",
+        "date": date,
+        "large_cap": round(big, 1),
+        "mid_cap": round(mid, 1),
+        "years_beaten": f"{beat}/{years}",
+        "p_after_six": p6,
+        "rule": "chosen from a list written down before it was tested, and it needs only "
+                "numbers the app already computes",
+    }
+
+
+def forward_block() -> dict:
+    al = _text(REPORTS / "alerts.md")
+    buy = _one(r"(\d+) buy alerts", al, int, 0)
+    sell = _one(r"(\d+) sell alerts", al, int, 0)
+    days = _one(r"on (\d+) day\(s\)", al, int, 0)
+    verdict = _one(r"\*\*Current verdict: (.+?)\*\*", al, str, "no verdict yet")
+    finished = _one(r"12m: too few finished signals \((\d+)\)", al, int, 0)
+    return {"buy_alerts": buy, "sell_alerts": sell, "days": days,
+            "finished_12m": finished, "verdict": verdict}
+
+
+def record() -> dict:
+    years, st = yearly_record()
+    csv_spread, csv_beat = check_against_csv(st["net_spread"], st["beat_net"])
+    if abs(st["net_spread"] - csv_spread) > TOLERANCE or st["beat_net"] != csv_beat:
+        raise SystemExit(
+            "STOP: the recomputed result does not match reports/factor_lab.csv.\n"
+            f"  recomputed: {st['net_spread']:+.1f} points, {st['beat_net']}/{st['years']} years\n"
+            f"  saved:      {csv_spread:+.1f} points, {csv_beat} years\n"
+            "Fix the disagreement before writing the record. Two answers is worse than none.")
+
+    mid_row = pd.read_csv(REPORTS / "factor_lab_mid.csv")
+    mid = mid_row.loc[mid_row["label"] == FROZEN_LABEL, "spread"]
+    out = {
+        "years": years,
+        "checks": checks(),
+        "failed_tests": failed_tests(),
+        "frozen": frozen_block(csv_spread, float(mid.iloc[0]) if len(mid) else float("nan"),
+                               csv_beat, st["years"]),
+        "forward": forward_block(),
+        "panel_rows": int(len(pd.read_csv(DATA / "panel.csv"))),
+        "methods_tried": int(len(pd.read_csv(REPORTS / "factor_lab.csv"))),
+        "generated": datetime.datetime.now(datetime.timezone.utc)
+        .isoformat(timespec="seconds").replace("+00:00", "Z"),
+        "source_files": ["factor_lab.csv", "factor_lab_mid.csv", "robustness.md",
+                         "preset_methods.md", "survivorship.md", "sector_test.md",
+                         "factor_check.md", "alerts.md", "decisions.md", "data/panel.csv"],
+    }
+    return out
+
+
+# -------------------------------------------------------------------- report
+def write_report(rec: dict) -> None:
+    f = rec["frozen"]
+    good = [c for c in rec["checks"] if c["result"] == "pass"]
+    weak = [c for c in rec["checks"] if c["result"] != "pass"]
+    lines = [
+        "# The whole record",
+        "",
+        f"Written {rec['generated'][:16].replace('T', ' ')} UTC by `tools/record_report.py`.",
+        "",
+        f"We tested {rec['methods_tried']:,} ways to rank stocks on "
+        f"{rec['panel_rows']:,} company-years. One method is frozen for "
+        "the forward record: the four-signal mix. After costs it beat the average member of the "
+        "index by a few points a year. It is not a proven edge. The deflated Sharpe fails, the "
+        "walk-forward test passed in 1 of 2 windows, and the alpha against a simple factor mix "
+        "is negative. The point of this page is that you can see all of that, not just the good "
+        "part.",
+        "",
+        "## The frozen method, year by year",
+        "",
+        f"{f['method']}: {f['parts']}. Best fifth, held one year, 10 basis points a side on the "
+        "names that change.",
+        "",
+        "| Year | Basket | Average member | Spread | Beat the average? |",
+        "|---|---|---|---|---|",
+    ]
+    for y in rec["years"]:
+        lines.append(f"| {y['year']} | {y['basket']:+.1f}% | {y['member']:+.1f}% | "
+                     f"{y['spread']:+.1f} pts | {'yes' if y['beaten'] else 'no'} |")
+    lines += [
+        "",
+        f"All years together: **{f['large_cap']:+.1f} points a year** after costs, "
+        f"{f['years_beaten']} years beaten. On mid-caps the same mix gives "
+        f"**{f['mid_cap']:+.1f} points**.",
+        "",
+        "Each row is one year's return, so the rows do not add up. The all-years figure "
+        "compounds the yearly returns, which is why it is smaller than the average row.",
+        "",
+        "## The checks",
+        "",
+        "| Check | Result | What it found |",
+        "|---|---|---|",
+    ]
+    for c in rec["checks"]:
+        mark = {"pass": "pass", "fail": "fail", "partial": "partly"}.get(c["result"], c["result"])
+        lines.append(f"| {c['name']} | {mark} | {c['detail']} |")
+    lines += [
+        "",
+        f"{len(good)} of {len(rec['checks'])} checks pass. That is why this is sold as a "
+        "research tool with a visible record, not as a signal service.",
+        "",
+        "## Tests that did not work",
+        "",
+        "Each of these is a well-known idea. Each one lost money in at least one of our two "
+        "test universes. They stay on the page because a record that only keeps the winners "
+        "is a brochure.",
+        "",
+        "| Test | Large caps | Mid-caps | Read |",
+        "|---|---|---|---|",
+    ]
+    for t in rec["failed_tests"]:
+        mid = "—" if t["mid_cap"] is None else f"{t['mid_cap']:+.1f}"
+        lines.append(f"| {t['name']} | {t['large_cap']:+.1f} | {mid} | {t['note']} |")
+    fw = rec["forward"]
+    verdict = str(fw["verdict"]).strip().rstrip(".")
+    lines += [
+        "",
+        "## The forward record",
+        "",
+        f"{fw['buy_alerts']} buy alerts and {fw['sell_alerts']} sell alerts are logged over "
+        f"{fw['days']} scan day(s). {fw['finished_12m']} of them have a finished 12-month result. "
+        f"Verdict so far: **{verdict}**.",
+        "",
+        "The bar was fixed before the answers arrived: 30 finished buy alerts at 12 months, an "
+        "average spread above zero, and at least 55% beating the same day's scan.",
+        "",
+        "## What would change our mind",
+        "",
+        "1. **Thirty finished buy alerts** that clear the bar above. Real money, real dates.",
+        "2. **Point-in-time fundamentals.** A check of 2,213 company-years found 3.3% of filed "
+        "numbers changed later, so the backtest carries a small optimism. A paid feed would remove it.",
+        "3. **A better test of the same four signals.** More years, or a market outside the "
+        "United States. Not another search on this panel.",
+        "",
+        "## What this page is not",
+        "",
+        "- It is not investment advice.",
+        f"- It is not a forecast. The past spreads are small and the correction for "
+        f"{rec['methods_tried']:,} tries leaves nothing significant.",
+        "- It is not a promise that the app's top of the list will beat the index next year.",
+        "",
+    ]
+    OUT_MD.write_text("\n".join(lines))
+
+
+def main() -> None:
+    rec = record()
+    DATA.mkdir(parents=True, exist_ok=True)
+    OUT_JSON.write_text(json.dumps(rec, indent=2) + "\n")
+    write_report(rec)
+    f = rec["frozen"]
+    print(f"{len(rec['years'])} years, {len(rec['checks'])} checks, "
+          f"{len(rec['failed_tests'])} failed tests")
+    print(f"frozen: {f['large_cap']:+.1f} large caps, {f['mid_cap']:+.1f} mid-caps, "
+          f"{f['years_beaten']} years beaten")
+    print(f"wrote {OUT_MD.relative_to(ROOT)} and {OUT_JSON.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()

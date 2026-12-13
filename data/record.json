@@ -1,0 +1,230 @@
+{
+  "years": [
+    {
+      "year": 2010,
+      "basket": 47.2,
+      "member": 41.4,
+      "spread": 5.6,
+      "beaten": true
+    },
+    {
+      "year": 2011,
+      "basket": 8.7,
+      "member": 1.4,
+      "spread": 7.1,
+      "beaten": true
+    },
+    {
+      "year": 2012,
+      "basket": 23.4,
+      "member": 26.6,
+      "spread": -3.3,
+      "beaten": false
+    },
+    {
+      "year": 2013,
+      "basket": 27.7,
+      "member": 27.3,
+      "spread": 0.3,
+      "beaten": true
+    },
+    {
+      "year": 2014,
+      "basket": 9.5,
+      "member": 11.1,
+      "spread": -1.7,
+      "beaten": false
+    },
+    {
+      "year": 2015,
+      "basket": 2.5,
+      "member": 2.9,
+      "spread": -0.5,
+      "beaten": false
+    },
+    {
+      "year": 2016,
+      "basket": 28.5,
+      "member": 22.0,
+      "spread": 6.4,
+      "beaten": true
+    },
+    {
+      "year": 2017,
+      "basket": 26.7,
+      "member": 15.8,
+      "spread": 10.8,
+      "beaten": true
+    },
+    {
+      "year": 2018,
+      "basket": -1.8,
+      "member": 8.5,
+      "spread": -10.4,
+      "beaten": false
+    },
+    {
+      "year": 2019,
+      "basket": 0.4,
+      "member": 1.0,
+      "spread": -0.7,
+      "beaten": false
+    },
+    {
+      "year": 2020,
+      "basket": 59.7,
+      "member": 49.9,
+      "spread": 9.7,
+      "beaten": true
+    },
+    {
+      "year": 2021,
+      "basket": -4.8,
+      "member": -8.2,
+      "spread": 3.3,
+      "beaten": true
+    },
+    {
+      "year": 2022,
+      "basket": 23.7,
+      "member": 18.4,
+      "spread": 5.1,
+      "beaten": true
+    },
+    {
+      "year": 2023,
+      "basket": 18.6,
+      "member": 10.9,
+      "spread": 7.6,
+      "beaten": true
+    },
+    {
+      "year": 2024,
+      "basket": 7.0,
+      "member": 9.7,
+      "spread": -2.8,
+      "beaten": false
+    },
+    {
+      "year": 2025,
+      "basket": 68.7,
+      "member": 28.9,
+      "spread": 39.6,
+      "beaten": true
+    }
+  ],
+  "checks": [
+    {
+      "name": "Bootstrap of the yearly spread, 2,000 draws",
+      "result": "pass",
+      "detail": "100% of resamples keep the best mix above zero, and the range is +2.4 to +9.1 points a year."
+    },
+    {
+      "name": "Walk-forward, weights frozen on old years",
+      "result": "partial",
+      "detail": "passed in 1 of 2 windows. Frozen weights gave: 2017-2020 -5.0 points, 1/4 years beaten; 2021-2025 +2.5 points, 4/5 years beaten."
+    },
+    {
+      "name": "Deflated Sharpe, after every method tried",
+      "result": "fail",
+      "detail": "After 473 methods are counted, a Sharpe of 0.64 is not distinguishable from luck (66%, below the 95% bar)."
+    },
+    {
+      "name": "Alpha against market, size, value, profit, investment, momentum",
+      "result": "fail",
+      "detail": "-1.1% a year, t -0.33. The strategy does not beat a simple factor mix."
+    },
+    {
+      "name": "Sector-neutral ranking",
+      "result": "pass",
+      "detail": "ranking inside sectors beat the whole-index rank by 0.7 points a year, in 8 of 16 years. The app still ranks across the whole index, so this is not used yet."
+    },
+    {
+      "name": "Survivorship: the names that left the index",
+      "result": "pass",
+      "detail": "with the missing names left out the spread is +4.0 points a year, 10/16 years. With every missing name counted as a total loss it is +13.7 points, 16/16 years. Counting the failures makes the result larger, not smaller."
+    }
+  ],
+  "failed_tests": [
+    {
+      "name": "Low volatility (Baker-Bradley-Wurgler)",
+      "large_cap": -3.3,
+      "mid_cap": -2.4,
+      "note": "fails in both universes"
+    },
+    {
+      "name": "App six-signal mix",
+      "large_cap": 0.0,
+      "mid_cap": -3.2,
+      "note": "works in large caps only"
+    },
+    {
+      "name": "Fama-French profitability (RMW)",
+      "large_cap": -2.8,
+      "mid_cap": 0.5,
+      "note": "works in mid-caps only"
+    },
+    {
+      "name": "52-week high momentum (George-Hwang)",
+      "large_cap": -2.7,
+      "mid_cap": -2.6,
+      "note": "fails in both universes"
+    },
+    {
+      "name": "Magic Formula (Greenblatt): EBIT/EV + ROC",
+      "large_cap": 1.6,
+      "mid_cap": -2.4,
+      "note": "works in large caps only"
+    },
+    {
+      "name": "Fama-French momentum (UMD)",
+      "large_cap": -2.3,
+      "mid_cap": 0.0,
+      "note": "works in mid-caps only"
+    },
+    {
+      "name": "Piotroski F-score value",
+      "large_cap": 2.0,
+      "mid_cap": -2.2,
+      "note": "works in large caps only"
+    },
+    {
+      "name": "Quality minus Junk (AQR): profit, safety",
+      "large_cap": -0.5,
+      "mid_cap": -1.1,
+      "note": "fails in both universes"
+    }
+  ],
+  "frozen": {
+    "method": "App four-signal mix",
+    "parts": "book/market + gross profit/assets + accruals + Ohlson O, equal weight",
+    "date": "2026-12-13",
+    "large_cap": 4.0,
+    "mid_cap": 0.3,
+    "years_beaten": "10/16",
+    "p_after_six": 0.236,
+    "rule": "chosen from a list written down before it was tested, and it needs only numbers the app already computes"
+  },
+  "forward": {
+    "buy_alerts": 58,
+    "sell_alerts": 2,
+    "days": 1,
+    "finished_12m": 0,
+    "verdict": "Too early. The bar needs 30 finished buy alerts at 12 months; there are 0. No verdict yet."
+  },
+  "panel_rows": 4731,
+  "methods_tried": 2062,
+  "generated": "2026-12-13T02:53:51Z",
+  "source_files": [
+    "factor_lab.csv",
+    "factor_lab_mid.csv",
+    "robustness.md",
+    "preset_methods.md",
+    "survivorship.md",
+    "sector_test.md",
+    "factor_check.md",
+    "alerts.md",
+    "decisions.md",
+    "data/panel.csv"
+  ]
+}
