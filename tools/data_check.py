@@ -143,6 +143,80 @@ def check_figures() -> None:
     add("figures", "PASS", f"{len(required)} headline numbers, all filled, from {len(fig.get('source_files', []))} files")
 
 
+def check_weights() -> None:
+    """Every copy of a signal mix must hold the same weights.
+
+    The mixes live in four scripts: method_search (the signals and their
+    columns), factor_lab (the published list), preset_methods (the six-method
+    short list) and survivorship. A weight changed in one file and not the
+    others would make two reports describe two methods under one name, so a
+    mismatch is a FAIL.
+    """
+    import importlib.util
+
+    def load(name: str):
+        spec = importlib.util.spec_from_file_location(f"chk_{name}", ROOT / "tools" / f"{name}.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    try:
+        lab, short, surv, ms = (load("factor_lab"), load("preset_methods"),
+                                load("survivorship"), load("method_search"))
+    except Exception as exc:
+        add("weights", "WARN", f"could not load the mix files: {type(exc).__name__}: {exc}")
+        return
+
+    known = set(ms.SIGNALS)
+    bad: list[str] = []
+    signals: set[str] = set()
+    for source, presets in (("factor_lab", list(lab.PRESETS.items())),
+                            ("preset_methods", list(short.PRESETS)),
+                            ("survivorship", list(surv.METHODS.items()))):
+        for name, weights in presets:
+            signals.update(weights)
+            unknown = set(weights) - known
+            if unknown:
+                bad.append(f"{source}: {name} uses {sorted(unknown)}")
+
+    # One method is frozen for the forward record. It must be the same everywhere.
+    frozen = {"book/market": 1.0, "gross profit/assets": 1.0,
+              "accruals": 1.0, "Ohlson O": 1.0}
+    copies = (("factor_lab", lab.PRESETS.get("App four-signal mix")),
+              ("survivorship", surv.METHODS.get("App four-signal mix")),
+              ("preset_methods", dict(short.PRESETS).get(
+                  "Book/market + gross profit/assets + accruals + Ohlson O")))
+    for source, weights in copies:
+        if weights != frozen:
+            bad.append(f"{source}: the frozen mix is {weights}, not {frozen}")
+
+    if bad:
+        add("weights", "FAIL", "; ".join(bad[:4]))
+    else:
+        add("weights", "PASS",
+            f"{len(signals)} signals, and one frozen four-signal mix the same in 3 files")
+
+
+def check_scans() -> None:
+    """Every saved scan in cache/scans must match its index row.
+
+    The index says how many rows each file holds. A file that is gone, or a
+    row count that moved, would make a later backtest read the wrong thing.
+    """
+    import importlib.util
+
+    try:
+        spec = importlib.util.spec_from_file_location("scan_archive_chk",
+                                                      ROOT / "tools" / "scan_archive.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        ok, message = mod.check()
+    except Exception as exc:
+        add("scans", "WARN", f"the scan archive check did not run: {type(exc).__name__}: {exc}")
+        return
+    add("scans", "PASS" if ok else "FAIL", message)
+
+
 def main() -> None:
     # ---------------------------------------------------------------- prices
     files = sorted(glob.glob(str(CACHE / "daily_*.csv"))) + \
@@ -443,6 +517,12 @@ def main() -> None:
         add("app", level, f"filing metrics on {checked_names} cached names: {detail}")
     except Exception as exc:
         add("app", "WARN", f"filing metrics check did not run: {type(exc).__name__}")
+
+    # ------------------------------------------------------ one copy of each mix
+    check_weights()
+
+    # ------------------------------------------------------- every saved scan
+    check_scans()
 
     # ------------------------------------------------------------ one figure file
     check_figures()

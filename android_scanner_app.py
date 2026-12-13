@@ -1002,11 +1002,11 @@ def _value_quality_test(f: Fundamentals):
 
     Six bands, two points each: book-to-market, earnings yield, Piotroski,
     accruals, gross profit / assets, and Ohlson O. Needs three or more of the
-    six. On 4,731 company-years from 2010 to 2025, with the wider tag fallbacks
-    and delisted names included, the equal-weight six-signal mix measured about
-    zero against the average member. The four-signal subset (book/market, gross
-    profit/assets, accruals, Ohlson O) reached 4.8 points a year in 10 of 16
-    years, which is p 0.24 after six tests: promising, not proven.
+    six. On the full panel (see data/figures.json), the equal-weight six-signal
+    mix measured about zero against the average member. The four-signal subset
+    (book/market, gross profit/assets, accruals, Ohlson O) is the one frozen for
+    the forward record. It is small after costs, and it does not clear the
+    correction for the number of tests: promising, not proven.
     """
     checks = []
     pb = f.pb_val()
@@ -4384,6 +4384,14 @@ def _fig_text(fig: dict, key: str) -> str:
     return "—" if v is None else str(v)
 
 
+def _fig_p(fig: dict, key: str) -> str:
+    """A probability as two decimals: a p of 0.24 must not print as 0.2."""
+    v = fig.get(key)
+    if isinstance(v, (int, float)) and np.isfinite(v):
+        return f"{float(v):.2f}"
+    return "—"
+
+
 def _plain_test_line(block: dict) -> str:
     """One line a new user can read without knowing any finance words."""
     big, mid = _num(block.get("big")), _num(block.get("mid"))
@@ -4501,7 +4509,7 @@ def render_whole_record() -> None:
         mean_row = float(pd.to_numeric(years["spread"], errors="coerce").mean())
         st.caption(f"Each row adds up: basket after cost minus member equals the spread. "
                    f"The rows average {mean_row:+.1f} points a year. The headline below "
-                   f"compounds the 16 years instead, which gives a lower number.")
+                   f"compounds the {len(years)} years instead, which gives a lower number.")
         st.caption(f"It beat the average member in {won} of {len(years)} years. "
                    "A method that wins a small majority of years is not a sure thing; it is a "
                    "small edge.")
@@ -4829,11 +4837,11 @@ def scan_value_quality_rank(df: pd.DataFrame, top_n: int = 10) -> pd.DataFrame:
 
     Old-style tests use fixed cut-offs. This method puts every stock on a
     0-100 scale against today's scan, so a quiet market and a cheap market
-    score the same. It needs all six numbers. On 4,731 company-years from 2010
-    to 2025 (wider tag fallbacks, delisted members included) this equal-weight
-    six-signal mix measured about zero against the average member. The strongest
-    four-signal subset reached 4.8 points a year, in 10 of 16 years, p 0.24 after
-    six tests. Use it to rank, not as a promise of extra return.
+    score the same. It needs all six numbers. On the full panel (see
+    data/figures.json) this equal-weight six-signal mix measured about zero
+    against the average member. The four-signal subset is the one frozen for the
+    forward record, and it does not clear the correction for the number of
+    tests. Use it to rank, not as a promise of extra return.
     """
     if df is None or df.empty:
         return pd.DataFrame()
@@ -5394,14 +5402,19 @@ def render_value_verdict(item_data):
     st.dataframe(pd.DataFrame([{"Check": r[0], "Value": r[1], "Band": r[2],
                                 "Points": "N/A" if r[3] is None else r[3]}
                                for r in rows]), width="stretch", hide_index=True)
+    _fig = app_figures()
     st.caption("Bands: book-to-market 0.67 (P/B 1.5) and 0.33 (P/B 3); earnings yield 8% and 5%; "
                "Piotroski 7; Altman 3 and 1.8; Ohlson O -3.2 (3.8% distress) and -1.0; "
-               "shareholder yield 4% and 2%. On 4,731 company-years from 2010 to 2025, with "
-               "delisted names included, the value-plus-quality subset (book/market, gross "
-               "profit/assets, accruals, Ohlson O) put the top fifth about 4.8 points a year "
-               "above the average member, in about 10 of 16 years. After six tests that is "
-               "p about 0.24: it is a "
-               "ranking aid, not a proven edge.")
+               "shareholder yield 4% and 2%. On "
+               f"{_fig_text(_fig, 'panel_rows')} company-years, with delisted names included, "
+               "the value-plus-quality subset (book/market, gross profit/assets, accruals, "
+               f"Ohlson O) put the top fifth about {_fig_text(_fig, 'four_signal_mean')} points "
+               "a year above the average member, in "
+               f"{_fig.get('four_signal_mean_years', 'N/A')} years. That is the mean of the "
+               "yearly rows; all years together compound to "
+               f"{_fig_text(_fig, 'four_signal_big')} points. After six tests the correction "
+               f"makes p about {_fig_p(_fig, 'four_signal_p_adj6')}: a ranking aid, not a "
+               "proven edge.")
 
 
 def render_key_numbers(item_data):
@@ -6345,6 +6358,14 @@ def run_scheduled_headless():
     print("Live sector P/E:", pe_table or "none (fixed table used)")
 
     log_scan(df)
+    # Keep the whole run as well as the log row. A later backtest needs every
+    # number the screen saw that day, not only the first slice of the index.
+    try:
+        archive = _helper("scan_archive")
+        if archive is not None:
+            print(f"Full scan saved: {archive.save_scan(df, slot=f'slot{slice_no + 1}').name}")
+    except Exception as exc:
+        print(f"Full scan not saved: {exc}")
     top10 = build_top10_portfolio(df, budget=100.0)
     excel_data = to_excel_bytes(df, top10)
     excel_name = f"Stock_Genie_{datetime.date.today().isoformat()}.xlsx"
@@ -6467,6 +6488,19 @@ st.markdown(
     unsafe_allow_html=True,
 )
 st.caption("16-Test Audit • Macro Forecaster • Pullback Guardrail • Excludes K-1 Partnerships")
+
+# Ten tabs do not fit a phone. Let the tab strip scroll sideways, so it cannot
+# push the page wider than the screen.
+st.markdown(
+    "<style>@media (max-width: 760px) {"
+    "div[data-baseweb='tab-list'], div[role='tablist'] {"
+    "flex-wrap: nowrap !important; overflow-x: auto !important;"
+    "scrollbar-width: thin; padding-bottom: 4px; }"
+    "div[data-baseweb='tab-list'] button, div[role='tablist'] button {"
+    "flex: 0 0 auto; }"
+    "}</style>",
+    unsafe_allow_html=True,
+)
 
 macro = fetch_macro_regime()
 
@@ -6970,7 +7004,7 @@ if "scan_df" in st.session_state:
         st.caption(f"**Saved data in the repo** — {data_line}. The daily update refreshes "
                    "these files.")
 
-    tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8, tab9, tab10 = st.tabs([
+    tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8, tab9, tab10, tab11 = st.tabs([
         "🏆 Top 10",
         "💎 Core Quality",
         "⚡ Tactical",
@@ -6981,6 +7015,7 @@ if "scan_df" in st.session_state:
         "🏅 Test Leaders",
         "🏛️ The Whole Record",
         "📰 New Filings",
+        "🧩 Build Your Screen",
     ])
 
     with tab8:
@@ -6991,6 +7026,14 @@ if "scan_df" in st.session_state:
 
     with tab10:
         render_filings()
+
+    with tab11:
+        # Your own limits, then your own weights. The helper holds the logic.
+        helper = _helper("screen_ui")
+        if helper is None:
+            st.info("The screen builder is missing (tools/screen_ui.py).")
+        else:
+            helper.render_screen_builder(df)
 
     with tab1:
         c_bz, c_div = st.columns([1, 2])
@@ -7139,13 +7182,19 @@ if "scan_df" in st.session_state:
                     st.dataframe(new_best[["Rank", "Ticker", "Price", "Composite Score",
                                            "Method Score", "Status", "Industry", "Company"]],
                                  width="stretch", hide_index=True)
+                    _fig = app_figures()
                     st.caption("Every stock is scored against the other stocks in today's scan, not "
-                               "against a fixed cut-off. Measured on 4,731 company-years "
-                               "(2010-2025, delisted names included): the value-plus-quality subset "
-                               "(book/market, gross profit/assets, accruals, Ohlson O) beat the average "
-                               "member by about 4.8 points a year, in about 10 of 16 years. After "
-                               "six tests that is p about 0.24, so it is a ranking aid, not a proven "
-                               "edge. See data/figures.json for the exact numbers.")
+                               "against a fixed cut-off. Measured on "
+                               f"{_fig_text(_fig, 'panel_rows')} company-years (delisted names "
+                               "included): the value-plus-quality subset (book/market, gross "
+                               "profit/assets, accruals, Ohlson O) beat the average member by "
+                               f"about {_fig_text(_fig, 'four_signal_mean')} points a year, in "
+                               f"{_fig.get('four_signal_mean_years', 'N/A')} years. That is the "
+                               "mean of the yearly rows; all years together compound to "
+                               f"{_fig_text(_fig, 'four_signal_big')} points. After six tests the "
+                               f"correction makes p about {_fig_p(_fig, 'four_signal_p_adj6')}, "
+                               "so it is a ranking aid, not a proven edge. See data/figures.json "
+                               "for the exact numbers.")
             vq_top = get_top_value_quality(df, top_n=3)
             with st.expander(f"💵 Value + Quality — Top {len(vq_top)} Passers", expanded=True):
                 if vq_top.empty:
@@ -7177,6 +7226,13 @@ if "scan_df" in st.session_state:
             if st.button("💾 Save Current Scan Snapshot", key="save_snap_btn"):
                 before = len(read_scan_log())
                 log_scan(df)
+                try:
+                    archive = _helper("scan_archive")
+                    if archive is not None:
+                        saved = archive.save_scan(df, slot="manual")
+                        st.caption(f"Full scan saved: {saved.name}")
+                except Exception as exc:
+                    st.warning(f"The full scan was not saved: {exc}")
                 if len(read_scan_log()) > before:
                     st.success("Snapshot saved to scan_log.csv!")
                 else:
@@ -7205,6 +7261,8 @@ if "scan_df" in st.session_state:
             st.download_button("📥 Export Snapshot CSV", snap_sub.to_csv(index=False).encode("utf-8"), f"snapshot_{sel_d}.csv", "text/csv")
         else:
             st.info("No snapshots saved yet. Click 'Save Current Scan Snapshot' above to record your first baseline.")
+        st.caption("Every scan is kept in full under cache/scans, one file per run, with an index. "
+                   "See reports/scans.md for the list. This is the data a later backtest reads.")
 
     st.caption(f"⚠️ {DISCLAIMER}")
     excel_data = to_excel_bytes(df, top10)

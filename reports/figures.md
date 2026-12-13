@@ -1,6 +1,6 @@
 # Headline figures
 
-Written by `tools/build_figures.py` at 2026-12-13T03:28 UTC (UTC, not local time). The app reads this file instead of keeping its own copy.
+Written by `tools/build_figures.py` at 2026-12-13T03:41 UTC (UTC, not local time). The app reads this file instead of keeping its own copy.
 
 | Key | Value |
 |---|---|
@@ -33,6 +33,9 @@ Written by `tools/build_figures.py` at 2026-12-13T03:28 UTC (UTC, not local time
 | `walk_forward_windows_total` | 2 |
 | `bootstrap_low` | 2.4 |
 | `bootstrap_high` | 9.1 |
+| `four_signal_mean` | 4.8 |
+| `four_signal_mean_years` | 10/16 |
+| `four_signal_p_adj6` | 0.24 |
 | `index_return_pct` | 14.1 |
 | `four_signal_return` | 19.8 |
 | `alpha_pct` | -1.1 |
@@ -52,6 +55,7 @@ Written by `tools/build_figures.py` at 2026-12-13T03:28 UTC (UTC, not local time
 | survivorship.md | 2026-12-13T03:28:34 |
 | factor_check.md | 2026-12-13T03:28:43 |
 | point_in_time.md | 2026-12-13T02:07:23 |
+| preset_methods.md | 2026-12-13T02:14:05 |
 | data/panel.csv | 2026-12-13T02:08:39 |
 | data/panel_mid.csv | 2026-12-13T02:14:48 |
 

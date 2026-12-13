@@ -50,6 +50,7 @@ REQUIRED = [
     "index_return_pct", "alert_buy_count", "alert_sell_count",
     "alerts_logged_days", "four_signal_return", "alpha_pct",
     "pit_rows_checked", "pit_change_5_pct",
+    "four_signal_mean", "four_signal_mean_years", "four_signal_p_adj6",
 ]
 
 
@@ -153,6 +154,38 @@ def _alpha() -> float | None:
     return None
 
 
+def _preset_short_list() -> dict:
+    """The frozen mix on the six-method short list, read from its own report.
+
+    Two reports carry two honest summaries of the same method. factor_lab.md
+    gives the compounded all-years spread (+4.0). preset_methods.md gives the
+    mean of the yearly spreads (+4.8) and the correction for six chosen tests.
+    The app quotes both, so this file must hold both, and the app must say which
+    one it means.
+    """
+    out = {"four_signal_mean": None, "four_signal_mean_years": None,
+           "four_signal_p_adj6": None}
+    for line in _read(REPORTS / "preset_methods.md").splitlines():
+        if not line.startswith("| Book/market + gross profit/assets + accruals + Ohlson O |"):
+            continue
+        # cells[0] is the method name. Then: mean, all years, years beaten,
+        # turnover, t, p, p after 6 tests.
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 8:
+            return out
+        m = re.fullmatch(r"([+-]?\d+\.\d) pts", cells[1])
+        if m:
+            out["four_signal_mean"] = round(float(m.group(1)), 1)
+        if re.fullmatch(r"\d+/\d+", cells[3]):
+            out["four_signal_mean_years"] = cells[3]
+        try:
+            out["four_signal_p_adj6"] = round(float(cells[7]), 2)
+        except ValueError:
+            pass
+        return out
+    return out
+
+
 def _point_in_time() -> dict:
     """How often a filed number changed later: rows checked and the >5% share."""
     text = _read(REPORTS / "point_in_time.md")
@@ -252,6 +285,7 @@ def main() -> None:
     fig["single_best_mid"] = single_mid
 
     fig.update(_robustness())
+    fig.update(_preset_short_list())
     fig["index_return_pct"] = _index_return()
     fig["four_signal_return"] = _four_signal_return()
     fig["alpha_pct"] = _alpha()
@@ -260,6 +294,7 @@ def main() -> None:
 
     sources = ["factor_lab.csv", "factor_lab_mid.csv", "robustness.md", "alerts.md",
                "factor_lab.md", "survivorship.md", "factor_check.md", "point_in_time.md",
+               "preset_methods.md",
                "data/panel.csv", "data/panel_mid.csv"]
     fig["source_files"] = [
         {"file": s, "mtime": datetime.datetime.fromtimestamp(

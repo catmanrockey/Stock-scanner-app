@@ -1,9 +1,16 @@
 name: Weekday Stock Scanner Alerts
 on:
-  schedule:
-    - cron: "30 14 * * 1-5"
-    - cron: "0 17 * * 1-5"
-    - cron: "30 19 * * 1-5"
+  # OFF on purpose, 2026-12-13: the owner is still collecting research data and
+  # does not want the free API limits spent on weekday scans yet.
+  # To turn the three weekday scans back on, uncomment the three cron lines.
+  # Times are UTC. New York is 5 hours behind in winter, 4 in summer:
+  #   30 14 -> 9:30 am New York
+  #    0 17 -> 12:00 pm New York
+  #   30 19 -> 2:30 pm New York in winter, 3:30 pm in summer
+  # schedule:
+  #   - cron: "30 14 * * 1-5"
+  #   - cron: "0 17 * * 1-5"
+  #   - cron: "30 19 * * 1-5"
   workflow_dispatch:
 
 permissions:
@@ -69,6 +76,7 @@ jobs:
         run: |
           python tools/build_figures.py
           python tools/record_report.py
+          python tools/scan_archive.py
 
       # The runner disk is thrown away after each run, so the scan history, the
       # "already alerted today" list and the scorecard must go back into the repo
@@ -79,8 +87,9 @@ jobs:
           git config user.name "data bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for f in cache/scan_log.csv cache/sell_log.csv cache/alerted_*.txt \
-                   reports/alerts.md reports/alerts.csv data/figures.json \
-                   data/record.json reports/figures.md reports/record.md; do
+                   cache/scans reports/alerts.md reports/alerts.csv data/figures.json \
+                   data/record.json reports/figures.md reports/record.md \
+                   reports/scans.md; do
             [ -e "$f" ] && git add "$f"
           done
           if git diff --staged --quiet; then
