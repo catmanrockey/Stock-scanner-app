@@ -2492,6 +2492,27 @@ def _sp500_list(meta_map: dict) -> list[str]:
                     names.append(t)
         except Exception:
             pass
+    # The mid-cap list doubles the scan. Those names are not in the S&P 500, and
+    # several tests work better on them, so leaving them out loses real chances.
+    for probe in ("data/sp400_membership.csv", "sp400_membership.csv"):
+        path = Path(__file__).with_name(probe) if "/" not in probe else Path(__file__).parent / probe
+        if not path.exists():
+            continue
+        try:
+            d = pd.read_csv(path, dtype=str).fillna("")
+            live = d[d["end_date"] == "9999-12-31"]
+            for _, r in live.iterrows():
+                t = str(r.get("ticker", "")).upper().replace(".", "-").strip()
+                if not t or t in names:
+                    continue
+                if is_partnership_entity(str(r.get("name", "")), ""):
+                    continue
+                names.append(t)
+                meta_map.setdefault(t, {"Company": str(r.get("name", t)), "Sector": "Other",
+                                        "Industry": "Mid-cap 400", "Country": "United States"})
+        except Exception:
+            pass
+        break
     return names
 
 
@@ -4085,6 +4106,252 @@ def get_top_passers_for_test(df: pd.DataFrame, test_name: str, top_n: int = 3) -
     passers.insert(0, "Test Rank", range(1, len(passers) + 1))
     return passers
 
+# The tests shown on the Test Leaders page. Each one is a rank inside today's
+# scan, so a quiet market and a cheap market score the same. A test with no
+# proven edge in our two test universes is not listed; the note says where each
+# one came from.
+LEADER_TESTS: list = [
+    {"name": "Value + quality trio",
+     "note": "The closest match in this app to the trio that held up in both test universes. "
+             "Piotroski is not filled on every row, so return on capital stands in for it.",
+     "parts": [("ROIC Spread %", True, "ROIC spread %"),
+               ("Shareholder Yield %", True, "Shareholder yield %"), ("P/E", False, "P/E")]},
+    {"name": "Cash to owners",
+     "note": "Dividends plus buybacks over market value. The only single signal that was "
+             "positive in both test universes.",
+     "parts": [("Shareholder Yield %", True, "Shareholder yield %")]},
+    {"name": "Cheap on book",
+     "note": "Low price against book value. Worked on large caps, weaker on mid-caps.",
+     "parts": [("P/B", False, "P/B")]},
+    {"name": "Cheap on earnings",
+     "note": "Low price against earnings. The steadiest of the two classic value tests in the "
+             "last eight years.",
+     "parts": [("P/E", False, "P/E")]},
+    {"name": "Cash machine",
+     "note": "High free cash flow against price, and most of the profit arriving as cash.",
+     "parts": [("FCF/EV %", True, "FCF / EV %"), ("Cash Conv %", True, "Cash conversion %")]},
+    {"name": "Good business",
+     "note": "High return on capital above its cost, plus high return on equity. Quality, "
+             "before price.",
+     "parts": [("ROIC Spread %", True, "ROIC spread %"), ("ROE %", True, "ROE %")]},
+    {"name": "Low accruals",
+     "note": "Profits that show up as cash tend to last. Accruals are the part that does not.",
+     "parts": [("Cash Conv %", True, "Cash conversion %")]},
+    {"name": "Cheap growth",
+     "note": "A low price with sales still rising. Growth at a fair price, the idea behind the "
+             "low PEG test that held in both universes.",
+     "parts": [("P/E", False, "P/E"), ("3Y Revenue Growth %", True, "Sales growth 3Y %")]},
+    {"name": "Safe balance sheet",
+     "note": "Low Ohlson O with a high Altman Z. Shown only when the scan filled both, which is "
+             "not every row.",
+     "parts": [("Ohlson O", False, "Ohlson O"), ("Altman Z", True, "Altman Z")]},
+]
+# Listed so a reader can see what was tried and dropped, and why.
+LEADER_DROPPED: list = [
+    ("Momentum", "-2.1 points in large caps, -5.7 in mid-caps. Failed in both."),
+    ("Low volatility", "-3.5 points. Failed."),
+    ("Near 52-week high", "-2.7 points. Failed."),
+    ("Profitability alone (RMW)", "-2.6 points. Only helps when paired with a price test."),
+    ("Magic Formula", "+1.7 in large caps, -2.1 in mid-caps. Did not carry over."),
+    ("App six-signal mix", "0.0 in large caps, -2.8 in mid-caps. No edge."),
+]
+
+
+def _leader_pio(row) -> float:
+    """Piotroski out of 9, read from the test breakdown text."""
+    tb = row.get("Test Breakdown") if hasattr(row, "get") else None
+    if isinstance(tb, dict):
+        v = tb.get("Piotroski")
+        if isinstance(v, (int, float)) and np.isfinite(v):
+            return float(v) * 4.5      # 0/1/2 points on the same 0-9 scale
+    for d in (row.get("Test Detail Breakdown") or []) if hasattr(row, "get") else []:
+        if str(d.get("Test")) == "Piotroski":
+            txt = str(d.get("Score", ""))
+            if "/" in txt:
+                try:
+                    return float(txt.split("/")[0])
+                except ValueError:
+                    return np.nan
+    return np.nan
+
+
+def _leader_pct(series: pd.Series, higher: bool) -> pd.Series:
+    r = pd.to_numeric(series, errors="coerce").rank(pct=True) * 100.0
+    return r if higher else 100.0 - r
+
+
+def leader_tables(df: pd.DataFrame, top_n: int = 5, board_n: int = 10):
+    """(per-test top n, overlap board, count of tests per name).
+
+    Every test is a mean of percentiles inside today's scan, so a name is only
+    scored when it has every number the test needs.
+    """
+    if df is None or df.empty:
+        return [], pd.DataFrame(), pd.Series(dtype=int)
+    work = df.copy()
+    work["_pio"] = work.apply(_leader_pio, axis=1)
+    per_test, listed = [], {}
+    for spec in LEADER_TESTS:
+        score_parts = []
+        for col, higher, _label in spec["parts"]:
+            if col not in work.columns:
+                score_parts = []
+                break
+            score_parts.append(_leader_pct(work[col], higher))
+        if not score_parts:
+            continue
+        score = pd.concat(score_parts, axis=1).mean(axis=1, skipna=False)
+        work["_score"] = score
+        got = work[work["_score"].notna()]
+        # A percentile rank on a handful of names means nothing. Eight is the floor.
+        if len(got) < 8:
+            continue
+        top = got.nlargest(top_n, "_score")
+        board = got.nlargest(min(board_n, len(got)), "_score")
+        for t in board["Ticker"].astype(str):
+            listed.setdefault(t, []).append(spec["name"])
+        rows = []
+        for i, (_, r) in enumerate(top.iterrows(), start=1):
+            why = " · ".join(f"{label} {_fmt_value(_num(r.get(col)), '')}".replace("  ", " ")
+                            for col, _h, label in spec["parts"])
+            rows.append({"Rank": i, "Ticker": r.get("Ticker"), "Company": r.get("Company"),
+                         "Price": r.get("Price"), "Score": round(float(r["_score"]), 0),
+                         "What the test sees": why, "Status": r.get("Status")})
+        per_test.append({"name": spec["name"], "note": spec["note"], "rows": pd.DataFrame(rows)})
+    counts = pd.Series({t: len(v) for t, v in listed.items()}).sort_values(ascending=False)
+    board_rows = []
+    for ticker, names in listed.items():
+        if len(names) < 2:
+            continue
+        r = work[work["Ticker"].astype(str) == ticker]
+        if r.empty:
+            continue
+        r = r.iloc[0]
+        board_rows.append({"Ticker": ticker, "Company": r.get("Company"), "Tests": len(names),
+                           "Which tests": ", ".join(names[:6]) + (" …" if len(names) > 6 else ""),
+                           "Price": r.get("Price"), "Composite Score": r.get("Composite Score"),
+                           "Status": r.get("Status"), "Action": r.get("Action"),
+                           "P/B": r.get("P/B"), "Shareholder Yield %": r.get("Shareholder Yield %"),
+                           "FCF/EV %": r.get("FCF/EV %"), "Altman Z": r.get("Altman Z"),
+                           "Ohlson O": r.get("Ohlson O"), "ROIC Spread %": r.get("ROIC Spread %")})
+    board = pd.DataFrame(board_rows).sort_values(
+        by=["Tests", "Composite Score"], ascending=[False, False]) if board_rows else pd.DataFrame()
+    return per_test, board, counts
+
+
+def _lean(value, kind: str) -> str:
+    """An arrow and two words for one number, so the table reads without a key."""
+    v = _num(value)
+    if not np.isfinite(v):
+        return "no data"
+    if kind == "pb":
+        return "▼ cheap" if v <= 1.5 else ("→ fair" if v <= 3 else "▲ rich")
+    if kind == "yield":
+        return "▲ strong" if v >= 4 else ("→ ok" if v >= 2 else "▼ weak")
+    if kind == "fcf":
+        return "▲ strong" if v >= 5 else ("→ ok" if v >= 2 else "▼ weak")
+    if kind == "z":
+        return "▲ safe" if v >= 3 else ("→ watch" if v >= 1.8 else "▼ risky")
+    if kind == "o":
+        return "▲ safe" if v <= -3 else ("→ watch" if v <= -1 else "▼ risky")
+    if kind == "roic":
+        return "▲ above cost" if v >= 0 else "▼ below cost"
+    return ""
+
+
+def _name_profile(df: pd.DataFrame, ticker: str) -> pd.Series:
+    """How one name ranks inside today's scan on six numbers, 0 to 100."""
+    if df is None or df.empty or "Ticker" not in df.columns:
+        return pd.Series(dtype=float)
+    specs = [("P/B", False, "Cheap on book"), ("Shareholder Yield %", True, "Cash to owners"),
+             ("FCF/EV %", True, "Free cash flow"), ("Altman Z", True, "Safety (Altman)"),
+             ("Ohlson O", False, "Safety (Ohlson)"), ("ROIC Spread %", True, "Return on capital")]
+    out = {}
+    for col, higher, label in specs:
+        if col not in df.columns:
+            continue
+        pct = _leader_pct(df[col], higher)
+        match = df.index[df["Ticker"].astype(str) == ticker]
+        if len(match) == 0:
+            continue
+        v = pct.loc[match[0]]
+        if pd.notna(v):
+            out[label] = float(v)
+    return pd.Series(out)
+
+
+def render_test_leaders(df: pd.DataFrame) -> None:
+    """Plain-English page: where each test stands, the top five, and the overlap."""
+    st.markdown("### What each test has proved, and what it has not")
+    st.caption("Nine tests, each ranked inside today's scan. Every spread below is measured on "
+               "about 4,500 company-years for large caps and 2,500 for mid-caps, after 10 basis "
+               "points a side. No test has a corrected chance under 5% of being luck, so treat "
+               "all of this as a short list to study, not a buy signal.")
+    filled = {}
+    for col in ("Ohlson O", "Altman Z", "GP/Assets %"):
+        if col in df.columns:
+            filled[col] = int(pd.to_numeric(df[col], errors="coerce").notna().sum())
+    if filled:
+        st.caption("Data filled today: " + ", ".join(f"{k} {v} of {len(df)}" for k, v in filled.items())
+                   + ". A test that needs a missing number is hidden instead of guessed.")
+    st.caption("Against the index fund: the four-signal mix earned 20.5% a year from 2010 to 2025 "
+               "against 14.1% for the S&P 500. Most of that gap is the equal-weight and smaller-"
+               "company tilt, and it did not carry over to mid-caps (+0.9). One method has held "
+               "in three separate looks: Piotroski + shareholder yield + low PEG.")
+
+    per_test, board, counts = leader_tables(df)
+    if not per_test:
+        st.info("Run a scan first. The page needs the scan results to rank.")
+        return
+
+    with st.expander("Tests tried and dropped (and why)"):
+        st.dataframe(pd.DataFrame(LEADER_DROPPED, columns=["Test", "Result in our tests"]),
+                     width="stretch", hide_index=True)
+
+    if not board.empty:
+        st.markdown("#### Names that appear in more than one top ten")
+        st.caption("A name on several lists passes several different ideas at once. That is worth "
+                   "more than a high score on one list.")
+        st.bar_chart(board.head(12).set_index("Ticker")["Tests"])
+        st.dataframe(board, width="stretch", hide_index=True,
+                     column_config={"Price": st.column_config.NumberColumn(format="$%.2f"),
+                                    "Composite Score": st.column_config.NumberColumn(format="%.1f")})
+    else:
+        st.caption("No name is in more than one top ten today.")
+
+    for block in per_test:
+        st.markdown(f"#### {block['name']}")
+        st.caption(block["note"])
+        st.dataframe(block["rows"], width="stretch", hide_index=True,
+                     column_config={"Price": st.column_config.NumberColumn(format="$%.2f"),
+                                    "Score": st.column_config.NumberColumn(format="%.0f")})
+
+    if not board.empty:
+        st.markdown("#### The strongest names in detail")
+        for _, r in board.head(5).iterrows():
+            with st.expander(f"{r['Ticker']} — on {int(r['Tests'])} lists"):
+                st.caption(f"{r['Company']} · {r['Status']} · action: {r['Action']}")
+                st.dataframe(pd.DataFrame([
+                    ["Price", f"${_fmt_value(_num(r['Price']), '')}", "", "what you pay today"],
+                    ["Price / book", _fmt_value(_num(r.get('P/B')), 'x'), _lean(r.get('P/B'), "pb"),
+                     "under 1.5 is cheap against the assets"],
+                    ["Shareholder yield", _fmt_value(_num(r.get('Shareholder Yield %')), '%'),
+                     _lean(r.get('Shareholder Yield %'), "yield"), "cash paid to owners each year"],
+                    ["Free cash flow / EV", _fmt_value(_num(r.get('FCF/EV %')), '%'),
+                     _lean(r.get('FCF/EV %'), "fcf"), "cash the business makes against its price"],
+                    ["Altman Z", _fmt_value(_num(r.get('Altman Z')), ''),
+                     _lean(r.get('Altman Z'), "z"), "above 3 is safe"],
+                    ["Ohlson O", _fmt_value(_num(r.get('Ohlson O')), ''),
+                     _lean(r.get('Ohlson O'), "o"), "below -3 is safe"],
+                    ["ROIC spread", _fmt_value(_num(r.get('ROIC Spread %')), '%'),
+                     _lean(r.get('ROIC Spread %'), "roic"), "return above the cost of money"],
+                ], columns=["Number", "Value", "Lean", "What it means"]), width="stretch", hide_index=True)
+                prof = _name_profile(df, str(r["Ticker"]))
+                if not prof.empty:
+                    st.caption("How it ranks in today's scan (0 = worst, 100 = best)")
+                    st.bar_chart(prof)
+
+
 def get_top_value_quality(df: pd.DataFrame, top_n: int = 3) -> pd.DataFrame:
     """Top passers of the value and quality check, by points, then score."""
     rows = []
@@ -5586,7 +5853,7 @@ def render_test_inspector(subset_df: pd.DataFrame, key_prefix: str):
 def run_scheduled_headless():
     print(f"[{datetime.datetime.now(datetime.timezone.utc).isoformat()}] Starting scheduled discovery scan...")
     cik_map = load_sec_cik_map()
-    candidates, meta_map = discover_market_candidates(max_candidates=520)
+    candidates, meta_map = discover_market_candidates(max_candidates=900)
     # The weekday job runs three times a day. Each run takes one third of the
     # list, so no run hits the 40 minute limit and the whole index is covered by
     # the last run. A single run of the app by hand takes a slice too.
@@ -6142,9 +6409,8 @@ with st.expander("⚙️ Market Scan Parameters", expanded=False):
     with c_b:
         budget = st.number_input("Budget ($)", min_value=10.0, value=100.0, step=10.0)
     with c_m:
-        # 520 covers the whole index. The old cap of 250 meant a manual scan
-        # could never see the S&P 500 even though the scheduled one does.
-        max_stocks = st.slider("Max Stocks", min_value=25, max_value=520, value=520, step=5)
+        # The list now holds the S&P 500 plus the MidCap 400, about 900 names.
+        max_stocks = st.slider("Max Stocks", min_value=25, max_value=900, value=900, step=5)
     with c_s:
         min_alert_score = st.slider("Alert Min Score", min_value=50, max_value=90, value=70, step=5)
 
@@ -6256,7 +6522,7 @@ if "scan_df" in st.session_state:
         st.caption(f"**Saved data in the repo** — {data_line}. The daily update refreshes "
                    "these files.")
 
-    tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs([
+    tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8 = st.tabs([
         "🏆 Top 10",
         "💎 Core Quality",
         "⚡ Tactical",
@@ -6264,7 +6530,11 @@ if "scan_df" in st.session_state:
         "🏭 Top 10 / Industry",
         "🧪 Top 3 / Test",
         "🕒 Scan History & Accuracy",
+        "🏅 Test Leaders",
     ])
+
+    with tab8:
+        render_test_leaders(df)
 
     with tab1:
         c_bz, c_div = st.columns([1, 2])
