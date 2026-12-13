@@ -40,21 +40,13 @@ SIMPLE_PAIR = {"book/market": 1.0, "gross profit/assets": 1.0}
 N_BOOT = 2000
 SEED = 7
 
-# name: (column, higher is better) -- same table as method_search.py
-SIGNALS = {
-    "book/market": ("bm", True),
-    "earnings yield": ("ey", True),
-    "gross profit/assets": ("gpa", True),
-    "Piotroski": ("fscore", True),
-    "accruals": ("accruals", False),
-    "Ohlson O": ("ohlson", False),
-    "shareholder yield": ("sy", True),
-    "ROA": ("roa", True),
-    "momentum": ("mom", True),
-    "low PEG": ("peg", False),
-    "low volatility": ("vol", False),
-    "near 52w high": ("prox", True),
-}
+# The 12 signals this report needs, read from the one shared table. The other
+# 11 exist for other tools; this report keeps its own short list on purpose.
+from signals import SIGNALS as SIGNALS_ALL  # noqa: E402
+SIGNALS = {k: SIGNALS_ALL[k] for k in (
+    "book/market", "earnings yield", "gross profit/assets", "Piotroski",
+    "accruals", "Ohlson O", "shareholder yield", "ROA", "momentum",
+    "low PEG", "low volatility", "near 52w high")}
 CLIP = {"bm": (-0.5, 5.0), "ey": (-50, 50), "gpa": (-1, 2), "sy": (-20, 20),
         "accruals": (-1, 1)}
 

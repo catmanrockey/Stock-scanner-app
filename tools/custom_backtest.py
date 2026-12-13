@@ -39,8 +39,9 @@ RESULTS = ROOT / "reports" / "factor_lab.csv"
 TOLERANCE = 0.15          # points a year between this engine and the saved CSV
 MIN_HOLDINGS = 8          # same floor as method_search.py
 
-FROZEN = [("book/market", 1.0, True), ("gross profit/assets", 1.0, True),
-          ("accruals", 1.0, False), ("Ohlson O", 1.0, False)]
+from signals import FROZEN_MIX, SIGNALS as SHARED_SIGNALS  # noqa: E402
+
+FROZEN = [(name, weight, SHARED_SIGNALS[name][1]) for name, weight in FROZEN_MIX.items()]
 
 SIGNAL_HELP = {
     "book/market": "book value over price. A higher number means cheaper.",
@@ -105,7 +106,8 @@ def load_panel(universe: str = "large") -> pd.DataFrame:
 
 
 def signal_names() -> list[str]:
-    return list(method_search().SIGNALS)
+    """The shared table, in its own order, not a second copy."""
+    return list(SHARED_SIGNALS)
 
 
 def score(d: pd.DataFrame, picks: list[tuple[str, float, bool]]) -> pd.Series:

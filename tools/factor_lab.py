@@ -24,6 +24,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from signals import FROZEN_MIX
+
 ROOT = Path(__file__).resolve().parent.parent
 REPORT = ROOT / "reports" / "factor_lab.md"
 
@@ -64,8 +66,8 @@ PRESETS = {
                                           "shareholder yield": 1.0},
     "Quality growth (ROA + gross profit)": {"ROA": 1.0, "gross profit/assets": 1.0},
     "52-week high momentum (George-Hwang)": {"near 52w high": 1.0},
-    "App four-signal mix": {"book/market": 1.0, "gross profit/assets": 1.0,
-                            "accruals": 1.0, "Ohlson O": 1.0},
+    # The frozen method, from the one shared table.
+    "App four-signal mix": dict(FROZEN_MIX),
     "App six-signal mix": {"book/market": 1.0, "earnings yield": 1.0, "Piotroski": 1.0,
                            "accruals": 1.0, "gross profit/assets": 1.0, "Ohlson O": 1.0},
 }

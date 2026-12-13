@@ -26,6 +26,7 @@ Usage:
 """
 import glob
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -179,9 +180,10 @@ def check_weights() -> None:
             if unknown:
                 bad.append(f"{source}: {name} uses {sorted(unknown)}")
 
-    # One method is frozen for the forward record. It must be the same everywhere.
-    frozen = {"book/market": 1.0, "gross profit/assets": 1.0,
-              "accruals": 1.0, "Ohlson O": 1.0}
+    # One method is frozen for the forward record. It must be the same everywhere,
+    # and it must be the mix in tools/signals.py, not a copy that drifted.
+    sys.path.insert(0, str(ROOT / "tools"))
+    from signals import FROZEN_MIX as frozen
     copies = (("factor_lab", lab.PRESETS.get("App four-signal mix")),
               ("survivorship", surv.METHODS.get("App four-signal mix")),
               ("preset_methods", dict(short.PRESETS).get(

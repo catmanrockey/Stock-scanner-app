@@ -21,13 +21,15 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from signals import FROZEN_MIX
+
 ROOT = Path(__file__).resolve().parent.parent
 REPORT = ROOT / "reports" / "survivorship.md"
 MEMBERSHIP = ROOT / "sp500_membership.csv"
 
 METHODS = {
-    "App four-signal mix": {"book/market": 1.0, "gross profit/assets": 1.0,
-                            "accruals": 1.0, "Ohlson O": 1.0},
+    # The frozen method, from the one shared table.
+    "App four-signal mix": dict(FROZEN_MIX),
     "Piotroski + shareholder yield + low PEG": {"Piotroski": 1.0,
                                                 "shareholder yield": 1.0,
                                                 "low PEG": 1.0},

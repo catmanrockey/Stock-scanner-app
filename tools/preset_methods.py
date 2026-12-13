@@ -19,6 +19,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from signals import FROZEN_MIX
+
 ROOT = Path(__file__).resolve().parent.parent
 REPORT = ROOT / "reports" / "preset_methods.md"
 
@@ -30,8 +32,8 @@ PRESETS = [
     ("Book/market + gross profit/assets", {BM: 1.0, GPA: 1.0}),
     ("Book/market + earnings yield", {BM: 1.0, EY: 1.0}),
     ("Piotroski + book/market", {PIO: 1.0, BM: 1.0}),
-    ("Book/market + gross profit/assets + accruals + Ohlson O",
-     {BM: 1.0, GPA: 1.0, ACC: 1.0, OHL: 1.0}),
+    # The frozen method, from the one shared table.
+    ("Book/market + gross profit/assets + accruals + Ohlson O", dict(FROZEN_MIX)),
     ("Six-signal app mix", {BM: 1.0, EY: 1.0, PIO: 1.0, ACC: 1.0, GPA: 1.0, OHL: 1.0}),
 ]
 

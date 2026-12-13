@@ -49,32 +49,9 @@ def freeze_guard(force: bool) -> bool:
 
 RESULTS = ROOT / "reports" / "method_search.csv"
 
-# name: (column, higher is better)
-SIGNALS = {
-    "book/market": ("bm", True),
-    "earnings yield": ("ey", True),
-    "gross profit/assets": ("gpa", True),
-    "Piotroski": ("fscore", True),
-    "accruals": ("accruals", False),
-    "Ohlson O": ("ohlson", False),
-    "shareholder yield": ("sy", True),
-    "ROA": ("roa", True),
-    "momentum": ("mom", True),
-    "low PEG": ("peg", False),
-    "low volatility": ("vol", False),
-    "near 52w high": ("prox", True),
-    "momentum 12-1": ("mom12_1", True),
-    "one-month reversal": ("rev1m", False),
-    "MAX lottery": ("max_ret", False),
-    "low asset growth": ("asset_growth", False),
-    "low net operating assets": ("noa", False),
-    "low share issuance": ("shares_chg", False),
-    "cash flow/assets": ("cfo_a", True),
-    "free cash flow/assets": ("fcf_a", True),
-    "ROIC": ("roic", True),
-    "gross margin": ("gp_margin", True),
-    "Altman Z": ("altman", True),
-}
+# The signal table lives in one file, so every report and tool reads the same
+# columns and the same direction. See tools/signals.py.
+from signals import SIGNALS  # noqa: E402  (kept where the table used to sit)
 # Units in data/panel.csv: book/market, gross profit/assets, accruals, ROA and
 # momentum are ratios; earnings yield and shareholder yield are percent.
 CLIP = {"bm": (-0.5, 5.0), "ey": (-50, 50), "gpa": (-1, 2), "sy": (-20, 20),
