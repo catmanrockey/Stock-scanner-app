@@ -289,13 +289,29 @@ def main() -> None:
         + (f" (e.g. {stale[:4]})" if stale else ""))
 
     # ------------------------------------------------------ two price sources
+    def complete_month_ends(s: pd.Series) -> pd.Series:
+        """Month-end prices, but only for months the series really reaches.
+
+        A series that stops on 22 July (a delisting, a takeover) must not be
+        compared with a full July: the partial month looks like a big move that
+        never happened. That false gap once failed the cross-check on X.
+        """
+        out = {}
+        for period, part in s.groupby(s.index.to_period("M")):
+            end = period.to_timestamp(how="end").normalize()
+            if (end - part.index[-1]).days <= 5:
+                out[period] = float(part.iloc[-1])
+        series_out = pd.Series(out)
+        series_out.index = series_out.index.to_timestamp("M")
+        return series_out
+
     both = {t: v for t, v in series.items() if len(v) == 2}
     if both:
         worst = []
         corrs = []
         for ticker, v in both.items():
-            m = pd.concat([v["yahoo"].resample("ME").last(),
-                           v["tiingo"].resample("ME").last()], axis=1).dropna()
+            m = pd.concat([complete_month_ends(v["yahoo"]),
+                           complete_month_ends(v["tiingo"])], axis=1).dropna()
             if len(m) < 24:
                 continue
             r = m.pct_change().dropna()
