@@ -54,7 +54,11 @@ point-in-time fundamentals and prices for companies that have left the index.
 | MarketParquet | Free sample is the last 365 days only; the archive is paid |
 | Kaggle Arandkei delisted archive | CC BY 4.0, but a Kaggle account is needed to download |
 | Wayback Machine Yahoo CSVs | Possible, slow, and the pages are incomplete |
-| Tiingo free plan | Used, 500 symbols a month, running hourly until the cap |
+| Tiingo free plan | Used, 500 symbols a month. It answers 404 for all 47 delisted names, so it cannot fill them |
+| Massive (Polygon) free key | Recent dates only: 2023 and 2024 answer 403, 2026 returns data. No use for 2010-2025 |
+| SEC companyfacts for 40 membership CIKs | The filer exists, the fact set does not: submissions 200, companyfacts 404 |
+
+Details and request counts: `reports/free_source_tests.md`.
 
 ## What not to send
 
