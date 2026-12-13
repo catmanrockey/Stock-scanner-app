@@ -1,8 +1,8 @@
 # S&P 500 members with no panel row
 
-Measured 2026-12-13 from `sp500_membership.csv`, `cache/` and `data/panel.csv`. **145** members have no row; **31** of them have no price file at all.
+Measured 2026-12-13 from `sp500_membership.csv`, `cache/` and `data/panel.csv`. **150** members have no row; **31** of them have no price file at all.
 
-145 could hold a row.
+150 could hold a row.
 
 A renamed company is not listed when its price history is under the new
 symbol; `data/ticker_changes.csv` records each change.
@@ -11,14 +11,16 @@ symbol; `data/ticker_changes.csv` records each change.
 |---|---|
 | price window ends early | 42 |
 | no price file | 31 |
-| filing has no annual assets, net income and shares | 27 |
+| filing has no annual assets, net income and shares | 28 |
 | no cached filing to test | 24 |
-| other: price and filing look usable | 12 |
+| other: price and filing look usable | 14 |
 | no CIK | 6 |
-| filing has fewer than 3 usable years | 3 |
+| filing has fewer than 3 usable years | 5 |
 
 | Ticker | In the index | Reason | Renamed to | Can hold a row |
 |---|---|---|---|---|
+| AYE | 2000-12-11 to 2011-02-25 | filing has fewer than 3 usable years |  | yes |
+| GENZ | 2001-12-14 to 2011-04-01 | filing has fewer than 3 usable years |  | yes |
 | KFT | 2007-03-30 to 2012-10-02 | filing has fewer than 3 usable years | MDLZ | yes |
 | NSM | 1976-12-09 to 2011-09-23 | filing has fewer than 3 usable years |  | yes |
 | NVLS | 2000-06-19 to 2012-06-05 | filing has fewer than 3 usable years |  | yes |
@@ -49,6 +51,7 @@ symbol; `data/ticker_changes.csv` records each change.
 | SUN | 1970-01-02 to 2012-10-10 | filing has no annual assets, net income and shares |  | yes |
 | TAP | 1976-07-01 to 2026-09-21 | filing has no annual assets, net income and shares |  | yes |
 | TSN | 2005-08-11 to 2026-12-13 | filing has no annual assets, net income and shares |  | yes |
+| UA | 2016-04-08 to 2022-06-21 | filing has no annual assets, net income and shares | UAA | yes |
 | CVC | 2010-12-20 to 2016-06-22 | no CIK |  | yes |
 | DWDP | 2017-09-01 to 2019-06-03 | no CIK |  | yes |
 | FII | 2003-04-16 to 2013-01-02 | no CIK |  | yes |
@@ -113,12 +116,14 @@ symbol; `data/ticker_changes.csv` records each change.
 | AA | 2000-01-01 to 2016-11-01 | other: price and filing look usable |  | yes |
 | ACT | 1999-04-12 to 2026-12-12 | other: price and filing look usable |  | yes |
 | AIV | 2003-03-14 to 2020-12-21 | other: price and filing look usable |  | yes |
+| BHF | 2017-08-07 to 2019-04-02 | other: price and filing look usable |  | yes |
 | BHI | 2000-01-01 to 2017-07-07 | other: price and filing look usable |  | yes |
 | CZR | 2021-03-22 to 2025-09-22 | other: price and filing look usable |  | yes |
 | FTI | 2017-01-17 to 2021-02-12 | other: price and filing look usable |  | yes |
 | HOT | 2000-11-17 to 2016-09-22 | other: price and filing look usable |  | yes |
 | ITT | 1970-01-02 to 2011-10-31 | other: price and filing look usable |  | yes |
 | LLTC | 2000-04-03 to 2017-03-13 | other: price and filing look usable |  | yes |
+| MWW | 2001-06-04 to 2011-12-16 | other: price and filing look usable |  | yes |
 | ODP | 1999-06-24 to 2010-12-17 | other: price and filing look usable |  | yes |
 | PCLN | 2009-11-03 to 2026-12-12 | other: price and filing look usable |  | yes |
 | RSH | 2000-01-01 to 2011-06-30 | other: price and filing look usable |  | yes |

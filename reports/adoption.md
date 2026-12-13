@@ -14,20 +14,27 @@ is still the method that was frozen on 2026-12-13.
 
 | | Frames panel | Adopted panel |
 |---|---|---|
-| Rows | 4,700 | **6,844** |
-| Names | 518 | **655** |
+| Rows | 4,700 | **6,766** |
+| Names | 518 | **650** |
 | `gp_margin` empty | 38.3% | **36.4%** |
-| Rows with a mixed-period field | not labelled | **17.7%** |
-| App four-signal mix, after costs | +4.30 pts a year, 11 of 16 years | **+2.5 pts, 8 of 16** |
-
-A second pass on 2026-12-13 changed these numbers. The facts layer now records
-the filing date behind every field, takes a year anchor from all three sources,
-uses the weighted basic share count when a statements table reports shares issued
-(KO was about 30% too high), and the mid-cap builder shares the S&P 500 tag lists.
-Three rows with an unusable balance sheet were dropped. The frozen mix moved from
-+2.8 pts, 9 of 16 to **+2.5 pts, 8 of 16**. The method did not change; only how it
-is measured.
+| Rows with a mixed-period field | not labelled | **17.5%** |
+| App four-signal mix, after costs | +4.30 pts a year, 11 of 16 years | **+2.7 pts, 9 of 16** |
 | Mid-cap four-signal mix | not measured | +0.2 pts |
+
+Two later passes on 2026-12-13 moved these numbers.
+
+- **Facts layer.** Every field now records the filing date it came from, a year
+  anchor comes from all three sources, and the weighted basic share count
+  replaces shares issued when a statements table reports that (KO was about 30%
+  too high). Three rows with an unusable balance sheet were dropped. That pass
+  read 6,844 rows, 655 names and +2.5 pts, 8 of 16.
+- **Reused tickers.** A scheduled worker saved price files for delisted names,
+  and every series is now cut at the day the member left, because a ticker is
+  reused later. 78 rows and 5 names that had been built from a later company's
+  prices went. The panel is now 6,766 rows and 650 names, and the frozen mix is
+  **+2.7 pts, 9 of 16**.
+
+The method still did not change; only how it is measured.
 
 Part of the drop is the price of the two rules, and part is the wider universe:
 the frames panel paired a balance sheet with the nearest calendar-year income
@@ -78,7 +85,7 @@ points a year before the change, which is an upper bound on that part.
    and the change list is `reports/membership_dates.md`.
 
 Effect of items 1 to 10 on the panel: `gp_margin` empty went from 44.9% to
-36.4%, and rows with a mixed-period field went from 42.0% to 17.7%.
+36.4%, and rows with a mixed-period field went from 42.0% to 17.5%.
 
 ## Why the rest of the gross margin is still empty
 

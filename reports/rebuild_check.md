@@ -31,8 +31,8 @@ extract, the cached SEC companyfacts files, and the statements table.
 
 | | Frames panel (commit `dbba931`) | Merged panel (now `data/panel.csv`) |
 |---|---|---|
-| Rows | 4,700 | **6,844** |
-| Names | 518 | **655** |
+| Rows | 4,700 | **6,766** |
+| Names | 518 | **650** |
 | 2010 rows | 198 | 263 |
 | 2015 rows | 289 | 407 |
 | 2020 rows | 337 | 464 |
@@ -51,7 +51,7 @@ filed in 88, where no split factor exists. The basis is written in every row.
 | ... and nothing else (`hf` only) | 16 |
 | SEC frames | 0 (the cache is empty on this machine, so that path was not exercised) |
 
-## 5. Mixed periods: 1,209 rows (17.7%)
+## 5. Mixed periods: 1,184 rows (17.5%)
 
 A row is labelled `mixed` when at least one field comes from an instant that is
 not the year end. Two rules cut this from 42% of rows to 18.8%:
@@ -62,7 +62,7 @@ not the year end. Two rules cut this from 42% of rows to 18.8%:
   correct 2017 year-end debt for Seagate.
 
 The core fields (`assets`, `rev`, `ni`, `equity`) share one period end. A row is
-still counted when one line item is off, so 17.7% is an upper bound.
+still counted when one line item is off, so 17.5% is an upper bound.
 
 ## 6. Gross profit: empty in 2,491 rows (36.4%), and why
 
@@ -92,7 +92,7 @@ Best fifth, equal weight, one year, 10 basis points a side, name floor 8.
 | Panel | Spread after costs | Years beaten |
 |---|---|---|
 | Frames panel | +4.30 points | 11 of 16 |
-| Merged panel | **+2.5 points** | 8 of 16 |
+| Merged panel | **+2.7 points** | 9 of 16 |
 
 The merged panel is wider (159 more names) and pairs each balance sheet with its
 own year end, which removes look-ahead. The lower spread is the honest number on

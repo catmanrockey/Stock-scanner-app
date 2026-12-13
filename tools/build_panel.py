@@ -771,6 +771,8 @@ def main() -> None:
             fill_derived(fcur)
             fill_derived(fprev)
 
+        # {ticker: last membership day}, used to cut a reused ticker's data.
+        end_of = dict(zip(members["ticker"].str.upper(), members["end"]))
         live = members[(members["start"] <= day) & (members["end"] >= day)]
         made = 0
         for ticker, cik in zip(live["ticker"].str.upper(), live["cik"]):
@@ -781,7 +783,14 @@ def main() -> None:
             if ticker not in prices:
                 prices[ticker] = price_series(ticker)
             s = prices[ticker]
-            if s is None:
+            if s is not None:
+                # A ticker is reused after a company leaves. Data past the last
+                # day of membership belongs to whoever holds the symbol now, so
+                # it is cut away: it can never fill this member's 12 months.
+                last_day = end_of.get(ticker)
+                if last_day is not None and not pd.isna(last_day):
+                    s = s[s.index <= last_day + pd.Timedelta(days=30)]
+            if s is None or s.empty:
                 skipped += 1
                 continue
             sig = price_signals(s, day, nxt)
