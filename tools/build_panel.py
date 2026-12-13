@@ -710,6 +710,8 @@ def main() -> None:
                     help="fundamentals source: hf (the merged facts layer), frames (the "
                          "old SEC frames path), or auto (facts first, frames when a row is "
                          "too thin). Frames still need the network; the facts layer does not.")
+    ap.add_argument("--members", default="",
+                    help="another index list with ticker, start_date, end_date and cik")
     ap.add_argument("--out", default="",
                     help="write the panel here instead of data/panel.csv")
     args = ap.parse_args()
@@ -727,7 +729,7 @@ def main() -> None:
                           report, mode="append")
         return
 
-    members = read_membership(MEMBERSHIP)
+    members = read_membership(Path(args.members) if args.members else MEMBERSHIP)
     if args.limit:
         members = members.head(args.limit)
 
