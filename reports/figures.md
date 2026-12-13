@@ -1,6 +1,6 @@
 # Headline figures
 
-Written by `tools/build_figures.py` at 2026-12-13T02:18 UTC (UTC, not local time). The app reads this file instead of keeping its own copy.
+Written by `tools/build_figures.py` at 2026-12-13T02:28 UTC (UTC, not local time). The app reads this file instead of keeping its own copy.
 
 | Key | Value |
 |---|---|
@@ -9,10 +9,14 @@ Written by `tools/build_figures.py` at 2026-12-13T02:18 UTC (UTC, not local time
 | `panel_years` | 2010-2025 |
 | `mid_rows` | 2576 |
 | `mid_names` | 429 |
-| `best_method` | Piotroski + shareholder yield + low PEG |
-| `best_spread_big` | 4.4 |
-| `best_spread_mid` | 1.6 |
-| `best_years_beaten` | 12/15 |
+| `search_best_method` | Piotroski + shareholder yield + low PEG |
+| `search_best_big` | 4.4 |
+| `search_best_mid` | 1.6 |
+| `best_rule` | among the 14 configurations fixed in advance, the highest of the smaller of the two universes' spreads |
+| `best_method` | Shareholder yield (Boudoukh) |
+| `best_spread_big` | 2.4 |
+| `best_spread_mid` | 3.6 |
+| `best_years_beaten` | 11/16 |
 | `grid_max_method` | book/market + accruals + low net operating assets |
 | `grid_max_spread_big` | 4.6 |
 | `grid_max_spread_mid` | 0.0 |

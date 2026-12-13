@@ -27,15 +27,21 @@ DATA = ROOT / "data"
 OUT = DATA / "figures.json"
 REPORT = REPORTS / "figures.md"
 
-# The method the app calls its best. This is a decision, not a calculation:
-# it is the only method that stayed positive in three separate looks (full
-# sample, first half, second half). Its numbers below still come from the CSVs.
-HEADLINE_METHOD = "Piotroski + shareholder yield + low PEG"
+# The method the search liked most. It is reported, not crowned: it was found in
+# a 2,062-way search, so its spread carries the correction for that search.
+SEARCH_BEST_METHOD = "Piotroski + shareholder yield + low PEG"
+
+# The app's "best" is a rule, not a pick: among the 14 configurations fixed in
+# advance, take the one with the highest of the smaller of its two spreads. A
+# method that only works in one universe is not "best"; it is a half-result.
+BEST_RULE = ("among the 14 configurations fixed in advance, the highest of the "
+             "smaller of the two universes' spreads")
 
 # Keys the app is allowed to quote. A gap in one of these is a data-check FAIL.
 REQUIRED = [
     "panel_rows", "panel_names", "panel_years", "mid_rows", "mid_names",
-    "best_method", "best_spread_big", "best_spread_mid", "best_years_beaten",
+    "best_method", "best_rule", "best_spread_big", "best_spread_mid",
+    "best_years_beaten", "search_best_method", "search_best_big", "search_best_mid",
     "grid_max_method", "grid_max_spread_big", "grid_max_spread_mid",
     "four_signal_big", "four_signal_mid", "six_signal_big", "six_signal_mid",
     "single_best_in_both", "single_best_big", "single_best_mid",
@@ -183,15 +189,32 @@ def main() -> None:
         "mid_rows": midpanel["rows"], "mid_names": midpanel["names"],
     }
 
-    # The named headline method: the app's pick, measured in both universes.
-    fig["best_method"] = HEADLINE_METHOD
-    fig["best_spread_big"] = _spread(big, HEADLINE_METHOD)
-    fig["best_spread_mid"] = _spread(mid, HEADLINE_METHOD)
+    # Best of the search: reported with its two spreads, never called "best".
+    fig["search_best_method"] = SEARCH_BEST_METHOD
+    fig["search_best_big"] = _spread(big, SEARCH_BEST_METHOD)
+    fig["search_best_mid"] = _spread(mid, SEARCH_BEST_METHOD)
+
+    # The headline: a stated rule over the configurations fixed in advance.
+    fig["best_rule"] = BEST_RULE
+    fig["best_method"] = fig["best_spread_big"] = fig["best_spread_mid"] = None
     fig["best_years_beaten"] = None
-    if not big.empty and "label" in big.columns:
-        row = big.loc[big["label"] == HEADLINE_METHOD]
-        if len(row):
-            fig["best_years_beaten"] = f"{int(row.iloc[0]['beat'])}/{int(row.iloc[0]['years'])}"
+    if not big.empty and not mid.empty and "family" in big.columns:
+        presets = big.loc[big["family"] == "Published configurations", ["label"]]
+        best_worst, best_label = None, None
+        for label in presets["label"]:
+            b, m = _spread(big, str(label)), _spread(mid, str(label))
+            if b is None or m is None:
+                continue
+            worst = min(b, m)
+            if best_worst is None or worst > best_worst:
+                best_worst, best_label = worst, str(label)
+        if best_label is not None:
+            fig["best_method"] = best_label
+            fig["best_spread_big"] = _spread(big, best_label)
+            fig["best_spread_mid"] = _spread(mid, best_label)
+            row = big.loc[big["label"] == best_label]
+            if len(row):
+                fig["best_years_beaten"] = f"{int(row.iloc[0]['beat'])}/{int(row.iloc[0]['years'])}"
 
     # The biggest large-cap spread anywhere in the grid. Shown so nobody quotes
     # the headline as "the best": this one does not carry over.

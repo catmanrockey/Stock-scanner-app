@@ -40,8 +40,10 @@ mid-cap panel (429 names). Fixes are in the same commit.
 | Sector-neutral ranking | +0.1% whole index against +0.9% for the union of sector winners | sector neutrality **wins by 0.7 points**. Not proven: 8 of 16 years each |
 | Alpha against market, size, value, profitability, investment, momentum | **-1.1% a year, t -0.32** | the strategy does not beat a simple factor mix |
 
-What this means: with all six signals on 2,592 of 4,731 rows, the best method
-earns +4.4 points a year, and the app's own six-signal mix earns nothing. The
+What this means: with all six signals on 2,592 of 4,731 rows, the best of the
+search earns +4.4 points a year, the configuration that holds in both universes
+is shareholder yield at +2.4 and +3.6, and the app's own six-signal mix earns
+nothing. The
 honest claim is "this screen ranks companies sensibly", not "this method beats
 the market". The 2025 semiconductor rows (+839% WDC, +756% MU) are real market
 moves: the data check compares 80 sampled rows against the price files and they

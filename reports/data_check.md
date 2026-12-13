@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-13 02:22. 22 pass, 7 warn, 0 fail.
+Run 2026-12-13 02:35. 22 pass, 7 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -32,4 +32,4 @@ Run 2026-12-13 02:22. 22 pass, 7 warn, 0 fail.
 | panel | PASS | 0 of 80 sampled forward returns differ from the price files |
 | sec | PASS | 516 cached companyfacts files, 1 parsed for the balance sheet |
 | app | PASS | filing metrics on 3 cached names: altman_z 3/3, ohlson_o 3/3, gp_assets_pct 3/3 |
-| figures | PASS | 33 headline numbers, all filled, from 10 files |
+| figures | PASS | 37 headline numbers, all filled, from 10 files |

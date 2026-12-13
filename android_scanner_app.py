@@ -4127,7 +4127,8 @@ LEADER_TESTS: list = [
     # drift away from the evidence.
     {"name": "Value + quality trio", "tested": "Piotroski + shareholder yield + low PEG",
      "note": "Piotroski's checks, cash paid to owners, and a low price against earnings. "
-             "Our best method. PEG is not computed in this app, so P/E stands in for it.",
+             "The strongest result in the search, but weak in mid-caps. PEG is not computed "
+             "in this app, so P/E stands in for it.",
      "parts": [("_pio", True, "Piotroski"), ("Shareholder Yield %", True, "Shareholder yield %"),
                ("P/E", False, "P/E")]},
     {"name": "Fama-French value", "tested": "book/market",
@@ -4137,8 +4138,8 @@ LEADER_TESTS: list = [
      "note": "Cheap against the assets and cheap against the earnings at the same time.",
      "parts": [("P/B", False, "P/B"), ("P/E", False, "P/E")]},
     {"name": "Cash to owners", "tested": "shareholder yield",
-     "note": "Dividends plus buybacks over market value. The only single signal that was "
-             "positive in both test universes.",
+     "note": "Dividends plus buybacks over market value. The only single signal, and the only "
+             "configuration fixed in advance, that is strong in both test universes.",
      "parts": [("Shareholder Yield %", True, "Shareholder yield %")]},
     {"name": "Value index blend", "tested": "book/market + earnings yield + shareholder yield",
      "note": "Book, earnings and cash returned, blended the way a value index does it.",
@@ -4459,10 +4460,17 @@ def render_test_leaders(df: pd.DataFrame) -> None:
                    f"gap is the equal-weight and smaller-company tilt: after market, size and "
                    f"value are removed the gap is about {_fig_text(fig, 'alpha_pct')}%. The same "
                    f"mix adds {_fig_text(fig, 'four_signal_big')} points in large caps but only "
-                   f"{_fig_text(fig, 'four_signal_mid')} on mid-caps, so the best tested method "
-                   f"stays {fig.get('best_method', 'the value and quality trio')} at "
-                   f"{_fig_text(fig, 'best_spread_big')} points.")
-        st.caption(f"Three checks on the best method: {fig.get('walk_forward_windows_passed', 0)} "
+                   f"{_fig_text(fig, 'four_signal_mid')} on mid-caps.")
+        st.caption(f"The configuration that holds best in both universes is "
+                   f"{fig.get('best_method', 'not measured')}, at "
+                   f"{_fig_text(fig, 'best_spread_big')} points in large caps and "
+                   f"{_fig_text(fig, 'best_spread_mid')} in mid-caps. Chosen by a fixed rule: "
+                   f"{fig.get('best_rule', 'the higher of the two weaker spreads')}. The best of "
+                   f"the whole search is {fig.get('search_best_method', 'not measured')} at "
+                   f"{_fig_text(fig, 'search_best_big')} and "
+                   f"{_fig_text(fig, 'search_best_mid')}, but that pick carries the correction for "
+                   f"2,062 tries. The method frozen for the forward record stays the four-signal mix.")
+        st.caption(f"Three checks on the frozen method: {fig.get('walk_forward_windows_passed', 0)} "
                    f"of {fig.get('walk_forward_windows_total', 2)} frozen-weight windows pass, and "
                    f"the deflated Sharpe is {_fig_text(fig, 'deflated_prob_pct')}%, under the 95% "
                    "bar. So this is a ranking aid, not a proven edge.")

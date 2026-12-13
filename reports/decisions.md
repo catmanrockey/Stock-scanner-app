@@ -69,3 +69,20 @@ One of these two, and only these:
 
 Until then, the answer to "is there a better mix?" is: we cannot tell from this
 data, and more tries will only fool us.
+
+## Which configuration holds in both universes
+
+The app does not pick a "best" by eye. The rule is fixed: among the 14
+configurations chosen in advance, take the one with the higher of its two
+weaker spreads.
+
+| What | Method | Large caps | Mid-caps |
+|---|---|---|---|
+| Best by the rule | Shareholder yield | +2.4 | +3.6 |
+| Best of the whole search | Piotroski + shareholder yield + low PEG | +4.4 | +1.6 |
+| Biggest large-cap spread | book/market + accruals + low net operating assets | +4.6 | 0.0 |
+
+Read it this way: the search's favourite is strong in large caps and weak in
+mid-caps. The only configuration that is strong in both is the simplest one:
+cash paid to owners. That is also the one signal that was positive in both
+universes.
