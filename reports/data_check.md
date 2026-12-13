@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-13 04:55. 25 pass, 7 warn, 0 fail.
+Run 2026-12-13 04:57. 21 pass, 9 warn, 2 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -30,9 +30,9 @@ Run 2026-12-13 04:55. 25 pass, 7 warn, 0 fail.
 | panel | PASS | forward return -77.1% to +839.8% |
 | panel | PASS | signals inside their stated units |
 | panel | PASS | 0 of 80 sampled forward returns differ from the price files |
-| sec | PASS | 516 cached companyfacts files, 1 parsed for the balance sheet |
-| app | PASS | filing metrics on 3 cached names: altman_z 3/3, ohlson_o 3/3, gp_assets_pct 3/3 |
+| sec | WARN | 0 cached companyfacts files, 0 parsed for the balance sheet |
+| app | WARN | filing metrics check did not run: ModuleNotFoundError |
 | weights | PASS | 14 signals, and one frozen four-signal mix the same in 3 files |
-| sources | PASS | 1046 Yahoo names, 516 SEC files, 4731 panel rows |
+| sources | FAIL | SEC company facts: 0, expected at least 50 |
 | scans | PASS | 1 scan, all readable, row counts match |
-| figures | PASS | 40 headline numbers, all filled, from 11 files |
+| figures | FAIL | factor_lab.csv is newer; factor_lab_mid.csv is newer; robustness.md is newer |
