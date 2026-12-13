@@ -2498,9 +2498,12 @@ def _sp500_list(meta_map: dict) -> list[str]:
                     names.append(t)
         except Exception:
             pass
-    # The mid-cap list doubles the scan. Those names are not in the S&P 500, and
-    # several tests work better on them, so leaving them out loses real chances.
-    for probe in ("data/sp400_membership.csv", "sp400_membership.csv"):
+    # The mid-cap and small-cap lists widen the scan. Those names are not in the
+    # S&P 500, and several tests work better on them, so leaving them out loses
+    # real chances. Both files are rebuilt by tools/fetch_midcap.py and
+    # tools/fetch_sp600.py.
+    for probe, tag in (("data/sp400_membership.csv", "Mid-cap 400"),
+                       ("data/sp600_membership.csv", "Small-cap 600")):
         path = Path(__file__).with_name(probe) if "/" not in probe else Path(__file__).parent / probe
         if not path.exists():
             continue
@@ -2514,11 +2517,12 @@ def _sp500_list(meta_map: dict) -> list[str]:
                 if is_partnership_entity(str(r.get("name", "")), ""):
                     continue
                 names.append(t)
-                meta_map.setdefault(t, {"Company": str(r.get("name", t)), "Sector": "Other",
-                                        "Industry": "Mid-cap 400", "Country": "United States"})
+                sector = str(r.get("sector", "")).strip() or "Other"
+                meta_map.setdefault(t, {"Company": str(r.get("name", t)), "Sector": sector,
+                                        "Industry": str(r.get("industry", "")).strip() or tag,
+                                        "Country": "United States"})
         except Exception:
             pass
-        break
     return names
 
 
@@ -5905,7 +5909,7 @@ def render_test_inspector(subset_df: pd.DataFrame, key_prefix: str):
 def run_scheduled_headless():
     print(f"[{datetime.datetime.now(datetime.timezone.utc).isoformat()}] Starting scheduled discovery scan...")
     cik_map = load_sec_cik_map()
-    candidates, meta_map = discover_market_candidates(max_candidates=900)
+    candidates, meta_map = discover_market_candidates(max_candidates=1600)
     # The weekday job runs three times a day. Each run takes one third of the
     # list, so no run hits the 40 minute limit and the whole index is covered by
     # the last run. A single run of the app by hand takes a slice too.
@@ -6462,7 +6466,7 @@ with st.expander("⚙️ Market Scan Parameters", expanded=False):
         budget = st.number_input("Budget ($)", min_value=10.0, value=100.0, step=10.0)
     with c_m:
         # The list now holds the S&P 500 plus the MidCap 400, about 900 names.
-        max_stocks = st.slider("Max Stocks", min_value=25, max_value=900, value=900, step=5)
+        max_stocks = st.slider("Max Stocks", min_value=25, max_value=1600, value=1600, step=5)
     with c_s:
         min_alert_score = st.slider("Alert Min Score", min_value=50, max_value=90, value=70, step=5)
 

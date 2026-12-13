@@ -1,0 +1,604 @@
+ticker,start_date,end_date,name,cik,sector,industry
+AAMI,,9999-12-31,Acadian Asset Management Inc.,1748824,Financials,Asset Management & Custody Banks
+AAP,,9999-12-31,"Advance Auto Parts, Inc.",1158449,Consumer Discretionary,Automotive Retail
+AAT,,9999-12-31,American Assets Trust,1500217,Real Estate,Diversified REITs
+ABCB,,9999-12-31,Ameris Bancorp,351569,Financials,Regional Banks
+ABG,,9999-12-31,Asbury Automotive Group,1144980,Consumer Discretionary,Automotive Retail
+ABM,,9999-12-31,"ABM Industries, Inc.",771497,Industrials,Environmental & Facilities Services
+ABR,,9999-12-31,Arbor Realty Trust,1253986,Financials,Mortgage REITs
+ACA,,9999-12-31,"Arcosa, Inc.",1739445,Industrials,Construction & Engineering
+ACAD,,9999-12-31,Acadia Pharmaceuticals,1070494,Health Care,Pharmaceuticals
+ACHC,,9999-12-31,Acadia Healthcare,1520697,Health Care,Health Care Facilities
+ACIW,,9999-12-31,ACI Worldwide,935036,Information Technology,Application Software
+ACLS,,9999-12-31,"Axcelis Technologies, Inc.",1113232,Information Technology,Semiconductor Materials & Equipment
+ACMR,,9999-12-31,"ACM Research, Inc.",1680062,Information Technology,Semiconductor Materials & Equipment
+ACT,,9999-12-31,"Enact Holdings, Inc.",1823529,Financials,Commercial & Residential Mortgage Finance
+ADAM,,9999-12-31,"Adamas Trust, Inc.",1273685,Real Estate,Mortgage REITs
+ADEA,,9999-12-31,"Adeia, Inc.",1803696,Information Technology,IT Consulting & Other Services
+ADIG,,9999-12-31,ADI Global Distribution,2105139,Information Technology,Electronic Equipment & Instruments
+ADMA,,9999-12-31,"ADMA Biologics, Inc.",1368514,Health Care,Biotechnology
+ADNT,,9999-12-31,Adient,1670541,Consumer Discretionary,Automotive Parts & Equipment
+ADT,,9999-12-31,ADT Inc.,1703056,Consumer Discretionary,Specialized Consumer Services
+ADUS,,9999-12-31,Addus HomeCare Corp.,1468328,Health Care,Health Care Services
+AEO,,9999-12-31,American Eagle Outfitters,919012,Consumer Discretionary,Apparel Retail
+AESI,,9999-12-31,"Atlas Energy Solutions, Inc.",1984060,Energy,Oil & Gas Equipment & Services
+AGNT,,9999-12-31,"eXp World Holdings, Inc.",1495932,Real Estate,Real Estate Services
+AGO,,9999-12-31,Assured Guaranty Ltd.,1273813,Financials,Property & Casualty Insurance
+AGX,,9999-12-31,"Argan, Inc.",100591,Industrials,Construction & Engineering
+AGYS,,9999-12-31,"Agilysys, Inc.",78749,Information Technology,Application Software
+AHCO,,9999-12-31,AdaptHealth Corp.,1725255,Health Care,Health Care Equipment
+AIN,,9999-12-31,Albany International Corp.,819793,Industrials,Industrial Machinery & Supplies & Components
+AIR,,9999-12-31,AAR Corp.,1750,Industrials,Aerospace & Defense
+AKR,,9999-12-31,Acadia Realty Trust,899629,Real Estate,Retail REITs
+ALG,,9999-12-31,Alamo Group,897077,Industrials,Construction Machinery & Heavy Transportation Equipment
+ALGT,,9999-12-31,Allegiant Travel Company,1362468,Industrials,Passenger Airlines
+ALHC,,9999-12-31,"Alignment Healthcare, Inc.",1832466,Health Care,Health Care Services
+ALKS,,9999-12-31,Alkermes plc,1520262,Health Care,Pharmaceuticals
+ALRM,,9999-12-31,"Alarm.Com, Inc.",1459200,Financials,Application Software
+AMN,,9999-12-31,"Amn Healthcare Services, Inc.",1142750,Health Care,Health Care Services
+AMPH,,9999-12-31,"Amphstar Pharmaceuticals, Inc.",1297184,Health Care,Pharmaceuticals
+AMR,,9999-12-31,"Alpha Metallurgical Resources, Inc.",1704715,Materials,Steel
+AMRX,,9999-12-31,Amneal Pharmaceuticals,1723128,Health Care,Pharmaceuticals
+AMSF,,9999-12-31,"Amerisafe, Inc.",1018979,Financials,Property & Casualty Insurance
+AMTM,,9999-12-31,Amentum,2011286,Industrials,Diversified Support Services
+ANDE,,9999-12-31,"The Andersons, Inc.",821026,Consumer Staples,Food Distributors
+ANIP,,9999-12-31,"ANI Pharmaceuticals, Inc.",1023024,Health Care,Pharmaceuticals
+AORT,,9999-12-31,Artivion,784199,Health Care,Health Care Equipment
+AOSL,,9999-12-31,"Alpha and Omega Semiconductor, Ltd.",1387467,Information Technology,Semiconductors
+APAM,,9999-12-31,"Artisan Partners Asset Management, Inc.",1517302,Financials,Asset Management & Custody Banks
+APLE,,9999-12-31,"Apple Hospitality REIT, Inc.",1418121,Real Estate,Hotel & Resort REITs
+APOG,,9999-12-31,"Apogee Enterprises, Inc.",6845,Industrials,Building Products
+ARCB,,9999-12-31,ArcBest Corp.,894405,Industrials,Cargo Ground Transportation
+ARLO,,9999-12-31,Arlo Technologies,1736946,Information Technology,Communications Equipment
+AROC,,9999-12-31,"Archrock, Inc.",1389050,Energy,Oil & Gas Equipment & Services
+ARR,,9999-12-31,Armour Residential REIT,1428205,Real Estate,Mortgage REITs
+ASO,,9999-12-31,Academy Sports + Outdoors,1817358,Consumer Discretionary,Other Specialty Retail
+ASTE,,9999-12-31,"Astec Industries, Inc.",792987,Industrials,Construction Machinery & Heavy Transportation Equipment
+ASTH,,9999-12-31,"Astrana Health, Inc.",1083446,Health Care,Health Care Facilities
+ATEN,,9999-12-31,"A10 Networks, Inc.",1580808,Information Technology,Systems Software
+ATMU,,9999-12-31,Atmus Filtration Technologies Inc.,1921963,Industrials,Industrial Machinery & Supplies & Components
+AUB,,9999-12-31,"Atlantic Union Bankshares, Corp.",883948,Financials,Regional Banks
+AVA,,9999-12-31,Avista Corporation,104918,Utilities,Multi-Utilities
+AWI,,9999-12-31,"Armstrong World Industries, Inc.",7431,Industrials,Building Products
+AWR,,9999-12-31,American States Water Company,1056903,Utilities,Water Utilities
+AX,,9999-12-31,"Axos Financial, Inc.",1299709,Financials,Regional Banks
+AZTA,,9999-12-31,"Azenta, Inc.",933974,Health Care,Life Sciences Tools & Services
+AZZ,,9999-12-31,"AZZ, Inc.",8947,Industrials,Heavy Electrical Equipment
+BANC,,9999-12-31,"Banc Of California, Inc.",1169770,Financials,Regional Banks
+BANF,,9999-12-31,Bancfirst Corp,760498,Financials,Regional Banks
+BANR,,9999-12-31,Banner Corporation,946673,Financials,Regional Banks
+BBT,,9999-12-31,Beacon Financial Corp.,1108134,Financials,Regional Banks
+BCC,,9999-12-31,Boise Cascade,1328581,Industrials,Building Products
+BCPC,,9999-12-31,Balchem Corporation,9326,Materials,Specialty Chemicals
+BFAM,,9999-12-31,Bright Horizons Family Solutions Inc.,1437578,Consumer Discretionary,Specialized Consumer Services
+BFH,,9999-12-31,"Bread Financial Holdings, Inc.",1101215,Financials,Consumer Finance
+BFS,,9999-12-31,"Saul Centers, Inc.",907254,Real Estate,Retail REITs
+BGC,,9999-12-31,"BGC Group, Inc.",1094831,Financials,Investment Banking & Brokerage
+BHE,,9999-12-31,"Benchmark Electronics, Inc.",863436,Information Technology,Electronic Manufacturing Services
+BJRI,,9999-12-31,"BJ's Restaurants, Inc.",1013488,Consumer Discretionary,Restaurants
+BKE,,9999-12-31,"The Buckle, Inc.",885245,Consumer Discretionary,Apparel Retail
+BKU,,9999-12-31,"BankUnited, Inc.",1504008,Financials,Regional Banks
+BL,,9999-12-31,"BlackLine Systems, Inc.",1666134,Information Technology,Application Software
+BLKB,,9999-12-31,Blackbaud,1280058,Information Technology,Application Software
+BMI,,9999-12-31,"Badger Meter, Inc.",9092,Information Technology,Electronic Equipment & Instruments
+BNL,,9999-12-31,"Broadstone Net Lease, Inc.",1424182,Real Estate,Industrial REITs
+BOH,,9999-12-31,Bank of Hawaii,46195,Financials,Regional Banks
+BOOT,,9999-12-31,"Boot Barn Holdings, Inc.",1610250,Consumer Discretionary,Apparel Retail
+BOX,,9999-12-31,"Box, Inc.",1372612,Information Technology,Application Software
+BRC,,9999-12-31,Brady Corporation,746598,Industrials,Commercial Printing
+BTU,,9999-12-31,"Peabody Energy, Inc.",1064728,Energy,Coal & Consumable Fuels
+BXMT,,9999-12-31,"Blackstone Mortgage Trust, Inc.",1061630,Financials,Mortgage REITs
+CACC,,9999-12-31,Credit Acceptance,885550,Financials,Specialized Finance
+CAG,,9999-12-31,Conagra Brands,23217,Consumer Staples,Packaged Foods & Meats
+CAKE,,9999-12-31,"The Cheesecake Factory, Inc.",887596,Consumer Discretionary,Restaurants
+CALM,,9999-12-31,"Cal-Maine Foods, Inc.",16160,Consumer Staples,Packaged Foods & Meats
+CALX,,9999-12-31,Calix,1406666,Information Technology,Application Software
+CALY,,9999-12-31,Callaway Golf Company,837465,Consumer Discretionary,Leisure Products
+CARG,,9999-12-31,CarGurus,1494259,Communication Services,Interactive Media & Services
+CASH,,9999-12-31,"Pathward Financial, Inc.",907471,Financials,Regional Banks
+CATY,,9999-12-31,Cathay General Bancorp,861842,Financials,Regional Banks
+CBRL,,9999-12-31,Cracker Barrel,1067294,Consumer Discretionary,Restaurants
+CBU,,9999-12-31,"Community Bank System, Inc.",723188,Financials,Regional Banks
+CC,,9999-12-31,Chemours,1627223,Materials,Diversified Chemicals
+CCOI,,9999-12-31,"Cogent Communications Holdings, Inc.",1158324,Communication Services,Alternative Carriers
+CCS,,9999-12-31,"Century Communities, Inc.",1576940,Consumer Discretionary,Homebuilding
+CE,,9999-12-31,Celanese,1306830,Materials,Specialty Chemicals
+CENT,,9999-12-31,Central Garden & Pet Company,887733,Consumer Staples,Household Products
+CENTA,,9999-12-31,Central Garden & Pet Company (Class A),887733,Consumer Staples,Household Products
+CENX,,9999-12-31,Century Aluminum Company,949157,Materials,Aluminum
+CERT,,9999-12-31,"Certara, Inc.",1827090,Health Care,Health Care Technology
+CFFN,,9999-12-31,Capitol Federal Savings Bank,1490906,Financials,Regional Banks
+CHCO,,9999-12-31,City Holding Company,726854,Financials,Regional Banks
+CHEF,,9999-12-31,"Chefs' Warehouse, Inc.",1517175,Consumer Staples,Food Distributors
+CLSK,,9999-12-31,"CleanSpark, Inc.",827876,Information Technology,Internet Services & Infrastructure
+CNK,,9999-12-31,"Cinemark Holdings, Inc.",1385280,Communication Services,Movies & Entertainment
+CNMD,,9999-12-31,CONMED Corporation,816956,Health Care,Health Care Equipment
+CNR,,9999-12-31,"Core Natural Resources, Inc.",1710366,Energy,Coal & Consumable Fuels
+CNS,,9999-12-31,"Cohen & Steers, Inc.",1284812,Financials,Asset Management & Custody Banks
+CNXC,,9999-12-31,Concentrix,1803599,Industrials,Data Processing & Outsourced Services
+CNXN,,9999-12-31,"PC Connection, Inc.",1050377,Information Technology,Technology Distributors
+COCO,,9999-12-31,The Vita Coco Company,1482981,Consumer Staples,Soft Drinks & Non-alcoholic Beverages
+COHU,,9999-12-31,"Cohu, Inc.",21535,Information Technology,Semiconductor Materials & Equipment
+COLL,,9999-12-31,"Collegium Pharmaceutical, Inc.",1267565,Health Care,Pharmaceuticals
+CON,,9999-12-31,"Concentra Group Holdings Parent, Inc.",2014596,Health Care,Health Care Services
+CORT,,9999-12-31,Corcept Therapeutics Incorporated,1088856,Health Care,Pharmaceuticals
+COTY,,9999-12-31,Coty,1024305,Consumer Staples,Personal Care Products
+CPB,,9999-12-31,The Campbell's Company,16732,Consumer Staples,Packaged Foods & Meats
+CPF,,9999-12-31,Central Pacific Financial Corp.,701347,Financials,Regional Banks
+CPK,,9999-12-31,Chesapeake Utilities Corp.,19745,Utilities,Gas Utilities
+CRC,,9999-12-31,California Resources Corporation,1609253,Energy,Oil & Gas Exploration & Production
+CRGY,,9999-12-31,Crescent Energy Company,1866175,Energy,Oil & Gas Exploration & Production
+CRI,,9999-12-31,"Carter's, Inc.",1060822,Consumer Discretionary,"Apparel, Accessories & Luxury Goods"
+CRK,,9999-12-31,"Comstock Resources, Inc.",23194,Energy,Oil & Gas Exploration & Production
+CRSR,,9999-12-31,Corsair Gaming,1743759,Information Technology,"Technology Hardware, Storage & Peripherals"
+CRVL,,9999-12-31,CorVel Corporation,874866,Health Care,Health Care Services
+CSR,,9999-12-31,Centerspace Trust,798359,Real Estate,Multi-Family Residential REITs
+CSW,,9999-12-31,"CSW Industrials, Inc.",1624794,Industrials,Industrial Conglomerates
+CTS,,9999-12-31,CTS Corporation,26058,Information Technology,Electronic Manufacturing Services
+CUBI,,9999-12-31,"Customers Bancorp, Inc.",1488813,Financials,Regional Banks
+CURB,,9999-12-31,Curbline Properties Corp.,2027317,Real Estate,Retail REITs
+CVBF,,9999-12-31,CVB Financial Corp.,354647,Financials,Regional Banks
+CVCO,,9999-12-31,"Cavco Industries, Inc.",278166,Consumer Discretionary,Homebuilding
+CVI,,9999-12-31,"CVR Energy, Inc.",1376139,Energy,Oil & Gas Refining & Marketing
+CVSA,,9999-12-31,Covista Inc.,730464,Consumer Discretionary,Education Services
+CWEN,,9999-12-31,"Clearway Energy, Inc.",1567683,Utilities,Renewable Electricity
+CWK,,9999-12-31,Cushman & Wakefield plc,1628369,Real Estate,Real Estate Services
+CWST,,9999-12-31,"Casella Waste Systems, Inc.",911177,Industrials,Environmental & Facilities Services
+CWT,,9999-12-31,California Water Service Group,1035201,Utilities,Water Utilities
+CXM,,9999-12-31,"Sprinklr, Inc.",1569345,Information Technology,Application Software
+CXW,,9999-12-31,CoreCivic,1070985,Industrials,Diversified Support Services
+CZR,,9999-12-31,Caesars Entertainment,1590895,Consumer Discretionary,Casinos & Gaming
+DAN,,9999-12-31,Dana Incorporated,26780,Consumer Discretionary,Automotive Parts & Equipment
+DAVE,,9999-12-31,"Dave, Inc.",1841408,Financials,Consumer Finance
+DBD,,9999-12-31,Diebold Nixdorf,28823,Information Technology,Electronic Equipment & Instruments
+DCH,,9999-12-31,Dauch Corporation,1062231,Consumer Discretionary,Automotive Parts & Equipment
+DCOM,,9999-12-31,"Dime Community Bancshares, Inc.",846617,Financials,Regional Banks
+DEA,,9999-12-31,"Easterly Government Properties, Inc.",1622194,Real Estate,Office REITs
+DEI,,9999-12-31,Douglas Emmett,1364250,Real Estate,Office REITs
+DFH,,9999-12-31,"Dream Finders Homes, Inc.",1825088,Consumer Discretionary,Homebuilding
+DFIN,,9999-12-31,"Donnelley Financial Solutions, Inc.",1669811,Financials,Financial Exchanges & Data
+DGII,,9999-12-31,Digi International Inc.,854775,Information Technology,Communications Equipment
+DIOD,,9999-12-31,Diodes Incorporated,29002,Information Technology,Semiconductors
+DLX,,9999-12-31,Deluxe Corporation,27996,Industrials,Commercial Printing
+DMC,,9999-12-31,Del Monte Corporation,1047340,Consumer Staples,Packaged Foods & Meats
+DNOW,,9999-12-31,NOW Inc,1599617,Industrials,Trading Companies & Distributors
+DORM,,9999-12-31,"Dorman Products, Inc.",868780,Consumer Discretionary,Automotive Parts & Equipment
+DRH,,9999-12-31,DiamondRock Hospitality Company,1298946,Real Estate,Hotel & Resort REITs
+DV,,9999-12-31,DoubleVerify Holdings Inc.,1819928,Communication Services,Advertising
+DXC,,9999-12-31,DXC Technology,1688568,Information Technology,IT Consulting & Other Services
+DXPE,,9999-12-31,"DXP Enterprises, Inc.",1020710,Industrials,Trading Companies & Distributors
+EAT,,9999-12-31,"Brinker International, Inc.",703351,Consumer Discretionary,Restaurants
+EBC,,9999-12-31,"Eastern Bankshares, Inc.",1810546,Financials,Regional Banks
+ECG,,9999-12-31,"Everus Construction Group, Inc.",2015845,Industrials,Construction & Engineering
+ECPG,,9999-12-31,"Encore Capital Group, Inc.",1084961,Financials,Consumer Finance
+EFC,,9999-12-31,"Ellington Financial, Inc.",1411342,Financials,Specialized Finance
+EFOR,,9999-12-31,Everforth Inc.,890564,Information Technology,IT Consulting & Other Services
+EGBN,,9999-12-31,Eagle Bancorp Inc,1050441,Financials,Regional Banks
+EIG,,9999-12-31,"Employers Holdings, Inc.",1379041,Financials,Property & Casualty Insurance
+EMN,,9999-12-31,Eastman Chemical Company,915389,Materials,Specialty Chemicals
+ENOV,,9999-12-31,Enovis,1420800,Health Care,Health Care Equipment
+ENPH,,9999-12-31,Enphase Energy,1463101,Information Technology,Semiconductor Materials & Equipment
+ENR,,9999-12-31,Energizer,1632790,Consumer Staples,Household Products
+ENVA,,9999-12-31,"Enova International, Inc.",1529864,Financials,Consumer Finance
+EPAC,,9999-12-31,Enerpac Tool Group,6955,Industrials,Industrial Machinery & Supplies & Components
+EPAM,,9999-12-31,EPAM Systems,1352010,Information Technology,IT Consulting & Other Services
+EPC,,9999-12-31,Edgewell Personal Care,1096752,Consumer Staples,Household Products
+EPRT,,9999-12-31,"Essential Properties Realty Trust, Inc.",1728951,Real Estate,Diversified REITs
+ESE,,9999-12-31,ESCO Technologies Inc.,866706,Industrials,Industrial Machinery & Supplies & Components
+ESI,,9999-12-31,Element Solutions,1590714,Materials,Specialty Chemicals
+ETSY,,9999-12-31,Etsy,1370637,Consumer Discretionary,Broadline Retail
+EVTC,,9999-12-31,"EVERTEC, Inc.",1559865,Financials,Transaction & Payment Processing Services
+EXTR,,9999-12-31,"Extreme Networks, Inc.",1078271,Information Technology,Communications Equipment
+EYE,,9999-12-31,National Vision Holdings,1710155,Consumer Discretionary,Other Specialty Retail
+EZPW,,9999-12-31,"EZCORP, Inc.",876523,Financials,Consumer Finance
+FA,,9999-12-31,First Advantage Corporation,1210677,Industrials,Human Resource & Employment Services
+FBK,,9999-12-31,FB Financial Corp.,1649749,Financials,Regional Banks
+FBNC,,9999-12-31,First Bancorp (Southern Pines NC),811589,Financials,Regional Banks
+FBP,,9999-12-31,First BanCorp (Puerto Rico),1057706,Financials,Regional Banks
+FBRT,,9999-12-31,"Franklin BSP Realty Trust, Inc.",1562528,Real Estate,Mortgage REITs
+FCF,,9999-12-31,"First Commonwealth Financial, Corp.",712537,Financials,Regional Banks
+FCPT,,9999-12-31,"Four Corners Property Trust, Inc.",1650132,Real Estate,Other Specialized REITs
+FELE,,9999-12-31,Franklin Electric,38725,Industrials,Industrial Machinery & Supplies & Components
+FFBC,,9999-12-31,First Financial Bancorp,708955,Financials,Regional Banks
+FG,,9999-12-31,"F&G Annuities & Life, Inc.",1934850,Financials,Life & Health Insurance
+FHB,,9999-12-31,"First Hawaiian, Inc.",36377,Financials,Regional Banks
+FIBK,,9999-12-31,"First Interstate BancSystem, Inc.",860413,Financials,Regional Banks
+FIVN,,9999-12-31,"Five9, Inc.",1288847,Information Technology,Application Software
+FIZZ,,9999-12-31,National Beverage Corp.,69891,Consumer Staples,Soft Drinks & Non-alcoholic Beverages
+FLO,,9999-12-31,Flowers Foods,1128928,Consumer Staples,Packaged Foods & Meats
+FMC,,9999-12-31,FMC Corporation,37785,Materials,Fertilizers & Agricultural Chemicals
+FORM,,9999-12-31,"FormFactor, Inc.",1039399,Information Technology,Semiconductor Materials & Equipment
+FOXF,,9999-12-31,Fox Factory,1424929,Consumer Discretionary,Automotive Parts & Equipment
+FRSH,,9999-12-31,Freshworks,1544522,Information Technology,Application Software
+FRPT,,9999-12-31,Freshpet,1611647,Consumer Staples,Packaged Foods & Meats
+FSS,,9999-12-31,Federal Signal Corporation,277509,Industrials,Construction Machinery & Heavy Transportation Equipment
+FTDR,,9999-12-31,"Frontdoor, Inc.",1727263,Consumer Discretionary,Specialized Consumer Services
+FTRE,,9999-12-31,Fortrea,1965040,Health Care,Biotechnology
+FUL,,9999-12-31,H.B. Fuller Company,39368,Materials,Specialty Chemicals
+FULT,,9999-12-31,Fulton Financial Corporation,700564,Financials,Regional Banks
+FUN,,9999-12-31,Six Flags,1999001,Consumer Discretionary,Leisure Facilities
+GBX,,9999-12-31,"The Greenbrier Companies, Inc.",923120,Industrials,Construction Machinery & Heavy Transportation Equipment
+GEO,,9999-12-31,"GEO Group, Inc.",923796,Industrials,Environmental & Facilities Services
+GFF,,9999-12-31,Griffon Corporation,50725,Industrials,Building Products
+GIII,,9999-12-31,"G-III Apparel Group, Ltd.",821002,Consumer Discretionary,"Apparel, Accessories & Luxury Goods"
+GKOS,,9999-12-31,Glaukos Corp.,1192448,Health Care,Health Care Equipment
+GNL,,9999-12-31,"Global Net Lease, Inc.",1526113,Real Estate,Diversified REITs
+GNW,,9999-12-31,"Genworth Financial, Inc.",1276520,Financials,Multi-line Insurance
+GO,,9999-12-31,Grocery Outlet,1771515,Consumer Staples,Food Retail
+GOLF,,9999-12-31,Acushnet Company,1672013,Consumer Discretionary,Leisure Products
+GPI,,9999-12-31,"Group 1 Automotive, Inc.",1031203,Consumer Discretionary,Automotive Retail
+GPOR,,9999-12-31,Gulfport Energy Corporation,874499,Energy,Oil & Gas Exploration & Production
+GRBK,,9999-12-31,"Green Brick Partners, Inc.",1373670,Consumer Discretionary,Homebuilding
+GSHD,,9999-12-31,"Goosehead Insurance, Inc.",1726978,Financials,Insurance Brokers
+GT,,9999-12-31,Goodyear Tire and Rubber Company,42582,Consumer Discretionary,Tires & Rubber
+GTES,,9999-12-31,Gates Corporation,1718512,Industrials,Industrial Machinery & Supplies & Components
+GTM,,9999-12-31,ZoomInfo,1794515,Communication Services,Interactive Media & Services
+GTY,,9999-12-31,Getty Realty Corp.,1052752,Real Estate,Retail REITs
+GVA,,9999-12-31,"Granite Construction, Inc.",861459,Industrials,Construction & Engineering
+HAFC,,9999-12-31,Hanmi Financial Corporation,1109242,Financials,Regional Banks
+HASI,,9999-12-31,"Hannon Armstrong Sustainable Infrastructure Capital, Inc.",1561894,Financials,Specialized Finance
+HAYW,,9999-12-31,"Hayward Holdings, Inc.",1834622,Industrials,Electrical Components & Equipment
+HCC,,9999-12-31,"Warrior Met Coal, Inc.",1691303,Materials,Steel
+HCI,,9999-12-31,"HCI Group, Inc.",1400810,Financials,Property & Casualty Insurance
+HCSG,,9999-12-31,"Healthcare Services Group, Inc.",731012,Industrials,Environmental & Facilities Services
+HE,,9999-12-31,"Hawaiian Electric Industries, Inc.",354707,Utilities,Electric Utilities
+HFWA,,9999-12-31,Heritage Financial Corporation,1046025,Financials,Regional Banks
+HIW,,9999-12-31,Highwoods Properties,921082,Real Estate,Office REITs
+HLIT,,9999-12-31,Harmonic Inc.,851310,Information Technology,Communications Equipment
+HLX,,9999-12-31,"Helix Energy Solutions Group, Inc.",866829,Energy,Oil & Gas Equipment & Services
+HMN,,9999-12-31,Horace Mann Educators Corporation,850141,Financials,Multi-line Insurance
+HNI,,9999-12-31,HNI Corporation,48287,Industrials,Office Services & Supplies
+HOPE,,9999-12-31,"Hope Bancorp, Inc.",1128361,Financials,Regional Banks
+HP,,9999-12-31,"Helmerich & Payne, Inc.",46765,Energy,Oil & Gas Drilling
+HRMY,,9999-12-31,"Harmony Biosciences Holdings, Inc.",1802665,Health Care,Biotechnology
+HSTM,,9999-12-31,"HealthStream, Inc.",1095565,Health Care,Health Care Technology
+HTH,,9999-12-31,Hilltop Holdings Inc.,1265131,Financials,Regional Banks
+HTLD,,9999-12-31,"Heartland Express, Inc.",799233,Industrials,Cargo Ground Transportation
+HTO,,9999-12-31,H2O America,766829,Utilities,Water Utilities
+HUBG,,9999-12-31,"Hub Group, Inc.",940942,Industrials,Air Freight & Logistics
+HWKN,,9999-12-31,"Hawkins, Inc.",46250,Materials,Commodity Chemicals
+HZO,,9999-12-31,"MarineMax, Inc.",1057060,Consumer Discretionary,Other Specialty Retail
+IART,,9999-12-31,Integra Lifesciences Holdings,917520,Health Care,Health Care Equipment
+IBP,,9999-12-31,"Installed Building Products, Inc.",1580905,Consumer Discretionary,Homebuilding
+ICHR,,9999-12-31,"Ichor Holdings, Ltd.",1652535,Information Technology,Semiconductor Materials & Equipment
+ICUI,,9999-12-31,ICU Medical,883984,Health Care,Health Care Supplies
+IIPR,,9999-12-31,"Innovative Industrial Properties, Inc.",1677576,Real Estate,Industrial REITs
+INDB,,9999-12-31,Independent Bank Corp.,776901,Financials,Regional Banks
+INDV,,9999-12-31,Indivior,1625297,Health Care,Pharmaceuticals
+INSP,,9999-12-31,"Inspire Medical Systems, Inc.",1609550,Health Care,Health Care Equipment
+INSW,,9999-12-31,"International Seaways, Inc.",1679049,Energy,Oil & Gas Storage & Transportation
+INVA,,9999-12-31,"Innoviva, Inc.",1080014,Health Care,Pharmaceuticals
+INVX,,9999-12-31,"Innovex International, Inc.",1042893,Energy,Oil & Gas Equipment & Services
+IOSP,,9999-12-31,"Innospec, Inc.",1054905,Materials,Specialty Chemicals
+IPAR,,9999-12-31,"Inter Parfums, Inc.",822663,Consumer Staples,Household Products
+IRDM,,9999-12-31,Iridium Communications,1418819,Communication Services,Alternative Carriers
+ITGR,,9999-12-31,Integer Holdings Corporation,1114483,Health Care,Health Care Equipment
+ITRI,,9999-12-31,"Itron, Inc.",780571,Information Technology,Electronic Equipment & Instruments
+IVT,,9999-12-31,InvenTrust Properties,1307748,Real Estate,Retail REITs
+JBGS,,9999-12-31,JBG Smith,1689796,Real Estate,Office REITs
+JBLU,,9999-12-31,JetBlue,1158463,Industrials,Passenger Airlines
+JBSS,,9999-12-31,"John B. Sanfilippo & Son, Inc.",880117,Consumer Staples,Packaged Foods & Meats
+JBTM,,9999-12-31,JBT Marel Corporation,1433660,Industrials,Industrial Machinery & Supplies & Components
+JJSF,,9999-12-31,J&J Snack Foods Corp.,785956,Consumer Staples,Packaged Foods & Meats
+JOE,,9999-12-31,St. Joe Company,745308,Real Estate,Real Estate Development
+JXN,,9999-12-31,"Jackson Financial, Inc.",1822993,Financials,Life & Health Insurance
+KAI,,9999-12-31,Kadant Inc.,886346,Industrials,Industrial Machinery & Supplies & Components
+KALU,,9999-12-31,Kaiser Aluminum Corporation,811596,Materials,Aluminum
+KFY,,9999-12-31,Korn/Ferry International,56679,Industrials,Human Resource & Employment Services
+KGS,,9999-12-31,"Kodiak Gas Services, Inc.",1767042,Energy,Oil & Gas Equipment & Services
+KLIC,,9999-12-31,"Kulicke and Soffa Industries, Inc.",56978,Information Technology,Semiconductor Materials & Equipment
+KMPR,,9999-12-31,Kemper Corporation,860748,Financials,Multi-line Insurance
+KMT,,9999-12-31,Kennametal,55242,Industrials,Industrial Machinery & Supplies & Components
+KMX,,9999-12-31,"CarMax, Inc.",1170010,Consumer Discretionary,Automotive Retail
+KN,,9999-12-31,Knowles Corporation,1587523,Information Technology,Electronic Components
+KNTK,,9999-12-31,"Kinetik Holdings, Inc.",1692787,Energy,Oil & Gas Storage & Transportation
+KOP,,9999-12-31,"Koppers Holdings, Inc.",1315257,Materials,Commodity Chemicals
+KRMN,,9999-12-31,Karman Holdings,2040127,Industrials,Aerospace & Defense
+KSS,,9999-12-31,Kohl's Corp.,885639,Consumer Discretionary,Broadline Retail
+KTB,,9999-12-31,Kontoor Brands,1760965,Consumer Discretionary,"Apparel, Accessories & Luxury Goods"
+KWR,,9999-12-31,Quaker Chemical Corporation,81362,Materials,Specialty Chemicals
+LAUR,,9999-12-31,"Laureate Education, Inc.",912766,Consumer Discretionary,Education Services
+LAZ,,9999-12-31,Lazard,1311370,Financials,Diversified Capital Markets
+LBRT,,9999-12-31,"Liberty Energy, Inc.",1694028,Energy,Oil & Gas Equipment & Services
+LCII,,9999-12-31,LCI Industries,763744,Consumer Discretionary,Automotive Parts & Equipment
+LEU,,9999-12-31,Centrus Energy Corp.,1065059,Energy,Coal & Consumable Fuels
+LFST,,9999-12-31,Lifestance Health,1845257,Health Care,Health Care Services
+LGIH,,9999-12-31,LGI Homes,1580670,Consumer Discretionary,Homebuilding
+LIF,,9999-12-31,Life360,1581760,Information Technology,Application Software
+LGND,,9999-12-31,"Ligand Pharmaceuticals, Inc.",886163,Health Care,Biotechnology
+LKFN,,9999-12-31,Lakeland Financial,721994,Financials,Regional Banks
+LKQ,,9999-12-31,LKQ Corporation,1065696,Consumer Discretionary,Distributors
+LMAT,,9999-12-31,LeMaitre Vascular,1158895,Health Care,Health Care Equipment
+LNC,,9999-12-31,Lincoln Financial,59558,Financials,Multi-line Insurance
+LNN,,9999-12-31,Lindsay Corporation,836157,Materials,Agricultural & Farm Machinery
+LPG,,9999-12-31,Dorian LPG Ltd.,1596993,Energy,Oil & Gas Storage & Transportation
+LQDA,,9999-12-31,Liquidia Corporation,1819576,Health Care,Pharmaceuticals
+LQDT,,9999-12-31,"Liquidity Services, Inc.",1235468,Industrials,Diversified Support Services
+LRN,,9999-12-31,"Stride, Inc.",1157408,Consumer Discretionary,Education Services
+LTC,,9999-12-31,"LTC Properties, Inc.",887905,Real Estate,Health Care REITs
+LTH,,9999-12-31,"Life Time Group Holdings, Inc.",1869198,Consumer Discretionary,Leisure Facilities
+LUMN,,9999-12-31,Lumen Technologies,18926,Communication Services,Alternative Carriers
+LW,,9999-12-31,Lamb Weston,1679273,Consumer Staples,Packaged Foods & Meats
+LXP,,9999-12-31,Lexington Realty Trust,910108,Real Estate,Diversified REITs
+LYFT,,9999-12-31,"Lyft, Inc.",1759509,Industrials,Passenger Ground Transportation
+LZ,,9999-12-31,"LegalZoom.com, Inc.",1286139,Industrials,Research & Consulting Services
+LZB,,9999-12-31,"La-Z-Boy, Inc.",57131,Consumer Discretionary,Home Furnishings
+MAC,,9999-12-31,Macerich,912242,Real Estate,Retail REITs
+MAN,,9999-12-31,ManpowerGroup,871763,Industrials,Human Resource & Employment Services
+MARA,,9999-12-31,"MARA Holdings, Inc.",1507605,Information Technology,Internet Services & Infrastructure
+MATW,,9999-12-31,Matthews International Corporation,63296,Consumer Discretionary,Specialized Consumer Services
+MATX,,9999-12-31,"Matson, Inc.",3453,Industrials,Marine Transportation
+MBC,,9999-12-31,"MasterBrand, Inc.",1941365,Industrials,Building Products
+MBGL,,9999-12-31,"Mobility Global, Inc.",2090312,Industrials,Data Processing & Outsourced Services
+MBIN,,9999-12-31,Merchants Bancorp,1629019,Financials,Regional Banks
+MC,,9999-12-31,Moelis & Company,1596967,Financials,Investment Banking & Brokerage
+MCRI,,9999-12-31,"Monarch Casino & Resort, Inc.",907242,Consumer Discretionary,Casinos & Gaming
+MCY,,9999-12-31,Mercury General,64996,Financials,Property & Casualty Insurance
+MD,,9999-12-31,Pediatrix Medical Group,893949,Health Care,Health Care Services
+MDU,,9999-12-31,"MDU Resources Group, Inc.",67716,Utilities,Multi-Utilities
+MFP,,9999-12-31,"Midera Food Processing, Inc.",2088281,Industrials,Industrial Machinery & Supplies & Components
+MGEE,,9999-12-31,"MGE Energy, Inc.",1161728,Utilities,Electric Utilities
+MGY,,9999-12-31,"Magnolia Oil & Gas, Corp.",1698990,Energy,Oil & Gas Exploration & Production
+MHK,,9999-12-31,Mohawk Industries,851968,Consumer Discretionary,Home Furnishings
+MHO,,9999-12-31,"M/I Homes, Inc.",799292,Consumer Discretionary,Homebuilding
+MIR,,9999-12-31,"Mirion Technologies, Inc.",1809987,Information Technology,Electronic Equipment & Instruments
+MKTX,,9999-12-31,MarketAxess,1278021,Financials,Financial Exchanges & Data
+MLKN,,9999-12-31,"MillerKnoll, Inc.",66382,Industrials,Office Services & Supplies
+MMI,,9999-12-31,"Marcus & Millichap, Inc.",1578732,Real Estate,Real Estate Services
+MMSI,,9999-12-31,"Merit Medical Systems, Inc.",856982,Health Care,Health Care Supplies
+MPT,,9999-12-31,Medical Properties Trust,1287865,Real Estate,Health Care REITs
+MRCY,,9999-12-31,Mercury Systems,1049521,Industrials,Electrical Components & Equipment
+MRP,,9999-12-31,"Millrose Properties, Inc.",2017206,Real Estate,Single-Family Residential REITs
+MRTN,,9999-12-31,"Marten Transport, Ltd.",799167,Industrials,Cargo Ground Transportation
+MSEX,,9999-12-31,Middlesex Water Company,66004,Utilities,Water Utilities
+MSGK,,9999-12-31,MSG Knickerbockers Corp.,1636519,Communication Services,Movies & Entertainment
+MTCH,,9999-12-31,Match Group,891103,Communication Services,Interactive Media & Services
+MTH,,9999-12-31,Meritage Homes Corporation,833079,Consumer Discretionary,Homebuilding
+MTRN,,9999-12-31,Materion Corp.,1104657,Materials,Diversified Metals & Mining
+MTUS,,9999-12-31,Metallus Inc,1598428,Materials,Steel
+MTX,,9999-12-31,Minerals Technologies,891014,Materials,Specialty Chemicals
+MWA,,9999-12-31,Mueller Water Products,1350593,Industrials,Industrial Machinery & Supplies & Components
+MXL,,9999-12-31,"MaxLinear, Inc.",1288469,Information Technology,Semiconductors
+MYRG,,9999-12-31,"MYR Group, Inc.",700923,Industrials,Construction & Engineering
+NABL,,9999-12-31,"N-able, Inc.",1834488,Information Technology,Systems Software
+NATL,,9999-12-31,NCR Atleos,1974138,Financials,Transaction & Payment Processing Services
+NAVI,,9999-12-31,Navient,2152623,Financials,Consumer Finance
+NBHC,,9999-12-31,National Bank Holdings Corporation,1475841,Financials,Regional Banks
+NBTB,,9999-12-31,"NBT Bancorp, Inc.",790359,Financials,Regional Banks
+NE,,9999-12-31,Noble Corporation,1895262,Energy,Oil & Gas Drilling
+NEO,,9999-12-31,"NeoGenomics Laboratories, Inc.",1077183,Health Care,Health Care Services
+NEOG,,9999-12-31,Neogen,711377,Health Care,Health Care Supplies
+NGVT,,9999-12-31,"Ingevity, Corp.",1653477,Materials,Specialty Chemicals
+NHC,,9999-12-31,"National Healthcare, Corp.",1047335,Health Care,Health Care Facilities
+NHI,,9999-12-31,"National Health Investors, Inc.",877860,Real Estate,Health Care REITs
+NIC,,9999-12-31,Nicolet Bankshares,1174850,Financials,Regional Banks
+NMIH,,9999-12-31,"NMI Holdings, Inc.",1547903,Financials,Commercial & Residential Mortgage Finance
+NOG,,9999-12-31,"Northern Oil and Gas, Inc.",1104485,Energy,Oil & Gas Exploration & Production
+NPK,,9999-12-31,"National Presto Industries, Inc.",80172,Industrials,Aerospace & Defense
+NPO,,9999-12-31,"EnPro Industries, Inc.",1164863,Industrials,Industrial Machinery & Supplies & Components
+NSIT,,9999-12-31,"Insight Enterprises, Inc.",932696,Industrials,Technology Distributors
+NSP,,9999-12-31,Insperity,1000753,Industrials,Human Resource & Employment Services
+NSSC,,9999-12-31,Napco Security Technologies,69633,Information Technology,Electronic Equipment & Instruments
+NTCT,,9999-12-31,"NETSCOUT Systems, Inc.",1078075,Information Technology,Communications Equipment
+NTST,,9999-12-31,NETSTREIT Corp.,1798100,Real Estate,Retail REITs
+NWBI,,9999-12-31,"Northwest Bancshares, Inc.",1471265,Financials,Regional Banks
+NWL,,9999-12-31,Newell Brands,814453,Consumer Discretionary,Housewares & Specialties
+NWN,,9999-12-31,NW Natural,1733998,Utilities,Gas Utilities
+NX,,9999-12-31,Quanex Building Products Corporation,1423221,Industrials,Building Products
+NXRT,,9999-12-31,"NexPoint Residential Trust, Inc.",1620393,Real Estate,Multi-Family Residential REITs
+OFG,,9999-12-31,OFG Bancorp,1030469,Financials,Regional Banks
+OGN,,9999-12-31,Organon & Co.,1821825,Health Care,Pharmaceuticals
+OI,,9999-12-31,"O-I Glass, Inc.",812074,Materials,"Metal, Glass & Plastic Containers"
+OII,,9999-12-31,"Oceaneering International, Inc.",73756,Energy,Oil & Gas Equipment & Services
+OMCL,,9999-12-31,Omnicell,926326,Health Care,Health Care Technology
+OPLN,,9999-12-31,"OPENLANE, Inc.",1395942,Industrials,Diversified Support Services
+OSIS,,9999-12-31,"OSI Systems, Inc.",1039065,Information Technology,Electronic Equipment & Instruments
+OSW,,9999-12-31,OneSpaWorld Holdings Limited,1758488,Consumer Discretionary,Leisure Facilities
+OTTR,,9999-12-31,Otter Tail Corporation,1466593,Utilities,Electric Utilities
+OUT,,9999-12-31,Outfront Media,1579877,Real Estate,Other Specialized REITs
+PAHC,,9999-12-31,Phibro Animal Health,1069899,Health Care,Pharmaceuticals
+PARR,,9999-12-31,"Par Pacific Holdings, Inc.",821483,Energy,Oil & Gas Refining & Marketing
+PAYC,,9999-12-31,Paycom,1590955,Industrials,Human Resource & Employment Services
+PAYO,,9999-12-31,Payoneer Global Inc.,1845815,Financials,Transaction & Payment Processing Services
+PATK,,9999-12-31,"Patrick Industries, Inc.",76605,Consumer Discretionary,Automotive Parts & Equipment
+PBH,,9999-12-31,Prestige Consumer Healthcare,1295947,Health Care,Pharmaceuticals
+PBI,,9999-12-31,"Pitney Bowes, Inc.",78814,Industrials,Office Services & Supplies
+PCRX,,9999-12-31,"Pacira BioSciences, Inc.",1396814,Health Care,Pharmaceuticals
+PDFS,,9999-12-31,"PDF Solutions, Inc.",1120914,Information Technology,Semiconductor Materials & Equipment
+PEB,,9999-12-31,Pebblebrook Hotel Trust,1474098,Real Estate,Hotel & Resort REITs
+PECO,,9999-12-31,Phillips Edison & Company,1476204,Real Estate,Retail REITs
+PENG,,9999-12-31,"Penguin Solutions, Inc.",1616533,Information Technology,Semiconductors
+PENN,,9999-12-31,Penn Entertainment,921738,Consumer Discretionary,Casinos & Gaming
+PFBC,,9999-12-31,Preferred Bank,1492165,Financials,Regional Banks
+PFS,,9999-12-31,"Provident Financial Services, Inc.",1178970,Financials,Regional Banks
+PGNY,,9999-12-31,"Progyny, Inc.",1551306,Health Care,Health Care Services
+PHIN,,9999-12-31,"PHINIA, Inc.",1968915,Consumer Discretionary,Automotive Retail
+PI,,9999-12-31,"Impinj, Inc.",1114995,Information Technology,Electronic Equipment & Instruments
+PIPR,,9999-12-31,Piper Sandler Companies,1230245,Financials,Investment Banking & Brokerage
+PJT,,9999-12-31,"PJT Partners, Inc.",1626115,Financials,Investment Banking & Brokerage
+PLAB,,9999-12-31,"Photronics, Inc.",810136,Information Technology,Semiconductor Materials & Equipment
+PLMR,,9999-12-31,"Palomar Holdings, Inc.",1761312,Financials,Property & Casualty Insurance
+PLUS,,9999-12-31,"ePlus, Inc.",1022408,Information Technology,Technology Distributors
+PLXS,,9999-12-31,Plexus Corp.,785786,Information Technology,Electronic Manufacturing Services
+PMT,,9999-12-31,PennyMac Mortgage Investment Trust,1464423,Real Estate,Mortgage REITs
+POOL,,9999-12-31,Pool Corporation,945841,Consumer Discretionary,Distributors
+POWI,,9999-12-31,Power Integrations,833640,Information Technology,Semiconductors
+POWL,,9999-12-31,"Powell Industries, Inc.",80420,Industrials,Electrical Components & Equipment
+PPLI,,9999-12-31,People Inc.,1800227,Communication Services,Interactive Media & Services
+PRDO,,9999-12-31,Perdoceo Education Corp.,1046568,Consumer Discretionary,Education Services
+PRG,,9999-12-31,"PROG Holdings, Inc.",1808834,Financials,Consumer Finance
+PRGO,,9999-12-31,Perrigo,1585364,Health Care,Pharmaceuticals
+PRGS,,9999-12-31,Progress Software Corporation,876167,Information Technology,Systems Software
+PRIM,,9999-12-31,Primoris Services Corporation,1361538,Industrials,Construction & Engineering
+PRK,,9999-12-31,Park National Corp.,805676,Financials,Regional Banks
+PRKS,,9999-12-31,United Parks & Resorts,1564902,Consumer Discretionary,Leisure Facilities
+PRLB,,9999-12-31,Protolabs,1443669,Industrials,Industrial Machinery & Supplies & Components
+PRSU,,9999-12-31,"Pursuit Attractions & Hospitality, Inc.",884219,Consumer Discretionary,"Hotels, Resorts & Cruise Lines"
+PRVA,,9999-12-31,"Privia Health Group, Inc.",1759655,Health Care,Health Care Services
+PSMT,,9999-12-31,PriceSmart,1041803,Consumer Staples,Consumer Staples Merchandise Retail
+PTCT,,9999-12-31,"PTC Therapeutics, Inc.",1070081,Health Care,Pharmaceuticals
+PTEN,,9999-12-31,"Patterson-UTI Energy, Inc.",889900,Energy,Oil & Gas Drilling
+PTGX,,9999-12-31,"Protagonist Therapeutics, Inc.",1377121,Health Care,Biotechnology
+PTON,,9999-12-31,"Peloton Interactive, Inc.",1639825,Consumer Discretionary,Leisure Products
+PZZA,,9999-12-31,Papa John's Pizza,901491,Consumer Discretionary,Restaurants
+QDEL,,9999-12-31,QuidelOrtho,1906324,Health Care,Health Care Supplies
+QNST,,9999-12-31,"QuinStreet, Inc.",1117297,Communication Services,Interactive Media & Services
+QRVO,,9999-12-31,Qorvo,1604778,Information Technology,Semiconductors
+QTWO,,9999-12-31,"Q2 Holdings, Inc.",1410384,Information Technology,Application Software
+RAMP,,9999-12-31,"LiveRamp Holdings, Inc.",733269,Information Technology,Application Software
+RAL,,9999-12-31,Ralliant Corp,2041385,Information Technology,Electronic Equipment & Instruments
+RCUS,,9999-12-31,"Arcus Biosciences, Inc.",1724521,Health Care,Biotechnology
+RDN,,9999-12-31,"Radian Group, Inc.",890926,Financials,Property & Casualty Insurance
+RDNT,,9999-12-31,"RadNet, Inc.",790526,Health Care,Health Care Services
+RELY,,9999-12-31,Remitly,1782170,Financials,Transaction & Payment Processing Services
+RES,,9999-12-31,"RPC, Inc.",742278,Energy,Oil & Gas Equipment & Services
+REYN,,9999-12-31,Reynolds Consumer Products,1786431,Consumer Staples,Household Products
+REX,,9999-12-31,REX American Resources Corporation,744187,Energy,Oil & Gas Refining & Marketing
+REZI,,9999-12-31,"Resideo Technologies, Inc.",1740332,Industrials,Trading Companies & Distributors
+RHI,,9999-12-31,Robert Half,315213,Industrials,Human Resource & Employment Services
+RHP,,9999-12-31,Ryman Hospitality Properties,1040829,Real Estate,Hotel & Resort REITs
+RITM,,9999-12-31,Rithm Capital,1556593,Financials,Mortgage REITs
+RNG,,9999-12-31,"RingCentral, Inc.",1384905,Information Technology,Application Software
+RNST,,9999-12-31,Renasant Corp.,715072,Financials,Regional Banks
+ROAD,,9999-12-31,"Construction Partners, Inc.",1718227,Industrials,Construction & Engineering
+ROCK,,9999-12-31,"Gibraltar Industries, Inc.",912562,Industrials,Building Products
+ROG,,9999-12-31,Rogers Corporation,84748,Information Technology,Electronic Components
+RRR,,9999-12-31,"Red Rock Resorts, Inc.",1653653,Consumer Discretionary,Casinos & Gaming
+RSI,,9999-12-31,"Rush Street Interactive, Inc.",1793659,Consumer Discretionary,Casinos & Gaming
+RUN,,9999-12-31,Sunrun,1469367,Industrials,Building Products
+RUSHA,,9999-12-31,Rush Enterprises (Class A),1012019,Industrials,Construction Machinery & Heavy Transportation Equipment
+RUSHB,,9999-12-31,Rush Enterprises (Class B),1012019,Industrials,Construction Machinery & Heavy Transportation Equipment
+RXO,,9999-12-31,"RXO, Inc.",1929561,Industrials,Cargo Ground Transportation
+SAFE,,9999-12-31,"Safehold, Inc.",1095651,Real Estate,Other Specialized REITs
+SABR,,9999-12-31,Sabre,1597033,Consumer Discretionary,"Hotels, Resorts & Cruise Lines"
+SAFT,,9999-12-31,"Safety Insurance Group, Inc.",1172052,Financials,Property & Casualty Insurance
+SAH,,9999-12-31,"Sonic Automotive, Inc.",1043509,Consumer Discretionary,Automotive Retail
+SBCF,,9999-12-31,Seacoast Banking Corporation of Florida,730708,Financials,Regional Banks
+SBH,,9999-12-31,"Sally Beauty Holdings, Inc.",1368458,Consumer Discretionary,Other Specialty Retail
+SBSI,,9999-12-31,"Southside Bancshares, Inc.",705432,Financials,Regional Banks
+SCHL,,9999-12-31,Scholastic Corporation,866729,Consumer Discretionary,Publishing
+SCL,,9999-12-31,Stepan Company,94049,Materials,Specialty Chemicals
+SCSC,,9999-12-31,"ScanSource, Inc.",918965,Information Technology,Technology Distributors
+SDGR,,9999-12-31,"Schrödinger, Inc.",1490978,Health Care,Health Care Services
+SEDG,,9999-12-31,SolarEdge,1419612,Information Technology,Semiconductor Materials & Equipment
+SEI,,9999-12-31,"Solaris Energy Infrastructure, Inc.",1697500,Energy,Oil & Gas Equipment & Services
+SEZL,,9999-12-31,Sezzle,1662991,Financials,Transaction & Payment Processing Services
+SFBS,,9999-12-31,"ServisFirst Bancshares, Inc.",1430723,Financials,Regional Banks
+SFNC,,9999-12-31,Simmons First National Corporation,90498,Financials,Regional Banks
+SHAK,,9999-12-31,"Shake Shack, Inc.",1620533,Consumer Discretionary,Restaurants
+SHEN,,9999-12-31,Shenandoah Telecommunications Co,354963,Communication Services,Wireless Telecommunication Services
+SHO,,9999-12-31,"Sunstone Hotel Investors, Inc.",1295810,Real Estate,Hotel & Resort REITs
+SHOO,,9999-12-31,"Steven Madden, Ltd.",913241,Consumer Discretionary,Footwear
+SIG,,9999-12-31,Signet Jewelers,832988,Consumer Discretionary,Other Specialty Retail
+SKT,,9999-12-31,"Tanger Factory Outlet Centers, Inc.",899715,Real Estate,Retail REITs
+SKY,,9999-12-31,"Champion Homes, Inc.",90896,Consumer Discretionary,Homebuilding
+SKYW,,9999-12-31,"SkyWest, Inc.",793733,Industrials,Passenger Airlines
+SLG,,9999-12-31,SL Green Realty,1040971,Real Estate,Office REITs
+SLVM,,9999-12-31,Sylvamo Corp.,1856485,Materials,Paper Products
+SM,,9999-12-31,SM Energy Company,893538,Energy,Oil & Gas Exploration & Production
+SMP,,9999-12-31,"Standard Motor Products, Inc.",93389,Consumer Discretionary,Automotive Parts & Equipment
+SMPL,,9999-12-31,Simply Good Foods Company,1702744,Consumer Staples,Packaged Foods & Meats
+SNDR,,9999-12-31,Schneider National,1692063,Industrials,Cargo Ground Transportation
+SNEX,,9999-12-31,StoneX Group Inc.,913760,Financials,Investment Banking & Brokerage
+SONO,,9999-12-31,"Sonos, Inc.",1314727,Consumer Discretionary,Consumer Electronics
+SPHR,,9999-12-31,Sphere Entertainment,1795250,Communication Services,Movies & Entertainment
+SPNT,,9999-12-31,SiriusPoint Ltd.,1576018,Financials,Reinsurance
+SPSC,,9999-12-31,"SPS Commerce, Inc.",1092699,Information Technology,Application Software
+SRPT,,9999-12-31,Sarepta Therapeutics,873303,Health Care,Biotechnology
+STAA,,9999-12-31,STAAR Surgical Company,718937,Health Care,Health Care Equipment
+STBA,,9999-12-31,"S&T Bancorp, Inc.",719220,Financials,Regional Banks
+STC,,9999-12-31,Stewart Information Services Corporation,94344,Financials,Property & Casualty Insurance
+STEP,,9999-12-31,StepStone Group,1796022,Financials,Asset Management & Custody Banks
+STRA,,9999-12-31,"Strategic Education, Inc.",1013934,Consumer Discretionary,Education Services
+SUPN,,9999-12-31,"Supernus, Inc.",1356576,Health Care,Pharmaceuticals
+SXI,,9999-12-31,Standex International Corporation,310354,Industrials,Industrial Machinery & Supplies & Components
+SXT,,9999-12-31,Sensient Technologies,310142,Materials,Specialty Chemicals
+TALO,,9999-12-31,"Talos Energy, Inc.",1724965,Energy,Oil & Gas Exploration & Production
+TBBK,,9999-12-31,"The Bancorp, Inc.",1295401,Financials,Regional Banks
+TDC,,9999-12-31,Teradata,816761,Information Technology,IT Consulting & Other Services
+TDS,,9999-12-31,"Telephone and Data Systems, Inc.",1051512,Communication Services,Integrated Telecommunication Services
+TDW,,9999-12-31,"Tidewater, Inc.",98222,Energy,Oil & Gas Equipment & Services
+TENB,,9999-12-31,"Tenable, Inc.",1660280,Information Technology,Application Software
+TFIN,,9999-12-31,"Triumph Bancorp, Inc.",1539638,Financials,Regional Banks
+TFX,,9999-12-31,Teleflex,96943,Health Care,Health Care Equipment
+TGTX,,9999-12-31,"TG Therapeutics, Inc.",1001316,Health Care,Biotechnology
+THRM,,9999-12-31,Gentherm Incorporated,903129,Consumer Discretionary,Automotive Parts & Equipment
+TILE,,9999-12-31,"Interface, Inc.",715787,Industrials,Office Services & Supplies
+TMDX,,9999-12-31,"TransMedics Group, Inc.",1756262,Health Care,Health Care Equipment
+TMP,,9999-12-31,Tompkins Financial Corporation,1005817,Financials,Regional Banks
+TNC,,9999-12-31,Tennant Company,97134,Industrials,Industrial Machinery & Supplies & Components
+TNDM,,9999-12-31,Tandem Diabetes Care,1438133,Health Care,Health Care Equipment
+TPC,,9999-12-31,Tutor Perini Corporation,77543,Industrials,Construction & Engineering
+TR,,9999-12-31,"Tootsie Roll Industries, Inc.",98677,Consumer Staples,Packaged Foods & Meats
+TRIP,,9999-12-31,TripAdvisor,1526520,Communication Services,Interactive Media & Services
+TRMK,,9999-12-31,Trustmark Corp.,36146,Financials,Regional Banks
+TRN,,9999-12-31,"Trinity Industries, Inc.",99780,Industrials,Construction Machinery & Heavy Transportation Equipment
+TRNO,,9999-12-31,Terreno Realty Corporation,1476150,Real Estate,Industrial REITs
+TRST,,9999-12-31,TrustCo Bank Corp NY,357301,Financials,Regional Banks
+TRUP,,9999-12-31,Trupanion,1371285,Financials,Life & Health Insurance
+UA,,9999-12-31,Under Armour (Class C),1336917,Consumer Discretionary,"Apparel, Accessories & Luxury Goods"
+UAA,,9999-12-31,Under Armour (Class A),1336917,Consumer Discretionary,"Apparel, Accessories & Luxury Goods"
+UCB,,9999-12-31,"United Community Banks, Inc.",857855,Financials,Regional Banks
+UCTT,,9999-12-31,"Ultra Clean Holdings, Inc.",1275014,Information Technology,Semiconductor Materials & Equipment
+UE,,9999-12-31,Urban Edge Properties,1611547,Real Estate,Retail REITs
+UFCS,,9999-12-31,"United Fire Group, Inc.",101199,Financials,Property & Casualty Insurance
+UFPT,,9999-12-31,"UFP Technologies, Inc.",914156,Health Care,Health Care Equipment
+UNF,,9999-12-31,UniFirst Corporation,717954,Industrials,Diversified Support Services
+UNFI,,9999-12-31,United Natural Foods Inc,1020859,Consumer Staples,Food Retail
+UNIT,,9999-12-31,Uniti Group,2020795,Communication Services,Alternative Carriers
+UPBD,,9999-12-31,"Upbound Group, Inc.",933036,Consumer Discretionary,Computer & Electronics Retail
+UPWK,,9999-12-31,"Upwork, Inc.",1627475,Industrials,Human Resource & Employment Services
+URBN,,9999-12-31,"Urban Outfitters, Inc.",912615,Consumer Discretionary,Apparel Retail
+USLM,,9999-12-31,"United States Lime & Minerals, Inc.",82020,Materials,Construction Materials
+USPH,,9999-12-31,"U.S. Physical Therapy, Inc.",885978,Health Care,Health Care Facilities
+UTI,,9999-12-31,Universal Technical Institute,1261654,Consumer Discretionary,Education Services
+UTL,,9999-12-31,Unitil Corporation,755001,Utilities,Electric Utilities
+UVV,,9999-12-31,Universal Corporation,102037,Consumer Staples,Tobacco
+VAC,,9999-12-31,Marriott Vacations Worldwide,1524358,Consumer Discretionary,"Hotels, Resorts & Cruise Lines"
+VCEL,,9999-12-31,Vericel,887359,Health Care,Biotechnology
+VCTR,,9999-12-31,"Victory Capital Holdings, Inc.",1570827,Financials,Asset Management & Custody Banks
+VCYT,,9999-12-31,"Veracyte, Inc.",1384101,Health Care,Health Care Services
+VECO,,9999-12-31,Veeco Instruments Inc.,103145,Information Technology,Semiconductor Materials & Equipment
+VGNT,,9999-12-31,Versigent PLC,2078008,Consumer Discretionary,Other Specialty Retail
+VIR,,9999-12-31,"Vir Biotechnology, Inc.",1706431,Health Care,Biotechnology
+VIRT,,9999-12-31,"Virtu Financial, Inc.",1592386,Financials,Financial Exchanges & Data
+VRRM,,9999-12-31,Verra Mobility Corporation,1682745,Industrials,Data Processing & Outsourced Services
+VRTS,,9999-12-31,"Virtus Investment Partners, Inc.",883237,Financials,Asset Management & Custody Banks
+VSAT,,9999-12-31,"Viasat, Inc.",797721,Information Technology,Communications Equipment
+VSEC,,9999-12-31,VSE Corporation,102752,Industrials,Aerospace & Defense
+VSH,,9999-12-31,Vishay Intertechnology,103730,Information Technology,Electronic Components
+VSNT,,9999-12-31,"Versant Media Group, Inc.",2067876,Communication Services,Cable & Satellite
+VSTS,,9999-12-31,Vestis,1967649,Industrials,Diversified Support Services
+VSXY,,9999-12-31,Victoria's Secret,1856437,Consumer Discretionary,Apparel Retail
+VTOL,,9999-12-31,Bristow Group Inc.,1525221,Energy,Oil & Gas Equipment & Services
+VVX,,9999-12-31,"V2X, Inc.",1601548,Industrials,Aerospace & Defense
+VYX,,9999-12-31,NCR Voyix,70866,Information Technology,IT Consulting & Other Services
+WABC,,9999-12-31,Westamerica Bank,311094,Financials,Regional Banks
+WAFD,,9999-12-31,"WaFd, Inc.",936528,Financials,Regional Banks
+WAY,,9999-12-31,Waystar Holding Corp,1990354,Health Care,Health Care Technology
+WD,,9999-12-31,"Walker & Dunlop, Inc.",1497770,Financials,Commercial & Residential Mortgage Finance
+WDFC,,9999-12-31,WD-40 Company,105132,Consumer Staples,Household Products
+WEN,,9999-12-31,The Wendy's Company,30697,Consumer Discretionary,Restaurants
+WERN,,9999-12-31,Werner Enterprises,793074,Industrials,Cargo Ground Transportation
+WGO,,9999-12-31,"Winnebago Industries, Inc.",107687,Consumer Discretionary,Automobile Manufacturers
+WHD,,9999-12-31,"Cactus, Inc.",1699136,Energy,Oil & Gas Equipment & Services
+WINA,,9999-12-31,Winmark,908315,Consumer Discretionary,Other Specialty Retail
+WKC,,9999-12-31,World Kinect Corporation,789460,Energy,Oil & Gas Refining & Marketing
+WLY,,9999-12-31,John Wiley & Sons,107140,Communication Services,Publishing
+WOR,,9999-12-31,Worthington Enterprises,108516,Industrials,Building Products
+WRBY,,9999-12-31,Warby Parker,1504776,Consumer Discretionary,"Apparel, Accessories & Luxury Goods"
+WRLD,,9999-12-31,World Acceptance Corporation,108385,Financials,Consumer Finance
+WS,,9999-12-31,Worthington Steel,1968487,Materials,Steel
+WSBC,,9999-12-31,WesBanco,203596,Financials,Regional Banks
+WSC,,9999-12-31,WillScot Holdings Corp.,1647088,Industrials,Office Services & Supplies
+WSFS,,9999-12-31,WSFS Financial Corporation,828944,Financials,Regional Banks
+WT,,9999-12-31,"WisdomTree Investments, Inc.",880631,Financials,Asset Management & Custody Banks
+WU,,9999-12-31,Western Union,1365135,Financials,Transaction & Payment Processing Services
+WWW,,9999-12-31,"Wolverine World Wide, Inc.",110471,Consumer Discretionary,Footwear
+XHR,,9999-12-31,"Xenia Hotels & Resorts, Inc.",1616000,Real Estate,Hotel & Resort REITs
+XNCR,,9999-12-31,Xencor Inc,1326732,Health Care,Biotechnology
+XPEL,,9999-12-31,"XPEL, Inc.",1767258,Consumer Discretionary,Automotive Parts & Equipment
+YELP,,9999-12-31,"Yelp, Inc.",1345016,Communication Services,Interactive Media & Services
+YOU,,9999-12-31,"Clear Secure, Inc.",1856314,Information Technology,Application Software
+ZD,,9999-12-31,Ziff Davis,1084048,Communication Services,Advertising
+ZWS,,9999-12-31,Zurn Elkay Water Solutions Corp.,1439288,Industrials,Industrial Machinery & Supplies & Components
