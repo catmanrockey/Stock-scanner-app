@@ -62,9 +62,14 @@ FIELD_ORDER = list(INSTANT) + list(DURATION) + ["shares"]
 _hf_cache: pd.DataFrame | None = None
 _hf_tried = False
 _cf_cache: dict[int, dict] = {}
-_hf_cik: dict[int, pd.DataFrame] = {}
-_hf_tag: dict[tuple[int, str], pd.DataFrame] = {}
-_CF_KEEP = 8  # companyfacts files are 3.8 MB each in memory
+_hf_cik: dict[int, dict] = {}
+_hf_tag: dict[tuple[int, str], dict] = {}
+_FACTS_MEMO: dict[tuple[int, int, int], tuple[dict, dict]] = {}
+_CF_KEEP = 400  # the compact form is about 100 KB per company, not 3.8 MB
+_CF_TAGS = ({t for tags in INSTANT.values() for t in tags}
+            | {t for tags in DURATION.values() for t in tags}
+            | {SHARES_TAG[1]})
+_NAT = np.iinfo("int64").min
 # Per-company slices of the slim extract are small, and re-filtering the 5M-row
 # frame costs more than keeping them. 8 slices was a 40-name window, so the
 # full rebuild re-filtered the whole file thousands of times.
@@ -171,12 +176,35 @@ def _wide_shares(cik: int, end: pd.Timestamp | None) -> tuple[float, str]:
     return float("nan"), ""
 
 
-def _hf_for_cik(cik: int) -> pd.DataFrame | None:
-    """One company's rows, sliced once and split by tag.
+def _days(series) -> np.ndarray:
+    """A date column as int64 days since 1970, so comparisons are arithmetic."""
+    return pd.to_datetime(series, errors="coerce").values.astype("datetime64[D]").astype("int64")
 
-    Filtering the whole file per tag cost about a second a company-year, which
-    made a full rebuild a one-hour job. Each tag is cut once per company.
+
+def _hf_arrays(g: pd.DataFrame) -> dict[str, np.ndarray]:
+    """One tag for one company, as sorted arrays instead of a frame.
+
+    A frame costs about 2 ms per filter and the builder filters 392 times per
+    company-year, which was most of the 0.9 s call. Arrays cost about 20 us.
+    Sorting by (knowledge, filed) once keeps the "last value filed" rule.
     """
+    order = [c for c in ("knowledge", "filed_date") if c in g.columns]
+    if order:
+        g = g.sort_values(order, kind="mergesort")
+    cols = set(g.columns)
+    return {
+        "filed": _days(g["filed_date"]),
+        "end": _days(g["period_end"]),
+        "val": pd.to_numeric(g["value"], errors="coerce").to_numpy(dtype=float),
+        "kind": g["period_kind"].astype(str).to_numpy() if "period_kind" in cols else None,
+        "quarters": (pd.to_numeric(g["quarters"], errors="coerce").to_numpy(dtype=float)
+                     if "quarters" in cols else None),
+        "start": _days(g["start"]) if "start" in cols else None,
+    }
+
+
+def _hf_for_cik(cik: int) -> dict[tuple[int, str], dict] | None:
+    """One company's rows, cut once per tag into arrays."""
     d = hf_frame()
     if d is None:
         return None
@@ -185,43 +213,72 @@ def _hf_for_cik(cik: int) -> pd.DataFrame | None:
     part = d[d["cik"] == cik]
     if len(_hf_cik) >= _HF_KEEP:
         old = next(iter(_hf_cik))
-        _hf_cik.pop(old)
+        _hf_cik.pop(old, None)
         for key in [k for k in _hf_tag if k[0] == old]:
             _hf_tag.pop(key, None)
-    _hf_cik[cik] = part
+    made: dict[tuple[int, str], dict] = {}
     for tag, g in part.groupby("tag", sort=False):
-        _hf_tag[(cik, tag)] = g
-    return part
+        arr = _hf_arrays(g)
+        _hf_tag[(cik, tag)] = arr
+        made[(cik, tag)] = arr
+    _hf_cik[cik] = made
+    return made
 
 
 def _hf_rows(cik: int, tag: str, asof: pd.Timestamp) -> list[dict]:
-    """One row per period end: the last value filed on or before `asof`."""
-    part = _hf_tag.get((cik, tag))
-    if part is None:
-        if _hf_for_cik(cik) is None:
+    """One row per period end: the last value filed on or before `asof`.
+
+    Walk the filed-sorted arrays backwards and take the first row seen for each
+    period end. That is the same rule as "sort, drop duplicates, keep last",
+    without building a frame or a DatetimeIndex on every call.
+    """
+    arr = _hf_tag.get((cik, tag))
+    if arr is None:
+        made = _hf_for_cik(cik)
+        if made is None:
             return []
-        part = _hf_tag.get((cik, tag))
-        if part is None:
+        arr = made.get((cik, tag))
+        if arr is None:
             return []
-    part = part[part["filed_date"] <= asof]
-    if part.empty:
+    cut = int(np.searchsorted(arr["filed"], np.datetime64(pd.Timestamp(asof), "D").astype(int),
+                              side="right"))
+    if cut <= 0:
         return []
-    order = ["knowledge", "filed_date"] if "knowledge" in part.columns else ["filed_date"]
-    part = part.sort_values(order).drop_duplicates(subset=["period_end"], keep="last")
+    seen: dict[int, int] = {}
+    ends, vals, filed = arr["end"], arr["val"], arr["filed"]
+    for i in range(cut - 1, -1, -1):
+        end = int(ends[i])
+        if end in seen:
+            continue
+        if not np.isfinite(vals[i]):
+            continue
+        seen[end] = i
+    if not seen:
+        return []
     out = []
-    for row in part.itertuples(index=False):
-        rec = {"end": row.period_end, "val": float(row.value),
-               "filed": row.filed_date, "source": "hf"}
+    for i in sorted(seen.values()):
+        rec = {"end": pd.Timestamp(int(ends[i]), unit="D"),
+               "val": float(vals[i]),
+               "filed": pd.Timestamp(int(filed[i]), unit="D"),
+               "source": "hf"}
         # The period length is what says whether a duration fact is a year.
-        for col in ("quarters", "period_kind", "start"):
-            if hasattr(row, col):
-                rec[col] = getattr(row, col)
+        if arr["kind"] is not None:
+            rec["period_kind"] = str(arr["kind"][i])
+        if arr["quarters"] is not None:
+            rec["quarters"] = float(arr["quarters"][i])
+        if arr["start"] is not None:
+            rec["start"] = pd.Timestamp(int(arr["start"][i]), unit="D")
         out.append(rec)
     return out
 
 
 # ------------------------------------------------- source 2: companyfacts JSON
-def _cf(cik: int) -> dict | None:
+def _cf(cik: int) -> dict[tuple[str, str], dict] | None:
+    """Only the tags this project reads, parsed once into arrays.
+
+    The saved files are 3.8 MB each. Keeping the whole parsed dict meant a small
+    cache and constant re-reads; this form is about 100 KB, so hundreds fit.
+    """
     if cik in _cf_cache:
         return _cf_cache[cik]
     path = CACHE / f"facts_{cik:010d}.json"
@@ -233,50 +290,70 @@ def _cf(cik: int) -> dict | None:
     except (OSError, ValueError) as exc:
         print(f"{path.name} will not read: {type(exc).__name__}")
         return None
+    out: dict[tuple[str, str], dict] = {}
+    facts = data.get("facts") or {}
+    for tax in ("us-gaap", "dei"):
+        node_tax = facts.get(tax) or {}
+        for tag in _CF_TAGS & set(node_tax):
+            units = (node_tax.get(tag) or {}).get("units") or {}
+            # The same unit order as before: USD, then per-share, then shares.
+            unit = next((u for u in ("USD", "USD/shares", "shares") if u in units),
+                        next(iter(units), None))
+            if unit is None:
+                continue
+            rows = [r for r in (units.get(unit) or [])
+                    if r.get("val") is not None and r.get("end")]
+            if not rows:
+                continue
+            rows.sort(key=lambda r: (str(r.get("filed", "")), str(r.get("accn", ""))))
+            out[(tax, tag)] = {
+                "filed": _days([r.get("filed") for r in rows]),
+                "end": _days([r["end"] for r in rows]),
+                "start": _days([r.get("start") or pd.NaT for r in rows]),
+                "val": np.array([float(r["val"]) for r in rows], dtype=float),
+            }
     if len(_cf_cache) >= _CF_KEEP:
         _cf_cache.pop(next(iter(_cf_cache)))
-    _cf_cache[cik] = data
-    return data
-
-
-def _cf_unit(data: dict, taxonomy: str, tag: str) -> str | None:
-    """The unit a company reports a tag in: USD for money, shares for counts."""
-    node = data.get("facts", {}).get(taxonomy, {}).get(tag)
-    if not node:
-        return None
-    units = node.get("units", {})
-    for want in ("USD", "USD/shares", "shares"):
-        if want in units:
-            return want
-    return next(iter(units), None)
+    _cf_cache[cik] = out
+    return out
 
 
 def _cf_rows(cik: int, tag: str, taxonomy: str, asof: pd.Timestamp) -> list[dict]:
     data = _cf(cik)
-    if data is None:
+    if not data:
         return []
-    unit = _cf_unit(data, taxonomy, tag)
-    if unit is None:
+    node = data.get((taxonomy, tag))
+    if not node:
         return []
-    rows = data["facts"][taxonomy][tag]["units"][unit]
-    keep = [r for r in rows if str(r.get("filed", "")) <= asof.date().isoformat()]
-    if not keep:
-        return []
-    keep.sort(key=lambda r: (str(r.get("filed", "")), str(r.get("accn", ""))))
+    cut = int(np.searchsorted(node["filed"],
+                              np.datetime64(pd.Timestamp(asof), "D").astype(int),
+                              side="right"))
     out = []
-    for r in keep:
-        val = r.get("val")
-        end = r.get("end")
-        if val is None or end is None:
-            continue
-        out.append({"end": pd.Timestamp(end),
-                    "start": pd.Timestamp(r["start"]) if r.get("start") else pd.NaT,
-                    "val": float(val), "filed": pd.to_datetime(r.get("filed")),
+    for i in range(cut):
+        start = node["start"][i]
+        out.append({"end": pd.Timestamp(int(node["end"][i]), unit="D"),
+                    "start": pd.NaT if start == _NAT else pd.Timestamp(int(start), unit="D"),
+                    "val": float(node["val"][i]),
+                    "filed": pd.Timestamp(int(node["filed"][i]), unit="D"),
                     "source": "companyfacts"})
     return out
 
 
 # ---------------------------------------------------------- source 3: frames
+_frames_state: bool | None = None
+
+
+def _frames_on() -> bool:
+    """Is the frames cache present and non-empty? Asked once, not per tag."""
+    global _frames_state
+    if _frames_state is None:
+        try:
+            _frames_state = bool(FRAME_DIR.exists() and any(FRAME_DIR.iterdir()))
+        except OSError:
+            _frames_state = False
+    return _frames_state
+
+
 def _frame_rows(cik: int, tag: str, taxonomy: str, asof: pd.Timestamp,
                 fy: int) -> list[dict]:
     """Frames hold the value of record today, so they are used last.
@@ -284,7 +361,7 @@ def _frame_rows(cik: int, tag: str, taxonomy: str, asof: pd.Timestamp,
     The file name carries the period, so the period is known even though the
     payload is not. An empty FRAME_DIR means this source is simply off.
     """
-    if not FRAME_DIR.exists():
+    if not _frames_on():
         return []
     unit = "shares" if taxonomy == "dei" else "USD"
     out = []
@@ -356,6 +433,13 @@ def annual_facts(cik: int, fiscal_year: int, asof: pd.Timestamp) -> tuple[dict, 
     the source of the pair.
     """
     asof = pd.Timestamp(asof)
+    key = (int(cik), int(fiscal_year), int(np.datetime64(asof, "D").astype(int)))
+    hit = _FACTS_MEMO.get(key)
+    if hit is not None:
+        # The builder asks for the same pair twice, once as the current year and
+        # once as the previous year. A dict copy keeps a caller from editing the
+        # memo by accident.
+        return dict(hit[0]), dict(hit[1])
     fields: dict[str, float] = {}
     src: dict[str, str] = {}
 
@@ -445,7 +529,8 @@ def annual_facts(cik: int, fiscal_year: int, asof: pd.Timestamp) -> tuple[dict, 
     src["_period_end"] = end.date().isoformat() if end is not None else ""
     src["_mixed"] = ",".join(sorted(f for f, s in src.items() if s.endswith(":mixed")))
     src["_fields"] = ",".join(sorted(f for f in FIELD_ORDER if np.isfinite(fields.get(f, np.nan))))
-    return fields, src
+    _FACTS_MEMO[key] = (fields, src)
+    return dict(fields), dict(src)
 
 
 # ------------------------------------------------------------------ selfcheck
