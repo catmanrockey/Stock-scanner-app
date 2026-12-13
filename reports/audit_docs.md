@@ -1,3 +1,5 @@
+> **Historical record.** This file describes the build on 2026-12-12 and the faults found in the documents then. Most of them are fixed now. Read reports/audit.md and reports/record.md for the current state.
+
 # Docs audit: every number against its own data
 
 Checked 2026-12-13. Panels today: `data/panel.csv` **4,702 rows / 518 names**

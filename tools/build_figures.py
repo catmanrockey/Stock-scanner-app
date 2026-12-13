@@ -189,10 +189,6 @@ def main() -> None:
         "mid_rows": midpanel["rows"], "mid_names": midpanel["names"],
     }
 
-    # Best of the search: reported with its two spreads, never called "best".
-    fig["search_best_method"] = SEARCH_BEST_METHOD
-    fig["search_best_big"] = _spread(big, SEARCH_BEST_METHOD)
-    fig["search_best_mid"] = _spread(mid, SEARCH_BEST_METHOD)
 
     # The headline: a stated rule over the configurations fixed in advance.
     fig["best_rule"] = BEST_RULE
@@ -225,6 +221,12 @@ def main() -> None:
             fig["grid_max_method"] = str(top["label"])
             fig["grid_max_spread_big"] = round(float(top["spread"]), 1)
             fig["grid_max_spread_mid"] = _spread(mid, str(top["label"]))
+
+    # Best of the whole search: read from the grid, not typed. This is the
+    # largest large-cap spread of the 2,062 methods.
+    fig["search_best_method"] = fig.get("grid_max_method")
+    fig["search_best_big"] = fig.get("grid_max_spread_big")
+    fig["search_best_mid"] = fig.get("grid_max_spread_mid")
 
     for key, label in (("four_signal", "App four-signal mix"),
                        ("six_signal", "App six-signal mix")):

@@ -72,7 +72,8 @@ def main() -> None:
     total_missing = sum(missing.values())
 
     lines = ["# What the missing delisted names do to the answer", "",
-             f"{total_missing} member-years belong to a name that left the index and has no",
+             f"{total_missing} member-years that could have been scored belong to a name that",
+             f"left the index and has no",
              "price file. Each one is a missing data point, and most delistings are bad news.",
              "",
              "| Assumption | Method | Basket a year | Average member | Spread | Years beaten |",

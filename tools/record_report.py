@@ -78,11 +78,16 @@ def yearly_record() -> tuple[list[dict], dict]:
     out = []
     for year, basket, member, holdings, turnover in rows:
         net = basket - turnover * cost
-        out.append({"year": int(year), "basket": round(basket * 100, 1),
-                    "member": round(member * 100, 1),
-                    "spread": round((net - member) * 100, 1),
+        # One row must add up: net - member = spread, to the cent. The gross
+        # basket is kept too, because the cost is the difference between them.
+        net2, member2 = round(net * 100, 2), round(member * 100, 2)
+        out.append({"year": int(year), "basket": round(basket * 100, 2),
+                    "cost": round(turnover * cost * 100, 2), "net": net2,
+                    "member": member2, "spread": round(net2 - member2, 2),
                     "beaten": bool(net > member)})
+    mean_year = float(np.mean([r["spread"] for r in out])) if out else float("nan")
     return out, {"net_spread": float(st["net_spread"]), "beat_net": int(st["beat_net"]),
+                 "mean_year": mean_year,
                  "years": int(st["years"]), "cagr": float(st["net_cagr"]),
                  "universe": float(st["universe"]), "turnover": float(st["turnover"])}
 

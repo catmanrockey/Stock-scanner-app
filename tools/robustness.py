@@ -30,6 +30,7 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
+REPORTS = ROOT / "reports"
 PANEL = ROOT / "data" / "panel.csv"
 RESULTS = ROOT / "reports" / "method_search.csv"
 REPORT = ROOT / "reports" / "robustness.md"
@@ -194,6 +195,15 @@ def main() -> None:
              ("Simple value pair", dict(SIMPLE_PAIR),
               "book/market + gross profit/assets")]
 
+    # Count every method the project tried, not only the ones this script can
+    # recompute. The search that picked the winner looked at the whole grid, so
+    # the deflation must pay for the whole grid.
+    n_trials = len(table)
+    try:
+        _grid = pd.read_csv(REPORTS / "factor_lab.csv")
+        n_trials = max(n_trials, len(_grid))
+    except Exception:
+        pass
     trials = None
     rows_out = []
     for name, weights, label in cases:
@@ -206,7 +216,7 @@ def main() -> None:
         if trials is None:
             trials = trial_sharpes(d, table["method"].astype(str).tolist())
         var_sr = float(np.var(trials, ddof=1)) if len(trials) > 2 else float("nan")
-        dsr, sr0 = deflated_sharpe(sr, x, len(table), var_sr)
+        dsr, sr0 = deflated_sharpe(sr, x, n_trials, var_sr)
         rows_out.append({"name": name, "label": label, "spread": s.get("spread", np.nan),
                          "universe": s.get("universe", np.nan), "beat": s.get("beat", 0),
                          "years": s.get("years", 0), "mean_year": float(x.mean()),
@@ -250,7 +260,7 @@ def main() -> None:
                    f"{r['mean_year']:+.1f} | {r['boot_lo']:+.1f} to {r['boot_hi']:+.1f} | "
                    f"{r['boot_pos'] * 100:.0f}% | {r['sharpe']:.2f} | {r['dsr'] * 100:.0f}% |")
     sd_trials = np.sqrt(np.var(trials, ddof=1)) if len(trials) > 2 else float("nan")
-    out += ["", f"Methods tried in the search: {len(table)}. Spread of the Sharpe across "
+    out += ["", f"Methods tried in the search: {n_trials}. Spread of the Sharpe across "
                 f"the {len(trials)} methods it could recompute: {sd_trials:.2f}.", ""]
     out += ["## Walk-forward", "",
             "| Weights picked on | Frozen for | Weights | Train spread | Test spread | Test beaten |",
@@ -282,7 +292,7 @@ def main() -> None:
                    f"({'passes' if len(good) == len(walk) else 'fails'}). Frozen weights gave: "
                    f"{detail}.")
         out.append(f"- Deflated Sharpe: **{'passes' if checks['deflated'] else 'fails'}**. After "
-                   f"{len(table)} methods are counted, a Sharpe of {best['sharpe']:.2f} "
+                   f"{n_trials:,} methods are counted, a Sharpe of {best['sharpe']:.2f} "
                    f"{'is' if checks['deflated'] else 'is not'} distinguishable from luck "
                    f"({best['dsr'] * 100:.0f}%, {'' if checks['deflated'] else 'below '}the 95% bar).")
         if pair:

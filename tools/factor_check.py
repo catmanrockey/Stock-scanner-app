@@ -113,6 +113,7 @@ def main() -> None:
     beta, t, r2 = ols(df["excess"].values, df[FACTOR_COLS].values)
     lines = ["# Factor check", "",
              f"Years: {len(df)} ({df.index.min()}-{df.index.max()}). "
+             f"The factor file ends in {df.index.max()}, one year before the panel. "
              f"Strategy {df['strat'].mean() * 100:+.1f}% a year, market excess "
              f"{df['mkt_rf'].mean() * 100:+.1f}%.", "",
              "| Term | Value | t |", "|---|---|---|"]

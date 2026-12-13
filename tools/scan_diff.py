@@ -117,8 +117,11 @@ def compute_scan_diff(old_df: pd.DataFrame, new_df: pd.DataFrame) -> pd.DataFram
     if old.empty and new.empty:
         return pd.DataFrame(columns=cols)
     for frame in (old, new):
+        # An empty answer and a broken input look the same on screen: one says
+        # "nothing changed", the other is a bug. Never let the second pretend to
+        # be the first.
         if "Ticker" not in frame.columns:
-            return pd.DataFrame(columns=cols)
+            raise ValueError("a scan frame has no Ticker column, so nothing can be compared")
 
     old = old.drop_duplicates("Ticker", keep="last").set_index("Ticker")
     new = new.drop_duplicates("Ticker", keep="last").set_index("Ticker")

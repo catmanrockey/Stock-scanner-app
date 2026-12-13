@@ -1,0 +1,63 @@
+name: Refresh research
+
+# Nothing rebuilt the panels or the research reports. The scan ran, the reports
+# aged, and the app kept quoting them. This job rebuilds the whole chain once a
+# week, then the figure file, so the record and the panels stay on the same page.
+on:
+  schedule:
+    - cron: "0 5 * * 0"        # Sundays, 05:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the libraries
+        run: pip install -r requirements.txt
+
+      - name: Rebuild the panels and every report
+        run: |
+          python tools/build_panel.py
+          python tools/build_panel_mid.py
+          python tools/survivorship.py
+          python tools/factor_lab.py --force
+          python tools/factor_lab.py --force --panel data/panel_mid.csv --tag mid
+          python tools/joint_test.py
+          python tools/robustness.py
+          python tools/sector_test.py
+          python tools/factor_check.py
+          python tools/sell_rules.py
+          python tools/preset_methods.py
+          python tools/pit_check.py
+          python tools/record_report.py
+          python tools/build_figures.py
+          python tools/data_check.py
+
+      - name: Save the result
+        run: |
+          git config user.name "data bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/ reports/ sp400_membership.csv sp500_membership.csv
+          if git diff --staged --quiet; then
+            echo "Nothing new to save."
+            exit 0
+          fi
+          git commit -m "Refresh the panels and the research reports"
+          for i in 1 2 3; do
+            if git pull --rebase --quiet --autostash origin main && git push; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::could not push the refreshed reports"
+          exit 1

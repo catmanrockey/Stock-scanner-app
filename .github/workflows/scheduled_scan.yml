@@ -61,6 +61,15 @@ jobs:
         if: always()
         run: python tools/score_alerts.py
 
+      # The headline numbers are read from these two files by the app. Without
+      # this step the "figures" data check goes red the moment alerts.md is newer
+      # than figures.json, and the app quotes yesterday's numbers.
+      - name: Rebuild the figure file and the record
+        if: always()
+        run: |
+          python tools/build_figures.py
+          python tools/record_report.py
+
       # The runner disk is thrown away after each run, so the scan history, the
       # "already alerted today" list and the scorecard must go back into the repo
       # or they are lost.
@@ -70,14 +79,15 @@ jobs:
           git config user.name "data bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for f in cache/scan_log.csv cache/sell_log.csv cache/alerted_*.txt \
-                   reports/alerts.md reports/alerts.csv; do
+                   reports/alerts.md reports/alerts.csv data/figures.json \
+                   data/record.json reports/figures.md reports/record.md; do
             [ -e "$f" ] && git add "$f"
           done
           if git diff --staged --quiet; then
             echo "Nothing new to save."
             exit 0
           fi
-          git commit -m "Save the weekday scan log and the alert scorecard"
+          git commit -m "Save the weekday scan log, the scorecard and the figure file"
           for i in 1 2 3; do
             if git pull --rebase --quiet --autostash origin main && git push; then
               exit 0

@@ -1,6 +1,6 @@
 # Headline figures
 
-Written by `tools/build_figures.py` at 2026-12-13T02:28 UTC (UTC, not local time). The app reads this file instead of keeping its own copy.
+Written by `tools/build_figures.py` at 2026-12-13T03:28 UTC (UTC, not local time). The app reads this file instead of keeping its own copy.
 
 | Key | Value |
 |---|---|
@@ -9,9 +9,6 @@ Written by `tools/build_figures.py` at 2026-12-13T02:28 UTC (UTC, not local time
 | `panel_years` | 2010-2025 |
 | `mid_rows` | 2576 |
 | `mid_names` | 429 |
-| `search_best_method` | Piotroski + shareholder yield + low PEG |
-| `search_best_big` | 4.4 |
-| `search_best_mid` | 1.6 |
 | `best_rule` | among the 14 configurations fixed in advance, the highest of the smaller of the two universes' spreads |
 | `best_method` | Shareholder yield (Boudoukh) |
 | `best_spread_big` | 2.4 |
@@ -20,6 +17,9 @@ Written by `tools/build_figures.py` at 2026-12-13T02:28 UTC (UTC, not local time
 | `grid_max_method` | book/market + accruals + low net operating assets |
 | `grid_max_spread_big` | 4.6 |
 | `grid_max_spread_mid` | 0.0 |
+| `search_best_method` | book/market + accruals + low net operating assets |
+| `search_best_big` | 4.6 |
+| `search_best_mid` | 0.0 |
 | `four_signal_big` | 4.0 |
 | `four_signal_mid` | 0.3 |
 | `six_signal_big` | 0.0 |
@@ -27,8 +27,8 @@ Written by `tools/build_figures.py` at 2026-12-13T02:28 UTC (UTC, not local time
 | `single_best_in_both` | accruals |
 | `single_best_big` | 2.5 |
 | `single_best_mid` | 2.5 |
-| `deflated_prob_pct` | 66 |
-| `methods_tried` | 473 |
+| `deflated_prob_pct` | 55 |
+| `methods_tried` | 2062 |
 | `walk_forward_windows_passed` | 1 |
 | `walk_forward_windows_total` | 2 |
 | `bootstrap_low` | 2.4 |
@@ -44,13 +44,13 @@ Written by `tools/build_figures.py` at 2026-12-13T02:28 UTC (UTC, not local time
 
 | Source file | Last changed |
 |---|---|
-| factor_lab.csv | 2026-12-13T02:10:12 |
-| factor_lab_mid.csv | 2026-12-13T02:15:50 |
-| robustness.md | 2026-12-13T02:13:51 |
+| factor_lab.csv | 2026-12-13T03:25:28 |
+| factor_lab_mid.csv | 2026-12-13T03:26:30 |
+| robustness.md | 2026-12-13T03:27:35 |
 | alerts.md | 2026-12-13T02:14:08 |
-| factor_lab.md | 2026-12-13T02:10:12 |
-| survivorship.md | 2026-12-13T02:09:01 |
-| factor_check.md | 2026-12-13T02:14:04 |
+| factor_lab.md | 2026-12-13T03:25:28 |
+| survivorship.md | 2026-12-13T03:28:34 |
+| factor_check.md | 2026-12-13T03:28:43 |
 | point_in_time.md | 2026-12-13T02:07:23 |
 | data/panel.csv | 2026-12-13T02:08:39 |
 | data/panel_mid.csv | 2026-12-13T02:14:48 |

@@ -31,10 +31,10 @@ mid-cap panel (429 names). Fixes are in the same commit.
 
 | Test | Result | Read |
 |---|---|---|
-| Costs and turnover, 10 bp a side | best of the search +4.8% after costs on all 16 years; 473 methods counted | cost is not the problem. Turnover is the number to watch |
+| Costs and turnover, 10 bp a side | best of the search +4.8% after costs on all 16 years; 2,062 methods counted | cost is not the problem. Turnover is the number to watch |
 | Bootstrap of the yearly spread, 2,000 draws | +4.8% a year, 5-95% range +2.4 to +9.1, 100% of draws above zero | not one lucky year |
 | Walk-forward, weights frozen | 2017-2020: -5.0 points, 1 of 4 years beaten. 2021-2025: +2.5 points, 4 of 5 years beaten | passes in 1 of 2 windows, so it does not pass |
-| Deflated Sharpe after 473 methods tried | probability the true Sharpe is above zero is **66%** | under the 95% bar |
+| Deflated Sharpe after 2,062 methods tried | probability the true Sharpe is above zero is **55%** | under the 95% bar |
 | Six methods chosen in advance | best is +4.8 points a year after costs (+4.0 all years), t 1.76, p 0.039, which is **p 0.24 after six tests** | not significant, but the bar is reachable |
 | The app's equal-weight six-signal mix | **+0.0 points a year**, 7 of 16 years | no edge. Do not present it as one |
 | Sector-neutral ranking | +0.1% whole index against +0.9% for the union of sector winners | sector neutrality **wins by 0.7 points**. Not proven: 8 of 16 years each |
@@ -82,7 +82,7 @@ the bar. Pick the current four-signal mix, then measure it forward, not backward
 | Point-in-time fundamentals | Compustat, FactSet, Bloomberg | Partly |
 | Consensus estimates (IBES) | Most sell-side and buy-side | Analyst target only, from Yahoo |
 | Transaction cost model | Every live book | Flat bps only |
-| Out-of-sample and deflated Sharpe | Standard for any published factor | Yes: bootstrap, frozen-weight walk-forward, deflated Sharpe after 473 methods |
+| Out-of-sample and deflated Sharpe | Standard for any published factor | Yes: bootstrap, frozen-weight walk-forward, deflated Sharpe after 2,062 methods |
 
 The honest read: the signals are mainstream and defensible. The gaps are in
 portfolio construction and data quality, not in the ideas.

@@ -1,3 +1,5 @@
+> **Historical record.** This file describes the build on 2026-12-12 and the faults found in the data then. Most of them are fixed now. Read reports/audit.md and reports/record.md for the current state.
+
 # Data and research tool audit
 
 Run 2026-12-13 01:35 by a separate auditor. No existing file was changed.

@@ -1,6 +1,6 @@
 # The whole record
 
-Written 2026-12-13 02:53 UTC by `tools/record_report.py`.
+Written 2026-12-13 03:28 UTC by `tools/record_report.py`.
 
 We tested 2,062 ways to rank stocks on 4,731 company-years. One method is frozen for the forward record: the four-signal mix. After costs it beat the average member of the index by a few points a year. It is not a proven edge. The deflated Sharpe fails, the walk-forward test passed in 1 of 2 windows, and the alpha against a simple factor mix is negative. The point of this page is that you can see all of that, not just the good part.
 
@@ -13,7 +13,7 @@ App four-signal mix: book/market + gross profit/assets + accruals + Ohlson O, eq
 | 2010 | +47.2% | +41.4% | +5.6 pts | yes |
 | 2011 | +8.7% | +1.4% | +7.1 pts | yes |
 | 2012 | +23.4% | +26.6% | -3.3 pts | no |
-| 2013 | +27.7% | +27.3% | +0.3 pts | yes |
+| 2013 | +27.7% | +27.2% | +0.3 pts | yes |
 | 2014 | +9.5% | +11.1% | -1.7 pts | no |
 | 2015 | +2.5% | +2.9% | -0.5 pts | no |
 | 2016 | +28.5% | +22.0% | +6.4 pts | yes |
@@ -22,7 +22,7 @@ App four-signal mix: book/market + gross profit/assets + accruals + Ohlson O, eq
 | 2019 | +0.4% | +1.0% | -0.7 pts | no |
 | 2020 | +59.7% | +49.9% | +9.7 pts | yes |
 | 2021 | -4.8% | -8.2% | +3.3 pts | yes |
-| 2022 | +23.7% | +18.4% | +5.1 pts | yes |
+| 2022 | +23.6% | +18.4% | +5.1 pts | yes |
 | 2023 | +18.6% | +10.9% | +7.6 pts | yes |
 | 2024 | +7.0% | +9.7% | -2.8 pts | no |
 | 2025 | +68.7% | +28.9% | +39.6 pts | yes |
@@ -37,7 +37,7 @@ Each row is one year's return, so the rows do not add up. The all-years figure c
 |---|---|---|
 | Bootstrap of the yearly spread, 2,000 draws | pass | 100% of resamples keep the best mix above zero, and the range is +2.4 to +9.1 points a year. |
 | Walk-forward, weights frozen on old years | partly | passed in 1 of 2 windows. Frozen weights gave: 2017-2020 -5.0 points, 1/4 years beaten; 2021-2025 +2.5 points, 4/5 years beaten. |
-| Deflated Sharpe, after every method tried | fail | After 473 methods are counted, a Sharpe of 0.64 is not distinguishable from luck (66%, below the 95% bar). |
+| Deflated Sharpe, after every method tried | fail | After 2,062 methods are counted, a Sharpe of 0.64 is not distinguishable from luck (55%, below the 95% bar). |
 | Alpha against market, size, value, profit, investment, momentum | fail | -1.1% a year, t -0.33. The strategy does not beat a simple factor mix. |
 | Sector-neutral ranking | pass | ranking inside sectors beat the whole-index rank by 0.7 points a year, in 8 of 16 years. The app still ranks across the whole index, so this is not used yet. |
 | Survivorship: the names that left the index | pass | with the missing names left out the spread is +4.0 points a year, 10/16 years. With every missing name counted as a total loss it is +13.7 points, 16/16 years. Counting the failures makes the result larger, not smaller. |

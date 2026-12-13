@@ -1952,7 +1952,7 @@ def fetch_macro_regime() -> dict:
     elif dangers == 1 or pts <= -1:
         regime, guidance = "Late-Cycle Caution", "Favor discounted Core Quality stocks inside their Safe Buy Zone with clean volume support."
     elif pts >= 2:
-        regime, guidance = "Risk-On / Favorable", "Macro tailwind supports accumulation in high-ROIC compounders passing all 16 tests."
+        regime, guidance = "Risk-On / Favorable", "Macro tailwind supports high-ROIC compounders that pass at least 9 of the 16 tests."
     else:
         regime, guidance = "Balanced / Selective", "Stay disciplined on Safe Buy Targets and accruals quality."
 
@@ -4153,9 +4153,9 @@ LEADER_TESTS: list = [
     {"name": "Graham value", "tested": "book/market + earnings yield",
      "note": "Cheap against the assets and cheap against the earnings at the same time.",
      "parts": [("P/B", False, "P/B"), ("P/E", False, "P/E")]},
-    {"name": "Cash to owners", "tested": "shareholder yield",
-     "note": "Dividends plus buybacks over market value. The only single signal, and the only "
-             "configuration fixed in advance, that is strong in both test universes.",
+    {"name": "Shareholder yield", "tested": "shareholder yield",
+     "note": "Dividends plus buybacks over market value. Of the 14 configurations fixed in "
+             "advance, this one has the best weaker side of the two test universes.",
      "parts": [("Shareholder Yield %", True, "Shareholder yield %")]},
     {"name": "Value index blend", "tested": "book/market + earnings yield + shareholder yield",
      "note": "Book, earnings and cash returned, blended the way a value index does it.",
@@ -4375,6 +4375,8 @@ def _name_profile(df: pd.DataFrame, ticker: str) -> pd.Series:
 def _fig_text(fig: dict, key: str) -> str:
     """One headline number as text, or a dash when the file has no value."""
     v = fig.get(key)
+    if isinstance(v, float) and not np.isfinite(v):
+        return "—"
     if isinstance(v, float):
         return f"{v:,.1f}"
     if isinstance(v, int):
@@ -4442,12 +4444,17 @@ def _render_forward_record() -> None:
                f"{_fig_text(fig, 'alert_sell_count')} sell alerts are logged over "
                f"{_fig_text(fig, 'alerts_logged_days')} scan day(s). A horizon is shown only when "
                "at least 10 signals have finished, so the table stays empty until enough time "
-               "passes. The bar was fixed in advance: 30 finished alerts at 12 months, a spread "
+               "passes. The bar was fixed in reports/alerts.md before any answer arrived: "
                "above zero, and at least 55% beating the scan average.")
     if d is not None and not d.empty and "status" in d.columns:
         st.dataframe(d, width="stretch", hide_index=True)
     st.caption("Read the full report in reports/alerts.md. A draw is not a reason to change the "
                "method: only the bar decides.")
+
+
+DISCLAIMER = ("This is a research tool, not investment advice. It does not know your "
+              "situation, your taxes or your debts. Past results do not repeat, and a "
+              "measured spread is not a promise.")
 
 
 def render_whole_record() -> None:
@@ -4471,7 +4478,8 @@ def render_whole_record() -> None:
         st.caption(f"{frozen.get('parts', '')}. Frozen on {frozen.get('date', 'unknown')}. "
                    f"It adds {frozen.get('large_cap', 0):+.1f} points a year in large caps and "
                    f"{frozen.get('mid_cap', 0):+.1f} on mid-caps, and beats the average member in "
-                   f"{frozen.get('years_beaten', '?')} years. After six tests the chance it is luck "
+                   f"{frozen.get('years_beaten', '?')} years. That is the compounded figure; the "
+                   f"yearly rows below average higher. After six tests the chance it is luck "
                    f"is p {frozen.get('p_after_six', float('nan')):.2f}.")
 
     years = pd.DataFrame(rec.get("years", []))
@@ -4479,16 +4487,24 @@ def render_whole_record() -> None:
         st.markdown("#### Year by year")
         st.caption("Basket is what the method earned that year. Member is the average stock in "
                    "the same index. Spread is the difference, after costs.")
-        st.dataframe(years.rename(columns={"year": "Year", "basket": "Basket %",
+        st.dataframe(years.rename(columns={"year": "Year", "basket": "Basket % (before cost)",
+                                           "cost": "Cost pts", "net": "Basket % (after cost)",
                                            "member": "Member %", "spread": "Spread pts",
                                            "beaten": "Beat member"}),
                      width="stretch", hide_index=True,
-                     column_config={"Basket %": st.column_config.NumberColumn(format="%.1f"),
-                                    "Member %": st.column_config.NumberColumn(format="%.1f"),
-                                    "Spread pts": st.column_config.NumberColumn(format="%+.1f")})
+                     column_config={"Basket % (before cost)": st.column_config.NumberColumn(format="%.2f"),
+                                    "Cost pts": st.column_config.NumberColumn(format="%.2f"),
+                                    "Basket % (after cost)": st.column_config.NumberColumn(format="%.2f"),
+                                    "Member %": st.column_config.NumberColumn(format="%.2f"),
+                                    "Spread pts": st.column_config.NumberColumn(format="%+.2f")})
         won = int(years["beaten"].sum())
+        mean_row = float(pd.to_numeric(years["spread"], errors="coerce").mean())
+        st.caption(f"Each row adds up: basket after cost minus member equals the spread. "
+                   f"The rows average {mean_row:+.1f} points a year. The headline below "
+                   f"compounds the 16 years instead, which gives a lower number.")
         st.caption(f"It beat the average member in {won} of {len(years)} years. "
-                   "A method that wins 10 of 16 is not a sure thing; it is a small edge at best.")
+                   "A method that wins a small majority of years is not a sure thing; it is a "
+                   "small edge.")
 
     checks = pd.DataFrame(rec.get("checks", []))
     if not checks.empty:
@@ -4521,6 +4537,7 @@ def render_whole_record() -> None:
                 "- A different result in a market we have not tested, such as a non-US index.")
     st.caption(f"Built {rec.get('generated', 'unknown')} from {rec.get('panel_rows', 0):,} "
                f"company-years. The long form is reports/record.md.")
+    st.caption(f"⚠️ {DISCLAIMER}")
 
 
 def render_scan_changes() -> None:
@@ -4690,10 +4707,11 @@ def render_test_leaders(df: pd.DataFrame) -> None:
                    f"{_fig_text(fig, 'best_spread_big')} points in large caps and "
                    f"{_fig_text(fig, 'best_spread_mid')} in mid-caps. Chosen by a fixed rule: "
                    f"{fig.get('best_rule', 'the higher of the two weaker spreads')}. The best of "
-                   f"the whole search is {fig.get('search_best_method', 'not measured')} at "
-                   f"{_fig_text(fig, 'search_best_big')} and "
-                   f"{_fig_text(fig, 'search_best_mid')}, but that pick carries the correction for "
-                   f"2,062 tries. The method frozen for the forward record stays the four-signal mix.")
+                   f"the whole grid is {fig.get('search_best_method', 'not measured')} at "
+                   f"{_fig_text(fig, 'search_best_big')} large caps and "
+                   f"{_fig_text(fig, 'search_best_mid')} mid-caps, but that pick carries the "
+                   f"correction for {_fig_text(fig, 'methods_tried')} methods and does not carry "
+                   f"over. The method frozen for the forward record stays the four-signal mix.")
         st.caption(f"Three checks on the frozen method: {fig.get('walk_forward_windows_passed', 0)} "
                    f"of {fig.get('walk_forward_windows_total', 2)} frozen-weight windows pass, and "
                    f"the deflated Sharpe is {_fig_text(fig, 'deflated_prob_pct')}%, under the 95% "
@@ -4701,7 +4719,8 @@ def render_test_leaders(df: pd.DataFrame) -> None:
         st.caption(f"Fundamentals come from the latest filing, not a point-in-time feed. A check of "
                    f"{_fig_text(fig, 'pit_rows_checked')} company-years found "
                    f"{_fig_text(fig, 'pit_change_5_pct')}% changed by more than 5% after the first "
-                   f"filing, so the backtest carries a small optimism.")
+                   f"filing. The changes go both ways, so the backtest carries a small, "
+                   f"two-way uncertainty.")
 
     per_test, board, counts = leader_tables(df)
     if not per_test:
@@ -5379,8 +5398,9 @@ def render_value_verdict(item_data):
                "Piotroski 7; Altman 3 and 1.8; Ohlson O -3.2 (3.8% distress) and -1.0; "
                "shareholder yield 4% and 2%. On 4,731 company-years from 2010 to 2025, with "
                "delisted names included, the value-plus-quality subset (book/market, gross "
-               "profit/assets, accruals, Ohlson O) put the top fifth 4.8 points a year above the "
-               "average member, in 10 of 16 years. After six tests that is p 0.24: it is a "
+               "profit/assets, accruals, Ohlson O) put the top fifth about 4.8 points a year "
+               "above the average member, in about 10 of 16 years. After six tests that is "
+               "p about 0.24: it is a "
                "ranking aid, not a proven edge.")
 
 
@@ -6957,7 +6977,7 @@ if "scan_df" in st.session_state:
         "🌍 International",
         "🏭 Top 10 / Industry",
         "🧪 Top 3 / Test",
-        "🕒 Scan History & Accuracy",
+        "🕒 Scan History",
         "🏅 Test Leaders",
         "🏛️ The Whole Record",
         "📰 New Filings",
@@ -7123,8 +7143,9 @@ if "scan_df" in st.session_state:
                                "against a fixed cut-off. Measured on 4,731 company-years "
                                "(2010-2025, delisted names included): the value-plus-quality subset "
                                "(book/market, gross profit/assets, accruals, Ohlson O) beat the average "
-                               "member by 4.8 points a year, in 10 of 16 years. After six tests that is "
-                               "p 0.24, so it is a ranking aid, not a proven edge.")
+                               "member by about 4.8 points a year, in about 10 of 16 years. After "
+                               "six tests that is p about 0.24, so it is a ranking aid, not a proven "
+                               "edge. See data/figures.json for the exact numbers.")
             vq_top = get_top_value_quality(df, top_n=3)
             with st.expander(f"💵 Value + Quality — Top {len(vq_top)} Passers", expanded=True):
                 if vq_top.empty:
@@ -7185,6 +7206,7 @@ if "scan_df" in st.session_state:
         else:
             st.info("No snapshots saved yet. Click 'Save Current Scan Snapshot' above to record your first baseline.")
 
+    st.caption(f"⚠️ {DISCLAIMER}")
     excel_data = to_excel_bytes(df, top10)
     st.download_button(
         label="📥 Download Full Excel Workbook (.xlsx)",

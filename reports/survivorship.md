@@ -1,6 +1,7 @@
 # What the missing delisted names do to the answer
 
-421 member-years belong to a name that left the index and has no
+421 member-years that could have been scored belong to a name that
+left the index and has no
 price file. Each one is a missing data point, and most delistings are bad news.
 
 | Assumption | Method | Basket a year | Average member | Spread | Years beaten |

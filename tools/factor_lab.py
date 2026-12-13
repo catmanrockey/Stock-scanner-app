@@ -2,7 +2,7 @@
 """Test every signal alone, every pair, every triple, and the published
 configurations that large investment firms use.
 
-The panel holds 23 signals over 4,714 company-years (518 names, 2010-2025,
+The panel holds 23 signals over 4,731 company-years (522 names, 2010-2025,
 delisted names included). This tool holds the best fifth for one year, equal
 weight, and pays 10 basis points a side on the names that change.
 
@@ -232,12 +232,23 @@ def main() -> None:
                           (1 / len(mkt.reindex(net.index).dropna())) - 1)
             index_lines.append(f"| {label} | {g_net * 100:.1f}% | {g_avg * 100:.1f}% | {g_idx * 100:.1f}% | "
                                f"{(g_net - g_idx) * 100:+.1f} pts |")
+        # Count the delisted names and the missing price files; never type them.
+        try:
+            _mem = pd.read_csv(ROOT / "sp500_membership.csv", dtype=str).fillna("")
+            _gone = set(_mem.loc[_mem["end_date"] != "9999-12-31", "ticker"].str.upper())
+            _files = {p.stem.split("_", 1)[-1].upper()
+                      for p in (ROOT / "cache").glob("*_*.csv")}
+            _missing = _gone - _files
+            _surv = (f"{len(_missing)} of the {len(_gone)} delisted members in our list have no "
+                     "price file")
+        except Exception:
+            _surv = "some delisted members have no price file"
         index_lines += ["",
                         "The gap over the index is real in this sample, but most of it is the equal-weight",
                         "and small-size tilt, not stock picking. Adjust for market, size and value and the",
                         "gap is about -1% (reports/factor_check.md). Part of the gap is also survivorship:",
-                        "145 of the 379 delisted members in our list have no price file, so their bad years",
-                        "are missing. Read the gap as an upper bound, not a promise."]
+                        f"{_surv}, so their bad years are missing. Read the gap as an upper bound,",
+                        "not a promise."]
     except Exception as exc:
         index_lines = [f"index comparison not built: {exc}"]
 

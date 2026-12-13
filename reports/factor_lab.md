@@ -107,8 +107,8 @@ different question: what would I have earned against the S&P 500 index fund?
 The gap over the index is real in this sample, but most of it is the equal-weight
 and small-size tilt, not stock picking. Adjust for market, size and value and the
 gap is about -1% (reports/factor_check.md). Part of the gap is also survivorship:
-145 of the 379 delisted members in our list have no price file, so their bad years
-are missing. Read the gap as an upper bound, not a promise.
+60 of the 378 delisted members in our list have no price file, so their bad years are missing. Read the gap as an upper bound,
+not a promise.
 
 ## Chosen on 2010-17, tested on 2018-25
 

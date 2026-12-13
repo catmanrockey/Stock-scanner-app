@@ -1,3 +1,5 @@
+> **Historical record.** This file describes the build on 2026-12-12 and the faults found in the app then. Most of them are fixed now. Read reports/audit.md and reports/record.md for the current state.
+
 # App audit: correctness, honesty, clarity
 
 Run 2026-12-13. Scope: `android_scanner_app.py`. No file was changed.

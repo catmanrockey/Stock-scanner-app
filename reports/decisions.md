@@ -28,7 +28,7 @@ Why this one:
 | p after six chosen tests | **0.251** | does **not** clear the bar |
 | Bootstrap, 2,000 draws | **passes**: 100% above zero, range +2.4 to +9.1 | not one lucky year |
 | Walk-forward, weights frozen | **passes in 1 of 2 windows**: 2017-20 -4.8 (1/4 years), 2021-25 +2.6 (4/5) | fails |
-| Deflated Sharpe after 473 methods | **fails**: 0.63, 66% | fails |
+| Deflated Sharpe after 2,062 methods | **fails**: 0.63, 55% | fails |
 
 Source: `reports/factor_lab.csv`, `reports/preset_methods.md`,
 `reports/robustness.md`.

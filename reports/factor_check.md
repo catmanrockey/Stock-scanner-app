@@ -1,6 +1,6 @@
 # Factor check
 
-Years: 15 (2010-2024). Strategy +17.1% a year, market excess +13.7%.
+Years: 15 (2010-2024). The factor file ends in 2024, one year before the panel. Strategy +17.1% a year, market excess +13.7%.
 
 | Term | Value | t |
 |---|---|---|

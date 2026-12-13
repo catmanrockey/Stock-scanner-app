@@ -1,3 +1,5 @@
+> **Frozen snapshot, 2026-12-12.** This search was run before the last two panel rebuilds and the method is now frozen (reports/decisions.md). Its numbers are kept as the record of what the search saw. The current headline numbers are in reports/factor_lab.md and data/figures.json.
+
 # Method search
 
 Updated 2026-12-12 22:20:29.

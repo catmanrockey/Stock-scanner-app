@@ -2,114 +2,146 @@
   "years": [
     {
       "year": 2010,
-      "basket": 47.2,
+      "basket": 47.24,
+      "cost": 0.2,
+      "net": 47.04,
       "member": 41.4,
-      "spread": 5.6,
+      "spread": 5.64,
       "beaten": true
     },
     {
       "year": 2011,
-      "basket": 8.7,
-      "member": 1.4,
-      "spread": 7.1,
+      "basket": 8.68,
+      "cost": 0.12,
+      "net": 8.55,
+      "member": 1.43,
+      "spread": 7.12,
       "beaten": true
     },
     {
       "year": 2012,
-      "basket": 23.4,
-      "member": 26.6,
-      "spread": -3.3,
+      "basket": 23.38,
+      "cost": 0.09,
+      "net": 23.29,
+      "member": 26.62,
+      "spread": -3.33,
       "beaten": false
     },
     {
       "year": 2013,
-      "basket": 27.7,
-      "member": 27.3,
-      "spread": 0.3,
+      "basket": 27.67,
+      "cost": 0.08,
+      "net": 27.59,
+      "member": 27.25,
+      "spread": 0.34,
       "beaten": true
     },
     {
       "year": 2014,
-      "basket": 9.5,
-      "member": 11.1,
-      "spread": -1.7,
+      "basket": 9.48,
+      "cost": 0.08,
+      "net": 9.4,
+      "member": 11.11,
+      "spread": -1.71,
       "beaten": false
     },
     {
       "year": 2015,
-      "basket": 2.5,
-      "member": 2.9,
+      "basket": 2.51,
+      "cost": 0.08,
+      "net": 2.43,
+      "member": 2.93,
       "spread": -0.5,
       "beaten": false
     },
     {
       "year": 2016,
-      "basket": 28.5,
-      "member": 22.0,
-      "spread": 6.4,
+      "basket": 28.54,
+      "cost": 0.08,
+      "net": 28.45,
+      "member": 22.03,
+      "spread": 6.42,
       "beaten": true
     },
     {
       "year": 2017,
-      "basket": 26.7,
-      "member": 15.8,
-      "spread": 10.8,
+      "basket": 26.69,
+      "cost": 0.09,
+      "net": 26.6,
+      "member": 15.83,
+      "spread": 10.77,
       "beaten": true
     },
     {
       "year": 2018,
-      "basket": -1.8,
-      "member": 8.5,
-      "spread": -10.4,
+      "basket": -1.81,
+      "cost": 0.08,
+      "net": -1.88,
+      "member": 8.51,
+      "spread": -10.39,
       "beaten": false
     },
     {
       "year": 2019,
-      "basket": 0.4,
-      "member": 1.0,
-      "spread": -0.7,
+      "basket": 0.36,
+      "cost": 0.07,
+      "net": 0.29,
+      "member": 0.96,
+      "spread": -0.67,
       "beaten": false
     },
     {
       "year": 2020,
-      "basket": 59.7,
-      "member": 49.9,
-      "spread": 9.7,
+      "basket": 59.72,
+      "cost": 0.08,
+      "net": 59.64,
+      "member": 49.91,
+      "spread": 9.73,
       "beaten": true
     },
     {
       "year": 2021,
-      "basket": -4.8,
-      "member": -8.2,
-      "spread": 3.3,
+      "basket": -4.79,
+      "cost": 0.08,
+      "net": -4.88,
+      "member": -8.17,
+      "spread": 3.29,
       "beaten": true
     },
     {
       "year": 2022,
-      "basket": 23.7,
-      "member": 18.4,
-      "spread": 5.1,
+      "basket": 23.65,
+      "cost": 0.12,
+      "net": 23.53,
+      "member": 18.41,
+      "spread": 5.12,
       "beaten": true
     },
     {
       "year": 2023,
-      "basket": 18.6,
-      "member": 10.9,
-      "spread": 7.6,
+      "basket": 18.57,
+      "cost": 0.08,
+      "net": 18.49,
+      "member": 10.88,
+      "spread": 7.61,
       "beaten": true
     },
     {
       "year": 2024,
-      "basket": 7.0,
+      "basket": 7.03,
+      "cost": 0.09,
+      "net": 6.95,
       "member": 9.7,
-      "spread": -2.8,
+      "spread": -2.75,
       "beaten": false
     },
     {
       "year": 2025,
-      "basket": 68.7,
-      "member": 28.9,
-      "spread": 39.6,
+      "basket": 68.65,
+      "cost": 0.08,
+      "net": 68.57,
+      "member": 28.95,
+      "spread": 39.62,
       "beaten": true
     }
   ],
@@ -127,7 +159,7 @@
     {
       "name": "Deflated Sharpe, after every method tried",
       "result": "fail",
-      "detail": "After 473 methods are counted, a Sharpe of 0.64 is not distinguishable from luck (66%, below the 95% bar)."
+      "detail": "After 2,062 methods are counted, a Sharpe of 0.64 is not distinguishable from luck (55%, below the 95% bar)."
     },
     {
       "name": "Alpha against market, size, value, profit, investment, momentum",
@@ -214,7 +246,7 @@
   },
   "panel_rows": 4731,
   "methods_tried": 2062,
-  "generated": "2026-12-13T02:53:51Z",
+  "generated": "2026-12-13T03:28:45Z",
   "source_files": [
     "factor_lab.csv",
     "factor_lab_mid.csv",
