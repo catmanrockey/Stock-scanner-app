@@ -85,6 +85,7 @@ ALLOWED_COLUMNS: dict[str, tuple[str, str]] = {
     "ROIC Spread %": ("num", "return above the cost of money, in percent"),
     "ROIIC %": ("num", "return on new invested capital, in percent"),
     "GP/Assets %": ("num", "gross profit over assets, in percent"),
+    "Accruals %": ("num", "profit not backed by cash, in percent; lower is better"),
     "Cash Conv %": ("num", "free cash flow over net income, in percent"),
     "SEC SBC %": ("num", "stock pay over cash from operations, in percent"),
     "Interest Cov": ("num", "times operating profit covers interest"),

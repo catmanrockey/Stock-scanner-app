@@ -78,6 +78,7 @@ SCAN_MAP = {
     "book/market": ("P/B", False),          # a lower P/B is a higher book/market
     "earnings yield": ("P/E", False),       # a lower P/E is a higher earnings yield
     "gross profit/assets": ("GP/Assets %", True),
+    "accruals": ("Accruals %", False),
     "Piotroski": ("F-Score (0-9)", True),
     "Ohlson O": ("Ohlson O", False),
     "shareholder yield": ("Shareholder Yield %", True),

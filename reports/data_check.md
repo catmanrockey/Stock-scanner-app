@@ -1,17 +1,17 @@
 # Data check
 
-Run 2026-12-13 04:40. 25 pass, 7 warn, 0 fail.
+Run 2026-12-13 04:44. 24 pass, 7 warn, 1 fail.
 
 | Check | Level | Detail |
 |---|---|---|
-| prices | PASS | 1381 files read, 0 with duplicate dates |
+| prices | PASS | 1425 files read, 0 with duplicate dates |
 | prices | PASS | 0 files hold a zero or negative price |
-| prices | WARN | 13 files jump 60% or more on five days or more: yahoo:CHRD(7), yahoo:CYN(6), yahoo:PARA(5), yahoo:SRPT(5), yahoo:SUNE(15), tiingo:CHK(5) |
-| prices | WARN | 4 files where adjusted and raw close disagree by more than 50x (['CHK', 'MI', 'NBR', 'STI']) |
+| prices | WARN | 14 files jump 60% or more on five days or more: yahoo:CHRD(7), yahoo:CYN(6), yahoo:PARA(5), yahoo:SRPT(5), yahoo:SUNE(15), tiingo:CHK(5) |
+| prices | WARN | 5 files where adjusted and raw close disagree by more than 50x (['CHK', 'MI', 'NBR', 'STI', 'WIN']) |
 | prices | PASS | 0 live names have no price for 45+ days |
-| prices x2 | WARN | 52 names in both sources, 15 disagree on total return by 2+ points (worst T +76.5%) |
-| prices x2 | PASS | monthly returns match: worst correlation 0.994 |
-| prices x3 | WARN | Nasdaq and Tiingo raw close: 43 names, worst monthly correlation 0.145 (DD), 6 below 0.99 |
+| prices x2 | WARN | 85 names in both sources, 25 disagree on total return by 2+ points (worst T +76.5%) |
+| prices x2 | FAIL | monthly returns match: worst correlation 0.967 (X) |
+| prices x3 | WARN | Nasdaq and Tiingo raw close: 56 names, worst monthly correlation 0.145 (DD), 12 below 0.99 |
 | short | PASS | 1,839,379 reports, 0 duplicate (ticker, date) rows, 29613 tickers |
 | short | WARN | reports per year: 2017:1, 2018:22, 2019:24, 2020:24, 2021:22, 2022:23, 2023:24, 2024:22, 2025:24, 2026:21 |
 | short | WARN | 324,180 rows hold 999.99, FINRA's no-volume placeholder; the real days-to-cover range is 1.00 to 998.98 |

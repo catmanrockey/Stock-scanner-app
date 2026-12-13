@@ -3754,6 +3754,9 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             "ROIC Spread %": round(roic_spread, 1),
             "ROIIC %": roiic_pct,
             "GP/Assets %": gp_assets_pct,
+            # Accruals were computed and used by a test but never shown, so the
+            # frozen four-signal method had no accruals number on the scan rows.
+            "Accruals %": sec.get("accruals_pct", np.nan),
             "Owner EPS": owner_eps,
             "Interest Cov": int_cov,
             "12-1M Mom %": mom_12_1m,

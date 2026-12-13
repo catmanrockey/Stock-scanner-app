@@ -1,6 +1,6 @@
 # What data we have
 
-Written 2026-12-13 04:23 UTC by `tools/source_coverage.py`.
+Written 2026-12-13 04:44 UTC by `tools/source_coverage.py`.
 
 The scan reads only saved files. A field with no saved data stays blank; nothing is filled in. This page shows what is saved, so a gap is visible before it reaches a screen.
 
@@ -9,7 +9,7 @@ The scan reads only saved files. A field with no saved data stays blank; nothing
 | Source | Files | Rows or names | Newest | Used for |
 |---|---|---|---|---|
 | Yahoo daily prices | 1046 | 1,046 | 2026-12-13 | price history |
-| Tiingo prices | 335 | 335 | 2026-12-13 | price history |
+| Tiingo prices | 379 | 379 | 2026-12-13 | price history |
 | Nasdaq prices | 491 | 491 | 2026-12-12 | price history |
 | Twelve Data prices | 150 | 150 | 2026-12-12 | price history |
 | SEC company facts | 516 | 516 | 2026-12-12 | filings, ratios, tests |
