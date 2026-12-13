@@ -1,0 +1,382 @@
+ticker,index,cik_old,cik_new,name,first_year,last_year,old_years,new_years,need,candidates,decision,confidence
+CPRI,S&P 500,0000881601,0001530721,Capri Holdings Ltd,2009,2020,0,10,3,1,fixed,
+CZR,S&P 500,0000858339,0001590895,"Caesars Entertainment Inc; Caesars Entertainment; Caesars Entertainment, Inc.",2021,2025,0,5,3,1,fixed,
+DFS,S&P 500,,0001393612,Discover Financial Services,2009,2025,0,17,3,1,fixed,
+GPS,S&P 500,0001493635,0000039911,The Gap Inc; Gap Inc.,2009,2022,0,14,3,1,fixed,
+LUMN,S&P 500,0001008114,0000018926,"Lumen Technologies Inc; Lumen Technologies; Lumen Technologies, Inc.",2009,2023,0,15,3,1,fixed,
+MKTX,S&P 500,0001052461,0001278021,MarketAxess Holdings Inc; MarketAxess Holdings Inc.; MarketAxess; MARKETAXESS HOLDINGS INC,2019,2025,0,7,3,1,fixed,
+MTCH,S&P 500,0001575189,0000891103,"Match Group Inc; Match Group; Match Group, Inc.",2021,2026,0,6,3,1,fixed,
+POOL,S&P 500,0000079483,0000945841,Pool Corp; Pool Corporation; POOL CORP,2020,2026,0,7,3,1,fixed,
+SEDG,S&P 500,0001867752,0001419612,"SolarEdge Technologies Inc; SolarEdge; SOLAREDGE TECHNOLOGIES, INC.",2021,2023,0,3,3,1,fixed,
+TRIP,S&P 500,0001387337,0001526520,"TripAdvisor Inc; TripAdvisor; TripAdvisor, Inc.",2011,2019,0,9,3,1,fixed,
+TSS,S&P 500,,0000721683,Total System Services Inc,2009,2019,0,11,3,1,fixed,
+ACC,S&P 400,,0001283630,American Campus Communities; American Campus Communities Inc,2012,2022,0,11,3,1,fixed,
+AGP,S&P 400,,0001064863,Amerigroup Corp,2012,2012,0,1,1,1,fixed,
+AHL,S&P 400,,0001267395,Aspen Insurance Holdings; Aspen Insurance Holdings Ltd,2012,2019,0,8,3,1,fixed,
+AIRC,S&P 400,,0001820877,Apartment Income REIT Corp,2020,2024,0,5,3,1,fixed,
+ALEX,S&P 400,,0000003453,Alexander & Baldwin Inc,2012,2020,0,9,3,1,fixed,
+AMED,S&P 400,,0000896262,Amedisys Inc; Amedisys Inc.,2019,2025,0,7,3,1,fixed,
+ASGN,S&P 400,,0000890564,ASGN Inc.; On Assignment Inc.; ASGN Inc,2018,2026,0,9,3,1,fixed,
+ASNA,S&P 400,,0001498301,Ascena Retail Group Inc; Ascena Retail Group Inc.,2012,2016,0,5,3,1,fixed,
+ATGE,S&P 400,,0000730464,"Adtalem Global Education Inc; DeVry, Inc.",2012,2021,0,10,3,1,fixed,
+ATML,S&P 400,,0000872448,Atmel Corp,2012,2016,0,4,3,1,fixed,
+BBG,S&P 400,,0001172139,Bill Barrett Corp,2012,2014,0,3,3,1,fixed,
+BEAV,S&P 400,,0000861361,B/E Aerospace Inc; B/E Aerospace Inc.,2012,2017,0,5,3,1,fixed,
+BKS,S&P 400,,0000890491,Barnes & Noble Inc; Barnes & Noble Inc.,2012,2013,0,2,2,1,fixed,
+BLD,S&P 400,,0001633931,TopBuild Corp; Topbuild Corp,2020,2026,0,7,3,1,fixed,
+BOBE,S&P 400,,0000033769,Bob Evans Farms; Bob Evans Farms Inc,2012,2014,0,3,3,1,fixed,
+BWLD,S&P 400,,0001062449,Buffalo Wild Wings Inc; Buffalo Wild Wings Inc.,2012,2018,0,6,3,1,fixed,
+BYI,S&P 400,,0000002491,Bally Technologies Inc,2012,2014,0,3,3,1,fixed,
+CCMP,S&P 400,,0001102934,Cabot Microelectronics Corp; CMC Materials Inc,2019,2022,0,4,3,1,fixed,
+CCP,S&P 400,,0001639947,Care Capital Properties Inc; Care Capital Properties Inc.,2012,2017,0,5,3,1,fixed,
+CHS,S&P 400,,0000897429,Chicos Fas Inc; Chico's FAS Inc.; Chicos Fas Inc.; Chicos FAS Inc,2012,2017,0,6,3,1,fixed,
+CIVI,S&P 400,,0001509589,Civitas Resources Inc,2023,2026,0,3,3,1,fixed,
+CLGX,S&P 400,,0000036047,Corelogic Inc; CoreLogic Inc; Corelogic Inc.,2012,2021,0,10,3,1,fixed,
+CLI,S&P 400,,0000924901,Mack-Cali Realty Corp,2012,2020,0,9,3,1,fixed,
+CNQR,S&P 400,,0001066026,Concur Technologies Inc; Concur Technologies Inc.,2012,2014,0,3,3,1,fixed,
+CNVR,S&P 400,,0001080034,Conversant Inc,2012,2014,0,3,3,1,fixed,
+CPRI,S&P 400,0000881601,0001530721,Capri Holdings Ltd,2021,2026,0,6,3,1,fixed,
+CTB,S&P 400,,0000024491,Cooper Tire & Rubber; Cooper Tire & Rubber Co; Cooper Tire & Rubber Co.,2017,2018,0,2,2,1,fixed,
+CVET,S&P 400,,0001752836,Covetrus Inc; Covetrus Inc.,2019,2019,0,1,1,1,fixed,
+DCT,S&P 400,,0001170991,DCT Industrial Trust; DCT Industrial Trust Inc,2016,2018,0,3,3,1,fixed,
+DRQ,S&P 400,,0001042893,Dril-Quip Inc; Dril-Quip Inc.,2012,2019,0,8,3,1,fixed,
+DST,S&P 400,,0000714603,DST Systems Inc; DST Systems Inc.,2012,2018,0,6,3,1,fixed,
+DWA,S&P 400,,0001297401,Dreamworks Animation SKG Inc,2012,2016,0,5,3,1,fixed,
+EDR,S&P 400,,0001302343,Education Realty Trust Inc; Education Realty Trust Inc.,2016,2018,0,3,3,1,fixed,
+FMER,S&P 400,,0000354869,Firstmerit Corp,2012,2016,0,5,3,1,fixed,
+FYBR,S&P 400,,0000020520,Frontier Communications Parent Inc,2022,2026,0,4,3,1,fixed,
+GES,S&P 400,,0000912463,Guess Inc; Guess Inc.,2012,2016,0,5,3,1,fixed,
+GTLS,S&P 400,,0000892553,Chart Industries Inc; Chart Industries Inc.,2022,2026,0,5,3,1,fixed,
+GWR,S&P 400,,0001012620,Genesee & Wyoming Inc; Genesee & Wyoming Inc.,2012,2019,0,8,3,1,fixed,
+HLS,S&P 400,,0000785161,Healthsouth Corp,2016,2018,0,3,3,1,fixed,
+HRC,S&P 400,,0000047518,Hill-Rom Holdings Inc,2012,2021,0,10,3,1,fixed,
+HSH,S&P 400,,0000023666,Hillshire Brands Co,2012,2014,0,3,3,1,fixed,
+HSNI,S&P 400,,0000891103,Hsn Inc; HSN Inc.,2012,2018,0,7,3,1,fixed,
+IAA,S&P 400,,0001745041,IAA Inc,2020,2023,0,3,3,1,fixed,
+IDTI,S&P 400,,0000703361,Integrated Device Tech Inc; Integrated Device Technology Inc,2012,2019,0,7,3,1,fixed,
+INT,S&P 400,,0000789460,World Fuel Services Corp,2012,2021,0,10,3,1,fixed,
+JAH,S&P 400,,0000895655,Jarden Corp,2012,2016,0,4,3,1,fixed,
+KAR,S&P 400,,0001395942,KAR Auction Services Inc.; KAR Auction Services Inc,2019,2021,0,3,3,1,fixed,
+KATE,S&P 400,,0000352363,Kate Spade & Co,2014,2017,0,4,3,1,fixed,
+KLXI,S&P 400,,0001617898,KLX Inc; KLX Inc.,2014,2018,0,5,3,1,fixed,
+KWK,S&P 400,,0001060990,Quicksilver Resources Inc,2012,2013,0,2,2,1,fixed,
+LNCR,S&P 400,,0000882235,Lincare Holdings Inc; Lincare Holdings Inc.,2012,2012,0,1,1,1,fixed,
+LOGM,S&P 400,,0001420302,LogMein Inc; LogMeIn Inc; Logmein Inc.; LogMeIn,2017,2020,0,4,3,1,fixed,
+LPNT,S&P 400,,0001301611,Lifepoint Health Inc; LifePoint Health Inc,2012,2018,0,7,3,1,fixed,
+LPT,S&P 400,,0000921112,Liberty Property Trust; Lehigh Portland Cement Co,2012,2020,0,8,3,1,fixed,
+MASI,S&P 400,,0000937556,Masimo Corp; Masimo,2017,2026,0,10,3,1,fixed,
+MCRS,S&P 400,,0000320345,Micros Systems Inc; Micros Systems Inc.,2012,2014,0,3,3,1,fixed,
+MENT,S&P 400,,0000701811,Mentor Graphics Corp,2012,2017,0,6,3,1,fixed,
+MKTX,S&P 400,0001052461,0001278021,MarketAxess Holdings Inc; MarketAxess Holdings Inc.; MarketAxess; MARKETAXESS HOLDINGS INC,2015,2019,0,5,3,1,fixed,
+MODG,S&P 400,,0000837465,Topgolf Callaway Brands Corp,2012,2023,0,12,3,1,fixed,
+MSCC,S&P 400,,0000310568,Microsemi Corp,2016,2018,0,3,3,1,fixed,
+NARI,S&P 400,,0001531048,Inari Medical Inc,2022,2024,0,3,3,1,fixed,
+NATI,S&P 400,,0000935494,National Instruments Corp,2012,2023,0,12,3,1,fixed,
+NSR,S&P 400,,0001265888,Neustar Inc; NeuStar Inc.,2012,2017,0,6,3,1,fixed,
+NUVA,S&P 400,,0001142596,Nuvasive Inc; NuVasive Inc; Nuvasive Inc.,2012,2022,0,11,3,1,fixed,
+NWE,S&P 400,,0000073088,Northwestern Corp,2012,2026,0,12,3,1,fixed,
+OA,S&P 400,,0000866121,Orbital ATK Inc; Orbital ATK Inc.,2012,2018,0,7,3,1,fixed,
+OAS,S&P 400,,0001486159,Oasis Petroleum Inc; Oasis Petroleum Inc.,2018,2019,0,2,2,1,fixed,
+OMI,S&P 400,,0000075252,Owens & Minor Inc; Owens & Minor; Owens & Minor Inc.,2012,2018,0,7,3,1,fixed,
+PACW,S&P 400,,0001102112,Pacwest Bancorp,2012,2023,0,12,3,1,fixed,
+PCX,S&P 400,,0001376812,Patriot Coal Corp,2012,2012,0,1,1,1,fixed,
+PDCE,S&P 400,,0000077877,PDC Energy Inc; PDC Energy Inc.,2022,2023,0,2,2,1,fixed,
+PLCM,S&P 400,,0001010552,Polycom Inc,2012,2016,0,5,3,1,fixed,
+PNRA,S&P 400,,0000724606,Panera Bread Co,2012,2017,0,6,3,1,fixed,
+POOL,S&P 400,0000079483,0000945841,Pool Corp; Pool Corporation; POOL CORP,2016,2020,0,5,3,1,fixed,
+PRAH,S&P 400,,0001613859,PRA Health Sciences Inc.; PRA Health Sciences Inc,2018,2021,0,4,3,1,fixed,
+PRGO,S&P 400,0000820096,0001585364,Perrigo Co Plc; Perrigo Company plc; Perrigo Company Plc; Perrigo; PERRIGO Co plc,2021,2025,0,5,3,1,fixed,
+PSS,S&P 400,,0001060232,Collective Brands Inc,2012,2012,0,1,1,1,fixed,
+QCP,S&P 400,,0001677203,Quality Care Properties Inc,2016,2018,0,3,3,1,fixed,
+RAMP,S&P 400,,0000733269,"LiveRamp Holdings Inc; LiveRamp Holdings, Inc.",2012,2022,0,11,3,1,fixed,
+RAX,S&P 400,,0001107694,Rackspace Hosting Inc; Rackspace Hosting Inc.,2012,2016,0,5,3,1,fixed,
+SAFM,S&P 400,,0000812128,Sanderson Farms Inc; Sanderson Farms Inc.; Sanderson Garms,2017,2022,0,6,3,1,fixed,
+SEDG,S&P 400,0001867752,0001419612,"SolarEdge Technologies Inc; SolarEdge; SOLAREDGE TECHNOLOGIES, INC.",2019,2021,0,3,3,1,fixed,
+SFG,S&P 400,,0001079577,Stancorp Financial Group Inc,2012,2016,0,4,3,1,fixed,
+SKX,S&P 400,,0001065837,Skechers USA Inc; Skechers USA Inc.,2012,2025,0,14,3,1,fixed,
+SNV,S&P 400,,0000018349,Synovus Financial Corp; Synovus Financial Corp.,2012,2026,0,14,3,1,fixed,
+SUG,S&P 400,,0000203248,Southern Union Co,2012,2012,0,1,1,1,fixed,
+SYNH,S&P 400,,0001610950,Syneos Health Inc,2012,2023,0,11,3,1,fixed,
+TCO,S&P 400,,0000890319,Taubman Centers Inc; Taubman Centers Inc.,2012,2020,0,9,3,1,fixed,
+TECD,S&P 400,,0000790703,Tech Data Corp,2012,2020,0,9,3,1,fixed,
+THS,S&P 400,,0001320695,Treehouse Foods Inc; TreeHouse Foods Inc; Treehouse Foods Inc.,2014,2021,0,8,3,1,fixed,
+TIBX,S&P 400,,0001085280,Tibco Software Inc,2012,2014,0,3,3,1,fixed,
+TMHC,S&P 400,,0001562476,Taylor Morrison Home Corp,2020,2026,0,7,3,1,fixed,
+TMST,S&P 400,,0001598428,Timkensteel Corp,2014,2015,0,2,2,1,fixed,
+TNB,S&P 400,,0000097854,Thomas & Betts Corp,2012,2012,0,1,1,1,fixed,
+TRIP,S&P 400,0001387337,0001526520,"TripAdvisor Inc; TripAdvisor; TripAdvisor, Inc.",2019,2023,0,5,3,1,fixed,
+TUP,S&P 400,,0001008654,Tupperware Brands Corp,2012,2019,0,8,3,1,fixed,
+UFS,S&P 400,,0001381531,Domtar Corp,2012,2021,0,10,3,1,fixed,
+ULTI,S&P 400,,0001016125,Ultimate Software Group Inc; The Ultimate Software Group Inc.,2014,2019,0,6,3,1,fixed,
+UMPQ,S&P 400,,0001077771,Umpqua Holdings Corp,2014,2023,0,9,3,1,fixed,
+UNT,S&P 400,,0000798949,Unit Corp,2012,2015,0,4,3,1,fixed,
+UNVR,S&P 400,,0001494319,Univar Solutions Inc.,2020,2023,0,4,3,1,fixed,
+VSTO,S&P 400,,0001616318,Vista Outdoor Inc; Vista Outdoor Inc.,2012,2017,0,4,3,1,fixed,
+VVC,S&P 400,,0001096385,Vectren Corp,2012,2019,0,7,3,1,fixed,
+WBS,S&P 400,,0000801337,Webster Financial Corp,2012,2026,0,15,3,1,fixed,
+WDR,S&P 400,,0001052100,Waddel l& Reed Financial Inc; Waddell & Reed Financial Inc.; Waddell & Reed Financial Inc,2012,2017,0,6,3,1,fixed,
+WETF,S&P 400,,0000880631,Wisdomtree Investments Inc; WisdomTree Investments Inc.,2015,2017,0,3,3,1,fixed,
+WGL,S&P 400,,0001103601,WGL Holdings Inc,2012,2018,0,6,3,1,fixed,
+WNR,S&P 400,,0001339048,Western Refining Inc; Western Refining Inc.,2014,2017,0,4,3,1,fixed,
+XLS,S&P 400,,0001524471,Exelis Inc,2012,2015,0,4,3,1,fixed,
+ACAS,S&P 500,0000004707,,American Capital Ltd,2009,2009,0,0,1,0,no match,best of 0 by coverage
+AET,S&P 500,0001022658,,Aetna Inc.,2009,2018,0,0,3,0,no match,best of 0 by coverage
+AIV,S&P 500,0001820877,,Aimco; Apartment Investment and Management Co; APARTMENT INVESTMENT & MANAGEMENT CO,2009,2020,2,0,3,0,no match,best of 0 by coverage
+AKS,S&P 500,0000918192,,AK Steel Holding Corp; AK Steel Holding Corp.,2009,2011,0,0,3,0,no match,best of 0 by coverage
+AN,S&P 500,0000766916,,"AutoNation Inc; AutoNation Inc.; AUTONATION, INC.",2009,2017,0,0,3,0,no match,best of 0 by coverage
+ANF,S&P 500,0000001848,,Abercrombie & Fitch; Abercrombie & Fitch Co; Abercrombie & Fitch Class A; ABERCROMBIE & FITCH CO /DE/,2009,2013,0,0,3,0,no match,best of 0 by coverage
+ANR,S&P 500,0001310243,,Alpha Natural Resources Inc,2011,2012,0,0,2,0,no match,best of 0 by coverage
+ARNC,S&P 500,0001790982,,Arconic Corp,2016,2020,2,0,3,0,no match,best of 0 by coverage
+AYE,S&P 500,0000003673,,Allegheny Energy Inc; Allegheny Energy Inc.,2009,2011,2,0,3,0,no match,best of 0 by coverage
+BCR,S&P 500,,,C. R. Bard Inc,2009,2018,0,0,3,0,no match,best of 0 by coverage
+BEAM,S&P 500,0001745999,,Summit Technology Inc.; Beam Therapeutics Inc.,2009,2014,0,0,3,0,no match,best of 0 by coverage
+BHI,S&P 500,0001701605,,,2009,2017,2,0,3,0,no match,best of 0 by coverage
+BJS,S&P 500,0000864328,,BJ Services Co; BJ Services Co.,2009,2010,1,0,2,0,no match,best of 0 by coverage
+BLDR,S&P 500,0001339450,,"Builders FirstSource Inc.; Builders FirstSource, Inc.",2023,2026,0,0,3,0,no match,best of 0 by coverage
+BUD,S&P 500,0000006627,,Anheuser-Busch InBev SA/NV,2009,2026,0,0,3,0,no match,best of 0 by coverage
+CA,S&P 500,,,CA Inc,2009,2018,0,0,3,0,no match,best of 0 by coverage
+CBE,S&P 500,0001584296,,Cooper Industries plc,2011,2012,0,0,2,0,no match,best of 0 by coverage
+CCE,S&P 500,0000804055,,Coca-Cola European Partners; Coca-Cola European Partners plc,2009,2016,2,0,3,0,no match,best of 0 by coverage
+CCR,S&P 500,0000025191,,,2009,2026,0,0,3,0,no match,best of 0 by coverage
+CDAY,S&P 500,0000109758,,Ceridian HCM Holding Inc,2021,2026,0,0,3,0,no match,best of 0 by coverage
+CELG,S&P 500,,,Celgene Corp.; Celgene Corp,2009,2019,0,0,3,0,no match,best of 0 by coverage
+CMCSK,S&P 500,,,Comcast Class A Spec.,2015,2015,0,0,1,0,no match,best of 0 by coverage
+COV,S&P 500,0001494396,,Covanta Energy Corp; Covidien Plc,2011,2015,0,0,3,0,no match,best of 0 by coverage
+CPWR,S&P 500,0000859014,,Compuware Corp; Ocean Thermal Energy Corp,2009,2011,2,0,3,0,no match,best of 0 by coverage
+CSRA,S&P 500,0001412943,,CSRA Inc,2015,2018,0,0,3,0,no match,best of 0 by coverage
+CTX,S&P 500,0000018532,,Centex Corp.,2009,2009,0,0,1,0,no match,best of 0 by coverage
+CVC,S&P 500,,,,2010,2016,0,0,3,0,no match,best of 0 by coverage
+CXO,S&P 500,0001364389,,Concho Resources Inc,2016,2021,0,0,3,0,no match,best of 0 by coverage
+DAY,S&P 500,0001496678,,,2009,2026,0,0,3,0,no match,best of 0 by coverage
+DF,S&P 500,0000027500,,Dean Foods Co; Dean Foods; Dean Foods Company,2009,2013,0,0,3,0,no match,best of 0 by coverage
+DISCA,S&P 500,0001383884,,,2009,2022,0,0,3,0,no match,best of 0 by coverage
+DISCK,S&P 500,0001422852,,Discovery Communications Inc Class C (Warner Bros. Discovery Inc),2014,2022,0,0,3,0,no match,best of 0 by coverage
+DWDP,S&P 500,,,,2017,2019,0,0,3,0,no match,best of 0 by coverage
+DYN,S&P 500,0001105055,,"Dynegy Inc; Dynegy Inc.; Dyne Therapeutics, Inc.",2009,2009,0,0,1,0,no match,best of 0 by coverage
+EP,S&P 500,0000031974,,El Paso Corp; El Paso Corp.; EMPIRE PETROLEUM CORP,2009,2012,0,0,3,0,no match,best of 0 by coverage
+ESV,S&P 500,0001866293,,,2012,2016,0,0,3,0,no match,best of 0 by coverage
+EVHC,S&P 500,0001344154,,Envision Healthcare Holdings Inc,2016,2018,0,0,3,0,no match,best of 0 by coverage
+FDO,S&P 500,0001672099,,Family Dollar Stores; Family Dollar Stores Inc,2009,2015,0,0,3,0,no match,best of 0 by coverage
+FII,S&P 500,,,,2009,2013,0,0,3,0,no match,best of 0 by coverage
+FRC,S&P 500,0001132979,,First Republic Bank,2019,2023,0,0,3,0,no match,best of 0 by coverage
+FRX,S&P 500,0001591352,,Forest Laboratories; Forest Laboratories Inc,2009,2014,0,0,3,0,no match,best of 0 by coverage
+FSR,S&P 500,0001074023,,Firstar Corp (Old),2009,2026,0,0,3,0,no match,best of 0 by coverage
+GENZ,S&P 500,0000732485,,Genzyme Corp; Genzyme Corp.,2009,2011,2,0,3,0,no match,best of 0 by coverage
+GGP,S&P 500,0000040626,,GGP Inc,2013,2018,0,0,3,0,no match,best of 0 by coverage
+GMCR,S&P 500,0000909954,,Keurig Green Mountain Inc; Keurig Green Mountain Inc.,2014,2016,2,0,3,0,no match,best of 0 by coverage
+GME,S&P 500,0001360490,,Gamestop Corp; GameStop Inc; GameStop Corp; GameStop Corp.; GameStop Inc.,2009,2016,0,0,3,0,no match,best of 0 by coverage
+HAR,S&P 500,,,Harman International Industries; Harman Int'l Industries Inc,2009,2017,0,0,3,0,no match,best of 0 by coverage
+HNZ,S&P 500,,,H. J. Heinz Company,2009,2013,0,0,3,0,no match,best of 0 by coverage
+HOT,S&P 500,,,Starwood Hotels & Resorts Worldwide Inc,2009,2016,0,0,3,0,no match,best of 0 by coverage
+HRS,S&P 500,0001068983,,Harris Corp,2009,2026,0,0,3,0,no match,best of 0 by coverage
+IPG,S&P 500,,,Interpublic Group of Companies Inc,2009,2025,0,0,3,0,no match,best of 0 by coverage
+JCP,S&P 500,,,J. C. Penney Co; J.C. Penney Co Inc; J.C. Penney Inc; J.C. Penney Company Inc,2009,2013,0,0,3,0,no match,best of 0 by coverage
+JDSU,S&P 500,0001257179,,,2009,2013,0,0,3,0,no match,best of 0 by coverage
+JEC,S&P 500,0000052986,,Jacobs Engineering Group Inc,2009,2026,0,0,3,0,no match,best of 0 by coverage
+JNS,S&P 500,0000812295,,Janus Capital Group,2009,2011,0,0,3,0,no match,best of 0 by coverage
+JNY,S&P 500,0001131759,,Jones Group Inc; Jones Group,2009,2009,0,0,1,0,no match,best of 0 by coverage
+KFT,S&P 500,0001545158,,,2009,2012,2,0,3,0,no match,best of 0 by coverage
+LLTC,S&P 500,,,Linear Technology Corp; Linear Technology Corp.,2009,2017,0,0,3,0,no match,best of 0 by coverage
+LO,S&P 500,0000862178,,Lorillard Inc.,2009,2015,0,0,3,0,no match,best of 0 by coverage
+LXK,S&P 500,,,Lexmark Intl Inc; Lexmark Intl Inc.; Lexmark International Inc,2009,2012,0,0,3,0,no match,best of 0 by coverage
+MAT,S&P 500,0001284721,,Mattel Inc; Mattel Inc.; MATTEL INC /DE/,2009,2019,0,0,3,0,no match,best of 0 by coverage
+MFE,S&P 500,0001783317,,McAfee Inc; McAfee Inc.,2009,2011,0,0,3,0,no match,best of 0 by coverage
+MIL,S&P 500,0000066479,,Millipore Corp,2009,2010,0,0,2,0,no match,best of 0 by coverage
+MJN,S&P 500,0001444904,,Mead Johnson Nutrition Co,2009,2017,0,0,3,0,no match,best of 0 by coverage
+MNK,S&P 500,0000051396,,Mallinckrodt Plc; Mallinckrodt; Mallinckrodt plc,2014,2017,0,0,3,0,no match,best of 0 by coverage
+MON,S&P 500,0000067686,,Monsanto Co.,2009,2018,0,0,3,0,no match,best of 0 by coverage
+MRO,S&P 500,0000357293,,Marathon Oil Corp.,2009,2024,0,0,3,0,no match,best of 0 by coverage
+NAVI,S&P 500,0001297086,,"Navient Corp; Navient; Navient Holdings, Inc.",2014,2018,0,0,3,0,no match,best of 0 by coverage
+NBR,S&P 500,0000798943,,Nabors Industries Ltd; NABORS INDUSTRIES LTD,2009,2015,0,0,3,0,no match,best of 0 by coverage
+NCC,S&P 500,0000069970,,National City Corp.,2009,2026,0,0,3,0,no match,best of 0 by coverage
+NE,S&P 500,0001169055,,Noble Corp Plc; Noble Corp plc; Noble Plc; Noble Corporation plc; Noble Corporation,2009,2015,1,0,3,0,no match,best of 0 by coverage
+NFX,S&P 500,,,Newfield Exploration Co; Newfield Exploration Co.,2010,2019,0,0,3,0,no match,best of 0 by coverage
+NLSN,S&P 500,0000864640,,Nielsen Holdings PLC; Nielsen Holdings plc,2013,2022,0,0,3,0,no match,best of 0 by coverage
+NOV,S&P 500,0001391774,,NOV Inc; National Oilwell Varco Inc.; NOV Inc.,2009,2021,0,0,3,0,no match,best of 0 by coverage
+NSM,S&P 500,0000070530,,,2009,2011,2,0,3,0,no match,best of 0 by coverage
+PCL,S&P 500,0000849213,,Plum Creek Timber Company,2009,2016,0,0,3,0,no match,best of 0 by coverage
+PCS,S&P 500,0001121026,,,2009,2013,0,0,3,0,no match,best of 0 by coverage
+RIG,S&P 500,0001278664,,Transocean Ltd; Transocean Ltd.,2013,2017,0,0,3,0,no match,best of 0 by coverage
+RRD,S&P 500,,,R. R. Donnelley & Sons Co; RR Donnelley & Sons Co; R.R. Donnelley & Sons Co,2009,2012,0,0,3,0,no match,best of 0 by coverage
+RTN,S&P 500,0000082267,,Raytheon Co. (Old),2009,2020,0,0,3,0,no match,best of 0 by coverage
+RX,S&P 500,0001595262,,,2009,2010,0,0,2,0,no match,best of 0 by coverage
+SBNY,S&P 500,0001288784,,Signature Bank,2021,2023,0,0,3,0,no match,best of 0 by coverage
+SEE,S&P 500,0000088204,,Sealed Air Corp; Sealed Air Corp.,2009,2023,0,0,3,0,no match,best of 0 by coverage
+SLE,S&P 500,0001080839,,"Superplanet, Inc.",2009,2012,0,0,3,0,no match,best of 0 by coverage
+SUN,S&P 500,0000054727,,Sunoco LP,2009,2012,0,0,3,0,no match,best of 0 by coverage
+TAP,S&P 500,0001548115,,Molson Coors Brewing Co.; MOLSON COORS BEVERAGE CO,2009,2026,0,0,3,0,no match,best of 0 by coverage
+TFCF,S&P 500,,,,2009,2019,0,0,3,0,no match,best of 0 by coverage
+TFCFA,S&P 500,,,,2009,2019,0,0,3,0,no match,best of 0 by coverage
+TWX,S&P 500,0000736157,,Time Warner Inc; Time Warner Inc.,2009,2018,0,0,3,0,no match,best of 0 by coverage
+TYC,S&P 500,0000100441,,,2010,2016,0,0,3,0,no match,best of 0 by coverage
+UNM,S&P 500,0000795581,,Unum Group,2009,2021,0,0,3,0,no match,best of 0 by coverage
+VFC,S&P 500,0001498546,,VF Corp; V F CORP,2009,2024,0,0,3,0,no match,best of 0 by coverage
+VYLR,S&P 500,0002128626,,Vylor Inc.,2026,2026,0,0,1,0,no match,best of 0 by coverage
+WBA,S&P 500,0001669077,,Walgreens Boots Alliance Inc,2009,2025,0,0,3,0,no match,best of 0 by coverage
+WCG,S&P 500,0001279363,,Wellcare Health Plans Inc; WellCare Health Plans Inc,2018,2020,2,0,3,0,no match,best of 0 by coverage
+WFM,S&P 500,0001681416,,Whole Foods Market Inc; Whole Foods Market Inc.,2009,2017,0,0,3,0,no match,best of 0 by coverage
+WHR,S&P 500,0001170279,,WHIRLPOOL CORP /DE/,2009,2024,0,0,3,0,no match,best of 0 by coverage
+WIN,S&P 500,,,Windstream Holdings Inc,2009,2015,0,0,3,0,no match,best of 0 by coverage
+XOM,S&P 500,0002115436,,ExxonMobil Holdings Corp,2009,2026,0,0,3,0,no match,best of 0 by coverage
+ZION,S&P 500,0001642140,,"Zions Bancorporation; Zions Bancorp; ZIONS BANCORPORATION, NATIONAL ASSOCIATION /UT/",2009,2024,0,0,3,0,no match,best of 0 by coverage
+ACI,S&P 400,0001646972,,"Arch Coal Inc; Arch Coal Inc.; Albertsons Companies, Inc.",2012,2013,0,0,2,0,no match,best of 0 by coverage
+AINV,S&P 400,,,Apollo Investment Corp,2012,2014,0,0,3,0,no match,best of 0 by coverage
+ALE,S&P 400,,,Allete Inc; ALLETE Inc; Allete Inc.,2018,2025,0,0,3,0,no match,best of 0 by coverage
+ALTM,S&P 400,,,,2024,2025,0,0,2,0,no match,best of 0 by coverage
+ALTR,S&P 400,0000768251,,Altera Corp,2024,2025,0,0,2,0,no match,best of 0 by coverage
+AM,S&P 400,0001623925,,Antero Midstream Corp.; American Greetings Corp; American Greetings; Antero Midstream Corp,2012,2012,0,0,1,0,no match,best of 0 by coverage
+AN,S&P 400,0000766916,,"AutoNation Inc; AutoNation Inc.; AUTONATION, INC.",2017,2026,0,0,3,0,no match,best of 0 by coverage
+ANF,S&P 400,0000001848,,Abercrombie & Fitch; Abercrombie & Fitch Co; Abercrombie & Fitch Class A; ABERCROMBIE & FITCH CO /DE/,2024,2026,0,0,3,0,no match,best of 0 by coverage
+ANR,S&P 400,0001310243,,Alpha Natural Resources Inc,2012,2014,0,0,3,0,no match,best of 0 by coverage
+AOL,S&P 400,,,AOL Inc,2012,2015,0,0,3,0,no match,best of 0 by coverage
+ATW,S&P 400,,,Atwood Oceanics,2012,2016,0,0,3,0,no match,best of 0 by coverage
+AVNS,S&P 400,,,Avanos Medical Inc,2012,2021,0,0,3,0,no match,best of 0 by coverage
+AZPN,S&P 400,,,Aspen Technology Inc; Aspen Technology Inc.,2021,2025,0,0,3,0,no match,best of 0 by coverage
+BERY,S&P 400,,,,2023,2025,0,0,3,0,no match,best of 0 by coverage
+BID,S&P 400,0002094919,,Sotheby's; Tribeca Strategic Acquisition Corp.,2012,2019,0,0,3,0,no match,best of 0 by coverage
+BIVV,S&P 400,,,Bioverativ Inc,2017,2018,0,0,2,0,no match,best of 0 by coverage
+BLDR,S&P 400,0001339450,,"Builders FirstSource Inc.; Builders FirstSource, Inc.",2020,2023,0,0,3,0,no match,best of 0 by coverage
+BMR,S&P 400,0001899005,,Biomed Realty Trust Inc; Biomed Realty Trust Inc.; Beamr Imaging Ltd.,2012,2016,0,0,3,0,no match,best of 0 by coverage
+BRCD,S&P 400,,,Brocade Communications Systems,2012,2017,0,0,3,0,no match,best of 0 by coverage
+BRE,S&P 400,,,BRE Properties Inc,2012,2014,0,0,3,0,no match,best of 0 by coverage
+CAA,S&P 400,,,Calatlantic Group Inc; Calatlantic Group Inc.,2012,2018,0,0,3,0,no match,best of 0 by coverage
+CAB,S&P 400,,,Cabelas Inc; Cabela's Inc.; Cabelas Inc.,2012,2017,0,0,3,0,no match,best of 0 by coverage
+CADE,S&P 400,,,Cadence Bank; Cadence Bancorporation; Cadence Bancorp,2012,2026,0,0,3,0,no match,best of 0 by coverage
+CCK,S&P 400,0000878204,,"Crown Holdings Inc; CROWN HOLDINGS, INC.",2023,2026,0,0,3,0,no match,best of 0 by coverage
+CDAY,S&P 400,0000109758,,Ceridian HCM Holding Inc,2019,2021,0,0,3,0,no match,best of 0 by coverage
+CDK,S&P 400,,,CDK Global Inc,2014,2022,0,0,3,0,no match,best of 0 by coverage
+CEB,S&P 400,,,CEB Inc; CEB Inc.,2012,2017,0,0,3,0,no match,best of 0 by coverage
+CHFC,S&P 400,,,,2016,2019,0,0,3,0,no match,best of 0 by coverage
+CHX,S&P 400,,,ChampionX Corp,2012,2025,0,0,3,0,no match,best of 0 by coverage
+CIT,S&P 400,,,CIT Group Inc.; CIT Group Inc,2020,2022,0,0,3,0,no match,best of 0 by coverage
+CLB,S&P 400,0001958086,,Core Laboratories; Core Laboratories N.V.; Core Laboratories Inc. /DE/,2017,2020,0,0,3,0,no match,best of 0 by coverage
+CLC,S&P 400,,,Clarcor Inc; CLARCOR Inc.; Clarcor Inc.,2012,2017,0,0,3,0,no match,best of 0 by coverage
+CMA,S&P 400,0000028412,,Comerica Inc; Comerica Inc.,2024,2026,2,0,3,0,no match,best of 0 by coverage
+CMD,S&P 400,,,Cantel Medical Corp; Cantel Medical,2018,2021,0,0,3,0,no match,best of 0 by coverage
+CNL,S&P 400,0001953575,,Cleco Corp; Collective Mining Ltd.,2012,2016,0,0,3,0,no match,best of 0 by coverage
+CONE,S&P 400,,,CyrusOne REIT Inc; CyrusOne Inc,2017,2022,0,0,3,0,no match,best of 0 by coverage
+CPE,S&P 400,,,Callon Petroleum; Callon Petroleum Co,2017,2019,0,0,3,0,no match,best of 0 by coverage
+CST,S&P 400,,,CST Brands Inc; CST Brands Inc.,2013,2017,0,0,3,0,no match,best of 0 by coverage
+CY,S&P 400,,,Cypress Semiconductor Corp,2012,2020,0,0,3,0,no match,best of 0 by coverage
+CYN,S&P 400,0001874097,,City National Corp; Cyngn Inc.,2012,2015,0,0,3,0,no match,best of 0 by coverage
+CYT,S&P 400,,,Cytec Industries Inc,2012,2015,0,0,3,0,no match,best of 0 by coverage
+DF,S&P 400,0000027500,,Dean Foods Co; Dean Foods; Dean Foods Company,2013,2018,0,0,3,0,no match,best of 0 by coverage
+DNB,S&P 400,0000030419,,Dun & Bradstreet Corp; The Dun & Bradstreet Corp,2017,2019,0,0,3,0,no match,best of 0 by coverage
+DNKN,S&P 400,,,Dunkin' Brands Group Inc,2015,2020,0,0,3,0,no match,best of 0 by coverage
+DRC,S&P 400,,,Dresser-Rand Group Inc; Dain Rauscher Corp,2012,2015,0,0,3,0,no match,best of 0 by coverage
+ENH,S&P 400,,,Endurance Specialty Holdings,2015,2017,0,0,3,0,no match,best of 0 by coverage
+ENV,S&P 400,,,Envestnet Inc,2021,2023,0,0,3,0,no match,best of 0 by coverage
+EQY,S&P 400,,,Equity One Inc; Equity One Inc.,2012,2017,0,0,3,0,no match,best of 0 by coverage
+ETRN,S&P 400,,,Equitrans Midstream Corp,2012,2024,0,0,3,0,no match,best of 0 by coverage
+EV,S&P 400,,,Eaton Vance Corp,2012,2021,0,0,3,0,no match,best of 0 by coverage
+FCS,S&P 400,,,Fairchild Semiconductor Int'l,2012,2016,0,0,3,0,no match,best of 0 by coverage
+FNFG,S&P 400,,,First Niagara Financial Group,2012,2016,0,0,3,0,no match,best of 0 by coverage
+FST,S&P 400,,,Forest Oil Corp; First National Stores Inc,2012,2013,0,0,2,0,no match,best of 0 by coverage
+FTI,S&P 400,0001135152,,FMC Technologies Inc; TechnipFMC plc,2025,2026,0,0,2,0,no match,best of 0 by coverage
+GDI,S&P 400,,,Gardner Denver Inc; Gardner Denver Inc.,2012,2013,0,0,2,0,no match,best of 0 by coverage
+GHL,S&P 400,,,Greenhill & Co Inc; Greenhill & Co Inc.,2012,2014,0,0,3,0,no match,best of 0 by coverage
+GME,S&P 400,0001360490,,Gamestop Corp; GameStop Inc; GameStop Corp; GameStop Corp.; GameStop Inc.,2016,2026,0,0,3,0,no match,best of 0 by coverage
+GRUB,S&P 400,,,Grubhub Inc.; GrubHub Inc.,2012,2021,0,0,3,0,no match,best of 0 by coverage
+GXP,S&P 400,,,Great Plains Energy Inc,2012,2018,0,0,3,0,no match,best of 0 by coverage
+HMA,S&P 400,,,Health Management Assocication; Health Management Associates Inc,2012,2014,0,0,3,0,no match,best of 0 by coverage
+HTSI,S&P 400,,,Harris Teeter Supermarkets,2012,2014,0,0,3,0,no match,best of 0 by coverage
+ILG,S&P 400,,,ILG Inc; ILG Group; ILG,2017,2018,0,0,2,0,no match,best of 0 by coverage
+ISCA,S&P 400,,,Int'l Speedway Corp; International Speedway Corp.,2012,2019,0,0,3,0,no match,best of 0 by coverage
+ISIL,S&P 400,,,Intersil Corp,2012,2017,0,0,3,0,no match,best of 0 by coverage
+JCP,S&P 400,,,J. C. Penney Co; J.C. Penney Co Inc; J.C. Penney Inc; J.C. Penney Company Inc,2012,2017,0,0,3,0,no match,best of 0 by coverage
+JHG,S&P 400,,,Janus Henderson Group Plc,2012,2026,0,0,3,0,no match,best of 0 by coverage
+LHCG,S&P 400,,,LHC Group Inc; LHC Group Inc.,2020,2023,0,0,3,0,no match,best of 0 by coverage
+LM,S&P 400,0000704051,,Legg Mason Inc; Legg Mason Inc.,2012,2020,0,0,3,0,no match,best of 0 by coverage
+LNCE,S&P 400,,,Snyders-Lance Inc; Snyder's-Lance Inc; Snyders-Lance Inc.,2016,2018,0,0,3,0,no match,best of 0 by coverage
+LNW,S&P 400,,,Light Wonder Inc,2012,2025,0,0,3,0,no match,best of 0 by coverage
+LPS,S&P 400,,,,2012,2014,0,0,3,0,no match,best of 0 by coverage
+LTM,S&P 400,0001047716,,Life Time Fitness Inc; LATAM AIRLINES GROUP S.A.,2012,2015,0,0,3,0,no match,best of 0 by coverage
+LXK,S&P 400,,,Lexmark Intl Inc; Lexmark Intl Inc.; Lexmark International Inc,2012,2016,0,0,3,0,no match,best of 0 by coverage
+MAT,S&P 400,0001284721,,Mattel Inc; Mattel Inc.; MATTEL INC /DE/,2019,2026,0,0,3,0,no match,best of 0 by coverage
+MBFI,S&P 400,,,MB Financial Inc; MB Financial Inc.,2016,2019,0,0,3,0,no match,best of 0 by coverage
+MDR,S&P 400,,,"McDermott International Inc; McDermott Int'l Inc; McDermott International, Inc",2018,2019,0,0,2,0,no match,best of 0 by coverage
+MDRX,S&P 400,,,Allscripts Healthcare Solutions; Allscripts Healthcare Solutions Inc,2012,2020,0,0,3,0,no match,best of 0 by coverage
+MDSO,S&P 400,,,Medidata Solutions Inc; Medidata Solutions Inc.; Medidata Solutions,2017,2019,0,0,3,0,no match,best of 0 by coverage
+MIK,S&P 400,,,Michaels Cos Inc; The Michaels Companies Inc,2017,2019,0,0,3,0,no match,best of 0 by coverage
+MIME,S&P 400,,,Mimecast Limited; Mimecast Ltd,2021,2022,0,0,2,0,no match,best of 0 by coverage
+MNK,S&P 400,0000051396,,Mallinckrodt Plc; Mallinckrodt; Mallinckrodt plc,2017,2019,0,0,3,0,no match,best of 0 by coverage
+MPW,S&P 400,,,Medical Properties Trust,2016,2024,0,0,3,0,no match,best of 0 by coverage
+MRX,S&P 400,0001997464,,Medicis Pharmaceut Corp; Marex Group Ltd,2012,2012,0,0,1,0,no match,best of 0 by coverage
+NAVI,S&P 400,0001297086,,"Navient Corp; Navient; Navient Holdings, Inc.",2018,2023,0,0,3,0,no match,best of 0 by coverage
+NBR,S&P 400,0000798943,,Nabors Industries Ltd; NABORS INDUSTRIES LTD,2012,2018,0,0,3,0,no match,best of 0 by coverage
+NDN,S&P 400,,,99 Cents Only Stores,2012,2012,0,0,1,0,no match,best of 0 by coverage
+NE,S&P 400,0001169055,,Noble Corp Plc; Noble Corp plc; Noble Plc; Noble Corporation plc; Noble Corporation,2012,2017,2,0,3,0,no match,best of 0 by coverage
+NOV,S&P 400,0001391774,,NOV Inc; National Oilwell Varco Inc.; NOV Inc.,2021,2026,0,0,3,0,no match,best of 0 by coverage
+NSA,S&P 400,,,National Storage Affiliates Trust,2021,2026,0,0,3,0,no match,best of 0 by coverage
+NVE,S&P 400,,,NV Energy Inc,2012,2013,0,0,2,0,no match,best of 0 by coverage
+OZK,S&P 400,0001569650,,Bank OZK,2012,2026,0,0,3,0,no match,best of 0 by coverage
+PAY,S&P 400,0001841156,,"Verifone Systems Inc; VeriFone Systems Inc.; Paymentus Holdings, Inc.",2012,2018,0,0,3,0,no match,best of 0 by coverage
+PCH,S&P 400,,,Potlatch Corp; PotlatchDeltic Corp,2012,2026,0,0,3,0,no match,best of 0 by coverage
+PLT,S&P 400,,,Plantronics Inc,2012,2019,0,0,3,0,no match,best of 0 by coverage
+PRSP,S&P 400,,,Perspecta Inc.; Perspecta Inc,2012,2021,0,0,3,0,no match,best of 0 by coverage
+PRXL,S&P 400,,,PARAXEL International Corp; Parexel International Corp,2012,2017,0,0,3,0,no match,best of 0 by coverage
+PSB,S&P 400,,,PS Business Parks Inc; PS Business Parks,2012,2022,0,0,3,0,no match,best of 0 by coverage
+PVTB,S&P 400,,,PrivateBancorp Inc; PrivateBancorp Inc.,2016,2017,0,0,2,0,no match,best of 0 by coverage
+PXP,S&P 400,,,,2012,2013,0,0,2,0,no match,best of 0 by coverage
+QLGC,S&P 400,,,Qlogic Corp; QLogic Corp.,2012,2013,0,0,2,0,no match,best of 0 by coverage
+QRVO,S&P 400,0001604778,,Qorvo Inc; Qorvo,2012,2015,2,0,3,0,no match,best of 0 by coverage
+RAH,S&P 400,,,Ralcorp Holdings Inc; Ralcorp Holdings Inc.,2012,2013,0,0,2,0,no match,best of 0 by coverage
+RCII,S&P 400,,,Rent-A-Center Inc; Rent-A-Center Inc.,2012,2016,0,0,3,0,no match,best of 0 by coverage
+RCM,S&P 400,,,R1 RCM Inc,2021,2024,0,0,3,0,no match,best of 0 by coverage
+REG,S&P 400,0000910606,,Regency Centers Corp; Regency Centers; REGENCY CENTERS CORP,2012,2017,1,0,3,0,no match,best of 0 by coverage
+RIG,S&P 400,0001278664,,Transocean Ltd; Transocean Ltd.,2026,2026,0,0,1,0,no match,best of 0 by coverage
+RLGY,S&P 400,,,Realogy Holdings Corp,2018,2019,0,0,2,0,no match,best of 0 by coverage
+ROKU,S&P 400,,,,2026,2026,0,0,1,0,no match,best of 0 by coverage
+ROVI,S&P 400,,,,2012,2015,0,0,3,0,no match,best of 0 by coverage
+RRD,S&P 400,,,R. R. Donnelley & Sons Co; RR Donnelley & Sons Co; R.R. Donnelley & Sons Co,2012,2016,0,0,3,0,no match,best of 0 by coverage
+RVBD,S&P 400,,,Riverbed Technology Inc,2012,2015,0,0,3,0,no match,best of 0 by coverage
+SAIL,S&P 400,0002030781,,"SailPoint Technologies Holdings Inc; SailPoint, Inc.",2020,2022,0,0,3,0,no match,best of 0 by coverage
+SBNY,S&P 400,0001288784,,Signature Bank,2012,2021,0,0,3,0,no match,best of 0 by coverage
+SGMS,S&P 400,,,Scientific Games Corp,2012,2014,0,0,3,0,no match,best of 0 by coverage
+SHAW,S&P 400,,,Shaw Group Inc; Shaw Group Inc.,2012,2013,0,0,2,0,no match,best of 0 by coverage
+SIRO,S&P 400,,,Sirona Dental Systems Inc,2014,2016,0,0,3,0,no match,best of 0 by coverage
+SIX,S&P 400,,,Six Flags Entertainment Corp,2017,2022,0,0,3,0,no match,best of 0 by coverage
+SKS,S&P 400,,,Saks Inc; Saks Inc.,2012,2013,0,0,2,0,no match,best of 0 by coverage
+SKT,S&P 400,0000899715,,"Tanger Factory Outlet Centers; Tanger Factory Outlet Centers, Inc; Tanger Factory Outlet Centers, Inc.; TANGER INC.",2014,2020,0,0,3,0,no match,best of 0 by coverage
+SLH,S&P 400,,,Solera Holdings Inc,2012,2016,0,0,3,0,no match,best of 0 by coverage
+SLXP,S&P 400,,,Salix Pharmaceuticals Ltd,2013,2015,0,0,3,0,no match,best of 0 by coverage
+SPN,S&P 400,,,Superior Energy Services Inc; Superior Energy Services Inc.,2012,2018,0,0,3,0,no match,best of 0 by coverage
+SRC,S&P 400,,,Spirit Realty Capital Inc.,2019,2024,0,0,3,0,no match,best of 0 by coverage
+STE,S&P 400,0001757898,,Steris Plc; STERIS plc,2012,2019,2,0,3,0,no match,best of 0 by coverage
+STL,S&P 400,,,Sterling Bancorp; Sterling Bancorp/DE,2017,2022,0,0,3,0,no match,best of 0 by coverage
+STOR,S&P 400,,,STORE Capital Corp,2020,2023,0,0,3,0,no match,best of 0 by coverage
+SWAV,S&P 400,,,Shockwave Medical Inc,2022,2024,0,0,3,0,no match,best of 0 by coverage
+SWI,S&P 400,,,Solarwinds Inc,2012,2016,0,0,3,0,no match,best of 0 by coverage
+TCF,S&P 400,,,TCF Financial Corp,2012,2021,0,0,3,0,no match,best of 0 by coverage
+TGI,S&P 400,,,Triumph Group Inc; Triumph Group Inc.,2012,2017,0,0,3,0,no match,best of 0 by coverage
+TIME,S&P 400,,,Time Inc; Time Inc.,2014,2017,0,0,3,0,no match,best of 0 by coverage
+TPH,S&P 400,,,TRI Pointe Group; Tri Pointe Homes Inc,2012,2022,0,0,3,0,no match,best of 0 by coverage
+TW,S&P 400,0001758730,,Towers Watson & Co; Trans World Corp; Tradeweb Markets Inc.,2012,2016,0,0,3,0,no match,best of 0 by coverage
+TWTC,S&P 400,,,TW Telecom Inc,2012,2014,0,0,3,0,no match,best of 0 by coverage
+UAA/UA,S&P 400,,,,2012,2025,0,0,3,0,no match,best of 0 by coverage
+UNIT,S&P 400,0002020795,,Uniti Group Inc; Uniti Group; Uniti Group Inc.,2012,2019,0,0,3,0,no match,best of 0 by coverage
+UNM,S&P 400,0000795581,,Unum Group,2021,2026,0,0,3,0,no match,best of 0 by coverage
+URS,S&P 400,,,URS Corp,2012,2014,0,0,3,0,no match,best of 0 by coverage
+UTIW,S&P 400,,,UTI Worldwide Inc; UTI Worldwide Inc.,2012,2014,0,0,3,0,no match,best of 0 by coverage
+VCI,S&P 400,,,Valassis Communications Inc; Valassis Communications Inc.,2012,2014,0,0,3,0,no match,best of 0 by coverage
+VFC,S&P 400,0001498546,,VF Corp; V F CORP,2025,2026,0,0,2,0,no match,best of 0 by coverage
+VNO,S&P 400,0001040765,,Vornado Realty Trust; VORNADO REALTY TRUST,2023,2026,0,0,3,0,no match,best of 0 by coverage
+VSCO (NOW VSXY)[119],S&P 400,,,,2021,2023,0,0,3,0,no match,best of 0 by coverage
+VSM,S&P 400,,,Versum Materials Inc; Versum Materials Inc.,2016,2019,0,0,3,0,no match,best of 0 by coverage
+WBMD,S&P 400,,,WebMD Health Corp,2016,2017,0,0,2,0,no match,best of 0 by coverage
+WHR,S&P 400,0001170279,,WHIRLPOOL CORP /DE/,2024,2026,0,0,3,0,no match,best of 0 by coverage
+WIN,S&P 400,,,Windstream Holdings Inc,2012,2015,0,0,3,0,no match,best of 0 by coverage
+WOOF,S&P 400,0001826470,,"VCA Inc; VCA Inc.; Petco Health & Wellness Company, Inc.",2012,2017,0,0,3,0,no match,best of 0 by coverage
+WPG,S&P 400,,,Washington Prime Group; Washington Prime Group Inc,2014,2018,0,0,3,0,no match,best of 0 by coverage
+WR,S&P 400,,,,2012,2018,0,0,3,0,no match,best of 0 by coverage
+WRI,S&P 400,,,Weingarten Realty Invst; Weingarten Realty Investors,2012,2021,0,0,3,0,no match,best of 0 by coverage
+WWAV,S&P 400,,,WhiteWave Foods Co,2013,2017,0,0,3,0,no match,best of 0 by coverage
+XRX,S&P 400,0000108772,,Xerox Holdings Corp,2021,2023,0,0,3,0,no match,best of 0 by coverage
+Y,S&P 400,,,Alleghany Corp,2012,2022,0,0,3,0,no match,best of 0 by coverage
+ZION,S&P 400,0001642140,,"Zions Bancorporation; Zions Bancorp; ZIONS BANCORPORATION, NATIONAL ASSOCIATION /UT/",2024,2026,0,0,3,0,no match,best of 0 by coverage
+ADIG,S&P 600,0002105139,,ADI Global Distribution; ADI GLOBAL DISTRIBUTION INC.,2009,2026,2,0,3,0,no match,best of 0 by coverage
+MBGL,S&P 600,0002090312,,"Mobility Global, Inc.; Mobility Global Inc.",2009,2026,2,0,3,0,no match,best of 0 by coverage
+MFP,S&P 600,0002088281,,"Midera Food Processing, Inc.",2009,2026,2,0,3,0,no match,best of 0 by coverage
+NAVI,S&P 600,0002152623,,"Navient Corp; Navient; Navient Holdings, Inc.",2009,2026,0,0,3,0,no match,best of 0 by coverage
+PFBC,S&P 600,0001492165,,Preferred Bank,2009,2026,0,0,3,0,no match,best of 0 by coverage
+VGNT,S&P 600,0002078008,,Versigent PLC,2009,2026,2,0,3,0,no match,best of 0 by coverage

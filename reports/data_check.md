@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-13 14:36. 50 pass, 4 warn, 0 fail.
+Run 2026-12-13 14:56. 50 pass, 4 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -26,7 +26,7 @@ Run 2026-12-13 14:36. 50 pass, 4 warn, 0 fail.
 | factors | PASS | largest monthly market move 13.6% |
 | factors | PASS | newest factor month 2026-10, 1 month(s) behind 2026-11 |
 | list | PASS | 0 rows without a valid date |
-| list | PASS | 0 repeated tickers (), 25 rows without a CIK |
+| list | PASS | 0 repeated tickers (), 20 rows without a CIK |
 | list | PASS | 503 names are marked as current members; the index holds 500 |
 | list | WARN | members per July: 495 in 2010 to 525 in 2019; the index holds 500 to 505, so 20 extra names in 2019 come from approximate historical dates, not a doubled current list (503 live) |
 | panel x2 | PASS | 2,572 mid-cap rows, 428 names, 0 duplicate (ticker, year) |

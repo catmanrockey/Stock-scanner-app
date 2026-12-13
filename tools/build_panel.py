@@ -47,6 +47,12 @@ import requests
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "cache"
+# Split factors for the share count. Optional: without them the panel still
+# builds, and each row says "as_filed(no factor)" so the gap is visible.
+try:
+    import shares_basis as _basis
+except Exception:                     # tool not present, or its table missing
+    _basis = None
 MEMBERSHIP = ROOT / "sp500_membership.csv"
 OUT = ROOT / "data" / "panel.csv"
 FRAME_DIR = Path(os.environ.get("PANEL_FRAME_DIR", "/tmp/panel_frames"))
@@ -686,6 +692,12 @@ def main() -> None:
                     help="apply the signal bands and drop part-year rows, then stop")
     ap.add_argument("--reasons", action="store_true",
                     help="say why each member has no panel row, then stop; no network")
+    ap.add_argument("--facts", choices=("auto", "hf", "frames"), default="auto",
+                    help="fundamentals source: hf (the merged facts layer), frames (the "
+                         "old SEC frames path), or auto (facts first, frames when a row is "
+                         "too thin). Frames still need the network; the facts layer does not.")
+    ap.add_argument("--out", default="",
+                    help="write the panel here instead of data/panel.csv")
     args = ap.parse_args()
     if args.repair:
         repair_panel(OUT)
@@ -705,24 +717,46 @@ def main() -> None:
     if args.limit:
         members = members.head(args.limit)
 
+    # The facts layer is imported here, not at the top: it imports this module
+    # for the tag lists, and a top-level import would be circular. The frames
+    # path stays available, and auto falls back to it when a row is thin.
+    fs = None
+    if args.facts != "frames":
+        try:
+            import facts_sources as fs  # noqa: F811  (the merge layer)
+        except Exception as exc:            # a missing parquet or a bad column
+            print(f"facts layer not loaded ({type(exc).__name__}: {exc}); the frames path "
+                  "is used for every row")
+            fs = None
+    # An offline rebuild must never overwrite the saved panel, which the record
+    # is built on. Without --out it gets its own file.
+    out_path = Path(args.out) if args.out else (OUT if args.facts != "hf"
+                                                else ROOT / "data" / "panel_hf.csv")
+    sources: dict[str, int] = {}
+
     prices = {}
     rows, skipped, gaps = [], 0, 0
     for year in range(args.years[0], args.years[1] + 1):
         day = pd.Timestamp(year=year, month=7, day=1)
         nxt = day + pd.DateOffset(years=1)
         fy, fy2 = year - 1, year - 2
-        instant = merged(INSTANT, f"CY{fy}Q4I", "instant")
-        dur = merged(DURATION, f"CY{fy}", "duration")
-        instant_p = merged(INSTANT, f"CY{fy2}Q4I", "instant")
-        dur_p = merged(DURATION, f"CY{fy2}", "duration")
-        shares = frame(*SHARES_TAG, f"CY{fy}Q4I")
-        shares_p = frame(*SHARES_TAG, f"CY{fy2}Q4I")
-        cur = {**dur, "shares": shares}
-        prev = {**dur_p, "shares": shares_p}
-        cur.update(instant)
-        prev.update(instant_p)
-        fill_derived(cur)
-        fill_derived(prev)
+        if args.facts == "hf":
+            # No frames are read: each request is a network call, and this mode
+            # is the offline rebuild. A row the facts layer cannot fill is skipped.
+            fcur, fprev = {}, {}
+        else:
+            instant = merged(INSTANT, f"CY{fy}Q4I", "instant")
+            dur = merged(DURATION, f"CY{fy}", "duration")
+            instant_p = merged(INSTANT, f"CY{fy2}Q4I", "instant")
+            dur_p = merged(DURATION, f"CY{fy2}", "duration")
+            shares = frame(*SHARES_TAG, f"CY{fy}Q4I")
+            shares_p = frame(*SHARES_TAG, f"CY{fy2}Q4I")
+            fcur = {**dur, "shares": shares}
+            fprev = {**dur_p, "shares": shares_p}
+            fcur.update(instant)
+            fprev.update(instant_p)
+            fill_derived(fcur)
+            fill_derived(fprev)
 
         live = members[(members["start"] <= day) & (members["end"] >= day)]
         made = 0
@@ -748,6 +782,28 @@ def main() -> None:
                 gaps += 1
                 skipped += 1
                 continue
+            # Which source holds this row's numbers. The row needs total assets,
+            # net income and a share count; below that, auto uses the frames path.
+            cur, prev, fsrc = fcur, fprev, "frames"
+            if fs is not None:
+                try:
+                    f_now, s_now = fs.annual_facts(cik, fy, day)
+                    f_old, _s_old = fs.annual_facts(cik, fy2, day)
+                except Exception as exc:      # one bad company must not stop a build
+                    print(f"{ticker} {year}: facts layer failed ({type(exc).__name__}: {exc})")
+                    f_now, s_now = {}, {}
+                filled = sum(1 for k in ("assets", "ni", "shares", "rev", "equity")
+                             if np.isfinite(f_now.get(k, np.nan)))
+                if args.facts == "hf" or filled >= 3:
+                    cur = {k: {cik: v} for k, v in f_now.items() if np.isfinite(v)}
+                    prev = {k: {cik: v} for k, v in f_old.items() if np.isfinite(v)}
+                    tags = {str(v).split(":")[0] for k, v in s_now.items()
+                            if v and not k.startswith("_")}
+                    fsrc = "+".join(sorted(tags)) or "facts-empty"
+                    if str(s_now.get("_mixed", "")):
+                        fsrc += "+mixed"
+                else:
+                    fsrc = "frames(facts thin)"
             assets = pick(cur, "assets", cik)
             ni = pick(cur, "ni", cik)
             sh = pick(cur, "shares", cik)
@@ -755,7 +811,19 @@ def main() -> None:
                     and sh > 0 and np.isfinite(sig["price"])):
                 skipped += 1
                 continue
-            mcap = sh * sig["price"]
+            # The prices in cache/ are split-adjusted to today, but a share
+            # count is as filed on the day. AAPL's 7-for-1 and 4-for-1 splits
+            # made its 2013 market cap 28 times too small until this factor was
+            # applied. shares_chg still uses the as-filed counts, because a
+            # split is not an issue of new shares.
+            sh_adj, basis = sh, "as_filed"
+            if _basis is not None:
+                got = _basis.adjusted_shares(ticker, sh, day)
+                if np.isfinite(got) and got > 0:
+                    sh_adj, basis = float(got), "split_adjusted"
+                else:
+                    basis = "as_filed(no factor)"
+            mcap = sh_adj * sig["price"]
             debt = np.nansum([pick(cur, "debt", cik), pick(cur, "debt_cur", cik)]) or 0.0
             cash = pick(cur, "cash", cik)
             cash = cash if np.isfinite(cash) else 0.0
@@ -845,7 +913,13 @@ def main() -> None:
                 "asset_growth": asset_growth, "noa": noa, "shares_chg": shares_chg,
                 "cfo_a": cfo_a, "fcf_a": fcf_a, "roic": roic,
                 "gp_margin": gp_margin, "altman": altman,
+                "facts_source": fsrc,
+                # Book value and market cap use the share count as filed, while
+                # the price is split-adjusted. The old panel has the same basis,
+                # so a comparison is fair. See reports/rebuild_check.md.
+                "shares_as_filed": float(sh), "shares_basis": basis,
             })
+            sources[fsrc] = sources.get(fsrc, 0) + 1
             made += 1
         print(f"{year}: {made} rows from {len(live)} members", flush=True)
 
@@ -868,10 +942,16 @@ def main() -> None:
         if holes:
             worst = ", ".join(f"{t} {a}-{b} ({n} year gap)" for n, t, a, b in holes[:5])
             print(f"coverage: {len(holes)} names have a missing year inside their span: {worst}")
+    if sources:
+        print("rows by source: " + ", ".join(f"{k} {v}" for k, v in
+                                              sorted(sources.items(), key=lambda kv: -kv[1])))
     if not args.no_write and not df.empty:
-        OUT.parent.mkdir(parents=True, exist_ok=True)
-        df.to_csv(OUT, index=False)
-        print(f"wrote {OUT.relative_to(ROOT)}")
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        df.to_csv(out_path, index=False)
+        try:
+            print(f"wrote {out_path.relative_to(ROOT)}")
+        except ValueError:
+            print(f"wrote {out_path}")
 
 
 def _check() -> int:

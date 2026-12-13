@@ -1,0 +1,239 @@
+ticker,index,company,cik
+BCR,S&P 500,C. R. Bard Inc,
+BS,S&P 500,Bethlehem Steel Corp,
+CA,S&P 500,CA Inc,
+CELG,S&P 500,Celgene Corp,
+CMCSK,S&P 500,Comcast Class A Spec.,
+CVC,S&P 500,,
+DFS,S&P 500,Discover Financial Services,0001393612
+DWDP,S&P 500,,
+FII,S&P 500,,
+FNM,S&P 500,,
+FRE,S&P 500,,
+GRA,S&P 500,W. R. Grace & Co,0001045309
+HAR,S&P 500,Harman Int'l Industries Inc,
+HNZ,S&P 500,H. J. Heinz Company,0001637459
+HOT,S&P 500,Starwood Hotels & Resorts Worldwide Inc,0000316206
+IPG,S&P 500,Interpublic Group of Companies Inc,
+JCP,S&P 500,J.C. Penney Company Inc,
+LLTC,S&P 500,Linear Technology Corp.,
+LXK,S&P 500,Lexmark Intl Inc.,
+NFX,S&P 500,Newfield Exploration Co,
+RRD,S&P 500,R.R. Donnelley & Sons Co,
+TFCF,S&P 500,,
+TFCFA,S&P 500,,
+TSS,S&P 500,Total System Services Inc,0000721683
+WIN,S&P 500,Windstream Holdings Inc,
+ACC,S&P 400,American Campus Communities Inc,0001283630
+AGP,S&P 400,Amerigroup Corp,0001064863
+AHL,S&P 400,Aspen Insurance Holdings Ltd,0001267395
+AINV,S&P 400,Apollo Investment Corp,0001278752
+AIRC,S&P 400,Apartment Income REIT Corp,0001820877
+ALE,S&P 400,ALLETE Inc,
+ALEX,S&P 400,Alexander & Baldwin Inc,
+ALTM,S&P 400,,
+AMED,S&P 400,Amedisys Inc,0000896262
+AOL,S&P 400,AOL Inc,
+ASGN,S&P 400,ASGN Inc,0000890564
+ASNA,S&P 400,Ascena Retail Group Inc.,0001498301
+ATGE,S&P 400,Adtalem Global Education Inc,
+ATML,S&P 400,Atmel Corp,0000872448
+ATW,S&P 400,Atwood Oceanics,
+AVNS,S&P 400,Avanos Medical Inc,
+AZPN,S&P 400,Aspen Technology Inc,
+BBG,S&P 400,Bill Barrett Corp,0001172139
+BEAV,S&P 400,B/E Aerospace Inc.,0000861361
+BERY,S&P 400,,
+BIVV,S&P 400,Bioverativ Inc,0001681689
+BKS,S&P 400,Barnes & Noble Inc.,0000890491
+BLD,S&P 400,TopBuild Corp,0001633931
+BOBE,S&P 400,Bob Evans Farms Inc,0000033769
+BRCD,S&P 400,Brocade Communications Systems,0001009626
+BRE,S&P 400,BRE Properties Inc,0000009677
+BWLD,S&P 400,Buffalo Wild Wings Inc,0001062449
+BYI,S&P 400,Bally Technologies Inc,0000002491
+CAA,S&P 400,Calatlantic Group Inc,
+CAB,S&P 400,Cabela's Inc.,
+CADE,S&P 400,Cadence Bancorp,0001702694
+CCMP,S&P 400,CMC Materials Inc,0001102934
+CCP,S&P 400,Care Capital Properties Inc.,0001639947
+CDK,S&P 400,CDK Global Inc,
+CEB,S&P 400,CEB Inc.,
+CHFC,S&P 400,,
+CHS,S&P 400,Chicos FAS Inc,0000897429
+CHX,S&P 400,ChampionX Corp,
+CIT,S&P 400,CIT Group Inc,
+CIVI,S&P 400,Civitas Resources Inc,0001509589
+CLC,S&P 400,CLARCOR Inc.,
+CLGX,S&P 400,CoreLogic Inc,0000036047
+CLI,S&P 400,Mack-Cali Realty Corp,0000924901
+CMD,S&P 400,Cantel Medical Corp,
+CNQR,S&P 400,Concur Technologies Inc,0001066026
+CNVR,S&P 400,Conversant Inc,0001080034
+CONE,S&P 400,CyrusOne Inc,
+CPE,S&P 400,Callon Petroleum Co,
+CST,S&P 400,CST Brands Inc.,
+CTB,S&P 400,Cooper Tire & Rubber Co,0000024491
+CVET,S&P 400,Covetrus Inc,0001752836
+CY,S&P 400,Cypress Semiconductor Corp,0000743669
+CYT,S&P 400,Cytec Industries Inc,
+DCT,S&P 400,DCT Industrial Trust Inc,0001170991
+DNKN,S&P 400,Dunkin' Brands Group Inc,
+DRC,S&P 400,Dresser-Rand Group Inc,
+DRQ,S&P 400,Dril-Quip Inc.,0001042893
+DST,S&P 400,DST Systems Inc.,0000714603
+DWA,S&P 400,Dreamworks Animation SKG Inc,0001297401
+EDR,S&P 400,Education Realty Trust Inc,0001302343
+ENH,S&P 400,Endurance Specialty Holdings,0001179755
+ENV,S&P 400,Envestnet Inc,
+EQY,S&P 400,Equity One Inc.,
+ETRN,S&P 400,Equitrans Midstream Corp,
+EV,S&P 400,Eaton Vance Corp,
+FCS,S&P 400,Fairchild Semiconductor Int'l,
+FMER,S&P 400,Firstmerit Corp,0000354869
+FNFG,S&P 400,First Niagara Financial Group,0001051741
+FST,S&P 400,Forest Oil Corp,
+FYBR,S&P 400,Frontier Communications Parent Inc,0000020520
+GDI,S&P 400,Gardner Denver Inc,
+GES,S&P 400,Guess Inc,0000912463
+GHL,S&P 400,Greenhill & Co Inc,
+GRUB,S&P 400,GrubHub Inc.,
+GTLS,S&P 400,Chart Industries Inc,0000892553
+GWR,S&P 400,Genesee & Wyoming Inc.,0001012620
+GXP,S&P 400,Great Plains Energy Inc,
+HLS,S&P 400,Healthsouth Corp,
+HMA,S&P 400,Health Management Assocication,
+HRC,S&P 400,Hill-Rom Holdings Inc,0000047518
+HSH,S&P 400,Hillshire Brands Co,0000023666
+HSNI,S&P 400,HSN Inc.,
+HTSI,S&P 400,Harris Teeter Supermarkets,0000085704
+IAA,S&P 400,IAA Inc,0001745041
+IDTI,S&P 400,Integrated Device Technology Inc,0000703361
+ILG,S&P 400,ILG Inc,
+INT,S&P 400,World Fuel Services Corp,0000789460
+ISCA,S&P 400,International Speedway Corp.,
+ISIL,S&P 400,Intersil Corp,
+JAH,S&P 400,Jarden Corp,0000895655
+JCP,S&P 400,J.C. Penney Company Inc,
+JHG,S&P 400,Janus Henderson Group Plc,
+KAR,S&P 400,KAR Auction Services Inc,0001395942
+KATE,S&P 400,Kate Spade & Co,0000352363
+KLXI,S&P 400,KLX Inc.,0001617898
+KWK,S&P 400,Quicksilver Resources Inc,0001060990
+LHCG,S&P 400,LHC Group Inc,
+LNCE,S&P 400,Snyder's-Lance Inc,0000057528
+LNCR,S&P 400,Lincare Holdings Inc,0000882235
+LNW,S&P 400,Light Wonder Inc,
+LOGM,S&P 400,LogMeIn Inc,0001420302
+LPNT,S&P 400,LifePoint Health Inc,0001301611
+LPS,S&P 400,,
+LPT,S&P 400,Liberty Property Trust,0000921112
+LXK,S&P 400,Lexmark Intl Inc.,
+MASI,S&P 400,Masimo,0000937556
+MASI,S&P 400,Masimo,0000937556
+MBFI,S&P 400,MB Financial Inc,0000908143
+MCRS,S&P 400,Micros Systems Inc,0000320345
+MDR,S&P 400,"McDermott International, Inc",
+MDRX,S&P 400,Allscripts Healthcare Solutions Inc,
+MDSO,S&P 400,Medidata Solutions Inc.,
+MENT,S&P 400,Mentor Graphics Corp,0000701811
+MIK,S&P 400,The Michaels Companies Inc,0001593936
+MIME,S&P 400,Mimecast Ltd,
+MODG,S&P 400,Topgolf Callaway Brands Corp,0000837465
+MPW,S&P 400,Medical Properties Trust,
+MSCC,S&P 400,Microsemi Corp,0000310568
+NARI,S&P 400,Inari Medical Inc,0001531048
+NATI,S&P 400,National Instruments Corp,0000935494
+NDN,S&P 400,99 Cents Only Stores,
+NSA,S&P 400,National Storage Affiliates Trust,
+NSR,S&P 400,NeuStar Inc.,0001265888
+NUVA,S&P 400,NuVasive Inc,0001142596
+NVE,S&P 400,NV Energy Inc,
+NWE,S&P 400,Northwestern Corp,0000073088
+OA,S&P 400,Orbital ATK Inc,0000866121
+OAS,S&P 400,Oasis Petroleum Inc.,
+OMI,S&P 400,Owens & Minor Inc,0000075252
+PACW,S&P 400,Pacwest Bancorp,0001102112
+PCH,S&P 400,Potlatch Corp,
+PCX,S&P 400,Patriot Coal Corp,0001376812
+PDCE,S&P 400,PDC Energy Inc,0000077877
+PLCM,S&P 400,Polycom Inc,0001010552
+PLT,S&P 400,Plantronics Inc,0000079035
+PNRA,S&P 400,Panera Bread Co,0000724606
+PRAH,S&P 400,PRA Health Sciences Inc,0001613859
+PRSP,S&P 400,Perspecta Inc,
+PRXL,S&P 400,PARAXEL International Corp,
+PSB,S&P 400,PS Business Parks Inc,0000870576
+PSS,S&P 400,Collective Brands Inc,0001060232
+PVTB,S&P 400,PrivateBancorp Inc.,
+PXP,S&P 400,,
+QCP,S&P 400,Quality Care Properties Inc,0001677203
+QLGC,S&P 400,Qlogic Corp,
+RAH,S&P 400,Ralcorp Holdings Inc,
+RAMP,S&P 400,LiveRamp Holdings Inc,0000733269
+RAX,S&P 400,Rackspace Hosting Inc.,0001107694
+RCII,S&P 400,Rent-A-Center Inc.,0000729217
+RCM,S&P 400,R1 RCM Inc,0001472595
+RLGY,S&P 400,Realogy Holdings Corp,
+ROKU,S&P 400,,
+ROVI,S&P 400,,
+RRD,S&P 400,R.R. Donnelley & Sons Co,
+RVBD,S&P 400,Riverbed Technology Inc,
+SAFM,S&P 400,Sanderson Farms Inc,0000812128
+SFG,S&P 400,Stancorp Financial Group Inc,0001079577
+SGMS,S&P 400,Scientific Games Corp,
+SHAW,S&P 400,Shaw Group Inc,0000914024
+SIRO,S&P 400,Sirona Dental Systems Inc,0001014507
+SIX,S&P 400,Six Flags Entertainment Corp,
+SKS,S&P 400,Saks Inc,
+SKX,S&P 400,Skechers USA Inc.,0001065837
+SLH,S&P 400,Solera Holdings Inc,
+SLXP,S&P 400,Salix Pharmaceuticals Ltd,
+SNV,S&P 400,Synovus Financial Corp,0000018349
+SPN,S&P 400,Superior Energy Services Inc.,
+SRC,S&P 400,Spirit Realty Capital Inc.,
+STL,S&P 400,Sterling Bancorp/DE,
+STOR,S&P 400,STORE Capital Corp,
+SUG,S&P 400,Southern Union Co,0000203248
+SWAV,S&P 400,Shockwave Medical Inc,
+SWI,S&P 400,Solarwinds Inc,
+SYNH,S&P 400,Syneos Health Inc,0001610950
+TCF,S&P 400,TCF Financial Corp,
+TCO,S&P 400,Taubman Centers Inc.,0000890319
+TECD,S&P 400,Tech Data Corp,0000790703
+TGI,S&P 400,Triumph Group Inc,
+THS,S&P 400,TreeHouse Foods Inc,0001320695
+TIBX,S&P 400,Tibco Software Inc,0001085280
+TIME,S&P 400,Time Inc,
+TMHC,S&P 400,Taylor Morrison Home Corp,0001562476
+TMST,S&P 400,Timkensteel Corp,0001598428
+TNB,S&P 400,Thomas & Betts Corp,0000097854
+TPH,S&P 400,Tri Pointe Homes Inc,
+TUP,S&P 400,Tupperware Brands Corp,0001008654
+TWTC,S&P 400,TW Telecom Inc,
+UAA/UA,S&P 400,,
+UFS,S&P 400,Domtar Corp,0001381531
+ULTI,S&P 400,The Ultimate Software Group Inc.,0001016125
+UMPQ,S&P 400,Umpqua Holdings Corp,0001077771
+UNT,S&P 400,Unit Corp,0000798949
+UNVR,S&P 400,Univar Solutions Inc.,0001494319
+URS,S&P 400,URS Corp,
+UTIW,S&P 400,UTI Worldwide Inc.,
+VCI,S&P 400,Valassis Communications Inc,0000883293
+VSCO (NOW VSXY)[119],S&P 400,,
+VSM,S&P 400,Versum Materials Inc.,
+VSTO,S&P 400,Vista Outdoor Inc,0001616318
+VVC,S&P 400,Vectren Corp,0001096385
+WBMD,S&P 400,WebMD Health Corp,
+WBS,S&P 400,Webster Financial Corp,0000801337
+WDR,S&P 400,Waddell & Reed Financial Inc,0001052100
+WETF,S&P 400,WisdomTree Investments Inc.,0000880631
+WGL,S&P 400,WGL Holdings Inc,0001103601
+WIN,S&P 400,Windstream Holdings Inc,
+WNR,S&P 400,Western Refining Inc.,0001339048
+WPG,S&P 400,Washington Prime Group Inc,
+WR,S&P 400,,
+WRI,S&P 400,Weingarten Realty Investors,
+WWAV,S&P 400,WhiteWave Foods Co,
+XLS,S&P 400,Exelis Inc,0001524471
+Y,S&P 400,Alleghany Corp,
