@@ -42,6 +42,36 @@ def _module(name: str, path: Path):
     return mod
 
 
+def _bias_text() -> str:
+    """How the panel's names differ in return from the members it left out.
+
+    tools/membership_bias.py measures this with prices only. Without the line,
+    the page read as a record of the S&P 500 when it is a record of the 518
+    names that had data.
+    """
+    path = REPORTS / "membership_bias.md"
+    try:
+        text = path.read_text()
+    except OSError as exc:
+        print(f"membership_bias.md not read: {type(exc).__name__}")
+        return "the panel-coverage check has not run, so this page cannot say how the "
+        "panel's names differ from the index"
+    out = []
+    for label in ("S&P 500", "S&P 400"):
+        m = re.search(rf"## {label}.*?Average gap over (\d+) years: ([+-]\d+\.\d+) points",
+                      text, re.S)
+        if m:
+            years, gap = int(m.group(1)), float(m.group(2))
+            out.append(f"its {label} names returned {gap:+.1f} points a year "
+                       f"{'more' if gap > 0 else 'less'} than the members it left out, "
+                       f"over {years} years")
+    if not out:
+        return "the panel-coverage check wrote no usable number, so this page cannot say "
+        "how the panel's names differ from the index"
+    return ("the panel is a subset of the index: " + "; ".join(out)
+            + ". The record describes the names the panel kept")
+
+
 def _trial_count() -> int:
     """How many methods the project tried: the grid, the subsets and the random rounds."""
     try:
@@ -347,6 +377,7 @@ def write_report(rec: dict) -> None:
                      f"which is {'outside' if abs(t_val) >= 2 else 'inside'} the noise")
     except (OSError, StopIteration, ValueError, IndexError) as exc:
         print(f"factor_check.md not read for the alpha line: {type(exc).__name__}")
+    bias_txt = _bias_text()
     lines = [
         "# The whole record",
         "",
@@ -444,6 +475,7 @@ def write_report(rec: dict) -> None:
         "",
         "## What this page is not",
         "",
+        "- " + bias_txt[0].upper() + bias_txt[1:] + ".",
         "- It is not investment advice.",
         f"- It is not a forecast. The past spreads are small and the correction for "
         f"{rec['methods_tried']:,} tries leaves nothing significant.",

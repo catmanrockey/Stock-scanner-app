@@ -466,24 +466,27 @@ def repair_panel_windows(path: Path) -> int:
     return len(short)
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--years", nargs=2, type=int, default=(FIRST_YEAR, LAST_YEAR))
-    ap.add_argument("--limit", type=int, default=0, help="first N members only")
-    ap.add_argument("--no-write", action="store_true")
-    ap.add_argument("--repair", action="store_true",
-                    help="apply the signal bands and drop part-year rows, then stop")
-    args = ap.parse_args()
-    if args.repair:
-        repair_panel(OUT)
-        repair_panel_windows(OUT)
-        return
+# Why a member has no panel row. One label per name, from the files on disk.
+REASONS = [
+    "no CIK",
+    "no price file",
+    "price window ends early",
+    "no cached filing to test",
+    "filing cache unreadable",
+    "filing has no annual assets, net income and shares",
+    "filing has fewer than 3 usable years",
+    "other: price and filing look usable",
+]
 
-    members = pd.read_csv(MEMBERSHIP, dtype=str).fillna("")
+
+def read_membership(path: Path) -> pd.DataFrame:
+    """The membership file with dates and CIKs ready, one row per ticker.
+
+    Used by the build and by --reasons, so both read the dates the same way.
+    """
+    members = pd.read_csv(path, dtype=str).fillna("")
     members["cik"] = pd.to_numeric(members["cik"], errors="coerce")
     members = members[members["ticker"] != ""]
-    if args.limit:
-        members = members.head(args.limit)
     members["start"] = pd.to_datetime(members["start_date"], errors="coerce")
     members["end"] = pd.to_datetime(members["end_date"].replace("9999-12-31", "2100-01-01"),
                                     errors="coerce")
@@ -497,6 +500,210 @@ def main() -> None:
     # change date, because the new ticker carries the same company from then on.
     cut = pd.to_datetime(members["ticker"].str.upper().map(change_date), errors="coerce")
     members["end"] = pd.concat([members["end"], cut], axis=1).min(axis=1)
+    return members
+
+
+def _facts_years(cik) -> tuple[int, int]:
+    """(usable fiscal years, years with balance-sheet assets) for one CIK.
+
+    -1 means there is no cached companyfacts file, so the filing side cannot be
+    tested without a download. A year is usable when the cache holds assets, net
+    income and shares outstanding for it, which is what a panel row needs. This
+    only reads the cache: the panel itself is built from the SEC frames.
+    """
+    path = CACHE / f"facts_{int(cik):010d}.json"
+    if not path.exists():
+        return -1, -1
+    try:
+        facts = json.loads(path.read_text())
+    except Exception:
+        return -2, -2
+    all_facts = facts.get("facts") or {}
+
+    def by_year(section: dict, tags: list[str], need_span: bool) -> dict[int, float]:
+        out: dict[int, float] = {}
+        for tag in tags:
+            units = (section.get(tag) or {}).get("units") or {}
+            for rows in units.values():
+                for r in rows:
+                    end = str(r.get("end") or "")
+                    if not end[:4].isdigit():
+                        continue
+                    year = int(end[:4])
+                    if not (FIRST_YEAR <= year <= LAST_YEAR):
+                        continue
+                    if str(r.get("form") or "") not in ("10-K", "10-K/A") \
+                            and str(r.get("fp") or "") != "FY":
+                        continue
+                    if need_span:
+                        try:
+                            span = (pd.Timestamp(end) - pd.Timestamp(str(r["start"]))).days
+                        except Exception:
+                            continue
+                        if not 330 <= span <= 400:
+                            continue
+                    try:
+                        out[year] = float(r.get("val"))
+                    except (TypeError, ValueError):
+                        continue
+        return out
+
+    assets = by_year(all_facts.get("us-gaap") or {}, ["Assets"], False)
+    ni = by_year(all_facts.get("us-gaap") or {}, ["NetIncomeLoss", "ProfitLoss"], True)
+    shares = by_year(all_facts.get("dei") or {}, ["EntityCommonStockSharesOutstanding"], False)
+    usable = sum(1 for y in assets if y in ni and y in shares and shares[y] > 0)
+    return usable, len(assets)
+
+
+def _member_years(members: pd.DataFrame) -> dict[str, list[int]]:
+    """{ticker: years the company was a member on 1 July} for 2010-2025."""
+    out: dict[str, list[int]] = {}
+    for ticker, start, end in zip(members["ticker"].str.upper(), members["start"], members["end"]):
+        if not ticker:
+            continue
+        years = [y for y in range(FIRST_YEAR, LAST_YEAR + 1)
+                 if start <= pd.Timestamp(year=y, month=7, day=1) <= end]
+        if years:
+            out.setdefault(ticker, []).extend(years)
+    return out
+
+
+def classify_missing(membership: Path, panel: Path) -> tuple[dict[str, list[str]], int]:
+    """(reason -> tickers, names that already have a panel row) from local files."""
+    members = read_membership(membership)
+    have = set(pd.read_csv(panel, usecols=["ticker"], dtype=str)["ticker"].str.upper())
+    years_of = _member_years(members)
+    cik_of: dict[str, float] = {}
+    for ticker, cik in zip(members["ticker"].str.upper(), members["cik"]):
+        if ticker and (ticker not in cik_of or np.isfinite(cik)):
+            cik_of[ticker] = cik
+    buckets: dict[str, list[str]] = {r: [] for r in REASONS}
+    prices: dict[str, pd.Series | None] = {}
+    covered = sum(1 for t in years_of if t in have)
+    for ticker in sorted(years_of):
+        if ticker in have:
+            continue
+        years = sorted(set(years_of[ticker]))
+        cik = cik_of.get(ticker, float("nan"))
+        if not np.isfinite(cik):
+            buckets["no CIK"].append(ticker)
+            continue
+        if ticker not in prices:
+            prices[ticker] = price_series(ticker)
+        s = prices[ticker]
+        if s is None:
+            buckets["no price file"].append(ticker)
+            continue
+        ok = []
+        for y in years:
+            day = pd.Timestamp(year=y, month=7, day=1)
+            w = s.loc[day:day + pd.DateOffset(years=1)]
+            if window_covered(w.index[-1] if not w.empty else pd.NaT,
+                              day + pd.DateOffset(years=1)):
+                ok.append(y)
+        if not ok:
+            buckets["price window ends early"].append(ticker)
+            continue
+        usable, n_assets = _facts_years(cik)
+        if usable == -1:
+            buckets["no cached filing to test"].append(ticker)
+        elif usable == -2:
+            buckets["filing cache unreadable"].append(ticker)
+        elif usable == 0:
+            buckets["filing has no annual assets, net income and shares"].append(ticker)
+        elif usable < 3:
+            buckets["filing has fewer than 3 usable years"].append(ticker)
+        else:
+            buckets["other: price and filing look usable"].append(ticker)
+    return buckets, covered
+
+
+def write_reasons(membership: Path, panel: Path, label: str, path: Path,
+                  mode: str = "write") -> dict[str, int]:
+    """Write one section that says why each member of `membership` has no row."""
+    buckets, covered = classify_missing(membership, panel)
+    missing = sum(len(v) for v in buckets.values())
+    total = covered + missing
+    lines = [f"## {label}", "",
+             f"Run {pd.Timestamp.now():%Y-%m-%d %H:%M}. Sources: `{membership.name}` and "
+             f"`{panel.name}`. No network.", "",
+             f"{covered:,} of {total:,} names have at least one panel row. "
+             f"{missing:,} have none. Each name appears once, under the first test it fails.", "",
+             "| Reason | Names |", "|---|---|",
+             f"| has a panel row | {covered:,} |"]
+    for reason in REASONS:
+        lines.append(f"| {reason} | {len(buckets[reason]):,} |")
+    lines.append("")
+    for reason in REASONS:
+        names = buckets[reason]
+        if not names:
+            continue
+        shown = ", ".join(names[:20])
+        lines += [f"**{reason}** ({len(names):,}): {shown}"
+                  + (" ..." if len(names) > 20 else ""), ""]
+    # Name the oldest members first, so the reader sees that this is not only a
+    # list of recent additions.
+    starts: dict[str, str] = {}
+    raw = pd.read_csv(membership, dtype=str).fillna("")
+    for t, s in zip(raw["ticker"].str.upper(), raw["start_date"]):
+        starts.setdefault(t, s)
+    others = sorted(buckets["other: price and filing look usable"],
+                    key=lambda t: starts.get(t, "9999"))
+    lines += ["### How to read this", "",
+              "The panel is built from the SEC frames file. The reasons that name a cached "
+              "filing use `cache/facts_*.json`, which covers fewer names than the frames "
+              "did, so \"no cached filing to test\" means this machine cannot test it, not "
+              "that the company has no filing. A name under \"other\" has a price, a filing "
+              "and three or more usable years, so a rebuild should pick it up; if it does "
+              "not, that is a bug in the build, not a data gap.", ""]
+    if others:
+        lines += [f"The {len(others):,} names under \"other\" are the ones to look at first. "
+                  "They have every file a row needs, yet they have no row, and several "
+                  "entered the index long ago (" + ", ".join(others[:5]) + "). So the gap is not "
+                  "only data availability: the name list in the panel is narrower than the "
+                  "membership file. A rebuild should add them. Until then, the row count is "
+                  "a floor, not the size of the index.", ""]
+    if mode == "append" and path.exists():
+        text = path.read_text().rstrip("\n") + "\n\n" + "\n".join(lines) + "\n"
+    else:
+        text = "# Why a member has no panel row\n\n" + "\n".join(lines) + "\n"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+    print(f"{label}: {covered:,} of {total:,} names have a row; {missing:,} have none")
+    for reason in REASONS:
+        if buckets[reason]:
+            print(f"  {reason}: {len(buckets[reason]):,}")
+    print(f"  wrote {path.relative_to(ROOT)}")
+    return {"covered": covered, "total": total, **{r: len(v) for r, v in buckets.items()}}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--years", nargs=2, type=int, default=(FIRST_YEAR, LAST_YEAR))
+    ap.add_argument("--limit", type=int, default=0, help="first N members only")
+    ap.add_argument("--no-write", action="store_true")
+    ap.add_argument("--repair", action="store_true",
+                    help="apply the signal bands and drop part-year rows, then stop")
+    ap.add_argument("--reasons", action="store_true",
+                    help="say why each member has no panel row, then stop; no network")
+    args = ap.parse_args()
+    if args.repair:
+        repair_panel(OUT)
+        repair_panel_windows(OUT)
+        return
+    if args.reasons:
+        report = ROOT / "reports" / "missing_reasons.md"
+        write_reasons(MEMBERSHIP, OUT, "S&P 500 (data/panel.csv)", report)
+        mid_membership = ROOT / "data" / "sp400_membership.csv"
+        mid_panel = ROOT / "data" / "panel_mid.csv"
+        if mid_membership.exists() and mid_panel.exists():
+            write_reasons(mid_membership, mid_panel, "S&P 400 (data/panel_mid.csv)",
+                          report, mode="append")
+        return
+
+    members = read_membership(MEMBERSHIP)
+    if args.limit:
+        members = members.head(args.limit)
 
     prices = {}
     rows, skipped, gaps = [], 0, 0

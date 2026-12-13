@@ -1,6 +1,6 @@
 # The whole record
 
-Written 2026-12-13 13:47 UTC by `tools/record_report.py`.
+Written 2026-12-13 14:35 UTC by `tools/record_report.py`.
 
 We tested 3,325 ways to rank stocks on 4,700 company-years. One method is frozen for the forward record: the four-signal mix. After costs it beat the average member of the index by a few points a year. It is not a proven edge. The deflated Sharpe fails, the walk-forward test passed in 1 of 2 windows, and the alpha against a simple factor mix is +2.7% a year with t +1.19, which is inside the noise. The point of this page is that you can see all of that, not just the good part.
 
@@ -75,6 +75,7 @@ The bar was fixed before the answers arrived: 30 finished buy alerts at 12 month
 
 ## What this page is not
 
+- The panel is a subset of the index: its S&P 500 names returned +4.2 points a year more than the members it left out, over 16 years; its S&P 400 names returned -1.1 points a year less than the members it left out, over 14 years. The record describes the names the panel kept.
 - It is not investment advice.
 - It is not a forecast. The past spreads are small and the correction for 3,325 tries leaves nothing significant.
 - It is not a promise that the app's top of the list will beat the index next year.

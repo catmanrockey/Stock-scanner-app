@@ -19,6 +19,7 @@ import numpy as np
 import pandas as pd
 import requests
 import streamlit as st
+from requests.adapters import HTTPAdapter, Retry
 
 # ==============================================================================
 # INLINED sec_helpers.py
