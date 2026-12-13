@@ -133,6 +133,21 @@ def _mark_bad(ticker: str, why: str) -> None:
               "it will be asked for again", flush=True)
 
 
+_ENDS: dict[str, pd.Timestamp] | None = None
+
+
+def _member_end(ticker: str) -> pd.Timestamp | None:
+    """The last day this symbol belonged to the S&P 500 member, or None if it is
+    still a member. A ticker is reused, so prices after that day are not ours."""
+    global _ENDS
+    if _ENDS is None:
+        m = pd.read_csv(CSV, dtype=str).fillna("")
+        m = m[m["end_date"] != "9999-12-31"]
+        end = pd.to_datetime(m["end_date"], errors="coerce")
+        _ENDS = dict(zip(m["ticker"].str.upper(), end))
+    return _ENDS.get(ticker)
+
+
 def delisted_names() -> list[str]:
     members = pd.read_csv(CSV, dtype=str).fillna("")
     delisted = members[(members["end_date"] != "9999-12-31") & (members["ticker"] != "")]
@@ -223,6 +238,21 @@ def save_batch(key: str) -> int:
             saved += 1
             time.sleep(2)
             continue
+        # A ticker is reused after a company leaves the index: BBBY, CSRA and NFX
+        # all came back as a different company. A file whose first row is after
+        # the last membership day is that later company, not the member, so it is
+        # refused. A file that starts inside the spell is kept: the panel cuts it
+        # at the last membership day when it builds a row.
+        last = _member_end(ticker)
+        if last is not None and not pd.isna(last):
+            first = pd.to_datetime(rows["date"], errors="coerce", utc=True,
+                                   format="mixed").min()
+            if pd.notna(first) and first.tz_localize(None) > last + pd.Timedelta(days=30):
+                _mark_bad(ticker, f"prices start {first.tz_localize(None):%Y-%m-%d}, after the "
+                                  f"member left on {last:%Y-%m-%d} (reused ticker)")
+                saved += 1
+                time.sleep(2)
+                continue
         _write(rows[COLUMNS], CACHE / f"tiingo2_{ticker}.csv")
         saved += 1
         log(f"saved {ticker} ({len(rows)} rows)")
