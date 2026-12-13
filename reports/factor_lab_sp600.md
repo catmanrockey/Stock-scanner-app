@@ -6,18 +6,18 @@ The same years, from the published factor file in data/factors.csv.
 These are not the same quantity. HML is a long-short over all stocks; our number is a
 top-fifth against average-member spread inside the S&P 500, equal weight, June cut-offs.
 So a sign mismatch is expected. The rank IC in the tables is the better comparison; the
-largest single-signal rank IC here is +0.07 (book/market), and book/market is +0.07.
+largest single-signal rank IC here is +0.04 (low share issuance), and book/market is +0.02.
 
 | Factor | Published return a year | Our matching signal | Signal spread | Sign agrees |
 |---|---|---|---|---|
-| Fama-French value (HML) | -0.5% | Fama-French value (B/M) | +4.7 pts | **no** |
-| Fama-French profitability (RMW) | +2.4% | Fama-French profitability (RMW) | -0.6 pts | **no** |
-| Fama-French momentum (UMD) | +2.6% | Fama-French momentum (UMD) | -4.8 pts | **no** |
+| Fama-French value (HML) | -0.5% | Fama-French value (B/M) | +2.4 pts | **no** |
+| Fama-French profitability (RMW) | +2.4% | Fama-French profitability (RMW) | -0.2 pts | **no** |
+| Fama-French momentum (UMD) | +2.6% | Fama-French momentum (UMD) | -2.6 pts | **no** |
 | Fama-French investment (CMA) | +0.2% | not built | - | - |
 | Fama-French size (SMB) | -1.5% | not built | - | - |
 
 
-2062 tests on 2,668 company-years over 304 names, 2011-2025 of panel_sp600.csv.
+2062 tests on 3,265 company-years over 414 names, 2011-2025 of panel_sp600.csv.
 Best fifth held one year, equal weight, 10 basis points a side on names that change.
 
 A p after correction above 0.05 means the result could be luck. With hundreds of
@@ -27,20 +27,20 @@ combinations, the correction is severe: a top result needs a t near 4 to survive
 
 | Method | Spread after costs | Years beaten | 2010-17 (gross) | 2018-25 (gross) | Turnover | t | p (one side, normal) | p after correction (14 tests) | Rank IC |
 |---|---|---|---|---|---|---|---|---|---|
-| Fama-French value (B/M) | +4.7 pts | 9/14 | +3.9 | +5.4 | 39% | +2.12 | 0.017 | 0.237 | - |
-| Graham value (B/M + E/P) | +2.4 pts | 8/14 | +2.4 | +2.5 | 47% | +1.36 | 0.087 | 1.000 | - |
-| Magic Formula (Greenblatt): EBIT/EV + ROC (unsteady) | +2.0 pts | 8/14 | +7.8 | -2.0 | 48% | +1.05 | 0.147 | 1.000 | - |
-| Barra-style value (B/P, E/P, S/Y) | +1.4 pts | 7/14 | +1.1 | +1.9 | 48% | +0.90 | 0.184 | 1.000 | - |
-| Shareholder yield (Boudoukh) | +0.7 pts | 8/14 | +1.3 | +0.4 | 54% | +0.58 | 0.282 | 1.000 | - |
-| App four-signal mix | -0.6 pts | 6/14 | -1.3 | +0.1 | 49% | -0.03 | 0.514 | 1.000 | - |
-| Fama-French profitability (RMW) | -0.6 pts | 8/14 | +1.0 | -1.7 | 34% | +0.27 | 0.395 | 1.000 | - |
-| Piotroski F-score value | -0.9 pts | 7/14 | -1.9 | +0.1 | 68% | -0.31 | 0.620 | 1.000 | - |
-| Quality (ROA + gross profit) | -2.2 pts | 7/14 | -3.6 | -1.0 | 41% | -0.64 | 0.738 | 1.000 | - |
-| Fama-French momentum (UMD) | -4.8 pts | 3/14 | -3.4 | -5.6 | 85% | -1.93 | 0.973 | 1.000 | - |
-| Quality minus Junk (AQR): profit, safety | -5.0 pts | 4/14 | -5.6 | -4.4 | 48% | -2.44 | 0.993 | 1.000 | - |
-| App six-signal mix | -5.5 pts | 3/14 | -6.9 | -4.2 | 63% | -3.15 | 0.999 | 1.000 | - |
-| Low volatility (Baker-Bradley-Wurgler) (unsteady) | -6.6 pts | 4/14 | -0.3 | -10.9 | 48% | -2.03 | 0.979 | 1.000 | - |
-| 52-week high momentum (George-Hwang) | -7.2 pts | 3/14 | -5.2 | -8.3 | 87% | -2.45 | 0.993 | 1.000 | - |
+| Fama-French value (B/M) | +2.4 pts | 7/15 | +0.2 | +4.5 | 41% | +1.13 | 0.130 | 1.000 | - |
+| Graham value (B/M + E/P) | +0.6 pts | 8/15 | +0.9 | +0.6 | 44% | +0.50 | 0.308 | 1.000 | - |
+| Magic Formula (Greenblatt): EBIT/EV + ROC | +0.5 pts | 9/15 | +3.8 | -2.1 | 48% | +0.60 | 0.276 | 1.000 | - |
+| Fama-French profitability (RMW) | -0.2 pts | 7/15 | +2.4 | -2.3 | 38% | +0.33 | 0.369 | 1.000 | - |
+| Barra-style value (B/P, E/P, S/Y) | -0.9 pts | 5/15 | -1.4 | -0.3 | 49% | -0.44 | 0.669 | 1.000 | - |
+| App four-signal mix | -0.9 pts | 7/15 | -1.4 | -0.2 | 51% | -0.21 | 0.584 | 1.000 | - |
+| Shareholder yield (Boudoukh) | -1.9 pts | 6/15 | -1.7 | -1.9 | 54% | -0.96 | 0.830 | 1.000 | - |
+| Piotroski F-score value | -2.4 pts | 5/15 | -3.6 | -1.0 | 68% | -1.55 | 0.940 | 1.000 | - |
+| Quality (ROA + gross profit) | -2.6 pts | 7/15 | -2.1 | -2.8 | 45% | -0.86 | 0.806 | 1.000 | - |
+| Fama-French momentum (UMD) | -2.6 pts | 5/14 | -0.5 | -3.9 | 84% | -1.17 | 0.879 | 1.000 | - |
+| App six-signal mix | -3.9 pts | 3/15 | -1.1 | -6.1 | 65% | -2.29 | 0.989 | 1.000 | - |
+| Quality minus Junk (AQR): profit, safety | -4.2 pts | 5/15 | -1.9 | -6.0 | 53% | -1.68 | 0.953 | 1.000 | - |
+| 52-week high momentum (George-Hwang) | -4.7 pts | 6/15 | -2.1 | -6.6 | 86% | -1.55 | 0.939 | 1.000 | - |
+| Low volatility (Baker-Bradley-Wurgler) (unsteady) | -6.2 pts | 6/15 | +0.2 | -11.4 | 50% | -1.87 | 0.969 | 1.000 | - |
 
 ### What each published name is built from
 
@@ -55,52 +55,52 @@ still tests the idea, but it must not read as the paper's own number:
 - Barra-style value (B/P, E/P, S/Y): three equal-weighted value signals; a Barra model fits its own exposures.
 - Quality (ROA + gross profit): profitability only: the row used to be called 'quality growth', but no growth signal is in it.
 
-Best published configuration: **Fama-French value (B/M)**, +4.7 points
-a year after costs, 9/14 years, t +2.12,
-p after correction 0.237.
+Best published configuration: **Fama-French value (B/M)**, +2.4 points
+a year after costs, 7/15 years, t +1.13,
+p after correction 1.000.
 
 ## Best single signals
 
 | Method | Spread after costs | Years beaten | 2010-17 (gross) | 2018-25 (gross) | Turnover | t | p (one side, normal) | p after correction (23 tests) | Rank IC |
 |---|---|---|---|---|---|---|---|---|---|
-| book/market | +4.7 pts | 9/14 | +3.9 | +5.4 | 39% | +2.12 | 0.017 | 0.390 | +0.070 |
-| low PEG | +3.9 pts | 8/14 | +4.4 | +3.9 | 85% | +1.75 | 0.040 | 0.915 | +0.033 |
-| low asset growth | +3.4 pts | 8/14 | +1.9 | +4.7 | 70% | +1.60 | 0.055 | 1.000 | +0.027 |
-| accruals | +2.5 pts | 9/14 | -0.5 | +4.9 | 57% | +1.36 | 0.086 | 1.000 | -0.001 |
-| low share issuance | +1.3 pts | 8/14 | +1.3 | +1.6 | 55% | +0.52 | 0.302 | 1.000 | +0.046 |
-| shareholder yield | +0.7 pts | 8/14 | +1.3 | +0.4 | 54% | +0.58 | 0.282 | 1.000 | +0.019 |
+| accruals | +2.8 pts | 10/15 | +1.3 | +4.4 | 59% | +1.57 | 0.059 | 1.000 | +0.015 |
+| low asset growth | +2.7 pts | 8/15 | +1.6 | +3.9 | 71% | +1.50 | 0.067 | 1.000 | +0.004 |
+| book/market | +2.4 pts | 7/15 | +0.2 | +4.5 | 41% | +1.13 | 0.130 | 1.000 | +0.021 |
+| low PEG | +2.4 pts | 6/14 | +0.8 | +3.8 | 86% | +1.16 | 0.123 | 1.000 | +0.020 |
+| free cash flow/assets | +2.0 pts | 10/15 | +2.8 | +1.5 | 51% | +0.92 | 0.180 | 1.000 | +0.020 |
+| cash flow/assets | +0.9 pts | 7/15 | +1.6 | +0.5 | 48% | +0.44 | 0.332 | 1.000 | +0.010 |
 
-Best single: **book/market**, +4.7 points, t +2.12, p after correction 0.390.
+Best single: **accruals**, +2.8 points, t +1.57, p after correction 1.000.
 
 ## Best pairs
 
 | Method | Spread after costs | Years beaten | 2010-17 (gross) | 2018-25 (gross) | Turnover | t | p (one side, normal) | p after correction (253 tests) | Rank IC |
 |---|---|---|---|---|---|---|---|---|---|
-| low PEG + free cash flow/assets | +7.0 pts | 8/14 | +7.4 | +6.9 | 84% | +2.17 | 0.015 | 1.000 | - |
-| low PEG + gross margin (unsteady) | +5.5 pts | 7/9 | +15.6 | +4.5 | 85% | +2.05 | 0.020 | 1.000 | - |
-| accruals + low PEG | +4.4 pts | 10/14 | +4.7 | +4.4 | 86% | +1.75 | 0.040 | 1.000 | - |
-| ROA + low PEG | +4.0 pts | 9/14 | +1.0 | +6.6 | 82% | +1.46 | 0.072 | 1.000 | - |
-| book/market + low PEG | +4.0 pts | 9/14 | +3.1 | +4.9 | 84% | +2.07 | 0.019 | 1.000 | - |
-| low PEG + cash flow/assets | +3.9 pts | 8/14 | +0.8 | +6.5 | 82% | +1.35 | 0.088 | 1.000 | - |
-| book/market + accruals | +3.5 pts | 8/14 | +0.2 | +6.2 | 48% | +1.54 | 0.062 | 1.000 | - |
-| book/market + low share issuance | +3.5 pts | 9/14 | +1.7 | +5.0 | 51% | +1.96 | 0.025 | 1.000 | - |
+| low PEG + free cash flow/assets | +7.2 pts | 9/14 | +5.3 | +8.9 | 82% | +2.33 | 0.010 | 1.000 | - |
+| low PEG + cash flow/assets | +5.1 pts | 8/14 | +1.8 | +7.8 | 82% | +1.68 | 0.047 | 1.000 | - |
+| ROA + low PEG | +4.7 pts | 9/14 | +0.9 | +7.8 | 81% | +1.80 | 0.036 | 1.000 | - |
+| low net operating assets + gross margin | +4.2 pts | 10/15 | +5.2 | +3.4 | 38% | +1.77 | 0.038 | 1.000 | - |
+| low PEG + ROIC | +3.8 pts | 10/14 | +1.0 | +6.1 | 81% | +2.29 | 0.011 | 1.000 | - |
+| accruals + gross margin | +3.8 pts | 11/15 | +4.4 | +3.4 | 47% | +1.93 | 0.027 | 1.000 | - |
+| shareholder yield + Altman Z | +3.7 pts | 9/14 | +3.0 | +4.5 | 52% | +1.61 | 0.053 | 1.000 | - |
+| accruals + one-month reversal | +3.7 pts | 9/15 | +3.9 | +3.8 | 76% | +1.60 | 0.055 | 1.000 | - |
 
-Best pair: **low PEG + free cash flow/assets**, +7.0 points, t +2.17, p after correction 1.000.
+Best pair: **low PEG + free cash flow/assets**, +7.2 points, t +2.33, p after correction 1.000.
 
 ## Best triples
 
 | Method | Spread after costs | Years beaten | 2010-17 (gross) | 2018-25 (gross) | Turnover | t | p (one side, normal) | p after correction (1771 tests) | Rank IC |
 |---|---|---|---|---|---|---|---|---|---|
-| shareholder yield + low PEG + Altman Z (unsteady) | +10.7 pts | 7/8 | +0.0 | +10.8 | 80% | +3.20 | 0.001 | 1.000 | - |
-| book/market + low PEG + Altman Z (unsteady) | +9.1 pts | 7/8 | +0.0 | +9.3 | 94% | +1.78 | 0.038 | 1.000 | - |
-| low PEG + low net operating assets + Altman Z | +8.6 pts | 7/10 | +10.0 | +8.5 | 82% | +2.51 | 0.006 | 1.000 | - |
-| gross profit/assets + ROA + low PEG | +8.4 pts | 7/9 | +14.8 | +7.9 | 78% | +2.20 | 0.014 | 1.000 | - |
-| gross profit/assets + low PEG + low net operating assets (unsteady) | +8.2 pts | 6/9 | +19.5 | +7.1 | 79% | +2.38 | 0.009 | 1.000 | - |
-| gross profit/assets + shareholder yield + low PEG (unsteady) | +8.2 pts | 6/7 | +0.0 | +8.3 | 80% | +1.89 | 0.029 | 1.000 | - |
-| book/market + Ohlson O + low PEG (unsteady) | +8.0 pts | 6/9 | -3.2 | +10.0 | 90% | +1.77 | 0.038 | 1.000 | - |
-| Ohlson O + low PEG + low net operating assets (unsteady) | +7.7 pts | 8/10 | +0.7 | +9.9 | 84% | +1.99 | 0.023 | 1.000 | - |
+| low PEG + low share issuance + free cash flow/assets | +6.0 pts | 9/14 | +6.4 | +6.0 | 84% | +2.38 | 0.009 | 1.000 | - |
+| Ohlson O + low PEG + low net operating assets | +6.0 pts | 11/14 | +3.6 | +8.0 | 81% | +2.77 | 0.003 | 1.000 | - |
+| book/market + Ohlson O + low PEG (unsteady) | +5.7 pts | 9/14 | +1.1 | +9.4 | 85% | +2.00 | 0.023 | 1.000 | - |
+| low PEG + cash flow/assets + free cash flow/assets | +5.6 pts | 9/14 | +3.7 | +7.3 | 79% | +1.88 | 0.030 | 1.000 | - |
+| shareholder yield + low PEG + Altman Z (unsteady) | +5.6 pts | 11/14 | -0.2 | +10.3 | 81% | +2.07 | 0.019 | 1.000 | - |
+| book/market + accruals + low share issuance | +5.6 pts | 11/15 | +2.3 | +8.8 | 62% | +2.19 | 0.014 | 1.000 | - |
+| low PEG + free cash flow/assets + ROIC | +5.4 pts | 10/14 | +4.0 | +6.6 | 76% | +2.55 | 0.005 | 1.000 | - |
+| low PEG + momentum 12-1 + free cash flow/assets | +5.3 pts | 8/14 | +2.7 | +7.5 | 82% | +1.73 | 0.042 | 1.000 | - |
 
-Best triple: **shareholder yield + low PEG + Altman Z**, +10.7 points, t +3.20, p after correction 1.000.
+Best triple: **low PEG + low share issuance + free cash flow/assets**, +6.0 points, t +2.38, p after correction 1.000.
 
 ## Against the index fund itself
 
@@ -116,11 +116,11 @@ because the choice was made before it was seen.
 
 | Method | 2010-17 | 2018-25 | Both halves positive |
 |---|---|---|---|
-| low PEG + low net operating assets + gross margin | +33.4 | +5.1 | yes |
-| low PEG + low share issuance + gross margin | +22.5 | +3.6 | yes |
-| gross profit/assets + low PEG + one-month reversal | +19.9 | +3.7 | yes |
-| gross profit/assets + low PEG + low net operating assets | +19.5 | +7.1 | yes |
-| gross profit/assets + low PEG + free cash flow/assets | +18.9 | +5.5 | yes |
+| gross profit/assets + shareholder yield + low PEG | +12.2 | +3.4 | yes |
+| accruals + momentum + gross margin | +8.1 | -2.3 | **no** |
+| earnings yield + gross profit/assets + low PEG | +7.9 | +3.7 | yes |
+| accruals + momentum 12-1 + gross margin | +7.8 | -2.5 | **no** |
+| low PEG + one-month reversal + low net operating assets | +7.6 | +0.3 | yes |
 
 ## How to read this
 

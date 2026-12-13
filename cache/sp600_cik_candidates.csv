@@ -1,0 +1,282 @@
+row,ticker,name,cik,match_score,why,start_date,end_date,sec_name,best_name,filings,verified
+7,COO,Cooper Companies Inc.,711404,1.0,same ticker and name 1.00,1997-12-19,2011-03-31,"COOPER COMPANIES, INC.",1.0,2013-02-05 to 2026-12-10,yes
+9,INGR,Ingredion Inc.,1046257,1.0,same ticker and name 1.00,1998-01-01,2007-10-01,Ingredion Inc,1.0,2021-01-06 to 2026-12-11,yes
+40,GGG,Graco Inc.,42888,1.0,same ticker and name 1.00,1998-04-20,2003-07-01,GRACO INC,1.0,2017-03-09 to 2026-12-08,yes
+43,INCY,Incyte Corp,879169,1.0,same ticker and name 1.00,1998-04-30,2000-03-31,INCYTE CORP,1.0,2019-07-09 to 2026-12-03,yes
+88,TTEK,Tetra Tech Inc.,831641,1.0,same ticker and name 1.00,1998-11-23,2019-07-31,TETRA TECH INC,1.0,2015-04-14 to 2026-12-02,yes
+89,ORGG,Organogenesis Inc.,1661181,1.0,"name 1.00, gap 1.00, ticker differs",1998-12-01,2002-02-21,Organogenesis Holdings Inc.,1.0,2015-12-18 to 2026-11-05,yes
+93,DY,Dycom Industries Inc.,67215,1.0,same ticker and name 1.00,1998-12-15,2000-11-01,DYCOM INDUSTRIES INC,1.0,2014-02-10 to 2026-12-02,yes
+101,FDS,Factset Research Systems Inc.,1013237,1.0,same ticker and name 1.00,1999-01-25,2008-09-16,FACTSET RESEARCH SYSTEMS INC,1.0,2014-12-18 to 2026-12-03,yes
+107,BIIB,Biogen Inc.,875045,1.0,same ticker and name 1.00,1999-03-10,2000-06-15,BIOGEN INC.,1.0,2014-11-04 to 2026-12-08,yes
+115,SSD,Simpson Manufacturing Inc.,920371,1.0,same ticker and name 1.00,1999-04-02,2020-10-06,"Simpson Manufacturing Co., Inc.",1.0,2011-06-02 to 2026-11-05,yes
+123,SWKS,Skyworks Solutions Inc.,4127,1.0,same ticker and name 1.00,1999-04-30,2010-07-26,"SKYWORKS SOLUTIONS, INC.",1.0,2015-03-11 to 2026-12-11,yes
+134,TBI,TrueBlue Inc.,768899,1.0,same ticker and name 1.00,1999-06-11,9999-12-31,"TrueBlue, Inc.",1.0,2013-02-12 to 2026-11-30,yes
+136,FOSL,Fossil Group Inc.,883569,1.0,same ticker and name 1.00,1999-06-18,2009-06-29,"Fossil Group, Inc.",1.0,2011-08-30 to 2026-11-19,yes
+146,PFGC,Performance Food Group,1618673,1.0,same ticker and name 1.00,1999-07-19,2008-05-27,Performance Food Group Co,1.0,2017-03-03 to 2026-12-11,yes
+166,MMS,Maximus Inc.,1032220,1.0,same ticker and name 1.00,1999-10-01,2015-03-11,"MAXIMUS, INC.",1.0,2017-03-01 to 2026-12-07,yes
+168,CPRT,Copart Inc.,900075,1.0,same ticker and name 1.00,1999-10-15,2002-01-31,COPART INC,1.0,2008-06-16 to 2026-12-09,yes
+170,WTS,Watts Water Technologies Inc.,795403,1.0,same ticker and name 1.00,1999-10-18,2022-01-31,WATTS WATER TECHNOLOGIES INC,1.0,2014-02-24 to 2026-11-19,yes
+185,AXTI,AXT Inc.,1051627,1.0,same ticker and name 1.00,1999-11-23,2002-10-11,AXT INC,1.0,2001-08-01 to 2026-12-08,yes
+187,RMD,Resmed Inc.,943819,1.0,same ticker and name 1.00,1999-11-25,2006-09-29,RESMED INC,1.0,2018-11-26 to 2026-12-01,yes
+190,TECH,Bio-Techne Corp,842023,1.0,same ticker and name 1.00,1999-12-01,2004-11-30,BIO-TECHNE Corp,1.0,2009-02-05 to 2026-12-04,yes
+198,TDY,Teledyne Technologies Inc.,1094285,1.0,same ticker and name 1.00,1999-12-30,2015-02-18,TELEDYNE TECHNOLOGIES INC,1.0,2014-05-16 to 2026-12-04,yes
+202,JAKK,JAKKS Pacific Inc.,1009829,1.0,same ticker and name 1.00,2000-01-07,2014-06-27,JAKKS PACIFIC INC,1.0,2005-02-09 to 2026-11-17,yes
+206,STLD,Steel Dynamics Inc.,1022671,1.0,same ticker and name 1.00,2000-01-13,2004-12-17,STEEL DYNAMICS INC,1.0,2019-07-16 to 2026-11-24,yes
+207,LII,Lennox International Inc.,1069202,1.0,same ticker and name 1.00,2000-01-21,2009-03-03,LENNOX INTERNATIONAL INC,1.0,2017-03-16 to 2026-11-16,yes
+212,HAIN,Hain Celestial Group Inc.,910406,1.0,same ticker and name 1.00,2000-02-07,2013-12-23,HAIN CELESTIAL GROUP INC,1.0,2011-01-14 to 2026-11-16,yes
+215,RLI,RLI Corp,84246,1.0,same ticker and name 1.00,2000-02-09,2019-12-04,RLI CORP,1.0,2017-03-16 to 2026-11-30,yes
+223,SR,Spire Inc.,1126956,1.0,same ticker and name 1.00,2000-03-08,2019-02-14,SPIRE INC,1.0,2011-09-01 to 2026-12-04,yes
+232,OSK,Oshkosh Corp,775158,1.0,same ticker and name 1.00,2000-04-07,2006-04-21,OSHKOSH CORP,1.0,2020-02-19 to 2026-11-16,yes
+241,NVR,NVR Inc.,906163,1.0,same ticker and name 1.00,2000-05-02,2007-04-04,NVR INC,1.0,2009-07-29 to 2026-11-04,yes
+269,FWRD,Forward Air Corp,912728,1.0,same ticker and name 1.00,2000-07-27,9999-12-31,FORWARD AIR CORP,1.0,2015-02-17 to 2026-12-10,yes
+301,EWBC,East West Bancorp Inc.,1069157,1.0,same ticker and name 1.00,2000-11-07,2010-12-17,EAST WEST BANCORP INC,1.0,2010-10-27 to 2026-11-13,yes
+306,KOPN,Kopin Corp,771266,1.0,same ticker and name 1.00,2000-11-20,2019-09-20,KOPIN CORP,1.0,2007-08-02 to 2026-11-13,yes
+323,AEIS,Advanced Energy Industries,927003,1.0,same ticker and name 1.00,2000-12-12,9999-12-31,ADVANCED ENERGY INDUSTRIES INC,1.0,2012-05-15 to 2026-12-11,yes
+325,GCO,Genesco Inc.,18498,1.0,same ticker and name 1.00,2000-12-12,9999-12-31,GENESCO INC,1.0,2013-07-01 to 2026-12-10,yes
+343,GPN,Global Payments Inc.,1123360,1.0,same ticker and name 1.00,2001-01-31,2007-01-09,GLOBAL PAYMENTS INC,1.0,2016-07-28 to 2026-11-20,yes
+356,HAE,Haemonetics Corp,313143,1.0,same ticker and name 1.00,2001-03-28,2018-06-15,HAEMONETICS CORP,1.0,2013-04-05 to 2026-12-04,yes
+375,AMFH,American Financial Holdings,1042046,1.0,"name 1.00, gap 0.14, ticker differs",2001-06-05,2003-02-17,AMERICAN FINANCIAL GROUP INC,1.0,2015-02-26 to 2026-12-03,yes
+376,WWD,Woodward Inc.,108312,1.0,same ticker and name 1.00,2001-06-08,2008-12-18,"Woodward, Inc.",1.0,2014-10-21 to 2026-12-11,yes
+381,RYI,Ryerson Holding Corp,1481582,1.0,"name 1.00, gap 1.00, ticker differs",2001-07-06,2007-10-18,Ryerson Holding Corp,1.0,2010-01-22 to 2026-12-01,yes
+389,TKR,Timken Co,98362,1.0,same ticker and name 1.00,2001-08-06,2005-08-29,TIMKEN CO,1.0,2013-08-05 to 2026-12-02,yes
+399,KRC,Kilroy Realty Corp,1025996,1.0,same ticker and name 1.00,2001-10-09,2013-02-28,KILROY REALTY CORP,1.0,2018-04-12 to 2026-10-28,yes
+404,WCN,Waste Connections Inc.,1318220,1.0,same ticker and name 1.00,2001-10-31,2008-12-01,"Waste Connections, Inc.",1.0,2016-04-22 to 2026-11-13,yes
+406,EME,Emcor Group,105634,1.0,same ticker and name 1.00,2001-11-02,2016-06-30,"EMCOR Group, Inc.",1.0,2016-06-03 to 2026-11-02,yes
+411,AYI,Acuity Brands Inc.,1144215,0.727,same ticker and name 0.73,2001-11-30,2010-06-25,ACUITY INC. (DE),1.0,2012-02-02 to 2026-12-10,yes
+413,MANH,Manhattan Associates Inc.,1056696,1.0,same ticker and name 1.00,2001-12-06,2015-06-10,MANHATTAN ASSOCIATES INC,1.0,2011-09-06 to 2026-12-10,yes
+422,CW,Curtiss-Wright Corp,26324,1.0,same ticker and name 1.00,2002-02-12,2016-01-29,CURTISS WRIGHT CORP,1.0,2014-02-10 to 2026-11-24,yes
+428,ESS,Essex Property Trust,920522,1.0,same ticker and name 1.00,2002-04-24,2008-09-12,"ESSEX PROPERTY TRUST, INC.",1.0,2013-02-01 to 2026-11-16,yes
+440,JILL,J. Jill Group Inc.,1687932,1.0,same ticker and name 1.00,2002-06-12,2006-05-01,"J.Jill, Inc.",1.0,2016-10-21 to 2026-12-09,yes
+460,WTFC,Wintrust Financial Corp,1015328,1.0,same ticker and name 1.00,2002-10-11,2017-03-31,WINTRUST FINANCIAL CORP,1.0,2018-01-19 to 2026-12-11,yes
+486,CNC,Centene Corp,1071739,1.0,same ticker and name 1.00,2003-04-23,2014-09-03,CENTENE CORP,1.0,2019-04-04 to 2026-11-24,yes
+506,MOGA,Moog Inc.,67887,1.0,"name 1.00, gap 1.00, ticker differs",2003-12-09,9999-12-31,MOOG INC.,1.0,2014-02-14 to 2026-12-02,yes
+514,CRS,Carpenter Technology Corp,17843,1.0,same ticker and name 1.00,2004-02-26,2007-06-13,CARPENTER TECHNOLOGY CORP,1.0,2014-08-14 to 2026-11-19,yes
+526,LIVN,Livanova Plc,1639691,1.0,same ticker and name 1.00,2004-04-28,2015-10-07,LivaNova PLC,1.0,2015-04-20 to 2026-11-13,yes
+532,SPB,Spectrum Brands Holdings Inc.,109177,1.0,same ticker and name 1.00,2004-05-18,2008-12-01,"Spectrum Brands Holdings, Inc.",1.0,2012-03-09 to 2026-12-08,yes
+533,EPR,EPR Properties,1045450,1.0,same ticker and name 1.00,2004-06-03,2016-01-18,EPR PROPERTIES,1.0,2012-05-11 to 2026-11-16,yes
+536,BBX,BBX Capital Corp,1814974,1.0,"name 1.00, gap 0.18, ticker differs",2004-06-30,2009-02-20,"BBX Capital, Inc.",1.0,2020-06-17 to 2025-04-08,yes
+546,SYNA,Synaptics Inc.,817720,1.0,same ticker and name 1.00,2004-08-20,2015-07-20,SYNAPTICS Inc,1.0,2016-07-28 to 2026-12-11,yes
+557,GME,Gamestop Corp,1326380,1.0,same ticker and name 1.00,2004-11-12,2005-10-07,GameStop Corp.,1.0,2013-11-08 to 2026-12-10,yes
+572,NTGR,Netgear Inc.,1122904,1.0,same ticker and name 1.00,2005-04-15,9999-12-31,"NETGEAR, INC.",1.0,2017-12-06 to 2026-11-19,yes
+581,EGP,Eastgroup Properties,49600,1.0,same ticker and name 1.00,2005-05-30,2019-05-06,EASTGROUP PROPERTIES INC,1.0,2009-05-18 to 2026-12-04,yes
+582,SSNC,SS&C Technologies Holdings Inc.,1402436,1.0,same ticker and name 1.00,2005-06-08,2005-11-22,SS&C Technologies Holdings Inc,1.0,2007-06-13 to 2026-12-11,yes
+587,USNA,Usana Health Sciences Inc.,896264,1.0,same ticker and name 1.00,2005-08-02,2008-07-14,USANA HEALTH SCIENCES INC,1.0,2017-11-21 to 2026-12-07,yes
+588,RRGB,Red Robin Gourmet Burgers,1171759,1.0,same ticker and name 1.00,2005-08-09,2022-06-17,RED ROBIN GOURMET BURGERS INC,1.0,2014-02-14 to 2026-11-18,yes
+592,PB,Prosperity Bancshares Inc.,1068851,1.0,same ticker and name 1.00,2005-09-27,2010-02-26,PROSPERITY BANCSHARES INC,1.0,2012-01-20 to 2026-11-24,yes
+594,MNST,Monster Beverage Corp,865752,1.0,same ticker and name 1.00,2005-10-03,2006-10-26,Monster Beverage Corp,1.0,2013-04-19 to 2026-12-09,yes
+606,PRAA,PRA Group Inc.,1185348,1.0,same ticker and name 1.00,2005-11-01,9999-12-31,PRA GROUP INC,1.0,2014-01-15 to 2026-11-17,yes
+611,GBCI,Glacier Bancorp Inc.,868671,1.0,same ticker and name 1.00,2005-12-02,2020-06-19,"GLACIER BANCORP, INC.",1.0,2007-08-08 to 2026-11-20,yes
+617,LYV,Live Nation Entertainment,1335258,1.0,same ticker and name 1.00,2005-12-21,2014-06-20,"Live Nation Entertainment, Inc.",1.0,2013-01-30 to 2026-12-11,yes
+635,TROX,Tronox Ltd,1530804,1.0,same ticker and name 1.00,2006-03-30,2008-08-20,Tronox Holdings plc,1.0,2013-02-04 to 2026-12-01,yes
+644,DECK,Deckers Outdoor Corp,910521,1.0,same ticker and name 1.00,2006-05-01,2010-11-10,DECKERS OUTDOOR CORP,1.0,2017-09-13 to 2026-12-03,yes
+653,PETS,PetMed Express Inc.,1040130,1.0,same ticker and name 1.00,2006-06-12,9999-12-31,PETMED EXPRESS INC,1.0,2006-01-25 to 2026-12-11,yes
+663,CROX,Crocs Inc.,1334036,1.0,same ticker and name 1.00,2006-09-29,2021-06-01,"Crocs, Inc.",1.0,2012-06-06 to 2026-12-10,yes
+679,MTEX,Mannatech Inc.,1056358,1.0,same ticker and name 1.00,2006-12-19,2010-11-22,MANNATECH INC,1.0,2004-10-15 to 2026-11-12,yes
+680,FCFS,Firstcash Inc.,840489,1.0,same ticker and name 1.00,2007-01-02,2019-09-20,"FirstCash Holdings, Inc.",1.0,2006-12-12 to 2026-12-08,yes
+681,MOV,Movado Group Inc.,72573,1.0,same ticker and name 1.00,2007-01-02,9999-12-31,MOVADO GROUP INC,1.0,2014-04-17 to 2026-11-24,yes
+687,MPW,Medical Properties Trust,1287865,1.0,"name 1.00, gap 0.21, ticker differs",2007-01-23,2016-05-20,MEDICAL PROPERTIES TRUST INC,1.0,2010-10-19 to 2026-12-01,yes
+696,UCBI,United Community Banks Inc.,857855,1.0,"name 1.00, gap 0.29, ticker differs",2007-03-09,9999-12-31,UNITED COMMUNITY BANKS INC,1.0,2016-05-09 to 2026-12-11,yes
+706,KRG,Kite Realty Group Trust,1286043,1.0,same ticker and name 1.00,2007-04-13,2021-10-21,KITE REALTY GROUP TRUST,1.0,2011-08-19 to 2026-11-13,yes
+707,LAD,Lithia Motors Inc.,1023128,1.0,same ticker and name 1.00,2007-04-18,2020-08-31,LITHIA MOTORS INC,1.0,2013-06-17 to 2026-12-11,yes
+709,MTRX,Matrix Service Co,866273,1.0,same ticker and name 1.00,2007-05-01,2021-12-30,MATRIX SERVICE CO,1.0,2010-12-17 to 2026-11-06,yes
+711,TXRH,Texas Roadhouse Inc.,1289460,1.0,same ticker and name 1.00,2007-05-08,2016-05-12,"Texas Roadhouse, Inc.",1.0,2011-01-18 to 2026-12-04,yes
+722,SSYS,Stratasys Ltd,1517396,1.0,same ticker and name 1.00,2007-06-14,2012-09-18,STRATASYS LTD.,1.0,2012-03-22 to 2026-12-04,yes
+724,TTMI,TTM Technologies Inc.,1116942,1.0,same ticker and name 1.00,2007-06-20,9999-12-31,TTM TECHNOLOGIES INC,1.0,2017-07-18 to 2026-12-10,yes
+730,UEIC,Universal Electronics Inc.,101984,1.0,same ticker and name 1.00,2007-07-31,9999-12-31,UNIVERSAL ELECTRONICS INC,1.0,2016-07-01 to 2026-12-03,yes
+732,SNX,Synnex Corp,1177394,0.8,same ticker and name 0.80,2007-08-02,2015-12-28,TD SYNNEX CORP,1.0,2020-01-21 to 2026-11-17,yes
+738,TYL,Tyler Technologies Inc.,860731,1.0,same ticker and name 1.00,2007-08-17,2014-12-04,TYLER TECHNOLOGIES INC,1.0,2016-12-13 to 2026-11-30,yes
+740,ZUMZ,Zumiez Inc.,1318008,1.0,same ticker and name 1.00,2007-09-03,9999-12-31,Zumiez Inc,1.0,2010-02-22 to 2026-12-03,yes
+741,SMSI,Smith Micro Software Inc.,948708,1.0,same ticker and name 1.00,2007-09-04,2011-10-31,"SMITH MICRO SOFTWARE, INC.",1.0,2011-04-29 to 2026-12-10,yes
+747,SAM,Boston Beer Inc.,949870,1.0,same ticker and name 1.00,2007-09-28,2015-01-26,BOSTON BEER CO INC,1.0,2016-03-09 to 2026-11-19,yes
+751,MOH,Molina Healthcare Inc.,1179929,1.0,same ticker and name 1.00,2007-10-12,2015-06-30,"MOLINA HEALTHCARE, INC.",1.0,2017-05-15 to 2026-12-04,yes
+759,WEX,WEX Inc.,1309108,1.0,same ticker and name 1.00,2007-11-15,2012-03-26,WEX Inc.,1.0,2018-03-22 to 2026-12-04,yes
+760,COLB,Columbia Banking System Inc.,887343,1.0,same ticker and name 1.00,2007-11-20,9999-12-31,"COLUMBIA BANKING SYSTEM, INC.",1.0,2017-06-16 to 2026-11-16,yes
+764,UMBF,UMB Financial Corp,101382,1.0,same ticker and name 1.00,2007-12-20,2016-12-06,UMB FINANCIAL CORP,1.0,2022-02-10 to 2026-12-09,yes
+765,FOR,Forestar Group Inc.,1406587,1.0,same ticker and name 1.00,2007-12-28,2017-10-05,Forestar Group Inc.,1.0,2013-11-13 to 2026-12-11,yes
+767,EXR,Extra Space Storage Inc.,1289490,1.0,same ticker and name 1.00,2008-01-01,2013-01-29,Extra Space Storage Inc.,1.0,2015-02-03 to 2026-12-08,yes
+772,NEU,Newmarket Corp,1282637,1.0,same ticker and name 1.00,2008-02-12,2010-04-12,NEWMARKET CORP,1.0,2006-08-02 to 2026-11-16,yes
+775,ONB,Old National Bancorp,707179,0.93,same ticker and name 0.93,2008-02-25,2022-02-17,OLD NATIONAL BANCORP /IN/,1.0,2021-01-25 to 2026-12-08,yes
+777,WST,West Pharmaceutical Services Inc.,105770,1.0,same ticker and name 1.00,2008-02-26,2015-07-08,WEST PHARMACEUTICAL SERVICES INC,1.0,2014-08-19 to 2026-12-09,yes
+792,DAR,Darling Ingredients Inc.,916540,1.0,same ticker and name 1.00,2008-05-27,2020-02-03,DARLING INGREDIENTS INC.,1.0,2014-05-07 to 2026-12-04,yes
+796,BC,Brunswick Corp,14930,1.0,same ticker and name 1.00,2008-06-20,2013-12-20,BRUNSWICK CORP,1.0,2016-01-28 to 2026-12-10,yes
+800,FFIN,First Financial Bankshares Inc.,36029,1.0,same ticker and name 1.00,2008-06-30,2019-03-21,FIRST FINANCIAL BANKSHARES INC,1.0,2015-02-04 to 2026-11-18,yes
+801,SSP,E.W. Scripps Co,832428,1.0,same ticker and name 1.00,2008-06-30,9999-12-31,E.W. SCRIPPS Co,1.0,2017-11-03 to 2026-12-11,yes
+811,CDR,Cedar Realty Trust Inc.,761648,1.0,"name 1.00, gap 0.20, ticker differs",2008-08-04,2020-07-31,"CEDAR REALTY TRUST, INC.",1.0,2007-08-01 to 2026-12-10,yes
+818,SF,Stifel Financial Corp,720672,1.0,same ticker and name 1.00,2008-09-12,2015-01-13,STIFEL FINANCIAL CORP,1.0,2017-08-07 to 2026-12-11,yes
+831,HOMB,Home Bancshares Inc.,1331520,1.0,same ticker and name 1.00,2008-10-29,2017-06-01,HOME BANCSHARES INC,1.0,2013-06-28 to 2026-12-10,yes
+834,EXP,Eagle Materials Inc.,918646,1.0,same ticker and name 1.00,2008-11-14,2013-04-30,EAGLE MATERIALS INC,1.0,2016-10-06 to 2026-11-04,yes
+846,CLW,Clearwater Paper Corp,1441236,1.0,same ticker and name 1.00,2008-12-16,9999-12-31,Clearwater Paper Corp,1.0,2010-02-26 to 2026-12-09,yes
+847,FORR,Forrester Research Inc.,1023313,1.0,same ticker and name 1.00,2008-12-18,9999-12-31,"FORRESTER RESEARCH, INC.",1.0,2012-10-16 to 2026-11-16,yes
+856,AVAV,Aerovironment Inc.,1368622,1.0,same ticker and name 1.00,2009-01-19,9999-12-31,AeroVironment Inc,1.0,2013-05-02 to 2026-12-09,yes
+858,AVD,American Vanguard Corp,5981,1.0,same ticker and name 1.00,2009-01-20,9999-12-31,AMERICAN VANGUARD CORP,1.0,2010-06-14 to 2026-12-11,yes
+863,CVLT,Commvault Systems Inc.,1169561,1.0,same ticker and name 1.00,2009-02-20,2013-02-13,COMMVAULT SYSTEMS INC,1.0,2016-07-15 to 2026-12-03,yes
+866,SCOR,Comscore Inc.,1158172,1.0,same ticker and name 1.00,2009-03-03,2016-01-29,"COMSCORE, INC.",1.0,2015-04-03 to 2026-11-25,yes
+868,APEI,American Public Education,1201792,1.0,same ticker and name 1.00,2009-03-12,2022-09-16,AMERICAN PUBLIC EDUCATION INC,1.0,2015-06-22 to 2026-11-25,yes
+869,EHTH,eHealth Inc.,1333493,1.0,same ticker and name 1.00,2009-03-12,2022-09-16,"eHealth, Inc.",1.0,2015-01-20 to 2026-11-12,yes
+872,HELE,Helen Of Troy Ltd,916789,1.0,same ticker and name 1.00,2009-03-16,2016-05-31,HELEN OF TROY LTD,1.0,2013-03-26 to 2026-12-03,yes
+875,PNFP,Pinnacle Financial Partners Inc.,2082866,1.0,same ticker and name 1.00,2009-04-01,2017-06-16,"Pinnacle Financial Partners, Inc.",1.0,2025-08-26 to 2026-12-07,yes
+885,ALGN,Align Technology Inc.,1097149,1.0,same ticker and name 1.00,2009-06-29,2014-01-23,ALIGN TECHNOLOGY INC,1.0,2013-08-05 to 2026-12-11,yes
+886,TTEC,Teletech Holdings Inc.,1013880,0.667,same ticker and name 0.67,2009-06-30,9999-12-31,"TTEC Holdings, Inc.",1.0,2009-03-02 to 2026-12-03,yes
+887,HR,Healthcare Realty Trust Inc.,1360604,1.0,same ticker and name 1.00,2009-07-16,2016-03-04,Healthcare Realty Trust Inc,1.0,2012-03-15 to 2026-12-07,yes
+888,AAON,Aaon Inc.,824142,1.0,same ticker and name 1.00,2009-08-18,9999-12-31,"AAON, INC.",1.0,2016-05-05 to 2026-12-08,yes
+892,EXPO,Exponent Inc.,851520,1.0,same ticker and name 1.00,2009-09-08,9999-12-31,EXPONENT INC,1.0,2014-06-03 to 2026-11-25,yes
+894,FIX,Comfort Systems USA Inc.,1035983,1.0,same ticker and name 1.00,2009-09-29,9999-12-31,COMFORT SYSTEMS USA INC,1.0,2013-05-01 to 2026-12-10,yes
+898,SPOK,Spok Holdings Inc.,1289945,1.0,same ticker and name 1.00,2009-10-13,2021-08-03,"Spok Holdings, Inc",1.0,2014-01-02 to 2026-11-27,yes
+900,EBS,Emergent Biosolutions Inc.,1367644,1.0,same ticker and name 1.00,2009-11-09,2020-07-23,Emergent BioSolutions Inc.,1.0,2015-01-12 to 2026-11-16,yes
+908,ELY,Callaway Golf Co,837465,1.0,"name 1.00, gap 0.50, ticker differs",2009-12-18,2021-06-14,Callaway Golf Co,1.0,2017-02-02 to 2026-12-10,yes
+909,KELYA,Kelly Services Inc.,55135,1.0,same ticker and name 1.00,2009-12-18,9999-12-31,KELLY SERVICES INC,1.0,2015-02-10 to 2026-11-16,yes
+917,MSTR,Microstrategy Inc.,1050446,0.762,same ticker and name 0.76,2010-04-29,2021-09-17,Strategy Inc,1.0,2021-12-16 to 2026-12-11,yes
+918,LXU,LSB Industries Inc.,60714,1.0,same ticker and name 1.00,2010-05-17,2020-05-29,"LSB INDUSTRIES, INC.",1.0,2011-03-09 to 2026-11-17,yes
+924,MED,Medifast Inc.,910329,1.0,same ticker and name 1.00,2010-06-25,9999-12-31,MEDIFAST INC,1.0,2007-08-09 to 2026-11-25,yes
+927,IBKR,Interactive Brokers Group,1381197,1.0,same ticker and name 1.00,2010-07-20,2018-01-01,"Interactive Brokers Group, Inc.",1.0,2017-08-25 to 2026-12-02,yes
+928,ENSG,Ensign Group Inc.,1125376,1.0,same ticker and name 1.00,2010-07-26,9999-12-31,"ENSIGN GROUP, INC",1.0,2016-10-19 to 2026-12-09,yes
+933,ORN,Orion Group Holdings Inc.,1402829,1.0,same ticker and name 1.00,2010-08-16,2019-05-23,Orion Group Holdings Inc,1.0,2007-06-05 to 2026-12-09,yes
+936,MPWR,Monolithic Power Systems Inc.,1280452,1.0,same ticker and name 1.00,2010-09-17,2016-09-05,"MONOLITHIC POWER SYSTEMS, INC.",1.0,2020-02-05 to 2026-12-10,yes
+939,SMCI,Super Micro Computer Inc.,1375365,1.0,same ticker and name 1.00,2010-10-01,2018-08-24,"Super Micro Computer, Inc.",1.0,2017-05-12 to 2026-11-19,yes
+942,ATNI,ATN International Inc.,879585,1.0,same ticker and name 1.00,2010-10-14,9999-12-31,"ATN International, Inc.",1.0,2010-02-16 to 2026-12-11,yes
+944,SENEA,Seneca Foods Corp,88948,1.0,same ticker and name 1.00,2010-10-22,9999-12-31,Seneca Foods Corp,1.0,1994-01-04 to 2026-11-17,yes
+950,CEVA,CEVA Inc.,1173489,1.0,same ticker and name 1.00,2010-11-19,9999-12-31,CEVA INC,1.0,2004-08-03 to 2026-11-13,yes
+966,PSEC,Prospect Capital Corp,1287032,1.0,same ticker and name 1.00,2011-02-21,2014-02-28,PROSPECT CAPITAL CORP,1.0,2021-09-23 to 2026-12-10,yes
+967,BGS,B&G Foods Inc.,1278027,1.0,same ticker and name 1.00,2011-02-22,9999-12-31,"B&G Foods, Inc.",1.0,2007-02-02 to 2026-11-19,yes
+978,CRUS,Cirrus Logic Inc.,772406,1.0,same ticker and name 1.00,2011-05-06,2016-09-21,"CIRRUS LOGIC, INC.",1.0,2013-08-02 to 2026-11-23,yes
+985,ONTO,Onto Innovation Inc,704532,1.0,same ticker and name 1.00,2011-06-09,9999-12-31,ONTO INNOVATION INC.,1.0,2014-01-23 to 2026-12-04,yes
+986,GEOS,Geospace Technologies Corp,1001115,1.0,same ticker and name 1.00,2011-06-15,2020-12-01,GEOSPACE TECHNOLOGIES CORP,1.0,1999-01-28 to 2026-11-27,yes
+989,BYD,Boyd Gaming Corp,906553,1.0,same ticker and name 1.00,2011-06-30,2018-02-12,BOYD GAMING CORP,1.0,2016-02-29 to 2026-12-08,yes
+991,HHS,Harte Hanks Inc.,45919,1.0,same ticker and name 1.00,2011-06-30,2016-11-01,HARTE HANKS INC,1.0,2009-07-01 to 2026-12-11,yes
+992,LINC,Lincoln Educational Services,1286613,1.0,same ticker and name 1.00,2011-06-30,2013-12-20,LINCOLN EDUCATIONAL SERVICES CORP,1.0,2009-09-22 to 2026-11-30,yes
+1004,RGP,Resources Connection Inc.,1084765,1.0,same ticker and name 1.00,2011-09-30,9999-12-31,"RESOURCES CONNECTION, INC.",1.0,2007-02-07 to 2026-11-16,yes
+1013,ENS,Enersys Inc.,1289308,1.0,same ticker and name 1.00,2011-12-12,2016-08-25,EnerSys,1.0,2019-08-15 to 2026-12-04,yes
+1015,CUZ,Cousins Properties Inc.,25232,1.0,same ticker and name 1.00,2011-12-16,2016-10-05,COUSINS PROPERTIES INC,1.0,2011-02-14 to 2026-12-02,yes
+1021,SXC,Suncoke Energy Inc.,1514705,1.0,same ticker and name 1.00,2012-01-17,9999-12-31,"SunCoke Energy, Inc.",1.0,2013-08-27 to 2026-11-10,yes
+1029,OSPN,OneSpan Inc,1044777,1.0,same ticker and name 1.00,2012-04-02,9999-12-31,OneSpan Inc.,1.0,2009-10-30 to 2026-12-10,yes
+1031,DDD,3D Systems Corp,910638,1.0,same ticker and name 1.00,2012-04-06,2013-05-08,3D SYSTEMS CORP,1.0,2014-10-22 to 2026-11-20,yes
+1037,SBRA,Sabra Health Care REIT Inc.,1492298,1.0,same ticker and name 1.00,2012-06-15,2017-08-16,"Sabra Health Care REIT, Inc.",1.0,2016-06-16 to 2026-12-09,yes
+1038,EXLS,ExlService Holdings,1297989,1.0,same ticker and name 1.00,2012-06-27,2022-09-30,"ExlService Holdings, Inc.",1.0,2017-11-07 to 2026-12-09,yes
+1042,DHX,DHI Group Inc.,1393883,1.0,same ticker and name 1.00,2012-08-03,2018-05-01,"DHI GROUP, INC.",1.0,2013-10-29 to 2026-11-13,yes
+1047,OPI,Office Properties Income Trust,1456772,1.0,same ticker and name 1.00,2012-10-15,9999-12-31,OFFICE PROPERTIES INCOME TRUST,1.0,2009-02-20 to 2026-11-16,yes
+1048,COHR,Coherent Inc.,820318,1.0,same ticker and name 1.00,2012-10-26,2017-03-17,COHERENT CORP.,1.0,2018-11-09 to 2026-12-07,yes
+1061,TWI,Titan International Inc.,899751,1.0,same ticker and name 1.00,2013-02-13,9999-12-31,TITAN INTERNATIONAL INC,1.0,2007-01-22 to 2026-12-11,yes
+1078,EVR,Evercore Partners Inc.,1360901,0.64,same ticker and name 0.64,2013-07-01,2018-03-25,Evercore Inc.,1.0,2013-02-08 to 2026-11-27,yes
+1079,ADC,Agree Realty Corp,917251,1.0,same ticker and name 1.00,2013-07-30,9999-12-31,AGREE REALTY CORP,1.0,2008-12-09 to 2026-12-03,yes
+1089,GDOT,Green Dot Corp,1386278,1.0,same ticker and name 1.00,2013-10-01,2019-01-17,GREEN DOT CORP,1.0,2016-04-13 to 2026-11-25,yes
+1095,SAIA,Saia Inc.,1177702,1.0,same ticker and name 1.00,2013-10-17,2021-08-27,SAIA INC,1.0,2011-07-27 to 2026-12-04,yes
+1098,FF,Futurefuel Corp,1337298,1.0,same ticker and name 1.00,2013-11-04,9999-12-31,FutureFuel Corp.,1.0,2005-09-02 to 2026-11-17,yes
+1099,SANM,Sanmina Corp,897723,1.0,same ticker and name 1.00,2013-11-05,9999-12-31,SANMINA CORP,1.0,2010-11-16 to 2026-12-11,yes
+1101,ANIK,Anika Therapeutics Inc.,898437,1.0,same ticker and name 1.00,2013-11-26,9999-12-31,"Anika Therapeutics, Inc.",1.0,2003-12-19 to 2026-11-23,yes
+1105,RGS,Regis Corp,716643,1.0,same ticker and name 1.00,2013-12-20,2021-10-08,REGIS CORP,1.0,2011-05-02 to 2026-12-07,yes
+1107,GPRE,Green Plains Inc.,1309402,1.0,same ticker and name 1.00,2013-12-23,9999-12-31,Green Plains Inc.,1.0,2015-07-06 to 2026-12-03,yes
+1111,AAXN,Axon Enterprise,1069183,1.0,"name 1.00, gap 0.24, ticker differs",2014-02-04,2019-06-28,"AXON ENTERPRISE, INC.",1.0,2016-08-01 to 2026-12-04,yes
+1113,EGHT,8X8 Inc.,1023731,0.667,same ticker and name 0.67,2014-02-28,9999-12-31,8X8 INC /DE/,1.0,2016-07-19 to 2026-12-08,yes
+1114,UVE,Universal Insurance Holdings,891166,1.0,same ticker and name 1.00,2014-02-28,9999-12-31,"UNIVERSAL INSURANCE HOLDINGS, INC.",1.0,2013-03-14 to 2026-12-09,yes
+1117,FN,Fabrinet,1408710,1.0,same ticker and name 1.00,2014-04-01,9999-12-31,Fabrinet,1.0,2007-11-07 to 2026-12-11,yes
+1119,RGEN,Repligen Corp,730272,1.0,same ticker and name 1.00,2014-04-18,2019-09-20,REPLIGEN CORP,1.0,2010-05-13 to 2026-11-06,yes
+1127,CTRE,Caretrust Reit Inc.,1590717,1.0,same ticker and name 1.00,2014-06-02,9999-12-31,"CareTrust REIT, Inc.",1.0,2013-11-07 to 2026-12-11,yes
+1130,BCO,Brinks Co,78890,1.0,same ticker and name 1.00,2014-06-20,2017-09-15,BRINKS CO,1.0,2022-02-28 to 2026-12-03,yes
+1133,IPI,Intrepid Potash Inc.,1421461,1.0,same ticker and name 1.00,2014-06-27,2016-11-10,"Intrepid Potash, Inc.",1.0,2010-08-31 to 2026-12-03,yes
+1152,ANGO,Angiodynamics Inc.,1275187,1.0,same ticker and name 1.00,2014-10-20,9999-12-31,ANGIODYNAMICS INC,1.0,2011-09-08 to 2026-11-18,yes
+1153,ADTN,ADTRAN Inc.,926282,1.0,same ticker and name 1.00,2014-10-31,9999-12-31,"ADTRAN Holdings, Inc.",1.0,2017-09-12 to 2026-11-23,yes
+1156,RYAM,Rayonier Advanced Materials,1597672,1.0,same ticker and name 1.00,2014-11-28,9999-12-31,RAYONIER ADVANCED MATERIALS INC.,1.0,2014-01-29 to 2026-12-07,yes
+1162,UFI,Unifi Inc.,100726,1.0,same ticker and name 1.00,2015-01-01,2022-11-01,UNIFI INC,1.0,2010-02-05 to 2026-12-09,yes
+1169,INN,Summit Hotel Properties Inc.,1497645,1.0,same ticker and name 1.00,2015-02-09,9999-12-31,"Summit Hotel Properties, Inc.",1.0,2010-08-09 to 2026-12-03,yes
+1173,RJET,Republic Airways Holdings,810332,1.0,same ticker and name 1.00,2015-03-11,2016-02-29,REPUBLIC AIRWAYS HOLDINGS INC.,1.0,2003-06-10 to 2026-10-30,yes
+1180,HQY,Healthequity Inc.,1428336,1.0,same ticker and name 1.00,2015-06-25,2018-09-14,"HEALTHEQUITY, INC.",1.0,2016-09-08 to 2026-12-01,yes
+1181,NKTR,Nektar Therapeutics,906709,1.0,same ticker and name 1.00,2015-06-25,2018-03-18,NEKTAR THERAPEUTICS,1.0,2015-09-17 to 2026-12-03,yes
+1186,MDXG,MiMedx Group,1376339,1.0,same ticker and name 1.00,2015-06-30,2018-11-09,"MIMEDX GROUP, INC.",1.0,2012-11-05 to 2026-11-12,yes
+1188,SMTC,Semtech Corp,88941,1.0,same ticker and name 1.00,2015-06-30,2019-04-10,SEMTECH CORP,1.0,2018-08-22 to 2026-12-11,yes
+1194,TREE,Lendingtree Inc.,1434621,1.0,same ticker and name 1.00,2015-07-09,2018-03-07,"LendingTree, Inc.",1.0,2015-02-13 to 2026-12-04,yes
+1199,ENTA,Enanta Pharmaceuticals Inc.,1177648,1.0,same ticker and name 1.00,2015-07-28,9999-12-31,ENANTA PHARMACEUTICALS INC,1.0,2002-06-21 to 2026-12-08,yes
+1200,BNED,Barnes & Noble Education Inc.,1634117,1.0,same ticker and name 1.00,2015-07-31,2022-03-31,"Barnes & Noble Education, Inc.",1.0,2015-02-26 to 2026-12-10,yes
+1202,VIAV,VIAVI Solutions Inc.,912093,1.0,same ticker and name 1.00,2015-07-31,9999-12-31,VIAVI SOLUTIONS INC.,1.0,2017-11-20 to 2026-12-03,yes
+1203,INGN,Inogen Inc.,1294133,1.0,same ticker and name 1.00,2015-08-03,2018-09-28,Inogen Inc,1.0,2007-08-09 to 2026-11-19,yes
+1204,LITE,Lumentum Holdings Inc.,1633978,1.0,same ticker and name 1.00,2015-08-03,2018-04-03,Lumentum Holdings Inc.,1.0,2018-05-31 to 2026-12-03,yes
+1213,RMBS,Rambus Inc.,917273,1.0,same ticker and name 1.00,2015-10-01,9999-12-31,RAMBUS INC,1.0,2011-10-05 to 2026-11-05,yes
+1216,MPAA,Motorcar Parts of America,918251,1.0,same ticker and name 1.00,2015-10-22,9999-12-31,MOTORCAR PARTS OF AMERICA INC,1.0,2013-09-05 to 2026-11-27,yes
+1225,FIVE,Five Below Inc.,1177609,1.0,same ticker and name 1.00,2015-12-18,2018-04-18,"FIVE BELOW, INC",1.0,2014-07-23 to 2026-12-08,yes
+1226,GSM,Ferroglobe Plc,1639877,1.0,same ticker and name 1.00,2015-12-25,2016-01-01,Ferroglobe PLC,1.0,2015-05-06 to 2026-11-16,yes
+1240,TREX,Trex Co,1069878,1.0,same ticker and name 1.00,2016-02-24,2019-03-29,TREX CO INC,1.0,2012-11-06 to 2026-12-01,yes
+1243,VRA,Vera Bradley Inc.,1495320,1.0,same ticker and name 1.00,2016-02-29,2022-06-17,"Vera Bradley, Inc.",1.0,2015-01-20 to 2026-12-10,yes
+1244,QLYS,Qualys Inc.,1107843,1.0,same ticker and name 1.00,2016-03-02,2020-06-19,"QUALYS, INC.",1.0,2017-08-03 to 2026-12-01,yes
+1263,TISI,Team Inc.,318833,1.0,same ticker and name 1.00,2016-05-31,2021-09-17,TEAM INC,1.0,2010-10-18 to 2026-12-11,yes
+1265,SSTK,Shutterstock Inc.,1549346,1.0,same ticker and name 1.00,2016-06-30,9999-12-31,"Shutterstock, Inc.",1.0,2012-05-14 to 2026-12-04,yes
+1270,MHLD,Maiden Holdings Ltd,1412100,1.0,"name 1.00, gap 1.00, ticker differs",2016-08-01,2019-03-15,"Maiden Holdings, Ltd.",1.0,2007-09-18 to 2025-06-10,yes
+1271,CPS,Cooper-Standard Holdings Inc.,1320461,1.0,same ticker and name 1.00,2016-08-10,2022-03-11,Cooper-Standard Holdings Inc.,1.0,2013-05-29 to 2026-11-09,yes
+1273,WNC,Wabash National Corp,879526,1.0,same ticker and name 1.00,2016-08-25,9999-12-31,WABASH NATIONAL Corp,1.0,2010-05-19 to 2026-12-08,yes
+1279,LOCO,El Pollo Loco Holdings Inc.,1606366,1.0,same ticker and name 1.00,2016-09-12,9999-12-31,"El Pollo Loco Holdings, Inc.",1.0,2014-04-25 to 2026-11-10,yes
+1286,TTS,Tile Shop Holdings Inc,1552800,1.0,"name 1.00, gap 1.00, ticker differs",2016-09-30,2019-11-04,"TILE SHOP HOLDINGS, INC.",1.0,2012-06-27 to 2026-03-09,yes
+1288,ASIX,AdvanSix Inc,1673985,1.0,same ticker and name 1.00,2016-10-03,9999-12-31,AdvanSix Inc.,1.0,2016-05-12 to 2026-11-16,yes
+1289,PLAY,Dave & Buster's Entertainment Inc,1525769,1.0,same ticker and name 1.00,2016-10-03,9999-12-31,"Dave & Buster's Entertainment, Inc.",1.0,2016-08-22 to 2026-12-10,yes
+1290,CYH,Community Health Systems Inc,1108109,1.0,same ticker and name 1.00,2016-10-05,9999-12-31,COMMUNITY HEALTH SYSTEMS INC,1.0,2014-01-29 to 2026-11-24,yes
+1297,IIIN,Insteel Industries Inc,764401,1.0,same ticker and name 1.00,2016-11-28,9999-12-31,INSTEEL INDUSTRIES INC,1.0,2011-02-09 to 2026-11-16,yes
+1298,WING,Wingstop Inc,1636222,1.0,same ticker and name 1.00,2016-12-01,2020-09-18,Wingstop Inc.,1.0,2015-03-27 to 2026-11-04,yes
+1303,VREX,Varex Imaging Corp,1681622,1.0,same ticker and name 1.00,2017-01-30,9999-12-31,Varex Imaging Corp,1.0,2016-08-11 to 2026-12-01,yes
+1305,RH,RH,1528849,1.0,same ticker and name 1.00,2017-02-02,2019-12-31,RH,1.0,2011-10-21 to 2026-12-11,yes
+1307,MYGN,Myriad Genetics Inc,899923,1.0,same ticker and name 1.00,2017-02-14,9999-12-31,MYRIAD GENETICS INC,1.0,2015-10-02 to 2026-12-02,yes
+1317,OSUR,OraSure Technologies Inc,1116463,1.0,same ticker and name 1.00,2017-03-22,9999-12-31,ORASURE TECHNOLOGIES INC,1.0,2010-05-05 to 2026-12-10,yes
+1320,DBI,Designer Brands Inc Class A,1319947,1.0,same ticker and name 1.00,2017-03-28,9999-12-31,Designer Brands Inc.,1.0,2019-01-08 to 2026-12-08,yes
+1324,CYTK,Cytokinetics Inc,1061983,1.0,same ticker and name 1.00,2017-04-19,9999-12-31,CYTOKINETICS INC,1.0,2021-03-24 to 2026-12-08,yes
+1327,AAOI,Applied Optoelectronics Inc,1158114,1.0,same ticker and name 1.00,2017-04-24,2021-11-08,"APPLIED OPTOELECTRONICS, INC.",1.0,2018-02-02 to 2026-12-11,yes
+1333,LNTH,Lantheus Holdings Inc,1521036,1.0,same ticker and name 1.00,2017-05-15,2022-10-11,"Lantheus Holdings, Inc.",1.0,2016-09-02 to 2026-11-19,yes
+1335,IRT,Independence Realty Inc Trust,1466085,1.0,same ticker and name 1.00,2017-05-29,2022-05-18,"INDEPENDENCE REALTY TRUST, INC.",1.0,2009-06-19 to 2026-12-01,yes
+1360,TCMD,Tactile Systems Technology Inc,1027838,1.0,same ticker and name 1.00,2017-11-21,2022-06-17,TACTILE SYSTEMS TECHNOLOGY INC,1.0,2002-05-10 to 2026-12-03,yes
+1366,CHCT,Community Healthcare Trust Inc,1631569,1.0,same ticker and name 1.00,2017-12-21,9999-12-31,Community Healthcare Trust Inc,1.0,2015-02-17 to 2026-11-16,yes
+1374,JRVR,James River Group Holdings Ltd,1620459,1.0,same ticker and name 1.00,2018-02-11,9999-12-31,"James River Group Holdings, Inc.",1.0,2014-10-03 to 2026-11-18,yes
+1375,REI,Ring Energy Inc,1384195,1.0,same ticker and name 1.00,2018-02-12,2020-08-31,"RING ENERGY, INC.",1.0,2007-01-12 to 2026-12-09,yes
+1388,PUMP,ProPetro Holding Corp,1680247,1.0,same ticker and name 1.00,2018-04-18,9999-12-31,ProPetro Holding Corp.,1.0,2016-07-22 to 2026-12-07,yes
+1397,RGNX,REGENXBIO Inc,1590877,1.0,same ticker and name 1.00,2018-06-06,9999-12-31,REGENXBIO Inc.,1.0,2013-11-07 to 2026-11-10,yes
+1405,RWT,Redwood Trust Inc,930236,1.0,same ticker and name 1.00,2018-07-24,9999-12-31,REDWOOD TRUST INC,1.0,2015-12-30 to 2026-12-11,yes
+1407,GPMT,Granite Point Mortgage Trust Inc,1703644,1.0,same ticker and name 1.00,2018-07-31,9999-12-31,Granite Point Mortgage Trust Inc.,1.0,2017-04-20 to 2026-12-10,yes
+1411,UIS,Unisys Corp,746838,1.0,same ticker and name 1.00,2018-08-31,9999-12-31,UNISYS CORP,1.0,2015-02-09 to 2026-11-13,yes
+1414,VNDA,Vanda Pharmaceuticals Inc,1347178,1.0,same ticker and name 1.00,2018-09-28,9999-12-31,Vanda Pharmaceuticals Inc.,1.0,2009-08-10 to 2026-12-11,yes
+1415,GTX,Garrett Motion Inc,1735707,1.0,same ticker and name 1.00,2018-10-01,2020-09-24,Garrett Motion Inc.,1.0,2018-09-07 to 2026-12-07,yes
+1419,TTGT,TechTarget Inc,2018064,1.0,same ticker and name 1.00,2018-10-22,9999-12-31,"TechTarget, Inc.",1.0,2024-06-27 to 2026-12-04,yes
+1427,NBR,Nabors Industries Ltd,1163739,1.0,same ticker and name 1.00,2018-12-07,9999-12-31,NABORS INDUSTRIES LTD,1.0,2010-05-06 to 2026-12-08,yes
+1430,MEDP,Medpace Holdings Inc.,1668397,1.0,same ticker and name 1.00,2018-12-31,2020-09-18,"Medpace Holdings, Inc.",1.0,2016-03-15 to 2026-12-02,yes
+1434,MERC,Mercer International Inc,1333274,1.0,"name 1.00, gap 0.12, ticker differs",2019-01-17,9999-12-31,MERCER INTERNATIONAL INC.,1.0,2009-08-24 to 2026-11-27,yes
+1451,BOOM,DMC Global Inc,34067,1.0,same ticker and name 1.00,2019-04-17,9999-12-31,DMC Global Inc.,1.0,2008-08-06 to 2026-11-10,yes
+1453,ARWR,Arrowhead Pharmaceuticals Inc,879407,1.0,same ticker and name 1.00,2019-05-23,2019-12-20,"ARROWHEAD PHARMACEUTICALS, INC.",1.0,2010-05-28 to 2026-12-11,yes
+1455,BLMN,Bloomin' Brands Inc.,1546417,1.0,same ticker and name 1.00,2019-05-31,9999-12-31,"Bloomin' Brands, Inc.",1.0,2013-05-31 to 2026-11-12,yes
+1457,MLAB,Mesa Laboratories Inc,724004,1.0,same ticker and name 1.00,2019-06-28,9999-12-31,MESA LABORATORIES INC /CO/,1.0,2011-04-18 to 2026-11-12,yes
+1473,RRC,Range Resources Corp,315852,1.0,same ticker and name 1.00,2019-09-20,2022-03-01,RANGE RESOURCES CORP,1.0,2014-01-07 to 2026-12-07,yes
+1476,VAL,Valaris plc,314808,1.0,same ticker and name 1.00,2019-09-20,2020-08-14,Valaris Ltd,1.0,2015-12-03 to 2026-12-11,yes
+1482,PNTG,The Pennant Group Inc.,1766400,1.0,same ticker and name 1.00,2019-09-30,9999-12-31,"Pennant Group, Inc.",1.0,2019-02-12 to 2026-11-19,yes
+1483,CLF,Cleveland-Cliffs Inc,764065,1.0,same ticker and name 1.00,2019-10-07,2021-02-26,CLEVELAND-CLIFFS INC.,1.0,2015-05-21 to 2026-12-11,yes
+1488,KREF,KKR Real Estate Finance Trust Inc.,1631596,1.0,same ticker and name 1.00,2019-10-29,9999-12-31,KKR Real Estate Finance Trust Inc.,1.0,2015-01-28 to 2026-11-13,yes
+1494,KNSL,"Kinsale Capital Group, Inc",1669162,1.0,same ticker and name 1.00,2019-11-15,2020-12-28,"Kinsale Capital Group, Inc.",1.0,2016-04-22 to 2026-12-10,yes
+1498,ILPT,Industrial Logistics Properties Trust,1717307,1.0,same ticker and name 1.00,2019-12-05,9999-12-31,Industrial Logistics Properties Trust,1.0,2017-09-25 to 2026-11-12,yes
+1499,RC,Ready Capital Corp.,1527590,1.0,same ticker and name 1.00,2019-12-06,9999-12-31,Ready Capital Corp,1.0,2011-08-09 to 2026-12-07,yes
+1517,M,Macy's Inc,794367,1.0,same ticker and name 1.00,2020-04-05,2021-12-17,"Macy's, Inc.",1.0,2016-05-24 to 2026-12-02,yes
+1518,YETI,YETI Holdings Inc,1670592,1.0,same ticker and name 1.00,2020-04-16,2021-01-20,"YETI Holdings, Inc.",1.0,2016-04-12 to 2026-11-12,yes
+1521,CPRI,Capri Holdings Ltd,1530721,1.0,same ticker and name 1.00,2020-05-11,2021-01-06,Capri Holdings Ltd,1.0,2011-12-02 to 2026-11-16,yes
+1523,CHRS,Coherus BioSciences Inc,1512762,0.629,same ticker and name 0.63,2020-05-29,9999-12-31,"Coherus Oncology, Inc.",1.0,2011-02-23 to 2026-12-02,yes
+1524,DHC,Diversified Healthcare Trust,1075415,1.0,same ticker and name 1.00,2020-05-29,2022-12-16,DIVERSIFIED HEALTHCARE TRUST,1.0,2006-03-31 to 2026-12-08,yes
+1535,MTDR,Matador Resources Co,1520006,1.0,same ticker and name 1.00,2020-06-19,2022-04-01,Matador Resources Co,1.0,2017-04-12 to 2026-12-10,yes
+1538,BDN,Brandywine Realty Trust,790816,1.0,same ticker and name 1.00,2020-06-29,9999-12-31,BRANDYWINE REALTY TRUST,1.0,2011-09-14 to 2026-12-04,yes
+1540,SITC,SITE Centers Corp,894315,1.0,same ticker and name 1.00,2020-06-30,9999-12-31,SITE Centers Corp.,1.0,2013-05-17 to 2026-12-07,yes
+1552,PBF,PBF Energy Inc,1534504,1.0,same ticker and name 1.00,2020-09-18,2022-11-30,PBF Energy Inc.,1.0,2016-12-13 to 2026-12-07,yes
+1555,FLGT,Fulgent Genetics Inc,1674930,1.0,same ticker and name 1.00,2020-09-24,9999-12-31,"Fulgent Genetics, Inc.",1.0,2016-06-09 to 2026-12-03,yes
+1567,CELH,Celsius Holdings Inc,1341766,1.0,same ticker and name 1.00,2021-01-06,2022-08-09,"Celsius Holdings, Inc.",1.0,2015-04-30 to 2026-12-02,yes
+1568,ELF,e.l.f. Beauty Inc,1600033,1.0,same ticker and name 1.00,2021-01-06,9999-12-31,"e.l.f. Beauty, Inc.",1.0,2016-08-26 to 2026-12-07,yes
+1580,IDCC,InterDigital Inc.,1405495,1.0,same ticker and name 1.00,2021-04-09,9999-12-31,"InterDigital, Inc.",1.0,2018-07-26 to 2026-12-09,yes
+1588,JYNT,The Joint Corp,1612630,1.0,same ticker and name 1.00,2021-05-26,9999-12-31,JOINT Corp,1.0,2014-07-11 to 2026-12-10,yes
+1590,SVC,Service Properties Trust,945394,1.0,same ticker and name 1.00,2021-06-03,9999-12-31,Service Properties Trust,1.0,2007-09-19 to 2026-12-03,yes
+1591,SLQT,SelectQuote Inc,1794783,1.0,same ticker and name 1.00,2021-06-09,2022-10-03,"SelectQuote, Inc.",1.0,2019-11-27 to 2026-11-16,yes
+1593,TWO,Two Harbors Investment Corp,1465740,1.0,"name 1.00, gap 0.32, ticker differs",2021-06-21,9999-12-31,TWO HARBORS INVESTMENT CORP.,1.0,2014-08-21 to 2026-11-16,yes
+1605,QURE,UNIQURE N.V,1590560,1.0,same ticker and name 1.00,2021-09-17,9999-12-31,uniQure N.V.,1.0,2013-11-08 to 2026-11-25,yes
+1606,WW,WW International Inc,105319,1.0,same ticker and name 1.00,2021-09-17,9999-12-31,"WW INTERNATIONAL, INC.",1.0,2016-08-31 to 2026-12-03,yes
+1607,OPRX,OptimizeRx Corp,1448431,1.0,same ticker and name 1.00,2021-10-01,9999-12-31,OptimizeRx Corp,1.0,2010-10-12 to 2026-11-13,yes
+1609,CCSI,Consensus Cloud Solutions Inc,1866633,1.0,same ticker and name 1.00,2021-10-08,9999-12-31,"Consensus Cloud Solutions, Inc.",1.0,2021-06-14 to 2026-12-10,yes
+1616,THRY,Thryv Holdings Inc,1556739,1.0,same ticker and name 1.00,2021-11-23,9999-12-31,"Thryv Holdings, Inc.",1.0,2012-12-07 to 2026-12-09,yes
+1618,CARS(CAP),Cars.com Inc,1683606,1.0,"name 1.00, gap 0.20, ticker differs",2021-12-01,9999-12-31,Cars.com Inc.,1.0,2016-09-07 to 2026-11-16,yes
+1624,DOUG,Douglas Elliman Inc,1878897,1.0,same ticker and name 1.00,2021-12-30,9999-12-31,Douglas Elliman Inc.,1.0,2021-08-24 to 2026-12-02,yes
+1626,CMP,Compass Minerals International Inc,1227654,1.0,same ticker and name 1.00,2022-01-31,9999-12-31,COMPASS MINERALS INTERNATIONAL INC,1.0,2018-01-10 to 2026-12-11,yes
+1628,JACK,Jack in the Box Inc,807882,1.0,same ticker and name 1.00,2022-02-02,9999-12-31,JACK IN THE BOX INC,1.0,2017-05-04 to 2026-12-11,yes
+1634,CRNC,Cerence Inc,1768267,1.0,same ticker and name 1.00,2022-03-11,9999-12-31,Cerence Inc.,1.0,2019-05-21 to 2026-12-11,yes
+1637,EMBC,Embecta Corp,1872789,1.0,same ticker and name 1.00,2022-03-31,9999-12-31,Embecta Corp.,1.0,2021-07-15 to 2026-11-30,yes
+1641,GOGO,Gogo Inc,1537054,1.0,same ticker and name 1.00,2022-04-07,9999-12-31,Gogo Inc.,1.0,2017-09-05 to 2026-12-08,yes
+1647,IRWD,Ironwood Pharmaceuticals Inc,1446847,1.0,same ticker and name 1.00,2022-06-17,9999-12-31,IRONWOOD PHARMACEUTICALS INC,1.0,2014-12-16 to 2026-11-18,yes
+1652,APPS,Digital Turbine Inc,317788,1.0,same ticker and name 1.00,2022-06-28,9999-12-31,"Digital Turbine, Inc.",1.0,2011-05-04 to 2026-12-02,yes
+1661,CLFD,Clearfield Inc,796505,1.0,same ticker and name 1.00,2022-08-09,9999-12-31,"Clearfield, Inc.",1.0,2007-12-17 to 2026-12-11,yes
+1665,HPP,Hudson Pacific Properties Inc,1482512,1.0,same ticker and name 1.00,2022-09-16,9999-12-31,"Hudson Pacific Properties, Inc.",1.0,2015-01-12 to 2026-12-07,yes
+1669,LESL,Leslie's Inc,1821806,1.0,"name 1.00, gap 0.41, ticker differs",2022-09-27,9999-12-31,"Leslie's, Inc.",1.0,2020-08-27 to 2026-12-11,yes
+1673,XPER,Xperi Inc,1788999,1.0,same ticker and name 1.00,2022-10-03,9999-12-31,Xperi Inc.,1.0,2021-10-12 to 2026-11-16,yes
+1677,NUS,Nu Skin Enterprises Inc,1021561,1.0,same ticker and name 1.00,2022-11-30,9999-12-31,"NU SKIN ENTERPRISES, INC.",1.0,2013-11-01 to 2026-12-10,yes

@@ -6,9 +6,9 @@ DHI,1997-12-05,2002-02-08,D.R. Horton Inc.,,,,membership_changes.csv replayed
 NRC,1997-12-15,1999-06-18,NAC Re Corp,,,,membership_changes.csv replayed
 USON,1997-12-17,2004-08-20,US Oncology Inc.,,,,membership_changes.csv replayed
 PULS,1997-12-18,2012-10-01,Pulse Electronics Corp,,,,membership_changes.csv replayed
-COO,1997-12-19,2011-03-31,Cooper Companies Inc.,,,,membership_changes.csv replayed
+COO,1997-12-19,2011-03-31,Cooper Companies Inc.,711404,,,membership_changes.csv replayed
 FLMI,1997-12-23,2003-03-12,Fleming Companies Inc.,,,,membership_changes.csv replayed
-INGR,1998-01-01,2007-10-01,Ingredion Inc.,,,,membership_changes.csv replayed
+INGR,1998-01-01,2007-10-01,Ingredion Inc.,1046257,,,membership_changes.csv replayed
 LIN,1998-01-08,2006-02-14,Linens 'n Things Inc.,,,,membership_changes.csv replayed
 INTL(TEL),1998-01-14,2007-08-16,INTERTEL Inc.,,,,membership_changes.csv replayed
 PII,1998-01-14,2010-11-10,Polaris Industries Inc.,,,,membership_changes.csv replayed
@@ -39,10 +39,10 @@ XYLN,1998-03-31,1999-04-02,Xylan Corp,,,,membership_changes.csv replayed
 MWY,1998-04-06,2004-06-30,Midway Games Inc.,,,,membership_changes.csv replayed
 CELL,1998-04-08,2002-02-07,Brightpoint Inc.,,,,membership_changes.csv replayed
 ALOG,1998-04-20,2018-06-21,Analogic Corp,,,,membership_changes.csv replayed
-GGG,1998-04-20,2003-07-01,Graco Inc.,,,,membership_changes.csv replayed
+GGG,1998-04-20,2003-07-01,Graco Inc.,42888,,,membership_changes.csv replayed
 HRBC,1998-04-21,2000-06-16,Harbinger Corp,,,,membership_changes.csv replayed
 FMBI,1998-04-30,2022-02-17,First Midwest Bancorp Inc.,,,,membership_changes.csv replayed
-INCY,1998-04-30,2000-03-31,Incyte Corp,,,,membership_changes.csv replayed
+INCY,1998-04-30,2000-03-31,Incyte Corp,879169,,,membership_changes.csv replayed
 JMED,1998-05-01,2000-08-31,Jones Pharma Inc.,,,,membership_changes.csv replayed
 NYCB,1998-05-14,2001-10-10,New York Community Bancorp,,,,membership_changes.csv replayed
 ZLC,1998-05-14,2014-06-02,Zale Corp,,,,membership_changes.csv replayed
@@ -87,12 +87,12 @@ PSUN,1998-10-22,2004-04-22,Pacific Sunwear California,,,,membership_changes.csv 
 BXM,1998-10-30,2000-12-15,Biomatrix Inc.,,,,membership_changes.csv replayed
 SLOT,1998-11-19,2001-12-28,Anchor Gaming,,,,membership_changes.csv replayed
 NSIT,1998-11-20,9999-12-31,"Insight Enterprises, Inc.",932696,Industrials,Technology Distributors,membership_changes.csv replayed
-TTEK,1998-11-23,2019-07-31,Tetra Tech Inc.,,,,membership_changes.csv replayed
-ORGG,1998-12-01,2002-02-21,Organogenesis Inc.,,,,membership_changes.csv replayed
+TTEK,1998-11-23,2019-07-31,Tetra Tech Inc.,831641,,,membership_changes.csv replayed
+ORGG,1998-12-01,2002-02-21,Organogenesis Inc.,1661181,,,membership_changes.csv replayed
 JEF,1998-12-10,2004-02-26,Jefferies Group LLC,,,,membership_changes.csv replayed
 LSSN,1998-12-10,2000-08-08,Lason Inc.,,,,membership_changes.csv replayed
 MCRL,1998-12-10,2000-04-17,Micrel Inc.,,,,membership_changes.csv replayed
-DY,1998-12-15,2000-11-01,Dycom Industries Inc.,,,,membership_changes.csv replayed
+DY,1998-12-15,2000-11-01,Dycom Industries Inc.,67215,,,membership_changes.csv replayed
 PBKS,1998-12-15,2009-05-25,Provident Bankshares Corp,,,,membership_changes.csv replayed
 MIKL,1999-01-01,2001-04-09,Michael Foods Inc.,,,,membership_changes.csv replayed
 PHCC,1999-01-01,2005-10-14,Priority Healthcare Corp,,,,membership_changes.csv replayed
@@ -100,13 +100,13 @@ POLY,1999-01-01,2000-12-08,Plantronics Inc.,,,,membership_changes.csv replayed
 MAM,1999-01-05,1999-11-12,Maxxim Medical Inc.,,,,membership_changes.csv replayed
 KROL,1999-01-12,2004-07-08,Kroll Inc.,,,,membership_changes.csv replayed
 DRTE,1999-01-14,2007-05-09,Dendrite Int'l Inc.,,,,membership_changes.csv replayed
-FDS,1999-01-25,2008-09-16,Factset Research Systems Inc.,,,,membership_changes.csv replayed
+FDS,1999-01-25,2008-09-16,Factset Research Systems Inc.,1013237,,,membership_changes.csv replayed
 ICO,1999-02-17,2000-05-02,Inacom Corp,,,,membership_changes.csv replayed
 MSX,1999-02-26,2000-11-28,Metaldyne Corp,,,,membership_changes.csv replayed
 TMAS,1999-02-26,2000-04-19,Timco Aviation Services Inc.,,,,membership_changes.csv replayed
 ESL,1999-03-01,2011-07-12,Esterline Technologies Corp,,,,membership_changes.csv replayed
 SGY,1999-03-01,2016-05-02,Stone Energy Corp,,,,membership_changes.csv replayed
-BIIB,1999-03-10,2000-06-15,Biogen Inc.,,,,membership_changes.csv replayed
+BIIB,1999-03-10,2000-06-15,Biogen Inc.,875045,,,membership_changes.csv replayed
 DURA,1999-03-12,2000-11-09,Dura Pharmaceuticals Inc.,,,,membership_changes.csv replayed
 TWR,1999-03-16,2004-10-22,Tower Automotive Inc.,,,,membership_changes.csv replayed
 CKH,1999-03-29,2021-04-09,Seacor Holdings Inc.,,,,membership_changes.csv replayed
@@ -114,7 +114,7 @@ AZPN,1999-03-30,2002-10-11,Aspen Technology Inc.,,,,membership_changes.csv repla
 CHHP,1999-03-30,2009-12-18,C&D Technologies Inc.,,,,membership_changes.csv replayed
 COHM,1999-03-30,2008-03-31,All American Group Inc.,,,,membership_changes.csv replayed
 PRGX,1999-04-02,2005-11-01,PRGX Global Inc.,,,,membership_changes.csv replayed
-SSD,1999-04-02,2020-10-06,Simpson Manufacturing Inc.,,,,membership_changes.csv replayed
+SSD,1999-04-02,2020-10-06,Simpson Manufacturing Inc.,920371,,,membership_changes.csv replayed
 SVGI,1999-04-02,2001-05-21,Silicon Valley Group Inc.,,,,membership_changes.csv replayed
 VAR,1999-04-02,2002-05-14,Varian Medical Systems Inc.,,,,membership_changes.csv replayed
 RSAS,1999-04-27,2001-07-06,RSA Security Inc.,,,,membership_changes.csv replayed
@@ -122,7 +122,7 @@ ZQK,1999-04-27,2015-06-26,Quiksilver Inc.,,,,membership_changes.csv replayed
 DBT,1999-04-30,2000-05-16,DBT Online Inc.,,,,membership_changes.csv replayed
 DSP,1999-04-30,1999-11-17,DSP Communications Inc.,,,,membership_changes.csv replayed
 PWAV,1999-04-30,2000-03-31,Powerwave Technologies Inc.,,,,membership_changes.csv replayed
-SWKS,1999-04-30,2010-07-26,Skyworks Solutions Inc.,,,,membership_changes.csv replayed
+SWKS,1999-04-30,2010-07-26,Skyworks Solutions Inc.,4127,,,membership_changes.csv replayed
 AMES,1999-05-05,2000-12-11,Ames Dept Stores Inc.,,,,membership_changes.csv replayed
 ELK,1999-05-05,2007-02-21,ElkCorp,,,,membership_changes.csv replayed
 CFBX,1999-05-11,2004-10-29,Community First Bankshares,,,,membership_changes.csv replayed
@@ -133,9 +133,9 @@ LNX,1999-05-27,2007-04-03,Lenox Group Inc.,,,,membership_changes.csv replayed
 ATN,1999-06-08,2005-12-01,Action Performance Companies,,,,membership_changes.csv replayed
 URS,1999-06-08,2007-11-15,URS Corp,,,,membership_changes.csv replayed
 WJCO,1999-06-10,2000-10-02,Wesley Jessen Visioncare Inc.,,,,membership_changes.csv replayed
-TBI,1999-06-11,9999-12-31,TrueBlue Inc.,,,,membership_changes.csv replayed
+TBI,1999-06-11,9999-12-31,TrueBlue Inc.,768899,,,membership_changes.csv replayed
 EWB,1999-06-15,2001-05-28,E. W. Blanch Holdings Inc.,,,,membership_changes.csv replayed
-FOSL,1999-06-18,2009-06-29,Fossil Group Inc.,,,,membership_changes.csv replayed
+FOSL,1999-06-18,2009-06-29,Fossil Group Inc.,883569,,,membership_changes.csv replayed
 VSIO,1999-06-18,2000-01-07,Visio Corp,,,,membership_changes.csv replayed
 UNFI,1999-06-29,2012-12-21,United Natural Foods Inc,1020859,Consumer Staples,Food Retail,membership_changes.csv replayed
 BBOX,1999-07-05,2017-11-29,Black Box Corp,,,,membership_changes.csv replayed
@@ -145,7 +145,7 @@ SEC,1999-07-07,2000-11-20,Specialty Equipment Companies,,,,membership_changes.cs
 AVCT,1999-07-08,2000-06-30,Avocent Corp,,,,membership_changes.csv replayed
 CLFY,1999-07-13,2000-03-16,Clarify Inc.,,,,membership_changes.csv replayed
 EDGW,1999-07-16,2001-07-06,Edgewater Technology Inc.,,,,membership_changes.csv replayed
-PFGC,1999-07-19,2008-05-27,Performance Food Group,,,,membership_changes.csv replayed
+PFGC,1999-07-19,2008-05-27,Performance Food Group,1618673,,,membership_changes.csv replayed
 RMDY,1999-07-22,2001-08-27,Remedy Corp,,,,membership_changes.csv replayed
 NWE,1999-07-28,2003-07-28,Northwestern Corp,,,,membership_changes.csv replayed
 IRIC,1999-08-17,2003-01-27,Information Resources Inc.,,,,membership_changes.csv replayed
@@ -165,11 +165,11 @@ MEH,1999-09-23,2003-03-19,Midwest Air Group Inc.,,,,membership_changes.csv repla
 GPI,1999-09-27,9999-12-31,"Group 1 Automotive, Inc.",1031203,Consumer Discretionary,Automotive Retail,membership_changes.csv replayed
 AJRD,1999-10-01,9999-12-31,Aerojet Rocketdyne Holdings,,,,membership_changes.csv replayed
 CCRD,1999-10-01,2005-06-08,Concord Communications Inc.,,,,membership_changes.csv replayed
-MMS,1999-10-01,2015-03-11,Maximus Inc.,,,,membership_changes.csv replayed
+MMS,1999-10-01,2015-03-11,Maximus Inc.,1032220,,,membership_changes.csv replayed
 OMN,1999-10-01,2008-10-27,Omnova Solutions Inc.,,,,membership_changes.csv replayed
-CPRT,1999-10-15,2002-01-31,Copart Inc.,,,,membership_changes.csv replayed
+CPRT,1999-10-15,2002-01-31,Copart Inc.,900075,,,membership_changes.csv replayed
 TGX,1999-10-15,2010-06-01,Theragenics Corp,,,,membership_changes.csv replayed
-WTS,1999-10-18,2022-01-31,Watts Water Technologies Inc.,,,,membership_changes.csv replayed
+WTS,1999-10-18,2022-01-31,Watts Water Technologies Inc.,795403,,,membership_changes.csv replayed
 WTSL,1999-10-18,2004-08-31,Wet Seal Inc.,,,,membership_changes.csv replayed
 ADVP,1999-10-21,2002-05-10,AdvancePCS,,,,membership_changes.csv replayed
 CPWM,1999-10-21,2007-10-31,Cost Plus Inc.,,,,membership_changes.csv replayed
@@ -184,12 +184,12 @@ VRTY,1999-11-05,2005-12-29,Verity Inc.,,,,membership_changes.csv replayed
 IFIN,1999-11-12,2000-12-12,Investors Financial Services Corp,,,,membership_changes.csv replayed
 MRX,1999-11-12,2006-03-31,Medicis Pharmaceut Corp,,,,membership_changes.csv replayed
 MROI,1999-11-17,2006-09-18,MRO Software Inc.,,,,membership_changes.csv replayed
-AXTI,1999-11-23,2002-10-11,AXT Inc.,,,,membership_changes.csv replayed
+AXTI,1999-11-23,2002-10-11,AXT Inc.,1051627,,,membership_changes.csv replayed
 CBXC,1999-11-23,2000-06-30,Cybex Computer Prods,,,,membership_changes.csv replayed
-RMD,1999-11-25,2006-09-29,Resmed Inc.,,,,membership_changes.csv replayed
+RMD,1999-11-25,2006-09-29,Resmed Inc.,943819,,,membership_changes.csv replayed
 THQI,1999-11-25,2012-02-03,THQ Inc.,,,,membership_changes.csv replayed
 EAGL(EGL),1999-11-29,2000-10-02,EGL Inc.,,,,membership_changes.csv replayed
-TECH,1999-12-01,2004-11-30,Bio-Techne Corp,,,,membership_changes.csv replayed
+TECH,1999-12-01,2004-11-30,Bio-Techne Corp,842023,,,membership_changes.csv replayed
 HLX,1999-12-08,2008-07-09,"Helix Energy Solutions Group, Inc.",866829,Energy,Oil & Gas Equipment & Services,membership_changes.csv replayed
 PCLE,1999-12-17,2005-08-09,Pinnacle Systems Inc.,,,,membership_changes.csv replayed
 NDN,1999-12-22,2002-02-12,99 Cents Only Stores,,,,membership_changes.csv replayed
@@ -197,24 +197,24 @@ ATW,1999-12-28,2009-12-18,Atwood Oceanics,,,,membership_changes.csv replayed
 CNMD,1999-12-30,9999-12-31,CONMED Corporation,816956,Health Care,Health Care Equipment,membership_changes.csv replayed
 ESND,1999-12-30,2019-02-01,Essendant Inc.,,,,membership_changes.csv replayed
 GPSI,1999-12-30,2001-03-28,Great Plains Software Inc.,,,,membership_changes.csv replayed
-TDY,1999-12-30,2015-02-18,Teledyne Technologies Inc.,,,,membership_changes.csv replayed
+TDY,1999-12-30,2015-02-18,Teledyne Technologies Inc.,1094285,,,membership_changes.csv replayed
 AIPC,2000-01-03,2006-12-19,Amer Italian Pasta Co,,,,membership_changes.csv replayed
 SRCP,2000-01-05,2006-06-01,Sourcecorp Inc.,,,,membership_changes.csv replayed
 ACTL,2000-01-07,2010-11-01,Actel Corp,,,,membership_changes.csv replayed
-JAKK,2000-01-07,2014-06-27,JAKKS Pacific Inc.,,,,membership_changes.csv replayed
+JAKK,2000-01-07,2014-06-27,JAKKS Pacific Inc.,1009829,,,membership_changes.csv replayed
 BERW,2000-01-11,2000-09-29,Beringer Wine Estates,,,,membership_changes.csv replayed
 NDB,2000-01-13,2000-11-21,National Disc Brokers Inc.,,,,membership_changes.csv replayed
 SIB,2000-01-13,2004-04-12,Staten Island Bancorp Inc.,,,,membership_changes.csv replayed
-STLD,2000-01-13,2004-12-17,Steel Dynamics Inc.,,,,membership_changes.csv replayed
-LII,2000-01-21,2009-03-03,Lennox International Inc.,,,,membership_changes.csv replayed
+STLD,2000-01-13,2004-12-17,Steel Dynamics Inc.,1022671,,,membership_changes.csv replayed
+LII,2000-01-21,2009-03-03,Lennox International Inc.,1069202,,,membership_changes.csv replayed
 FLTW,2000-01-28,2008-10-21,Fleetwood Enterprises Inc.,,,,membership_changes.csv replayed
 FWLT,2000-01-28,2002-01-16,Foster Wheeler AG,,,,membership_changes.csv replayed
 VOXX,2000-01-28,2016-10-07,VOXX International Corp,,,,membership_changes.csv replayed
 MRCY,2000-01-31,2019-10-07,Mercury Systems,1049521,Industrials,Electrical Components & Equipment,membership_changes.csv replayed
-HAIN,2000-02-07,2013-12-23,Hain Celestial Group Inc.,,,,membership_changes.csv replayed
+HAIN,2000-02-07,2013-12-23,Hain Celestial Group Inc.,910406,,,membership_changes.csv replayed
 SFPI,2000-02-08,2004-05-17,Salton Inc.,,,,membership_changes.csv replayed
 SKP,2000-02-08,2008-06-30,SCPIE Holdings Inc.,,,,membership_changes.csv replayed
-RLI,2000-02-09,2019-12-04,RLI Corp,,,,membership_changes.csv replayed
+RLI,2000-02-09,2019-12-04,RLI Corp,84246,,,membership_changes.csv replayed
 APN,2000-02-10,2005-10-20,Applica Inc.,,,,membership_changes.csv replayed
 COHU,2000-02-15,9999-12-31,"Cohu, Inc.",21535,Information Technology,Semiconductor Materials & Equipment,membership_changes.csv replayed
 MATR,2000-02-15,2001-06-14,Mattersight Corp,,,,membership_changes.csv replayed
@@ -222,7 +222,7 @@ AGS,2000-02-23,2001-02-01,Saga Systems Inc.,,,,membership_changes.csv replayed
 DEL,2000-02-23,2018-02-20,Deltic Timber Corp,,,,membership_changes.csv replayed
 ABNK,2000-02-29,2005-12-02,Amegy Bancorporation Inc.,,,,membership_changes.csv replayed
 CUNO,2000-03-08,2005-08-02,Cuno Inc.,,,,membership_changes.csv replayed
-SR,2000-03-08,2019-02-14,Spire Inc.,,,,membership_changes.csv replayed
+SR,2000-03-08,2019-02-14,Spire Inc.,1126956,,,membership_changes.csv replayed
 MDS,2000-03-16,2012-04-24,Midas Inc.,,,,membership_changes.csv replayed
 MOR,2000-03-23,2001-03-30,Morgan Keegan Inc.,,,,membership_changes.csv replayed
 RSYS,2000-03-27,2013-09-27,Radisys Corp,,,,membership_changes.csv replayed
@@ -231,7 +231,7 @@ VTS,2000-03-29,2007-01-15,Veritas DGC Inc.,,,,membership_changes.csv replayed
 LD,2000-03-31,2001-10-31,Louis Dreyfus Natural Gas,,,,membership_changes.csv replayed
 PBY,2000-03-31,2016-02-02,Pep Boys,,,,membership_changes.csv replayed
 SRT,2000-03-31,2011-06-30,Startek Inc.,,,,membership_changes.csv replayed
-OSK,2000-04-07,2006-04-21,Oshkosh Corp,,,,membership_changes.csv replayed
+OSK,2000-04-07,2006-04-21,Oshkosh Corp,775158,,,membership_changes.csv replayed
 ARJ,2000-04-17,2011-10-19,Arch Chemicals Inc.,,,,membership_changes.csv replayed
 POOL,2000-04-17,2016-01-26,Pool Corporation,945841,Consumer Discretionary,Distributors,membership_changes.csv replayed
 EPRE,2000-04-18,2002-09-30,ePresence Inc.,,,,membership_changes.csv replayed
@@ -240,7 +240,7 @@ PTEC,2000-04-19,2010-11-19,Phoenix Technologies Ltd,,,,membership_changes.csv re
 SCTC,2000-04-19,2004-02-12,Systems & Computer Tech Corp,,,,membership_changes.csv replayed
 NSP,2000-04-21,2018-11-16,Insperity,1000753,Industrials,Human Resource & Employment Services,membership_changes.csv replayed
 UNS,2000-04-26,2014-08-15,UNS Energy Corp,,,,membership_changes.csv replayed
-NVR,2000-05-02,2007-04-04,NVR Inc.,,,,membership_changes.csv replayed
+NVR,2000-05-02,2007-04-04,NVR Inc.,906163,,,membership_changes.csv replayed
 VTRU,2000-05-02,2007-08-16,Vertrue Inc.,,,,membership_changes.csv replayed
 SHAW,2000-05-04,2008-05-30,Shaw Group Inc.,,,,membership_changes.csv replayed
 UGI,2000-05-09,2008-10-01,UGI Corp,,,,membership_changes.csv replayed
@@ -268,7 +268,7 @@ BRKT,2000-07-20,2005-10-20,Brooktrout Inc.,,,,membership_changes.csv replayed
 AVA,2000-07-25,9999-12-31,Avista Corporation,104918,Utilities,Multi-Utilities,membership_changes.csv replayed
 SCOO,2000-07-26,2012-01-17,School Specialty Inc.,,,,membership_changes.csv replayed
 FTUS,2000-07-27,2002-10-11,Factory 2-U Stores Inc.,,,,membership_changes.csv replayed
-FWRD,2000-07-27,9999-12-31,Forward Air Corp,,,,membership_changes.csv replayed
+FWRD,2000-07-27,9999-12-31,Forward Air Corp,912728,,,membership_changes.csv replayed
 RVSI,2000-07-27,2001-05-31,Acuity Cimatrix Inc.,,,,membership_changes.csv replayed
 APW,2000-07-31,2002-01-01,APW Ltd,,,,membership_changes.csv replayed
 GBCB,2000-08-02,2003-10-20,GBC Bancorp,,,,membership_changes.csv replayed
@@ -300,12 +300,12 @@ SR(REG),2000-10-31,2012-04-30,Standard Register Co,,,,membership_changes.csv rep
 HLIT,2000-11-01,9999-12-31,Harmonic Inc.,851310,Information Technology,Communications Equipment,membership_changes.csv replayed
 PCTI,2000-11-02,2014-05-30,PCTEL Inc.,,,,membership_changes.csv replayed
 IHI,2000-11-03,2004-11-29,Information Holdings Inc.,,,,membership_changes.csv replayed
-EWBC,2000-11-07,2010-12-17,East West Bancorp Inc.,,,,membership_changes.csv replayed
+EWBC,2000-11-07,2010-12-17,East West Bancorp Inc.,1069157,,,membership_changes.csv replayed
 RNBO,2000-11-07,2004-03-15,Rainbow Technologies Inc.,,,,membership_changes.csv replayed
 AORT,2000-11-09,9999-12-31,Artivion,784199,Health Care,Health Care Equipment,membership_changes.csv replayed
 KEI,2000-11-09,2010-12-08,Keithley Instruments Inc.,,,,membership_changes.csv replayed
 LFG,2000-11-16,2008-11-28,Landamerica Financial Group,,,,membership_changes.csv replayed
-KOPN,2000-11-20,2019-09-20,Kopin Corp,,,,membership_changes.csv replayed
+KOPN,2000-11-20,2019-09-20,Kopin Corp,771266,,,membership_changes.csv replayed
 DPMI,2000-11-21,2005-04-25,DuPont Photomasks Inc.,,,,membership_changes.csv replayed
 BELM,2000-11-28,2008-03-18,Bell Microproducts Inc.,,,,membership_changes.csv replayed
 RADS,2000-11-28,2011-08-24,Radiant Systems Inc.,,,,membership_changes.csv replayed
@@ -322,9 +322,9 @@ RML,2000-12-11,2006-08-01,Russell Corp,,,,membership_changes.csv replayed
 SMI,2000-12-11,2001-09-05,Springs Industries,,,,membership_changes.csv replayed
 SYD,2000-12-11,2006-05-15,Sybron Dental Specialties,,,,membership_changes.csv replayed
 ULTE,2000-12-11,2004-09-20,Ultimate Electronics Inc.,,,,membership_changes.csv replayed
-AEIS,2000-12-12,9999-12-31,Advanced Energy Industries,,,,membership_changes.csv replayed
+AEIS,2000-12-12,9999-12-31,Advanced Energy Industries,927003,,,membership_changes.csv replayed
 AIND,2000-12-12,2001-11-20,Arnold Industries Inc.,,,,membership_changes.csv replayed
-GCO,2000-12-12,9999-12-31,Genesco Inc.,,,,membership_changes.csv replayed
+GCO,2000-12-12,9999-12-31,Genesco Inc.,18498,,,membership_changes.csv replayed
 MAG,2000-12-12,2010-06-30,Magnetek Inc.,,,,membership_changes.csv replayed
 VSEA,2000-12-12,2011-03-04,Varian Semiconductor Equipment,,,,membership_changes.csv replayed
 WLM,2000-12-12,2007-03-30,Wellman Inc.,,,,membership_changes.csv replayed
@@ -342,7 +342,7 @@ ACLS,2001-01-01,2009-03-03,"Axcelis Technologies, Inc.",1113232,Information Tech
 FFED,2001-01-10,2009-01-01,Firstfed Financial Corp,,,,membership_changes.csv replayed
 CANI,2001-01-16,2007-03-30,Carreker Corp,,,,membership_changes.csv replayed
 UCBH,2001-01-29,2009-11-10,UCBH Holdings Inc.,,,,membership_changes.csv replayed
-GPN,2001-01-31,2007-01-09,Global Payments Inc.,,,,membership_changes.csv replayed
+GPN,2001-01-31,2007-01-09,Global Payments Inc.,1123360,,,membership_changes.csv replayed
 BFTH,2001-02-01,2006-09-29,Bally Total Fitness Holding Corp,,,,membership_changes.csv replayed
 LENS,2001-02-06,2004-09-28,Concord Camera Corp,,,,membership_changes.csv replayed
 BRKS,2001-02-14,2021-01-06,Brooks Automation Inc.,,,,membership_changes.csv replayed
@@ -355,7 +355,7 @@ ARQL,2001-03-08,2014-05-28,Arqule Inc.,,,,membership_changes.csv replayed
 MAPS,2001-03-08,2007-04-18,MapInfo Corp,,,,membership_changes.csv replayed
 CHUX,2001-03-22,2012-04-02,O'Charley's Inc.,,,,membership_changes.csv replayed
 POWI,2001-03-22,2006-08-01,Power Integrations,833640,Information Technology,Semiconductors,membership_changes.csv replayed
-HAE,2001-03-28,2018-06-15,Haemonetics Corp,,,,membership_changes.csv replayed
+HAE,2001-03-28,2018-06-15,Haemonetics Corp,313143,,,membership_changes.csv replayed
 ARB,2001-03-30,2013-09-27,Arbitron Inc.,,,,membership_changes.csv replayed
 ELNT,2001-03-30,2002-05-14,Elantec Semiconductor Inc.,,,,membership_changes.csv replayed
 IMDC,2001-03-30,2004-06-30,Inamed Corp,,,,membership_changes.csv replayed
@@ -374,13 +374,13 @@ KSU,2001-05-23,2007-12-06,Kansas City Southern,,,,membership_changes.csv replaye
 SBSE,2001-05-23,2006-06-07,SBS Technologies Inc.,,,,membership_changes.csv replayed
 CBK,2001-05-28,2015-09-25,Christopher & Banks Corp,,,,membership_changes.csv replayed
 PHLY,2001-05-31,2008-07-14,Philadelphia Consolidated Holding,,,,membership_changes.csv replayed
-AMFH,2001-06-05,2003-02-17,American Financial Holdings,,,,membership_changes.csv replayed
-WWD,2001-06-08,2008-12-18,Woodward Inc.,,,,membership_changes.csv replayed
+AMFH,2001-06-05,2003-02-17,American Financial Holdings,1042046,,,membership_changes.csv replayed
+WWD,2001-06-08,2008-12-18,Woodward Inc.,108312,,,membership_changes.csv replayed
 CATT,2001-06-14,2009-06-23,Catapult Communications Corp,,,,membership_changes.csv replayed
 SRDX,2001-06-21,9999-12-31,Surmodics Inc.,,,,membership_changes.csv replayed
 FIF,2001-06-29,2010-02-18,Financial Federal Corp,,,,membership_changes.csv replayed
 CENX,2001-07-06,9999-12-31,Century Aluminum Company,949157,Materials,Aluminum,membership_changes.csv replayed
-RYI,2001-07-06,2007-10-18,Ryerson Holding Corp,,,,membership_changes.csv replayed
+RYI,2001-07-06,2007-10-18,Ryerson Holding Corp,1481582,,,membership_changes.csv replayed
 STAR(LON),2001-07-06,2006-12-13,Lone Star Steakhouse Saloon,,,,membership_changes.csv replayed
 FRC,2001-07-11,2007-09-21,First Republic Bank,,,,membership_changes.csv replayed
 BEI,2001-07-18,2005-08-30,BEI Technologies Inc.,,,,membership_changes.csv replayed
@@ -388,7 +388,7 @@ PENG,2001-07-18,2004-07-22,"Penguin Solutions, Inc.",1616533,Information Technol
 TTWO,2001-07-31,2017-03-17,Take-Two Interactive,,,,membership_changes.csv replayed
 EVG,2001-08-01,2004-09-28,Evergreen Resources,,,,membership_changes.csv replayed
 UNT,2001-08-02,2008-10-30,Unit Corp,,,,membership_changes.csv replayed
-TKR,2001-08-06,2005-08-29,Timken Co,,,,membership_changes.csv replayed
+TKR,2001-08-06,2005-08-29,Timken Co,98362,,,membership_changes.csv replayed
 TWAV,2001-08-07,2002-09-30,Therma Wave Inc.,,,,membership_changes.csv replayed
 TGI,2001-08-22,2011-05-31,Triumph Group Inc.,,,,membership_changes.csv replayed
 AGY,2001-08-27,2005-10-03,Argosy Gaming Co,,,,membership_changes.csv replayed
@@ -398,21 +398,21 @@ CRR,2001-09-20,2011-04-27,Carbo Ceramics Inc.,,,,membership_changes.csv replayed
 MKT,2001-10-05,2005-04-15,Advanced Marketing Services,,,,membership_changes.csv replayed
 STC,2001-10-05,9999-12-31,Stewart Information Services Corporation,94344,Financials,Property & Casualty Insurance,membership_changes.csv replayed
 CLP,2001-10-09,2013-10-01,Colonial Properties Trust,,,,membership_changes.csv replayed
-KRC,2001-10-09,2013-02-28,Kilroy Realty Corp,,,,membership_changes.csv replayed
+KRC,2001-10-09,2013-02-28,Kilroy Realty Corp,1025996,,,membership_changes.csv replayed
 SHU,2001-10-09,2006-08-22,Shurgard Storage Centers,,,,membership_changes.csv replayed
 EE,2001-10-10,2020-07-31,El Paso Electric Co,,,,membership_changes.csv replayed
 MINI,2001-10-10,2020-06-30,Mobile Mini Inc.,,,,membership_changes.csv replayed
 TWB,2001-10-31,2009-11-26,Tween Brands Inc.,,,,membership_changes.csv replayed
-WCN,2001-10-31,2008-12-01,Waste Connections Inc.,,,,membership_changes.csv replayed
+WCN,2001-10-31,2008-12-01,Waste Connections Inc.,1318220,,,membership_changes.csv replayed
 BPFH,2001-11-02,2021-07-06,Boston Private Financial Holdings,,,,membership_changes.csv replayed
-EME,2001-11-02,2016-06-30,Emcor Group,,,,membership_changes.csv replayed
+EME,2001-11-02,2016-06-30,Emcor Group,105634,,,membership_changes.csv replayed
 VAS,2001-11-15,2007-06-20,Viasys Healthcare Inc.,,,,membership_changes.csv replayed
 PLFE,2001-11-20,2013-01-01,Presidential Life Corp,,,,membership_changes.csv replayed
 TLGD,2001-11-20,2011-05-05,Tollgrade Communications Inc.,,,,membership_changes.csv replayed
 RTEC,2001-11-28,2019-10-25,Rudolph Technologies Inc.,,,,membership_changes.csv replayed
-AYI,2001-11-30,2010-06-25,Acuity Brands Inc.,,,,membership_changes.csv replayed
+AYI,2001-11-30,2010-06-25,Acuity Brands Inc.,1144215,,,membership_changes.csv replayed
 IGI,2001-11-30,2005-10-17,Imagistics International Inc.,,,,membership_changes.csv replayed
-MANH,2001-12-06,2015-06-10,Manhattan Associates Inc.,,,,membership_changes.csv replayed
+MANH,2001-12-06,2015-06-10,Manhattan Associates Inc.,1056696,,,membership_changes.csv replayed
 NETE,2001-12-14,2004-11-23,Netegrity Inc.,,,,membership_changes.csv replayed
 VECO,2001-12-28,9999-12-31,Veeco Instruments Inc.,103145,Information Technology,Semiconductor Materials & Equipment,membership_changes.csv replayed
 LNCE,2002-01-01,2016-02-24,Snyders-Lance Inc.,,,,membership_changes.csv replayed
@@ -421,13 +421,13 @@ DRS,2002-01-16,2006-01-30,DRS Technologies Inc.,,,,membership_changes.csv replay
 EFD,2002-01-31,2007-09-12,eFunds Corp,,,,membership_changes.csv replayed
 PLNR,2002-02-07,2008-07-31,Planar Systems Inc.,,,,membership_changes.csv replayed
 FRED,2002-02-08,2018-06-01,Fred's Inc.,,,,membership_changes.csv replayed
-CW,2002-02-12,2016-01-29,Curtiss-Wright Corp,,,,membership_changes.csv replayed
+CW,2002-02-12,2016-01-29,Curtiss-Wright Corp,26324,,,membership_changes.csv replayed
 ANSS,2002-02-21,2008-07-31,Ansys Inc.,,,,membership_changes.csv replayed
 BSTE,2002-02-21,2007-06-25,Biosite Inc.,,,,membership_changes.csv replayed
 EDO,2002-03-01,2007-12-20,EDO Corp,,,,membership_changes.csv replayed
 UCI,2002-03-26,2006-03-29,Healthmarkets Inc.,,,,membership_changes.csv replayed
 SCFS,2002-04-18,2004-07-23,Seacoast Financial Services,,,,membership_changes.csv replayed
-ESS,2002-04-24,2008-09-12,Essex Property Trust,,,,membership_changes.csv replayed
+ESS,2002-04-24,2008-09-12,Essex Property Trust,920522,,,membership_changes.csv replayed
 PLCE,2002-04-24,9999-12-31,Children's Place Inc.,,,,membership_changes.csv replayed
 SHFL,2002-04-24,2013-11-28,SHFL Entertainment Inc.,,,,membership_changes.csv replayed
 FTO,2002-05-01,2007-02-01,Frontier Oil Corp,,,,membership_changes.csv replayed
@@ -439,7 +439,7 @@ DSPG,2002-05-14,2021-12-01,DSP Group Inc.,,,,membership_changes.csv replayed
 SRNA,2002-06-04,2006-03-09,Serena Software Inc.,,,,membership_changes.csv replayed
 HVT,2002-06-12,9999-12-31,Haverty Furniture,,,,membership_changes.csv replayed
 ICUI,2002-06-12,2018-03-18,ICU Medical,883984,Health Care,Health Care Supplies,membership_changes.csv replayed
-JILL,2002-06-12,2006-05-01,J. Jill Group Inc.,,,,membership_changes.csv replayed
+JILL,2002-06-12,2006-05-01,J. Jill Group Inc.,1687932,,,membership_changes.csv replayed
 TALX,2002-06-12,2007-05-15,Talx Corp,,,,membership_changes.csv replayed
 EYE(ADV),2002-06-28,2005-05-30,Advanced Medical Optics Inc.,,,,membership_changes.csv replayed
 JDAS,2002-06-28,2012-12-13,JDA Software Group Inc.,,,,membership_changes.csv replayed
@@ -459,7 +459,7 @@ XEC,2002-09-30,2007-01-03,Cimarex Energy Co,,,,membership_changes.csv replayed
 HYDL,2002-10-11,2007-05-07,Hydril Co,,,,membership_changes.csv replayed
 KNX,2002-10-11,2017-07-11,Knight Transportation Inc.,,,,membership_changes.csv replayed
 NEWC,2002-10-11,2007-03-07,New Century Financial Corp,,,,membership_changes.csv replayed
-WTFC,2002-10-11,2017-03-31,Wintrust Financial Corp,,,,membership_changes.csv replayed
+WTFC,2002-10-11,2017-03-31,Wintrust Financial Corp,1015328,,,membership_changes.csv replayed
 WYPT,2002-11-06,2005-01-21,Waypoint Financial Corp,,,,membership_changes.csv replayed
 GISX,2002-11-14,2007-05-08,Global Imaging Systems,,,,membership_changes.csv replayed
 CIMA,2002-12-06,2004-08-13,Cima Labs Inc.,,,,membership_changes.csv replayed
@@ -485,7 +485,7 @@ POSS,2003-03-13,2008-03-25,Possis Medical Inc.,,,,membership_changes.csv replaye
 NLS,2003-03-19,2010-11-22,Nautilus Inc.,,,,membership_changes.csv replayed
 SKE,2003-03-27,2005-12-13,Spinnaker Exploration Co,,,,membership_changes.csv replayed
 FLO,2003-03-28,2008-11-18,Flowers Foods,1128928,Consumer Staples,Packaged Foods & Meats,membership_changes.csv replayed
-CNC,2003-04-23,2014-09-03,Centene Corp,,,,membership_changes.csv replayed
+CNC,2003-04-23,2014-09-03,Centene Corp,1071739,,,membership_changes.csv replayed
 MOVI,2003-04-23,2006-03-13,Movie Gallery Inc.,,,,membership_changes.csv replayed
 RBNC,2003-04-23,2007-01-02,Republic Bancorp,,,,membership_changes.csv replayed
 URBN,2003-04-23,2004-08-31,"Urban Outfitters, Inc.",912615,Consumer Discretionary,Apparel Retail,membership_changes.csv replayed
@@ -505,7 +505,7 @@ UMPQ,2003-10-20,2014-04-18,Umpqua Holdings Corp,,,,membership_changes.csv replay
 GTRC,2003-10-31,2007-10-10,Guitar Center Inc.,,,,membership_changes.csv replayed
 MANT,2003-10-31,2008-11-21,Mantech Int'l Corp,,,,membership_changes.csv replayed
 USPI,2003-11-12,2007-04-18,United Surgical Partners,,,,membership_changes.csv replayed
-MOGA,2003-12-09,9999-12-31,Moog Inc.,,,,membership_changes.csv replayed
+MOGA,2003-12-09,9999-12-31,Moog Inc.,67887,,,membership_changes.csv replayed
 GLDB,2003-12-11,2006-04-03,Gold Banc Corp Inc.,,,,membership_changes.csv replayed
 TRDO,2003-12-29,2006-04-04,Intrado Inc.,,,,membership_changes.csv replayed
 PIPR,2004-01-01,9999-12-31,Piper Sandler Companies,1230245,Financials,Investment Banking & Brokerage,membership_changes.csv replayed
@@ -513,7 +513,7 @@ MTH,2004-01-21,9999-12-31,Meritage Homes Corporation,833079,Consumer Discretiona
 BLUD,2004-02-06,2009-01-19,Immucor Inc.,,,,membership_changes.csv replayed
 NNN,2004-02-10,2011-12-07,National Retail Properties,,,,membership_changes.csv replayed
 DAKT,2004-02-12,2021-11-15,Daktronics Inc.,,,,membership_changes.csv replayed
-CRS,2004-02-26,2007-06-13,Carpenter Technology Corp,,,,membership_changes.csv replayed
+CRS,2004-02-26,2007-06-13,Carpenter Technology Corp,17843,,,membership_changes.csv replayed
 EAGL(EGL),2004-02-26,2007-08-02,EGL Inc.,,,,membership_changes.csv replayed
 ITG,2004-02-26,2019-03-06,Investment Technology Group,,,,membership_changes.csv replayed
 SNBR,2004-02-26,2008-11-21,Sleep Number Corp,,,,membership_changes.csv replayed
@@ -525,17 +525,17 @@ BIOL,2004-04-01,2009-01-01,Biolase Inc.,,,,membership_changes.csv replayed
 LFUS,2004-04-12,2016-11-28,Littelfuse Inc.,,,,membership_changes.csv replayed
 MGAM,2004-04-22,2014-12-23,Multimedia Games Holding Co,,,,membership_changes.csv replayed
 HIBB,2004-04-27,9999-12-31,Hibbett Sports Inc.,,,,membership_changes.csv replayed
-LIVN,2004-04-28,2015-10-07,Livanova Plc,,,,membership_changes.csv replayed
+LIVN,2004-04-28,2015-10-07,Livanova Plc,1639691,,,membership_changes.csv replayed
 SCSC,2004-04-29,9999-12-31,"ScanSource, Inc.",918965,Information Technology,Technology Distributors,membership_changes.csv replayed
 LDG,2004-04-30,2008-10-15,Longs Drug Stores Corp,,,,membership_changes.csv replayed
 PRA,2004-05-11,9999-12-31,ProAssurance Corp,,,,membership_changes.csv replayed
 ISSX,2004-05-14,2006-10-23,Internet Security Systems,,,,membership_changes.csv replayed
 WRLD,2004-05-17,9999-12-31,World Acceptance Corporation,108385,Financials,Consumer Finance,membership_changes.csv replayed
-SPB,2004-05-18,2008-12-01,Spectrum Brands Holdings Inc.,,,,membership_changes.csv replayed
-EPR,2004-06-03,2016-01-18,EPR Properties,,,,membership_changes.csv replayed
+SPB,2004-05-18,2008-12-01,Spectrum Brands Holdings Inc.,109177,,,membership_changes.csv replayed
+EPR,2004-06-03,2016-01-18,EPR Properties,1045450,,,membership_changes.csv replayed
 SAFM,2004-06-17,2017-09-25,Sanderson Farms Inc.,,,,membership_changes.csv replayed
 LABS,2004-06-24,2005-10-27,Labone Inc.,,,,membership_changes.csv replayed
-BBX,2004-06-30,2009-02-20,BBX Capital Corp,,,,membership_changes.csv replayed
+BBX,2004-06-30,2009-02-20,BBX Capital Corp,1814974,,,membership_changes.csv replayed
 DGIN,2004-06-30,2007-02-07,Digital Insight Corp,,,,membership_changes.csv replayed
 VVI,2004-07-07,9999-12-31,Viad Corp,,,,membership_changes.csv replayed
 LSI,2004-07-08,2015-08-21,Life Storage Inc.,,,,membership_changes.csv replayed
@@ -545,7 +545,7 @@ PVTB,2004-07-22,2016-02-29,PrivateBancorp Inc.,,,,membership_changes.csv replaye
 BDY,2004-07-23,2008-02-21,Bradley Pharmaceuticl,,,,membership_changes.csv replayed
 ACO,2004-07-30,2014-05-09,Amcol International Corp,,,,membership_changes.csv replayed
 DJO,2004-08-13,2007-11-20,DJO Inc.,,,,membership_changes.csv replayed
-SYNA,2004-08-20,2015-07-20,Synaptics Inc.,,,,membership_changes.csv replayed
+SYNA,2004-08-20,2015-07-20,Synaptics Inc.,817720,,,membership_changes.csv replayed
 CBU,2004-08-31,9999-12-31,"Community Bank System, Inc.",723188,Financials,Regional Banks,membership_changes.csv replayed
 KNSY,2004-08-31,2012-06-15,Kensey Nash Corp,,,,membership_changes.csv replayed
 ALE,2004-09-20,2018-03-06,Allete Inc.,,,,membership_changes.csv replayed
@@ -556,7 +556,7 @@ HOPE,2004-10-06,9999-12-31,"Hope Bancorp, Inc.",1128361,Financials,Regional Bank
 AMED,2004-10-22,2019-02-20,Amedisys Inc.,,,,membership_changes.csv replayed
 PKY(OLD),2004-10-29,2016-10-05,Parkway Properties Inc. (Old),,,,membership_changes.csv replayed
 CRO,2004-11-12,2005-09-27,CRT Properties Inc.,,,,membership_changes.csv replayed
-GME,2004-11-12,2005-10-07,Gamestop Corp,,,,membership_changes.csv replayed
+GME,2004-11-12,2005-10-07,Gamestop Corp,1326380,,,membership_changes.csv replayed
 PDGI,2004-11-12,2008-12-16,Pharmanet Development Group,,,,membership_changes.csv replayed
 ATRS,2004-11-23,2007-04-06,Altiris Inc.,,,,membership_changes.csv replayed
 NP,2004-11-29,2022-07-04,Neenah Paper Inc.,,,,membership_changes.csv replayed
@@ -571,7 +571,7 @@ PVA,2005-02-22,2015-11-17,Penn Virginia Corp,,,,membership_changes.csv replayed
 FINL,2005-03-11,2018-06-15,Finish Line Inc.,,,,membership_changes.csv replayed
 IPCC,2005-03-22,2018-07-05,Infinity Property & Casualty Corp,,,,membership_changes.csv replayed
 IPMT,2005-04-15,2006-05-05,iPayment Inc.,,,,membership_changes.csv replayed
-NTGR,2005-04-15,9999-12-31,Netgear Inc.,,,,membership_changes.csv replayed
+NTGR,2005-04-15,9999-12-31,Netgear Inc.,1122904,,,membership_changes.csv replayed
 DITC,2005-04-25,2008-08-20,Ditech Networks Inc.,,,,membership_changes.csv replayed
 HCSG,2005-04-29,2018-02-04,"Healthcare Services Group, Inc.",731012,Industrials,Environmental & Facilities Services,membership_changes.csv replayed
 CPF,2005-05-13,2009-11-09,Central Pacific Financial Corp.,701347,Financials,Regional Banks,membership_changes.csv replayed
@@ -580,20 +580,20 @@ ODFL,2005-05-24,2013-12-20,Old Dominion Freight,,,,membership_changes.csv replay
 PEET,2005-05-24,2012-10-26,Peet's Coffee & Tea Inc.,,,,membership_changes.csv replayed
 AKR,2005-05-25,9999-12-31,Acadia Realty Trust,899629,Real Estate,Retail REITs,membership_changes.csv replayed
 ANSI,2005-05-25,2005-11-15,Advanced Neuromodul. Systems,,,,membership_changes.csv replayed
-EGP,2005-05-30,2019-05-06,Eastgroup Properties,,,,membership_changes.csv replayed
-SSNC,2005-06-08,2005-11-22,SS&C Technologies Holdings Inc.,,,,membership_changes.csv replayed
+EGP,2005-05-30,2019-05-06,Eastgroup Properties,49600,,,membership_changes.csv replayed
+SSNC,2005-06-08,2005-11-22,SS&C Technologies Holdings Inc.,1402436,,,membership_changes.csv replayed
 THS,2005-06-27,2014-12-09,Treehouse Foods Inc.,,,,membership_changes.csv replayed
 NPO,2005-07-04,9999-12-31,"EnPro Industries, Inc.",1164863,Industrials,Industrial Machinery & Supplies & Components,membership_changes.csv replayed
 NCS,2005-07-14,2013-05-31,NCI Building Systems Inc.,,,,membership_changes.csv replayed
 CHAP,2005-07-29,2007-09-14,Chaparral Steel Co,,,,membership_changes.csv replayed
-USNA,2005-08-02,2008-07-14,Usana Health Sciences Inc.,,,,membership_changes.csv replayed
-RRGB,2005-08-09,2022-06-17,Red Robin Gourmet Burgers,,,,membership_changes.csv replayed
+USNA,2005-08-02,2008-07-14,Usana Health Sciences Inc.,896264,,,membership_changes.csv replayed
+RRGB,2005-08-09,2022-06-17,Red Robin Gourmet Burgers,1171759,,,membership_changes.csv replayed
 MHO,2005-08-18,9999-12-31,"M/I Homes, Inc.",799292,Consumer Discretionary,Homebuilding,membership_changes.csv replayed
 ASVI,2005-08-29,2008-02-25,ASV Inc.,,,,membership_changes.csv replayed
 CMTL,2005-08-30,9999-12-31,Comtech Telecommun,,,,membership_changes.csv replayed
-PB,2005-09-27,2010-02-26,Prosperity Bancshares Inc.,,,,membership_changes.csv replayed
+PB,2005-09-27,2010-02-26,Prosperity Bancshares Inc.,1068851,,,membership_changes.csv replayed
 UFCS,2005-09-30,9999-12-31,"United Fire Group, Inc.",101199,Financials,Property & Casualty Insurance,membership_changes.csv replayed
-MNST,2005-10-03,2006-10-26,Monster Beverage Corp,,,,membership_changes.csv replayed
+MNST,2005-10-03,2006-10-26,Monster Beverage Corp,865752,,,membership_changes.csv replayed
 KEA,2005-10-07,2007-06-04,Keane Inc.,,,,membership_changes.csv replayed
 LSCP,2005-10-07,2006-07-19,Laserscope Inc.,,,,membership_changes.csv replayed
 HUBG,2005-10-14,9999-12-31,"Hub Group, Inc.",940942,Industrials,Air Freight & Logistics,membership_changes.csv replayed
@@ -605,18 +605,18 @@ GVHR,2005-10-26,2009-05-29,Gevity HR Inc.,,,,membership_changes.csv replayed
 LCII,2005-10-27,9999-12-31,LCI Industries,763744,Consumer Discretionary,Automotive Parts & Equipment,membership_changes.csv replayed
 SCUR,2005-10-28,2008-11-14,Secure Computing Corp,,,,membership_changes.csv replayed
 HZO,2005-11-01,9999-12-31,"MarineMax, Inc.",1057060,Consumer Discretionary,Other Specialty Retail,membership_changes.csv replayed
-PRAA,2005-11-01,9999-12-31,PRA Group Inc.,,,,membership_changes.csv replayed
+PRAA,2005-11-01,9999-12-31,PRA Group Inc.,1185348,,,membership_changes.csv replayed
 BCOR,2005-11-15,9999-12-31,Blucora Inc.,,,,membership_changes.csv replayed
 KOMG,2005-11-15,2007-09-05,Komag Inc.,,,,membership_changes.csv replayed
 NXGN,2005-11-22,9999-12-31,NextGen Healthcare Inc,,,,membership_changes.csv replayed
 CELL,2005-12-01,2012-10-15,Brightpoint Inc.,,,,membership_changes.csv replayed
-GBCI,2005-12-02,2020-06-19,Glacier Bancorp Inc.,,,,membership_changes.csv replayed
+GBCI,2005-12-02,2020-06-19,Glacier Bancorp Inc.,868671,,,membership_changes.csv replayed
 SJI,2005-12-02,9999-12-31,South Jersey Industries Inc.,,,,membership_changes.csv replayed
 MIFI,2005-12-12,2012-11-27,Novatel Wireless Inc.,,,,membership_changes.csv replayed
 TCT,2005-12-12,2006-03-31,Town & Country Trust,,,,membership_changes.csv replayed
 LUFK,2005-12-13,2013-07-01,Lufkin Industries Inc.,,,,membership_changes.csv replayed
 FFFL,2005-12-15,2007-01-05,Fidelity Bankshares Inc.,,,,membership_changes.csv replayed
-LYV,2005-12-21,2014-06-20,Live Nation Entertainment,,,,membership_changes.csv replayed
+LYV,2005-12-21,2014-06-20,Live Nation Entertainment,1335258,,,membership_changes.csv replayed
 PYX,2005-12-21,2007-09-28,Playtex Products Inc.,,,,membership_changes.csv replayed
 NSS,2005-12-28,2006-12-01,NS Group Inc.,,,,membership_changes.csv replayed
 BCSI,2005-12-29,2012-02-13,Blue Coat Systems Inc.,,,,membership_changes.csv replayed
@@ -634,7 +634,7 @@ NWRE,2006-03-13,2007-09-28,Neoware Inc.,,,,membership_changes.csv replayed
 TUES,2006-03-29,2017-06-01,Tuesday Morning Corp,,,,membership_changes.csv replayed
 EPIC,2006-03-30,2011-05-06,Epicor Software Corp,,,,membership_changes.csv replayed
 MATR(HEAL),2006-03-30,2008-05-08,Matria Healthcare Inc.,,,,membership_changes.csv replayed
-TROX,2006-03-30,2008-08-20,Tronox Ltd,,,,membership_changes.csv replayed
+TROX,2006-03-30,2008-08-20,Tronox Ltd,1530804,,,membership_changes.csv replayed
 FCF,2006-03-31,9999-12-31,"First Commonwealth Financial, Corp.",712537,Financials,Regional Banks,membership_changes.csv replayed
 SCRX,2006-03-31,2008-10-03,Sciele Pharma Inc.,,,,membership_changes.csv replayed
 IBCP,2006-04-03,2009-11-09,Independent Bank Corp,,,,membership_changes.csv replayed
@@ -643,7 +643,7 @@ TRAD,2006-04-04,2011-06-09,Tradestation Group Inc.,,,,membership_changes.csv rep
 UNTD,2006-04-14,2013-10-31,United Online Inc.,,,,membership_changes.csv replayed
 SKX,2006-04-21,2015-06-30,Skechers USA Inc.,,,,membership_changes.csv replayed
 WIBC,2006-04-28,2016-07-29,Wilshire Bancorp Inc.,,,,membership_changes.csv replayed
-DECK,2006-05-01,2010-11-10,Deckers Outdoor Corp,,,,membership_changes.csv replayed
+DECK,2006-05-01,2010-11-10,Deckers Outdoor Corp,910521,,,membership_changes.csv replayed
 STL(OLD),2006-05-03,2013-10-31,Sterling Bancorp (Old),,,,membership_changes.csv replayed
 ROIAK,2006-05-05,2008-10-21,Radio One Inc.,,,,membership_changes.csv replayed
 SAFT,2006-05-15,9999-12-31,"Safety Insurance Group, Inc.",1172052,Financials,Property & Casualty Insurance,membership_changes.csv replayed
@@ -652,7 +652,7 @@ RATE,2006-05-31,2009-09-23,Bankrate Inc.,,,,membership_changes.csv replayed
 FINB,2006-06-01,2008-01-01,First Indiana Corp,,,,membership_changes.csv replayed
 STMP,2006-06-05,2021-10-01,Stamps.com Inc.,,,,membership_changes.csv replayed
 KNDL,2006-06-07,2011-07-13,Kendle International Inc.,,,,membership_changes.csv replayed
-PETS,2006-06-12,9999-12-31,PetMed Express Inc.,,,,membership_changes.csv replayed
+PETS,2006-06-12,9999-12-31,PetMed Express Inc.,1040130,,,membership_changes.csv replayed
 RCRC,2006-06-29,2011-04-20,RC2 Corp,,,,membership_changes.csv replayed
 PMTI,2006-07-19,2013-06-24,Palomar Medical Technologies Inc.,,,,membership_changes.csv replayed
 PSB,2006-07-27,2019-04-10,PS Business Parks,,,,membership_changes.csv replayed
@@ -662,7 +662,7 @@ MAA,2006-08-22,2013-10-01,Mid-America Apt. Communities,,,,membership_changes.csv
 SNH,2006-08-22,2009-12-18,Senior Housing Properties Trust,,,,membership_changes.csv replayed
 VIVO,2006-09-18,9999-12-31,Meridian Bioscience Inc.,,,,membership_changes.csv replayed
 CCMP,2006-09-29,2019-12-06,Cabot Microelectronics Corp,,,,membership_changes.csv replayed
-CROX,2006-09-29,2021-06-01,Crocs Inc.,,,,membership_changes.csv replayed
+CROX,2006-09-29,2021-06-01,Crocs Inc.,1334036,,,membership_changes.csv replayed
 IRC,2006-10-05,2016-03-29,Inland Real Estate Corp,,,,membership_changes.csv replayed
 BFAM,2006-10-10,2008-05-29,Bright Horizons Family Solutions Inc.,1437578,Consumer Discretionary,Specialized Consumer Services,membership_changes.csv replayed
 AMN,2006-10-23,9999-12-31,"Amn Healthcare Services, Inc.",1142750,Health Care,Health Care Services,membership_changes.csv replayed
@@ -678,15 +678,15 @@ CENTA,2006-12-06,9999-12-31,Central Garden & Pet Company (Class A),887733,Consum
 NILE,2006-12-13,2017-02-22,Blue Nile Inc.,,,,membership_changes.csv replayed
 CTCI,2006-12-19,2007-09-03,CT Communications Inc.,,,,membership_changes.csv replayed
 MKSI,2006-12-19,2017-11-21,MKS Instruments Inc.,,,,membership_changes.csv replayed
-MTEX,2006-12-19,2010-11-22,Mannatech Inc.,,,,membership_changes.csv replayed
-FCFS,2007-01-02,2019-09-20,Firstcash Inc.,,,,membership_changes.csv replayed
-MOV,2007-01-02,9999-12-31,Movado Group Inc.,,,,membership_changes.csv replayed
+MTEX,2006-12-19,2010-11-22,Mannatech Inc.,1056358,,,membership_changes.csv replayed
+FCFS,2007-01-02,2019-09-20,Firstcash Inc.,840489,,,membership_changes.csv replayed
+MOV,2007-01-02,9999-12-31,Movado Group Inc.,72573,,,membership_changes.csv replayed
 CNQR,2007-01-03,2010-12-17,Concur Technologies Inc.,,,,membership_changes.csv replayed
 HOS,2007-01-03,2017-06-01,Hornbeck Offshore Services,,,,membership_changes.csv replayed
 CHTT,2007-01-05,2010-02-10,Chattem Inc.,,,,membership_changes.csv replayed
 ROCK,2007-01-09,9999-12-31,"Gibraltar Industries, Inc.",912562,Industrials,Building Products,membership_changes.csv replayed
 TGIC,2007-01-15,2008-04-07,Triad Guaranty Inc.,,,,membership_changes.csv replayed
-MPW,2007-01-23,2016-05-20,Medical Properties Trust,,,,membership_changes.csv replayed
+MPW,2007-01-23,2016-05-20,Medical Properties Trust,1287865,,,membership_changes.csv replayed
 CORS,2007-01-24,2009-02-11,Corus Bankshares Inc.,,,,membership_changes.csv replayed
 VPHM,2007-01-25,2014-01-23,Viropharma Inc.,,,,membership_changes.csv replayed
 CHSI,2007-02-01,2011-05-02,Catalyst Health Solutions,,,,membership_changes.csv replayed
@@ -695,7 +695,7 @@ PSSI,2007-02-09,2013-02-19,PSS World Medical Inc.,,,,membership_changes.csv repl
 CASC,2007-02-21,2012-12-21,Cascade Corp,,,,membership_changes.csv replayed
 MCRI,2007-03-02,9999-12-31,"Monarch Casino & Resort, Inc.",907242,Consumer Discretionary,Casinos & Gaming,membership_changes.csv replayed
 RUTH,2007-03-07,9999-12-31,Ruth's Hospitality Group Inc.,,,,membership_changes.csv replayed
-UCBI,2007-03-09,9999-12-31,United Community Banks Inc.,,,,membership_changes.csv replayed
+UCBI,2007-03-09,9999-12-31,United Community Banks Inc.,857855,,,membership_changes.csv replayed
 OPTN,2007-03-15,2007-08-13,Option Care Inc.,,,,membership_changes.csv replayed
 BLKB,2007-03-28,2017-06-28,Blackbaud,1280058,Information Technology,Application Software,membership_changes.csv replayed
 PLXS,2007-03-30,9999-12-31,Plexus Corp.,785786,Information Technology,Electronic Manufacturing Services,membership_changes.csv replayed
@@ -705,12 +705,12 @@ ARRS,2007-04-04,2014-06-20,Arris International Plc,,,,membership_changes.csv rep
 FTBK,2007-04-06,2009-10-13,Frontier Financial Corp,,,,membership_changes.csv replayed
 SMA,2007-04-11,2014-11-28,Symmetry Medical Inc.,,,,membership_changes.csv replayed
 INFA,2007-04-12,2009-08-18,Informatica Corp,,,,membership_changes.csv replayed
-KRG,2007-04-13,2021-10-21,Kite Realty Group Trust,,,,membership_changes.csv replayed
-LAD,2007-04-18,2020-08-31,Lithia Motors Inc.,,,,membership_changes.csv replayed
+KRG,2007-04-13,2021-10-21,Kite Realty Group Trust,1286043,,,membership_changes.csv replayed
+LAD,2007-04-18,2020-08-31,Lithia Motors Inc.,1023128,,,membership_changes.csv replayed
 SKT,2007-04-18,2014-10-17,"Tanger Factory Outlet Centers, Inc.",899715,Real Estate,Retail REITs,membership_changes.csv replayed
-MTRX,2007-05-01,2021-12-30,Matrix Service Co,,,,membership_changes.csv replayed
+MTRX,2007-05-01,2021-12-30,Matrix Service Co,866273,,,membership_changes.csv replayed
 ANST,2007-05-07,2008-07-31,Ansoft Corp,,,,membership_changes.csv replayed
-TXRH,2007-05-08,2016-05-12,Texas Roadhouse Inc.,,,,membership_changes.csv replayed
+TXRH,2007-05-08,2016-05-12,Texas Roadhouse Inc.,1289460,,,membership_changes.csv replayed
 RSCR,2007-05-09,2010-11-05,Res-Care Inc.,,,,membership_changes.csv replayed
 SBNY,2007-05-15,2011-11-04,Signature Bank,,,,membership_changes.csv replayed
 ICON,2007-05-21,2017-11-29,Iconix Brand Group Inc.,,,,membership_changes.csv replayed
@@ -721,36 +721,36 @@ CHIC,2007-06-04,2009-09-29,Charlotte Russe Holding Inc.,,,,membership_changes.cs
 SINT,2007-06-04,2008-12-30,SI International Inc.,,,,membership_changes.csv replayed
 BGFV,2007-06-11,2018-10-29,Big 5 Sporting Goods Corp,,,,membership_changes.csv replayed
 ALAB,2007-06-13,2008-02-25,Alabama National Bancorporation,,,,membership_changes.csv replayed
-SSYS,2007-06-14,2012-09-18,Stratasys Ltd,,,,membership_changes.csv replayed
+SSYS,2007-06-14,2012-09-18,Stratasys Ltd,1517396,,,membership_changes.csv replayed
 VLCM,2007-06-15,2011-06-16,Volcom Inc.,,,,membership_changes.csv replayed
-TTMI,2007-06-20,9999-12-31,TTM Technologies Inc.,,,,membership_changes.csv replayed
+TTMI,2007-06-20,9999-12-31,TTM Technologies Inc.,1116942,,,membership_changes.csv replayed
 TWGP,2007-06-25,2014-06-02,Tower Group Int'l Ltd,,,,membership_changes.csv replayed
 MFB,2007-07-02,2013-10-04,Maidenform Brands Inc.,,,,membership_changes.csv replayed
 NTG,2007-07-16,2009-11-18,Natco Group Inc.,,,,membership_changes.csv replayed
 MDTH,2007-07-25,2011-10-03,MedCath Corp,,,,membership_changes.csv replayed
 PMC,2007-07-31,2017-12-11,Pharmerica Corp,,,,membership_changes.csv replayed
-UEIC,2007-07-31,9999-12-31,Universal Electronics Inc.,,,,membership_changes.csv replayed
+UEIC,2007-07-31,9999-12-31,Universal Electronics Inc.,101984,,,membership_changes.csv replayed
 CYBS,2007-08-01,2010-07-20,Cybersource Corp,,,,membership_changes.csv replayed
-SNX,2007-08-02,2015-12-28,Synnex Corp,,,,membership_changes.csv replayed
+SNX,2007-08-02,2015-12-28,Synnex Corp,1177394,,,membership_changes.csv replayed
 GIFI,2007-08-08,2019-10-01,Gulf Island Fabrication Inc.,,,,membership_changes.csv replayed
 PRFT,2007-08-13,9999-12-31,Perficient Inc.,,,,membership_changes.csv replayed
 FARO,2007-08-16,9999-12-31,Faro Technologies Inc.,,,,membership_changes.csv replayed
 PES,2007-08-16,2019-05-31,Pioneer Energy Services Corp,,,,membership_changes.csv replayed
 XOXO,2007-08-16,2018-12-21,XO Group Inc.,,,,membership_changes.csv replayed
-TYL,2007-08-17,2014-12-04,Tyler Technologies Inc.,,,,membership_changes.csv replayed
+TYL,2007-08-17,2014-12-04,Tyler Technologies Inc.,860731,,,membership_changes.csv replayed
 PFWD,2007-08-24,2010-08-12,Phase Forward Inc.,,,,membership_changes.csv replayed
-ZUMZ,2007-09-03,9999-12-31,Zumiez Inc.,,,,membership_changes.csv replayed
-SMSI,2007-09-04,2011-10-31,Smith Micro Software Inc.,,,,membership_changes.csv replayed
+ZUMZ,2007-09-03,9999-12-31,Zumiez Inc.,1318008,,,membership_changes.csv replayed
+SMSI,2007-09-04,2011-10-31,Smith Micro Software Inc.,948708,,,membership_changes.csv replayed
 LIFC,2007-09-05,2008-05-16,Lifecell Corp,,,,membership_changes.csv replayed
 CAB,2007-09-12,2012-10-04,Cabelas Inc.,,,,membership_changes.csv replayed
 OMCL,2007-09-14,2022-07-06,Omnicell,926326,Health Care,Health Care Technology,membership_changes.csv replayed
 LHCG,2007-09-21,2020-04-16,LHC Group Inc.,,,,membership_changes.csv replayed
 OXPS,2007-09-28,2011-08-31,Optionsxpress Holdings Inc.,,,,membership_changes.csv replayed
-SAM,2007-09-28,2015-01-26,Boston Beer Inc.,,,,membership_changes.csv replayed
+SAM,2007-09-28,2015-01-26,Boston Beer Inc.,949870,,,membership_changes.csv replayed
 SWSI,2007-09-28,2010-09-10,Superior Well Services Inc.,,,,membership_changes.csv replayed
 BWLD,2007-10-01,2015-03-17,Buffalo Wild Wings Inc.,,,,membership_changes.csv replayed
 HBHC,2007-10-10,2011-06-03,Hancock Holding Co,,,,membership_changes.csv replayed
-MOH,2007-10-12,2015-06-30,Molina Healthcare Inc.,,,,membership_changes.csv replayed
+MOH,2007-10-12,2015-06-30,Molina Healthcare Inc.,1179929,,,membership_changes.csv replayed
 BAS,2007-10-18,2016-10-03,Basic Energy Services Inc.,,,,membership_changes.csv replayed
 TRAK,2007-10-22,2015-09-24,Dealertrack Technologies Inc.,,,,membership_changes.csv replayed
 PCX,2007-10-31,2008-07-23,Patriot Coal Corp,,,,membership_changes.csv replayed
@@ -758,25 +758,25 @@ ZEP,2007-10-31,2015-06-25,Zep Inc.,,,,membership_changes.csv replayed
 SPAR,2007-11-01,2014-06-30,Spartan Motors Inc.,,,,membership_changes.csv replayed
 DRH,2007-11-08,9999-12-31,DiamondRock Hospitality Company,1298946,Real Estate,Hotel & Resort REITs,membership_changes.csv replayed
 MCRL,2007-11-15,2015-08-03,Micrel Inc.,,,,membership_changes.csv replayed
-WEX,2007-11-15,2012-03-26,WEX Inc.,,,,membership_changes.csv replayed
-COLB,2007-11-20,9999-12-31,Columbia Banking System Inc.,,,,membership_changes.csv replayed
+WEX,2007-11-15,2012-03-26,WEX Inc.,1309108,,,membership_changes.csv replayed
+COLB,2007-11-20,9999-12-31,Columbia Banking System Inc.,887343,,,membership_changes.csv replayed
 BMR,2007-12-06,2012-04-03,Biomed Realty Trust Inc.,,,,membership_changes.csv replayed
 ANDE,2007-12-14,9999-12-31,"The Andersons, Inc.",821026,Consumer Staples,Food Distributors,membership_changes.csv replayed
 SLXP,2007-12-18,2013-07-30,Salix Pharmaceuticals Ltd,,,,membership_changes.csv replayed
-UMBF,2007-12-20,2016-12-06,UMB Financial Corp,,,,membership_changes.csv replayed
-FOR,2007-12-28,2017-10-05,Forestar Group Inc.,,,,membership_changes.csv replayed
+UMBF,2007-12-20,2016-12-06,UMB Financial Corp,101382,,,membership_changes.csv replayed
+FOR,2007-12-28,2017-10-05,Forestar Group Inc.,1406587,,,membership_changes.csv replayed
 GFG,2007-12-28,2009-06-04,Guaranty Financial Group Inc.,,,,membership_changes.csv replayed
-EXR,2008-01-01,2013-01-29,Extra Space Storage Inc.,,,,membership_changes.csv replayed
+EXR,2008-01-01,2013-01-29,Extra Space Storage Inc.,1289490,,,membership_changes.csv replayed
 NAVG,2008-01-01,2019-05-23,Navigators Group Inc.,,,,membership_changes.csv replayed
 HMSY,2008-01-22,2011-12-16,HMS Holdings Corp,,,,membership_changes.csv replayed
 AHC,2008-02-08,2009-03-16,A. H. Belo Corp,,,,membership_changes.csv replayed
 HME,2008-02-12,2011-09-30,Home Properties Inc.,,,,membership_changes.csv replayed
-NEU,2008-02-12,2010-04-12,Newmarket Corp,,,,membership_changes.csv replayed
+NEU,2008-02-12,2010-04-12,Newmarket Corp,1282637,,,membership_changes.csv replayed
 NPBC,2008-02-21,2016-04-01,National Penn Bancshares Inc.,,,,membership_changes.csv replayed
 ABAX,2008-02-25,2018-08-03,Abaxis Inc.,,,,membership_changes.csv replayed
-ONB,2008-02-25,2022-02-17,Old National Bancorp,,,,membership_changes.csv replayed
+ONB,2008-02-25,2022-02-17,Old National Bancorp,707179,,,membership_changes.csv replayed
 PQ,2008-02-25,2015-07-01,Petroquest Energy Inc.,,,,membership_changes.csv replayed
-WST,2008-02-26,2015-07-08,West Pharmaceutical Services Inc.,,,,membership_changes.csv replayed
+WST,2008-02-26,2015-07-08,West Pharmaceutical Services Inc.,105770,,,membership_changes.csv replayed
 PEI,2008-03-03,2020-09-18,Pennsylvania Real Est. Inv. Trust,,,,membership_changes.csv replayed
 ORB,2008-03-06,2015-02-09,Orbital Sciences Corp,,,,membership_changes.csv replayed
 CBST,2008-03-17,2013-09-26,Cubist Pharmaceuticals Inc.,,,,membership_changes.csv replayed
@@ -791,16 +791,16 @@ NX,2008-04-23,9999-12-31,Quanex Building Products Corporation,1423221,Industrial
 HS,2008-05-07,2012-01-31,Healthspring Inc.,,,,membership_changes.csv replayed
 GMCR,2008-05-08,2009-12-18,Keurig Green Mountain Inc.,,,,membership_changes.csv replayed
 NFP,2008-05-16,2013-06-25,National Financial Partners Corp,,,,membership_changes.csv replayed
-DAR,2008-05-27,2020-02-03,Darling Ingredients Inc.,,,,membership_changes.csv replayed
+DAR,2008-05-27,2020-02-03,Darling Ingredients Inc.,916540,,,membership_changes.csv replayed
 ZEUS,2008-05-27,9999-12-31,Olympic Steel Inc.,,,,membership_changes.csv replayed
 MGLN,2008-05-29,2022-01-04,Magellan Health Inc.,,,,membership_changes.csv replayed
 IIVI,2008-05-30,2019-09-25,II-VI Inc.,,,,membership_changes.csv replayed
-BC,2008-06-20,2013-12-20,Brunswick Corp,,,,membership_changes.csv replayed
+BC,2008-06-20,2013-12-20,Brunswick Corp,14930,,,membership_changes.csv replayed
 CSGS,2008-06-20,9999-12-31,CSG Systems Intl Inc.,,,,membership_changes.csv replayed
 OMX,2008-06-20,2013-11-05,OfficeMax Inc.,,,,membership_changes.csv replayed
 RT,2008-06-20,2017-12-21,Ruby Tuesday Inc.,,,,membership_changes.csv replayed
-FFIN,2008-06-30,2019-03-21,First Financial Bankshares Inc.,,,,membership_changes.csv replayed
-SSP,2008-06-30,9999-12-31,E.W. Scripps Co,,,,membership_changes.csv replayed
+FFIN,2008-06-30,2019-03-21,First Financial Bankshares Inc.,36029,,,membership_changes.csv replayed
+SSP,2008-06-30,9999-12-31,E.W. Scripps Co,832428,,,membership_changes.csv replayed
 BCPC,2008-07-02,9999-12-31,Balchem Corporation,9326,Materials,Specialty Chemicals,membership_changes.csv replayed
 TRLG,2008-07-09,2013-07-30,True Religion Apparel Inc.,,,,membership_changes.csv replayed
 GHL,2008-07-14,2010-03-12,Greenhill & Co Inc.,,,,membership_changes.csv replayed
@@ -810,14 +810,14 @@ CBRL,2008-07-23,2015-07-01,Cracker Barrel,1067294,Consumer Discretionary,Restaur
 ECLP,2008-07-31,2010-08-24,Eclipsys Corp,,,,membership_changes.csv replayed
 JBT,2008-07-31,9999-12-31,John Bean Technologies,,,,membership_changes.csv replayed
 TQNT,2008-07-31,2015-01-01,Triquint Semiconductor Inc.,,,,membership_changes.csv replayed
-CDR,2008-08-04,2020-07-31,Cedar Realty Trust Inc.,,,,membership_changes.csv replayed
+CDR,2008-08-04,2020-07-31,Cedar Realty Trust Inc.,761648,,,membership_changes.csv replayed
 PRX,2008-08-04,2012-09-28,PAR Pharmaceutcl Holdings,,,,membership_changes.csv replayed
 BKE,2008-08-19,9999-12-31,"The Buckle, Inc.",885245,Consumer Discretionary,Apparel Retail,membership_changes.csv replayed
 SCL,2008-08-19,9999-12-31,Stepan Company,94049,Materials,Specialty Chemicals,membership_changes.csv replayed
 HSNI,2008-08-20,2011-12-12,HSN Inc.,,,,membership_changes.csv replayed
 ILG,2008-08-20,2017-09-15,ILG Group,,,,membership_changes.csv replayed
 TKTM,2008-08-20,2010-01-26,Ticketmaster Entertainment,,,,membership_changes.csv replayed
-SF,2008-09-12,2015-01-13,Stifel Financial Corp,,,,membership_changes.csv replayed
+SF,2008-09-12,2015-01-13,Stifel Financial Corp,720672,,,membership_changes.csv replayed
 LDR,2008-09-16,2017-10-18,Landauer Inc.,,,,membership_changes.csv replayed
 CY,2008-09-29,2011-02-25,Cypress Semiconductor Corp,,,,membership_changes.csv replayed
 UBA,2008-09-29,9999-12-31,Urstadt Biddle Properties,,,,membership_changes.csv replayed
@@ -830,10 +830,10 @@ PPS,2008-10-15,2015-10-27,Post Properties Inc.,,,,membership_changes.csv replaye
 ELMG,2008-10-21,2011-08-19,EMS Technologies Inc.,,,,membership_changes.csv replayed
 ISYS,2008-10-21,2011-07-27,Integral Systems Inc.,,,,membership_changes.csv replayed
 CRVL,2008-10-27,9999-12-31,CorVel Corporation,874866,Health Care,Health Care Services,membership_changes.csv replayed
-HOMB,2008-10-29,2017-06-01,Home Bancshares Inc.,,,,membership_changes.csv replayed
+HOMB,2008-10-29,2017-06-01,Home Bancshares Inc.,1331520,,,membership_changes.csv replayed
 CALM,2008-10-30,9999-12-31,"Cal-Maine Foods, Inc.",16160,Consumer Staples,Packaged Foods & Meats,membership_changes.csv replayed
 CRI,2008-10-31,2012-01-16,"Carter's, Inc.",1060822,Consumer Discretionary,"Apparel, Accessories & Luxury Goods",membership_changes.csv replayed
-EXP,2008-11-14,2013-04-30,Eagle Materials Inc.,,,,membership_changes.csv replayed
+EXP,2008-11-14,2013-04-30,Eagle Materials Inc.,918646,,,membership_changes.csv replayed
 DMND,2008-11-18,2016-02-29,Diamond Foods Inc.,,,,membership_changes.csv replayed
 AXYS,2008-11-21,2009-09-03,Axsys Technologies Inc.,,,,membership_changes.csv replayed
 CPLA,2008-11-21,2018-07-31,Capella Education Co,,,,membership_changes.csv replayed
@@ -845,8 +845,8 @@ HFC,2008-12-01,2011-06-30,Hollyfrontier Corp,,,,membership_changes.csv replayed
 KATE,2008-12-01,2014-03-21,Kate Spade & Co,,,,membership_changes.csv replayed
 STBA,2008-12-01,9999-12-31,"S&T Bancorp, Inc.",719220,Financials,Regional Banks,membership_changes.csv replayed
 TMP,2008-12-01,9999-12-31,Tompkins Financial Corporation,1005817,Financials,Regional Banks,membership_changes.csv replayed
-CLW,2008-12-16,9999-12-31,Clearwater Paper Corp,,,,membership_changes.csv replayed
-FORR,2008-12-18,9999-12-31,Forrester Research Inc.,,,,membership_changes.csv replayed
+CLW,2008-12-16,9999-12-31,Clearwater Paper Corp,1441236,,,membership_changes.csv replayed
+FORR,2008-12-18,9999-12-31,Forrester Research Inc.,1023313,,,membership_changes.csv replayed
 CIR,2008-12-22,9999-12-31,Circor International Inc.,,,,membership_changes.csv replayed
 AMSF,2008-12-30,9999-12-31,"Amerisafe, Inc.",1018979,Financials,Property & Casualty Insurance,membership_changes.csv replayed
 IN,2008-12-30,2013-09-18,Intermec Inc.,,,,membership_changes.csv replayed
@@ -855,26 +855,26 @@ EPAC,2009-01-01,9999-12-31,Enerpac Tool Group,6955,Industrials,Industrial Machin
 FSP,2009-01-01,9999-12-31,Franklin Street Properties,,,,membership_changes.csv replayed
 INDB,2009-01-01,9999-12-31,Independent Bank Corp.,776901,Financials,Regional Banks,membership_changes.csv replayed
 ASEI,2009-01-19,2016-09-12,American Science Engineering,,,,membership_changes.csv replayed
-AVAV,2009-01-19,9999-12-31,Aerovironment Inc.,,,,membership_changes.csv replayed
+AVAV,2009-01-19,9999-12-31,Aerovironment Inc.,1368622,,,membership_changes.csv replayed
 BRLI,2009-01-19,2015-08-21,Bio Reference Labs,,,,membership_changes.csv replayed
-AVD,2009-01-20,9999-12-31,American Vanguard Corp,,,,membership_changes.csv replayed
+AVD,2009-01-20,9999-12-31,American Vanguard Corp,5981,,,membership_changes.csv replayed
 NEOG,2009-02-02,2020-10-06,Neogen,711377,Health Care,Health Care Supplies,membership_changes.csv replayed
 EBIX,2009-02-11,9999-12-31,Ebix Inc.,,,,membership_changes.csv replayed
 ERT,2009-02-11,2012-06-27,eResearchTechnology Inc.,,,,membership_changes.csv replayed
 AFAM,2009-02-20,2018-04-01,Almost Family Inc.,,,,membership_changes.csv replayed
-CVLT,2009-02-20,2013-02-13,Commvault Systems Inc.,,,,membership_changes.csv replayed
+CVLT,2009-02-20,2013-02-13,Commvault Systems Inc.,1169561,,,membership_changes.csv replayed
 IWA,2009-02-20,2010-05-31,Iowa Telecom Services Inc.,,,,membership_changes.csv replayed
 CPSI,2009-03-03,9999-12-31,Computer Programs & Systems,,,,membership_changes.csv replayed
-SCOR,2009-03-03,2016-01-29,Comscore Inc.,,,,membership_changes.csv replayed
+SCOR,2009-03-03,2016-01-29,Comscore Inc.,1158172,,,membership_changes.csv replayed
 SXE,2009-03-03,2010-08-16,Stanley Inc.,,,,membership_changes.csv replayed
-APEI,2009-03-12,2022-09-16,American Public Education,,,,membership_changes.csv replayed
-EHTH,2009-03-12,2022-09-16,eHealth Inc.,,,,membership_changes.csv replayed
+APEI,2009-03-12,2022-09-16,American Public Education,1201792,,,membership_changes.csv replayed
+EHTH,2009-03-12,2022-09-16,eHealth Inc.,1333493,,,membership_changes.csv replayed
 AZZ,2009-03-16,9999-12-31,"AZZ, Inc.",8947,Industrials,Heavy Electrical Equipment,membership_changes.csv replayed
 ESE,2009-03-16,9999-12-31,ESCO Technologies Inc.,866706,Industrials,Industrial Machinery & Supplies & Components,membership_changes.csv replayed
-HELE,2009-03-16,2016-05-31,Helen Of Troy Ltd,,,,membership_changes.csv replayed
+HELE,2009-03-16,2016-05-31,Helen Of Troy Ltd,916789,,,membership_changes.csv replayed
 IQNT,2009-03-17,2013-01-31,Inteliquent Inc.,,,,membership_changes.csv replayed
 NBTB,2009-03-26,9999-12-31,"NBT Bancorp, Inc.",790359,Financials,Regional Banks,membership_changes.csv replayed
-PNFP,2009-04-01,2017-06-16,Pinnacle Financial Partners Inc.,,,,membership_changes.csv replayed
+PNFP,2009-04-01,2017-06-16,Pinnacle Financial Partners Inc.,2082866,,,membership_changes.csv replayed
 GXDX,2009-05-25,2011-02-25,Genoptix Inc.,,,,membership_changes.csv replayed
 OZRK,2009-05-26,2015-05-28,Bank Of The Ozarks Inc.,,,,membership_changes.csv replayed
 HNGR,2009-05-29,2016-03-02,Hanger Inc.,,,,membership_changes.csv replayed
@@ -884,22 +884,22 @@ SFNC,2009-06-04,9999-12-31,Simmons First National Corporation,90498,Financials,R
 CBEY,2009-06-08,2014-07-17,CBeyond Inc.,,,,membership_changes.csv replayed
 BMI,2009-06-23,9999-12-31,"Badger Meter, Inc.",9092,Information Technology,Electronic Equipment & Instruments,membership_changes.csv replayed
 EIG,2009-06-23,9999-12-31,"Employers Holdings, Inc.",1379041,Financials,Property & Casualty Insurance,membership_changes.csv replayed
-ALGN,2009-06-29,2014-01-23,Align Technology Inc.,,,,membership_changes.csv replayed
-TTEC,2009-06-30,9999-12-31,Teletech Holdings Inc.,,,,membership_changes.csv replayed
-HR,2009-07-16,2016-03-04,Healthcare Realty Trust Inc.,,,,membership_changes.csv replayed
-AAON,2009-08-18,9999-12-31,Aaon Inc.,,,,membership_changes.csv replayed
+ALGN,2009-06-29,2014-01-23,Align Technology Inc.,1097149,,,membership_changes.csv replayed
+TTEC,2009-06-30,9999-12-31,Teletech Holdings Inc.,1013880,,,membership_changes.csv replayed
+HR,2009-07-16,2016-03-04,Healthcare Realty Trust Inc.,1360604,,,membership_changes.csv replayed
+AAON,2009-08-18,9999-12-31,Aaon Inc.,824142,,,membership_changes.csv replayed
 HAWK,2009-08-24,2011-02-16,Seahawk Drilling Inc.,,,,membership_changes.csv replayed
 SIGM,2009-08-26,2014-05-30,Sigma Designs Inc.,,,,membership_changes.csv replayed
 WIRE,2009-09-07,9999-12-31,Encore Wire Corp,,,,membership_changes.csv replayed
-EXPO,2009-09-08,9999-12-31,Exponent Inc.,,,,membership_changes.csv replayed
+EXPO,2009-09-08,9999-12-31,Exponent Inc.,851520,,,membership_changes.csv replayed
 NTCT,2009-09-23,2015-07-24,"NETSCOUT Systems, Inc.",1078075,Information Technology,Communications Equipment,membership_changes.csv replayed
-FIX,2009-09-29,9999-12-31,Comfort Systems USA Inc.,,,,membership_changes.csv replayed
+FIX,2009-09-29,9999-12-31,Comfort Systems USA Inc.,1035983,,,membership_changes.csv replayed
 EZPW,2009-10-05,9999-12-31,"EZCORP, Inc.",876523,Financials,Consumer Finance,membership_changes.csv replayed
 BJRI,2009-10-13,9999-12-31,"BJ's Restaurants, Inc.",1013488,Consumer Discretionary,Restaurants,membership_changes.csv replayed
 MNRO,2009-10-13,9999-12-31,Monro Muffler Brake Inc.,,,,membership_changes.csv replayed
-SPOK,2009-10-13,2021-08-03,Spok Holdings Inc.,,,,membership_changes.csv replayed
+SPOK,2009-10-13,2021-08-03,Spok Holdings Inc.,1289945,,,membership_changes.csv replayed
 CML,2009-11-09,2011-02-22,Compellent Technologies Inc.,,,,membership_changes.csv replayed
-EBS,2009-11-09,2020-07-23,Emergent Biosolutions Inc.,,,,membership_changes.csv replayed
+EBS,2009-11-09,2020-07-23,Emergent Biosolutions Inc.,1367644,,,membership_changes.csv replayed
 LL,2009-11-16,2022-12-16,Lumber Liquidators Holdings Inc.,,,,membership_changes.csv replayed
 CMD,2009-11-18,2018-03-18,Cantel Medical Corp,,,,membership_changes.csv replayed
 CVGW,2009-11-18,9999-12-31,Calavo Growers Inc.,,,,membership_changes.csv replayed
@@ -907,8 +907,8 @@ CHCO,2009-11-26,9999-12-31,City Holding Company,726854,Financials,Regional Banks
 ALGT,2009-12-08,9999-12-31,Allegiant Travel Company,1362468,Industrials,Passenger Airlines,membership_changes.csv replayed
 BTH,2009-12-18,2014-06-06,Blyth Inc.,,,,membership_changes.csv replayed
 DY,2009-12-18,2016-08-18,Dycom Industries Inc.,,,,membership_changes.csv replayed
-ELY,2009-12-18,2021-06-14,Callaway Golf Co,,,,membership_changes.csv replayed
-KELYA,2009-12-18,9999-12-31,Kelly Services Inc.,,,,membership_changes.csv replayed
+ELY,2009-12-18,2021-06-14,Callaway Golf Co,837465,,,membership_changes.csv replayed
+KELYA,2009-12-18,9999-12-31,Kelly Services Inc.,55135,,,membership_changes.csv replayed
 NCIT,2010-02-01,2013-01-01,NCI Inc.,,,,membership_changes.csv replayed
 NTLS,2010-02-10,2015-01-15,nTelos Holdings Corp,,,,membership_changes.csv replayed
 ADEA,2010-02-18,9999-12-31,"Adeia, Inc.",1803696,Information Technology,IT Consulting & Other Services,membership_changes.csv replayed
@@ -916,40 +916,40 @@ ININ,2010-02-26,2016-12-05,Interactive Intelligence Group,,,,membership_changes.
 POWL,2010-03-12,9999-12-31,"Powell Industries, Inc.",80420,Industrials,Electrical Components & Equipment,membership_changes.csv replayed
 NWE,2010-04-09,2016-09-22,Northwestern Corp,,,,membership_changes.csv replayed
 DOLN,2010-04-12,2013-05-01,Dolan Co,,,,membership_changes.csv replayed
-MSTR,2010-04-29,2021-09-17,Microstrategy Inc.,,,,membership_changes.csv replayed
-LXU,2010-05-17,2020-05-29,LSB Industries Inc.,,,,membership_changes.csv replayed
+MSTR,2010-04-29,2021-09-17,Microstrategy Inc.,1050446,,,membership_changes.csv replayed
+LXU,2010-05-17,2020-05-29,LSB Industries Inc.,60714,,,membership_changes.csv replayed
 SZMK,2010-05-27,2016-09-27,Sizmek Inc.,,,,membership_changes.csv replayed
 OSIS,2010-05-31,9999-12-31,"OSI Systems, Inc.",1039065,Information Technology,Electronic Equipment & Instruments,membership_changes.csv replayed
 HMN,2010-06-01,9999-12-31,Horace Mann Educators Corporation,850141,Financials,Multi-line Insurance,membership_changes.csv replayed
 HITK,2010-06-02,2014-04-18,Hi-Tech Pharmacal Company,,,,membership_changes.csv replayed
 COGT,2010-06-25,2010-10-12,Cogent Inc.,,,,membership_changes.csv replayed
-MED,2010-06-25,9999-12-31,Medifast Inc.,,,,membership_changes.csv replayed
+MED,2010-06-25,9999-12-31,Medifast Inc.,910329,,,membership_changes.csv replayed
 FSS,2010-06-30,9999-12-31,Federal Signal Corporation,277509,Industrials,Construction Machinery & Heavy Transportation Equipment,membership_changes.csv replayed
 MEND,2010-07-07,2010-09-17,Micrus Endovascular Corp,,,,membership_changes.csv replayed
-IBKR,2010-07-20,2018-01-01,Interactive Brokers Group,,,,membership_changes.csv replayed
-ENSG,2010-07-26,9999-12-31,Ensign Group Inc.,,,,membership_changes.csv replayed
+IBKR,2010-07-20,2018-01-01,Interactive Brokers Group,1381197,,,membership_changes.csv replayed
+ENSG,2010-07-26,9999-12-31,Ensign Group Inc.,1125376,,,membership_changes.csv replayed
 FIRE,2010-08-04,2013-10-07,Sourcefire Inc.,,,,membership_changes.csv replayed
 SHOO,2010-08-05,9999-12-31,"Steven Madden, Ltd.",913241,Consumer Discretionary,Footwear,membership_changes.csv replayed
 VLTR,2010-08-12,2013-10-01,Volterra Semiconductor Corp,,,,membership_changes.csv replayed
 KIRK,2010-08-16,2019-09-20,Kirkland's Inc.,,,,membership_changes.csv replayed
-ORN,2010-08-16,2019-05-23,Orion Group Holdings Inc.,,,,membership_changes.csv replayed
+ORN,2010-08-16,2019-05-23,Orion Group Holdings Inc.,1402829,,,membership_changes.csv replayed
 AFFX,2010-08-24,2016-04-01,Affymetrix Inc.,,,,membership_changes.csv replayed
 KALU,2010-09-10,9999-12-31,Kaiser Aluminum Corporation,811596,Materials,Aluminum,membership_changes.csv replayed
-MPWR,2010-09-17,2016-09-05,Monolithic Power Systems Inc.,,,,membership_changes.csv replayed
+MPWR,2010-09-17,2016-09-05,Monolithic Power Systems Inc.,1280452,,,membership_changes.csv replayed
 UHT,2010-09-27,9999-12-31,Universal Health Realty Inc.ome,,,,membership_changes.csv replayed
 LQDT,2010-09-30,9999-12-31,"Liquidity Services, Inc.",1235468,Industrials,Diversified Support Services,membership_changes.csv replayed
-SMCI,2010-10-01,2018-08-24,Super Micro Computer Inc.,,,,membership_changes.csv replayed
+SMCI,2010-10-01,2018-08-24,Super Micro Computer Inc.,1375365,,,membership_changes.csv replayed
 OPLK,2010-10-06,2014-12-22,Oplink Communications Inc.,,,,membership_changes.csv replayed
 RSTI,2010-10-12,2016-11-09,Rofin Sinar Technologies Inc.,,,,membership_changes.csv replayed
-ATNI,2010-10-14,9999-12-31,ATN International Inc.,,,,membership_changes.csv replayed
+ATNI,2010-10-14,9999-12-31,ATN International Inc.,879585,,,membership_changes.csv replayed
 GPOR,2010-10-20,2013-10-17,Gulfport Energy Corporation,874499,Energy,Oil & Gas Exploration & Production,membership_changes.csv replayed
-SENEA,2010-10-22,9999-12-31,Seneca Foods Corp,,,,membership_changes.csv replayed
+SENEA,2010-10-22,9999-12-31,Seneca Foods Corp,88948,,,membership_changes.csv replayed
 IGTE,2010-11-01,2015-07-06,IGATE Corp,,,,membership_changes.csv replayed
 RNOW,2010-11-05,2012-01-27,Rightnow Technologies Inc.,,,,membership_changes.csv replayed
 EPAY,2010-11-09,2022-05-16,Bottomline Technologies Inc.,,,,membership_changes.csv replayed
 KS,2010-11-10,2018-11-02,Kapstone Paper & Packaging,,,,membership_changes.csv replayed
 LOGM,2010-11-10,2017-02-01,Logmein Inc.,,,,membership_changes.csv replayed
-CEVA,2010-11-19,9999-12-31,CEVA Inc.,,,,membership_changes.csv replayed
+CEVA,2010-11-19,9999-12-31,CEVA Inc.,1173489,,,membership_changes.csv replayed
 MCF,2010-11-22,2017-12-05,Contango Oil & Gas Co,,,,membership_changes.csv replayed
 PFS,2010-11-22,9999-12-31,"Provident Financial Services, Inc.",1178970,Financials,Regional Banks,membership_changes.csv replayed
 POWI,2010-11-22,2021-12-17,Power Integrations,833640,Information Technology,Semiconductors,membership_changes.csv replayed
@@ -965,8 +965,8 @@ VSI,2011-01-26,2019-12-16,Vitamin Shoppe Inc.,,,,membership_changes.csv replayed
 GTY,2011-02-02,9999-12-31,Getty Realty Corp.,1052752,Real Estate,Retail REITs,membership_changes.csv replayed
 GEOI,2011-02-16,2012-07-31,GeoResources Inc.,,,,membership_changes.csv replayed
 QCOR,2011-02-17,2014-08-18,Questcor Pharmaceuticals Inc.,,,,membership_changes.csv replayed
-PSEC,2011-02-21,2014-02-28,Prospect Capital Corp,,,,membership_changes.csv replayed
-BGS,2011-02-22,9999-12-31,B&G Foods Inc.,,,,membership_changes.csv replayed
+PSEC,2011-02-21,2014-02-28,Prospect Capital Corp,1287032,,,membership_changes.csv replayed
+BGS,2011-02-22,9999-12-31,B&G Foods Inc.,1278027,,,membership_changes.csv replayed
 CATM,2011-02-25,2021-06-21,Cardtronics Plc,,,,membership_changes.csv replayed
 NCI,2011-02-25,2019-10-10,Navigant Consulting Inc.,,,,membership_changes.csv replayed
 PBH,2011-03-04,2016-04-13,Prestige Consumer Healthcare,1295947,Health Care,Pharmaceuticals,membership_changes.csv replayed
@@ -977,21 +977,21 @@ RUE,2011-04-20,2013-09-19,Rue21 Inc.,,,,membership_changes.csv replayed
 HWKN,2011-04-27,9999-12-31,"Hawkins, Inc.",46250,Materials,Commodity Chemicals,membership_changes.csv replayed
 CLMS,2011-05-02,2017-02-20,Calamos Asset Management Inc.,,,,membership_changes.csv replayed
 SNBR,2011-05-05,9999-12-31,Sleep Number Corp,,,,membership_changes.csv replayed
-CRUS,2011-05-06,2016-09-21,Cirrus Logic Inc.,,,,membership_changes.csv replayed
+CRUS,2011-05-06,2016-09-21,Cirrus Logic Inc.,772406,,,membership_changes.csv replayed
 FNB,2011-05-13,2016-02-15,FNB Corp,,,,membership_changes.csv replayed
 TYPE,2011-05-13,2019-10-10,Monotype Imaging Holdings,,,,membership_changes.csv replayed
 IPAR,2011-05-31,9999-12-31,"Inter Parfums, Inc.",822663,Consumer Staples,Household Products,membership_changes.csv replayed
 MDCO,2011-06-01,2020-01-03,Medicines Co,,,,membership_changes.csv replayed
 KRA,2011-06-03,2022-03-15,Kraton Corp,,,,membership_changes.csv replayed
 PACW,2011-06-03,2014-04-07,Pacwest Bancorp,,,,membership_changes.csv replayed
-ONTO,2011-06-09,9999-12-31,Onto Innovation Inc,,,,membership_changes.csv replayed
-GEOS,2011-06-15,2020-12-01,Geospace Technologies Corp,,,,membership_changes.csv replayed
+ONTO,2011-06-09,9999-12-31,Onto Innovation Inc,704532,,,membership_changes.csv replayed
+GEOS,2011-06-15,2020-12-01,Geospace Technologies Corp,1001115,,,membership_changes.csv replayed
 NUVA,2011-06-15,2016-09-22,Nuvasive Inc.,,,,membership_changes.csv replayed
 HAYN,2011-06-16,9999-12-31,Haynes International Inc.,,,,membership_changes.csv replayed
-BYD,2011-06-30,2018-02-12,Boyd Gaming Corp,,,,membership_changes.csv replayed
+BYD,2011-06-30,2018-02-12,Boyd Gaming Corp,906553,,,membership_changes.csv replayed
 ENTR,2011-06-30,2015-04-30,Entropic Communications Inc.,,,,membership_changes.csv replayed
-HHS,2011-06-30,2016-11-01,Harte Hanks Inc.,,,,membership_changes.csv replayed
-LINC,2011-06-30,2013-12-20,Lincoln Educational Services,,,,membership_changes.csv replayed
+HHS,2011-06-30,2016-11-01,Harte Hanks Inc.,45919,,,membership_changes.csv replayed
+LINC,2011-06-30,2013-12-20,Lincoln Educational Services,1286613,,,membership_changes.csv replayed
 NWBI,2011-07-04,9999-12-31,"Northwest Bancshares, Inc.",1471265,Financials,Regional Banks,membership_changes.csv replayed
 AREX,2011-07-06,2015-11-10,Approach Resources Inc.,,,,membership_changes.csv replayed
 RBCN,2011-07-12,2014-10-31,Rubicon Technology Inc.,,,,membership_changes.csv replayed
@@ -1003,7 +1003,7 @@ TNC,2011-08-22,9999-12-31,Tennant Company,97134,Industrials,Industrial Machinery
 GTAT,2011-08-24,2014-10-08,GT Advanced Technologies Inc.,,,,membership_changes.csv replayed
 VRTU,2011-08-29,2021-02-15,Virtusa Corp,,,,membership_changes.csv replayed
 ORIT,2011-08-31,2019-12-02,Oritani Financial Corp,,,,membership_changes.csv replayed
-RGP,2011-09-30,9999-12-31,Resources Connection Inc.,,,,membership_changes.csv replayed
+RGP,2011-09-30,9999-12-31,Resources Connection Inc.,1084765,,,membership_changes.csv replayed
 MEAS,2011-10-03,2014-10-13,Measurement Specialties Inc.,,,,membership_changes.csv replayed
 OSG,2011-10-03,2012-10-31,Overseas Shipholding Group,,,,membership_changes.csv replayed
 FELE,2011-10-19,9999-12-31,Franklin Electric,38725,Industrials,Industrial Machinery & Supplies & Components,membership_changes.csv replayed
@@ -1012,15 +1012,15 @@ LMOS,2011-10-31,2017-11-21,Lumos Networks Corp,,,,membership_changes.csv replaye
 OPNT,2011-11-04,2012-12-18,Opnet Technologies Inc.,,,,membership_changes.csv replayed
 VAC,2011-11-21,2018-08-31,Marriott Vacations Worldwide,1524358,Consumer Discretionary,"Hotels, Resorts & Cruise Lines",membership_changes.csv replayed
 ONE,2011-12-07,2014-07-01,Higher One Holdings Inc.,,,,membership_changes.csv replayed
-ENS,2011-12-12,2016-08-25,Enersys Inc.,,,,membership_changes.csv replayed
+ENS,2011-12-12,2016-08-25,Enersys Inc.,1289308,,,membership_changes.csv replayed
 AKS,2011-12-16,2019-03-12,AK Steel Holding Corp,,,,membership_changes.csv replayed
-CUZ,2011-12-16,2016-10-05,Cousins Properties Inc.,,,,membership_changes.csv replayed
+CUZ,2011-12-16,2016-10-05,Cousins Properties Inc.,25232,,,membership_changes.csv replayed
 PRDO,2011-12-16,9999-12-31,Perdoceo Education Corp.,1046568,Consumer Discretionary,Education Services,membership_changes.csv replayed
 RYL,2011-12-16,2015-10-01,Ryland Group Inc.,,,,membership_changes.csv replayed
 DRIV,2011-12-20,2015-02-16,Digital River Inc.,,,,membership_changes.csv replayed
 AROC,2012-01-02,9999-12-31,"Archrock, Inc.",1389050,Energy,Oil & Gas Equipment & Services,membership_changes.csv replayed
 VRTS,2012-01-16,9999-12-31,"Virtus Investment Partners, Inc.",883237,Financials,Asset Management & Custody Banks,membership_changes.csv replayed
-SXC,2012-01-17,9999-12-31,Suncoke Energy Inc.,,,,membership_changes.csv replayed
+SXC,2012-01-17,9999-12-31,Suncoke Energy Inc.,1514705,,,membership_changes.csv replayed
 CLD,2012-01-26,2019-01-02,Cloud Peak Energy Inc.,,,,membership_changes.csv replayed
 MDSO,2012-01-27,2017-06-23,Medidata Solutions Inc.,,,,membership_changes.csv replayed
 MNTA,2012-01-31,2020-09-30,Momenta Pharmaceuticals Inc.,,,,membership_changes.csv replayed
@@ -1028,26 +1028,26 @@ CRK,2012-02-03,2015-08-03,"Comstock Resources, Inc.",23194,Energy,Oil & Gas Expl
 AKRX,2012-02-13,2015-01-30,Akorn Inc.,,,,membership_changes.csv replayed
 LTXB,2012-02-15,2019-10-31,Legacy Tex Financial Group,,,,membership_changes.csv replayed
 CVBF,2012-03-26,9999-12-31,CVB Financial Corp.,354647,Financials,Regional Banks,membership_changes.csv replayed
-OSPN,2012-04-02,9999-12-31,OneSpan Inc,,,,membership_changes.csv replayed
+OSPN,2012-04-02,9999-12-31,OneSpan Inc,1044777,,,membership_changes.csv replayed
 IPHS,2012-04-03,2020-02-07,Innophos Holdings Inc.,,,,membership_changes.csv replayed
-DDD,2012-04-06,2013-05-08,3D Systems Corp,,,,membership_changes.csv replayed
+DDD,2012-04-06,2013-05-08,3D Systems Corp,910638,,,membership_changes.csv replayed
 OPEN,2012-04-20,2014-07-23,OpenTable Inc.,,,,membership_changes.csv replayed
 SPPI,2012-04-24,2022-02-02,Spectrum Pharmaceuticals Inc.,,,,membership_changes.csv replayed
 AM,2012-04-30,2013-08-09,American Greetings,,,,membership_changes.csv replayed
 GSM(GLOB),2012-05-15,2015-12-25,Globe Specialty Metals Inc.,,,,membership_changes.csv replayed
 LMNX,2012-06-12,2021-07-14,Luminex Corp,,,,membership_changes.csv replayed
-SBRA,2012-06-15,2017-08-16,Sabra Health Care REIT Inc.,,,,membership_changes.csv replayed
-EXLS,2012-06-27,2022-09-30,ExlService Holdings,,,,membership_changes.csv replayed
+SBRA,2012-06-15,2017-08-16,Sabra Health Care REIT Inc.,1492298,,,membership_changes.csv replayed
+EXLS,2012-06-27,2022-09-30,ExlService Holdings,1297989,,,membership_changes.csv replayed
 QNST,2012-06-27,9999-12-31,"QuinStreet, Inc.",1117297,Communication Services,Interactive Media & Services,membership_changes.csv replayed
 EGL,2012-07-17,2019-01-11,Engility Holdings Inc.,,,,membership_changes.csv replayed
 HSTM,2012-07-31,9999-12-31,"HealthStream, Inc.",1095565,Health Care,Health Care Technology,membership_changes.csv replayed
-DHX,2012-08-03,2018-05-01,DHI Group Inc.,,,,membership_changes.csv replayed
+DHX,2012-08-03,2018-05-01,DHI Group Inc.,1393883,,,membership_changes.csv replayed
 HF,2012-09-18,2019-07-01,HFF Inc.,,,,membership_changes.csv replayed
 MKTX,2012-09-28,2015-10-30,MarketAxess,1278021,Financials,Financial Exchanges & Data,membership_changes.csv replayed
 KFY,2012-10-01,9999-12-31,Korn/Ferry International,56679,Industrials,Human Resource & Employment Services,membership_changes.csv replayed
 ACOR,2012-10-04,2020-05-11,Acorda Therapeutics Inc.,,,,membership_changes.csv replayed
-OPI,2012-10-15,9999-12-31,Office Properties Income Trust,,,,membership_changes.csv replayed
-COHR,2012-10-26,2017-03-17,Coherent Inc.,,,,membership_changes.csv replayed
+OPI,2012-10-15,9999-12-31,Office Properties Income Trust,1456772,,,membership_changes.csv replayed
+COHR,2012-10-26,2017-03-17,Coherent Inc.,820318,,,membership_changes.csv replayed
 GLT,2012-10-26,2022-09-16,Glatfelter,,,,membership_changes.csv replayed
 CRZO,2012-10-31,2019-12-20,Carrizo Oil & Gas Inc.,,,,membership_changes.csv replayed
 BANR,2012-11-27,9999-12-31,Banner Corporation,946673,Financials,Regional Banks,membership_changes.csv replayed
@@ -1060,7 +1060,7 @@ ESI,2013-01-01,2014-09-30,Element Solutions,1590714,Materials,Specialty Chemical
 PKT,2013-01-01,2014-11-12,Procera Networks Inc.,,,,membership_changes.csv replayed
 DORM,2013-01-29,9999-12-31,"Dorman Products, Inc.",868780,Consumer Discretionary,Automotive Parts & Equipment,membership_changes.csv replayed
 VTOL,2013-01-31,9999-12-31,Bristow Group Inc.,1525221,Energy,Oil & Gas Equipment & Services,membership_changes.csv replayed
-TWI,2013-02-13,9999-12-31,Titan International Inc.,,,,membership_changes.csv replayed
+TWI,2013-02-13,9999-12-31,Titan International Inc.,899751,,,membership_changes.csv replayed
 CJES,2013-02-19,2015-04-01,C&J Energy Services Ltd,,,,membership_changes.csv replayed
 MBFI,2013-02-19,2016-07-29,MB Financial Inc.,,,,membership_changes.csv replayed
 AAWW,2013-02-28,9999-12-31,Atlas Air Worldwide Holding,,,,membership_changes.csv replayed
@@ -1077,8 +1077,8 @@ AEC,2013-06-25,2015-08-05,Associated Estates Realty Corp,,,,membership_changes.c
 WAGE,2013-06-25,2019-08-29,Wageworks Inc.,,,,membership_changes.csv replayed
 TESO,2013-06-26,2017-12-14,Tesco Corp,,,,membership_changes.csv replayed
 FST,2013-06-28,2014-10-31,Forest Oil Corp,,,,membership_changes.csv replayed
-EVR,2013-07-01,2018-03-25,Evercore Partners Inc.,,,,membership_changes.csv replayed
-ADC,2013-07-30,9999-12-31,Agree Realty Corp,,,,membership_changes.csv replayed
+EVR,2013-07-01,2018-03-25,Evercore Partners Inc.,1360901,,,membership_changes.csv replayed
+ADC,2013-07-30,9999-12-31,Agree Realty Corp,917251,,,membership_changes.csv replayed
 DXPE,2013-07-30,9999-12-31,"DXP Enterprises, Inc.",1020710,Industrials,Trading Companies & Distributors,membership_changes.csv replayed
 CFNL,2013-08-09,2017-04-19,Cardinal Financial Corp,,,,membership_changes.csv replayed
 FTK,2013-08-26,2018-11-13,Flotek Industries Inc.,,,,membership_changes.csv replayed
@@ -1088,37 +1088,37 @@ FBRT,2013-09-19,9999-12-31,"Franklin BSP Realty Trust, Inc.",1562528,Real Estate
 BNNY,2013-09-26,2014-10-20,Annie's Inc.,,,,membership_changes.csv replayed
 BKS,2013-09-27,2019-08-06,Barnes & Noble Inc.,,,,membership_changes.csv replayed
 NR,2013-09-27,2020-10-06,Newpark Resources,,,,membership_changes.csv replayed
-GDOT,2013-10-01,2019-01-17,Green Dot Corp,,,,membership_changes.csv replayed
+GDOT,2013-10-01,2019-01-17,Green Dot Corp,1386278,,,membership_changes.csv replayed
 MWW,2013-10-01,2016-11-02,Monster Worldwide Inc.,,,,membership_changes.csv replayed
 SNTS,2013-10-01,2014-01-01,Santarus Inc.,,,,membership_changes.csv replayed
 HCI,2013-10-04,9999-12-31,"HCI Group, Inc.",1400810,Financials,Property & Casualty Insurance,membership_changes.csv replayed
 AAT,2013-10-07,9999-12-31,American Assets Trust,1500217,Real Estate,Diversified REITs,membership_changes.csv replayed
 FXCM,2013-10-15,2015-06-30,FXCM Inc.,,,,membership_changes.csv replayed
-SAIA,2013-10-17,2021-08-27,Saia Inc.,,,,membership_changes.csv replayed
+SAIA,2013-10-17,2021-08-27,Saia Inc.,1177702,,,membership_changes.csv replayed
 FTD,2013-10-31,2018-09-17,FTD Companies Inc.,,,,membership_changes.csv replayed
 STL,2013-10-31,2017-09-29,Sterling Bancorp,,,,membership_changes.csv replayed
-FF,2013-11-04,9999-12-31,Futurefuel Corp,,,,membership_changes.csv replayed
-SANM,2013-11-05,9999-12-31,Sanmina Corp,,,,membership_changes.csv replayed
+FF,2013-11-04,9999-12-31,Futurefuel Corp,1337298,,,membership_changes.csv replayed
+SANM,2013-11-05,9999-12-31,Sanmina Corp,897723,,,membership_changes.csv replayed
 AMWD,2013-11-19,9999-12-31,American Woodmark Corp,,,,membership_changes.csv replayed
-ANIK,2013-11-26,9999-12-31,Anika Therapeutics Inc.,,,,membership_changes.csv replayed
+ANIK,2013-11-26,9999-12-31,Anika Therapeutics Inc.,898437,,,membership_changes.csv replayed
 LGND,2013-11-28,2018-11-05,"Ligand Pharmaceuticals, Inc.",886163,Health Care,Biotechnology,membership_changes.csv replayed
 ARO,2013-11-29,2015-06-30,Aeropostale Inc.,,,,membership_changes.csv replayed
 ACI,2013-12-20,2015-06-30,Arch Coal Inc.,,,,membership_changes.csv replayed
-RGS,2013-12-20,2021-10-08,Regis Corp,,,,membership_changes.csv replayed
+RGS,2013-12-20,2021-10-08,Regis Corp,716643,,,membership_changes.csv replayed
 SCHL,2013-12-20,9999-12-31,Scholastic Corporation,866729,Consumer Discretionary,Publishing,membership_changes.csv replayed
-GPRE,2013-12-23,9999-12-31,Green Plains Inc.,,,,membership_changes.csv replayed
+GPRE,2013-12-23,9999-12-31,Green Plains Inc.,1309402,,,membership_changes.csv replayed
 GIII,2014-01-01,9999-12-31,"G-III Apparel Group, Ltd.",821002,Consumer Discretionary,"Apparel, Accessories & Luxury Goods",membership_changes.csv replayed
 BCC,2014-01-23,9999-12-31,Boise Cascade,1328581,Industrials,Building Products,membership_changes.csv replayed
 RRTS,2014-01-23,2018-06-01,Roadrunner Trans Systems Inc.,,,,membership_changes.csv replayed
-AAXN,2014-02-04,2019-06-28,Axon Enterprise,,,,membership_changes.csv replayed
+AAXN,2014-02-04,2019-06-28,Axon Enterprise,1069183,,,membership_changes.csv replayed
 SLCA,2014-02-17,9999-12-31,US Silica Holdings Inc.,,,,membership_changes.csv replayed
-EGHT,2014-02-28,9999-12-31,8X8 Inc.,,,,membership_changes.csv replayed
-UVE,2014-02-28,9999-12-31,Universal Insurance Holdings,,,,membership_changes.csv replayed
+EGHT,2014-02-28,9999-12-31,8X8 Inc.,1023731,,,membership_changes.csv replayed
+UVE,2014-02-28,9999-12-31,Universal Insurance Holdings,891166,,,membership_changes.csv replayed
 MATX,2014-03-21,9999-12-31,"Matson, Inc.",3453,Industrials,Marine Transportation,membership_changes.csv replayed
 AMRI,2014-04-01,2017-08-21,Albany Molecular Resh Inc.,,,,membership_changes.csv replayed
-FN,2014-04-01,9999-12-31,Fabrinet,,,,membership_changes.csv replayed
+FN,2014-04-01,9999-12-31,Fabrinet,1408710,,,membership_changes.csv replayed
 MANT,2014-04-07,2022-09-14,Mantech Int'l Corp,,,,membership_changes.csv replayed
-RGEN,2014-04-18,2019-09-20,Repligen Corp,,,,membership_changes.csv replayed
+RGEN,2014-04-18,2019-09-20,Repligen Corp,730272,,,membership_changes.csv replayed
 SGMS,2014-04-18,2018-01-02,Scientific Games Corp,,,,membership_changes.csv replayed
 ACET,2014-04-30,2018-10-01,Aceto Corp,,,,membership_changes.csv replayed
 PGTI,2014-05-02,9999-12-31,PGT Inc.,,,,membership_changes.csv replayed
@@ -1126,13 +1126,13 @@ ROIC,2014-05-09,9999-12-31,Retail Opportunity Investments,,,,membership_changes.
 UTIW,2014-05-28,2016-01-22,UTI Worldwide Inc.,,,,membership_changes.csv replayed
 BGC,2014-05-30,2018-06-06,"BGC Group, Inc.",1094831,Financials,Investment Banking & Brokerage,membership_changes.csv replayed
 MATW,2014-05-30,9999-12-31,Matthews International Corporation,63296,Consumer Discretionary,Specialized Consumer Services,membership_changes.csv replayed
-CTRE,2014-06-02,9999-12-31,Caretrust Reit Inc.,,,,membership_changes.csv replayed
+CTRE,2014-06-02,9999-12-31,Caretrust Reit Inc.,1590717,,,membership_changes.csv replayed
 LCI,2014-06-02,2021-06-03,Lannett Co Inc.,,,,membership_changes.csv replayed
 BOBE,2014-06-06,2018-01-16,Bob Evans Farms,,,,membership_changes.csv replayed
-BCO,2014-06-20,2017-09-15,Brinks Co,,,,membership_changes.csv replayed
+BCO,2014-06-20,2017-09-15,Brinks Co,78890,,,membership_changes.csv replayed
 CHSP,2014-06-20,2019-09-17,Chesapeake Lodging Trust,,,,membership_changes.csv replayed
 MASI,2014-06-20,2017-03-17,Masimo Corp,,,,membership_changes.csv replayed
-IPI,2014-06-27,2016-11-10,Intrepid Potash Inc.,,,,membership_changes.csv replayed
+IPI,2014-06-27,2016-11-10,Intrepid Potash Inc.,1421461,,,membership_changes.csv replayed
 GHL,2014-06-30,2022-06-17,Greenhill & Co Inc.,,,,membership_changes.csv replayed
 SGNT,2014-06-30,2016-08-26,Sagent Pharmaceuticals Inc.,,,,membership_changes.csv replayed
 SRCI,2014-06-30,2020-01-14,SRC Energy Inc,,,,membership_changes.csv replayed
@@ -1151,59 +1151,59 @@ HPR,2014-09-30,2020-06-19,Highpoint Resources Corp,,,,membership_changes.csv rep
 REXX,2014-10-08,2016-05-16,Rex Energy Corp,,,,membership_changes.csv replayed
 ECOL,2014-10-13,2022-05-02,US Ecology Inc.,,,,membership_changes.csv replayed
 AEL,2014-10-17,9999-12-31,American Equity Investment Life,,,,membership_changes.csv replayed
-ANGO,2014-10-20,9999-12-31,Angiodynamics Inc.,,,,membership_changes.csv replayed
-ADTN,2014-10-31,9999-12-31,ADTRAN Inc.,,,,membership_changes.csv replayed
+ANGO,2014-10-20,9999-12-31,Angiodynamics Inc.,1275187,,,membership_changes.csv replayed
+ADTN,2014-10-31,9999-12-31,ADTRAN Inc.,926282,,,membership_changes.csv replayed
 UVV,2014-10-31,9999-12-31,Universal Corporation,102037,Consumer Staples,Tobacco,membership_changes.csv replayed
 ENVA,2014-11-12,9999-12-31,"Enova International, Inc.",1529864,Financials,Consumer Finance,membership_changes.csv replayed
-RYAM,2014-11-28,9999-12-31,Rayonier Advanced Materials,,,,membership_changes.csv replayed
+RYAM,2014-11-28,9999-12-31,Rayonier Advanced Materials,1597672,,,membership_changes.csv replayed
 MRH,2014-12-04,2015-07-31,Montpelier Re Holdings,,,,membership_changes.csv replayed
 OFG,2014-12-09,9999-12-31,OFG Bancorp,1030469,Financials,Regional Banks,membership_changes.csv replayed
 EXAM,2014-12-22,2016-07-27,Examworks Group Inc.,,,,membership_changes.csv replayed
 CIVI,2014-12-23,2016-10-03,Civitas Resources Inc,,,,membership_changes.csv replayed
 CPF,2015-01-01,9999-12-31,Central Pacific Financial Corp.,701347,Financials,Regional Banks,membership_changes.csv replayed
-UFI,2015-01-01,2022-11-01,Unifi Inc.,,,,membership_changes.csv replayed
+UFI,2015-01-01,2022-11-01,Unifi Inc.,100726,,,membership_changes.csv replayed
 SEM,2015-01-13,9999-12-31,Select Medical Holdings Corp,,,,membership_changes.csv replayed
 AF,2015-01-15,2017-09-29,Astoria Financial Corp,,,,membership_changes.csv replayed
 SBSI,2015-01-26,9999-12-31,"Southside Bancshares, Inc.",705432,Financials,Regional Banks,membership_changes.csv replayed
 UIHC,2015-01-30,2021-09-17,United Insurance Holdings Co,,,,membership_changes.csv replayed
 ANIP,2015-02-02,9999-12-31,"ANI Pharmaceuticals, Inc.",1023024,Health Care,Pharmaceuticals,membership_changes.csv replayed
 CRR,2015-02-09,2019-04-02,Carbo Ceramics Inc.,,,,membership_changes.csv replayed
-INN,2015-02-09,9999-12-31,Summit Hotel Properties Inc.,,,,membership_changes.csv replayed
+INN,2015-02-09,9999-12-31,Summit Hotel Properties Inc.,1497645,,,membership_changes.csv replayed
 IRDM,2015-02-16,2021-02-11,Iridium Communications,1418819,Communication Services,Alternative Carriers,membership_changes.csv replayed
 PLKI,2015-02-18,2017-03-24,Popeyes Louisiana Kitchen,,,,membership_changes.csv replayed
 VASC,2015-02-23,2017-02-20,Vascular Solutions Inc.,,,,membership_changes.csv replayed
-RJET,2015-03-11,2016-02-29,Republic Airways Holdings,,,,membership_changes.csv replayed
+RJET,2015-03-11,2016-02-29,Republic Airways Holdings,810332,,,membership_changes.csv replayed
 TLMR,2015-03-17,2016-08-31,Talmer Bancorp Inc.,,,,membership_changes.csv replayed
 ECHO,2015-04-01,2021-11-23,Echo Global Logistics Inc.,,,,membership_changes.csv replayed
 THRM,2015-04-01,9999-12-31,Gentherm Incorporated,903129,Consumer Discretionary,Automotive Parts & Equipment,membership_changes.csv replayed
 WD,2015-04-30,9999-12-31,"Walker & Dunlop, Inc.",1497770,Financials,Commercial & Residential Mortgage Finance,membership_changes.csv replayed
 HA,2015-05-28,9999-12-31,Hawaiian Holdings Inc.,,,,membership_changes.csv replayed
 SUPN,2015-06-10,9999-12-31,"Supernus, Inc.",1356576,Health Care,Pharmaceuticals,membership_changes.csv replayed
-HQY,2015-06-25,2018-09-14,Healthequity Inc.,,,,membership_changes.csv replayed
-NKTR,2015-06-25,2018-03-18,Nektar Therapeutics,,,,membership_changes.csv replayed
+HQY,2015-06-25,2018-09-14,Healthequity Inc.,1428336,,,membership_changes.csv replayed
+NKTR,2015-06-25,2018-03-18,Nektar Therapeutics,906709,,,membership_changes.csv replayed
 GCI(OLD),2015-06-26,2019-11-19,Gannett Co Inc.,,,,membership_changes.csv replayed
 BLD,2015-06-30,2020-06-29,Topbuild Corp,,,,membership_changes.csv replayed
 HSC,2015-06-30,9999-12-31,Harsco Corp,,,,membership_changes.csv replayed
 ITRI,2015-06-30,9999-12-31,"Itron, Inc.",780571,Information Technology,Electronic Equipment & Instruments,membership_changes.csv replayed
-MDXG,2015-06-30,2018-11-09,MiMedx Group,,,,membership_changes.csv replayed
+MDXG,2015-06-30,2018-11-09,MiMedx Group,1376339,,,membership_changes.csv replayed
 MYRG,2015-06-30,9999-12-31,"MYR Group, Inc.",700923,Industrials,Construction & Engineering,membership_changes.csv replayed
-SMTC,2015-06-30,2019-04-10,Semtech Corp,,,,membership_changes.csv replayed
+SMTC,2015-06-30,2019-04-10,Semtech Corp,88941,,,membership_changes.csv replayed
 MRTN,2015-07-01,9999-12-31,"Marten Transport, Ltd.",799167,Industrials,Cargo Ground Transportation,membership_changes.csv replayed
 UNT,2015-07-01,2019-12-20,Unit Corp,,,,membership_changes.csv replayed
 GTLS,2015-07-06,2022-03-29,Chart Industries Inc.,,,,membership_changes.csv replayed
 CTCT,2015-07-08,2016-02-11,Constant Contact Inc.,,,,membership_changes.csv replayed
 NFBK,2015-07-08,9999-12-31,Northfield Bancorp Inc.,,,,membership_changes.csv replayed
-TREE,2015-07-09,2018-03-07,Lendingtree Inc.,,,,membership_changes.csv replayed
+TREE,2015-07-09,2018-03-07,Lendingtree Inc.,1434621,,,membership_changes.csv replayed
 HMSY,2015-07-17,2021-03-29,HMS Holdings Corp,,,,membership_changes.csv replayed
 REX,2015-07-20,9999-12-31,REX American Resources Corporation,744187,Energy,Oil & Gas Refining & Marketing,membership_changes.csv replayed
 FNBC,2015-07-22,2017-05-02,First NBC Bank Holding Co,,,,membership_changes.csv replayed
 TDW,2015-07-24,2017-05-15,"Tidewater, Inc.",98222,Energy,Oil & Gas Equipment & Services,membership_changes.csv replayed
-ENTA,2015-07-28,9999-12-31,Enanta Pharmaceuticals Inc.,,,,membership_changes.csv replayed
-BNED,2015-07-31,2022-03-31,Barnes & Noble Education Inc.,,,,membership_changes.csv replayed
+ENTA,2015-07-28,9999-12-31,Enanta Pharmaceuticals Inc.,1177648,,,membership_changes.csv replayed
+BNED,2015-07-31,2022-03-31,Barnes & Noble Education Inc.,1634117,,,membership_changes.csv replayed
 TMST,2015-07-31,9999-12-31,Timkensteel Corp,,,,membership_changes.csv replayed
-VIAV,2015-07-31,9999-12-31,VIAVI Solutions Inc.,,,,membership_changes.csv replayed
-INGN,2015-08-03,2018-09-28,Inogen Inc.,,,,membership_changes.csv replayed
-LITE,2015-08-03,2018-04-03,Lumentum Holdings Inc.,,,,membership_changes.csv replayed
+VIAV,2015-07-31,9999-12-31,VIAVI Solutions Inc.,912093,,,membership_changes.csv replayed
+INGN,2015-08-03,2018-09-28,Inogen Inc.,1294133,,,membership_changes.csv replayed
+LITE,2015-08-03,2018-04-03,Lumentum Holdings Inc.,1633978,,,membership_changes.csv replayed
 EXPR,2015-08-05,2020-09-18,Express Inc.,,,,membership_changes.csv replayed
 IOSP,2015-08-21,9999-12-31,"Innospec, Inc.",1054905,Materials,Specialty Chemicals,membership_changes.csv replayed
 PLUS,2015-08-21,9999-12-31,"ePlus, Inc.",1022408,Information Technology,Technology Distributors,membership_changes.csv replayed
@@ -1212,10 +1212,10 @@ CORE,2015-09-24,2021-09-02,Core Mark Holding Co,,,,membership_changes.csv replay
 SPXC,2015-09-24,9999-12-31,SPX Corp,,,,membership_changes.csv replayed
 FLOW,2015-09-25,2022-04-07,SPX Flow Inc.,,,,membership_changes.csv replayed
 HLX,2015-10-01,9999-12-31,"Helix Energy Solutions Group, Inc.",866829,Energy,Oil & Gas Equipment & Services,membership_changes.csv replayed
-RMBS,2015-10-01,9999-12-31,Rambus Inc.,,,,membership_changes.csv replayed
+RMBS,2015-10-01,9999-12-31,Rambus Inc.,917273,,,membership_changes.csv replayed
 RKUS,2015-10-07,2016-05-31,Ruckus Wireless Inc.,,,,membership_changes.csv replayed
 SNEX,2015-10-14,9999-12-31,StoneX Group Inc.,913760,Financials,Investment Banking & Brokerage,membership_changes.csv replayed
-MPAA,2015-10-22,9999-12-31,Motorcar Parts of America,,,,membership_changes.csv replayed
+MPAA,2015-10-22,9999-12-31,Motorcar Parts of America,918251,,,membership_changes.csv replayed
 USPH,2015-10-27,9999-12-31,"U.S. Physical Therapy, Inc.",885978,Health Care,Health Care Facilities,membership_changes.csv replayed
 ABCB,2015-10-30,9999-12-31,Ameris Bancorp,351569,Financials,Regional Banks,membership_changes.csv replayed
 EXTN,2015-11-04,2021-03-19,Exterran Corp,,,,membership_changes.csv replayed
@@ -1224,8 +1224,8 @@ TIVO,2015-11-17,2020-05-29,Tivo Corp,,,,membership_changes.csv replayed
 TUMI,2015-11-23,2016-08-01,Tumi Holdings Inc.,,,,membership_changes.csv replayed
 PAHC,2015-11-26,9999-12-31,Phibro Animal Health,1069899,Health Care,Pharmaceuticals,membership_changes.csv replayed
 IBP,2015-12-11,9999-12-31,"Installed Building Products, Inc.",1580905,Consumer Discretionary,Homebuilding,membership_changes.csv replayed
-FIVE,2015-12-18,2018-04-18,Five Below Inc.,,,,membership_changes.csv replayed
-GSM,2015-12-25,2016-01-01,Ferroglobe Plc,,,,membership_changes.csv replayed
+FIVE,2015-12-18,2018-04-18,Five Below Inc.,1177609,,,membership_changes.csv replayed
+GSM,2015-12-25,2016-01-01,Ferroglobe Plc,1639877,,,membership_changes.csv replayed
 GBX,2015-12-28,9999-12-31,"The Greenbrier Companies, Inc.",923120,Industrials,Construction Machinery & Heavy Transportation Equipment,membership_changes.csv replayed
 ADPT,2016-01-01,2017-04-24,Adeptus Health Inc.,,,,membership_changes.csv replayed
 ATW,2016-01-18,2017-10-05,Atwood Oceanics,,,,membership_changes.csv replayed
@@ -1239,11 +1239,11 @@ ZLTQ,2016-01-29,2017-04-27,Zeltiq Aesthetics Inc.,,,,membership_changes.csv repl
 RMAX,2016-02-02,9999-12-31,RE/MAX Holdings Inc.,,,,membership_changes.csv replayed
 SCAI,2016-02-11,2017-03-28,Surgical Care Affiliates Inc.,,,,membership_changes.csv replayed
 RCII,2016-02-15,9999-12-31,Rent-A-Center Inc.,,,,membership_changes.csv replayed
-TREX,2016-02-24,2019-03-29,Trex Co,,,,membership_changes.csv replayed
+TREX,2016-02-24,2019-03-29,Trex Co,1069878,,,membership_changes.csv replayed
 AMAG,2016-02-29,2020-11-12,Amag Pharmaceuticals Inc.,,,,membership_changes.csv replayed
 CCOI,2016-02-29,9999-12-31,"Cogent Communications Holdings, Inc.",1158324,Communication Services,Alternative Carriers,membership_changes.csv replayed
-VRA,2016-02-29,2022-06-17,Vera Bradley Inc.,,,,membership_changes.csv replayed
-QLYS,2016-03-02,2020-06-19,Qualys Inc.,,,,membership_changes.csv replayed
+VRA,2016-02-29,2022-06-17,Vera Bradley Inc.,1495320,,,membership_changes.csv replayed
+QLYS,2016-03-02,2020-06-19,Qualys Inc.,1107843,,,membership_changes.csv replayed
 PRLB,2016-03-04,9999-12-31,Protolabs,1443669,Industrials,Industrial Machinery & Supplies & Components,membership_changes.csv replayed
 CWT,2016-03-07,9999-12-31,California Water Service Group,1035201,Utilities,Water Utilities,membership_changes.csv replayed
 BANC,2016-03-29,9999-12-31,"Banc Of California, Inc.",1169770,Financials,Regional Banks,membership_changes.csv replayed
@@ -1262,51 +1262,51 @@ NGVT,2016-05-16,2019-03-15,"Ingevity, Corp.",1653477,Materials,Specialty Chemica
 ALG,2016-05-20,9999-12-31,Alamo Group,897077,Industrials,Construction Machinery & Heavy Transportation Equipment,membership_changes.csv replayed
 AXL,2016-05-30,9999-12-31,American Axle & Manufacturing Holdings,,,,membership_changes.csv replayed
 MDC,2016-05-31,9999-12-31,MDC Holdings Inc.,,,,membership_changes.csv replayed
-TISI,2016-05-31,2021-09-17,Team Inc.,,,,membership_changes.csv replayed
+TISI,2016-05-31,2021-09-17,Team Inc.,318833,,,membership_changes.csv replayed
 IQNT,2016-06-30,2017-02-14,Inteliquent Inc.,,,,membership_changes.csv replayed
-SSTK,2016-06-30,9999-12-31,Shutterstock Inc.,,,,membership_changes.csv replayed
+SSTK,2016-06-30,9999-12-31,Shutterstock Inc.,1549346,,,membership_changes.csv replayed
 FRGI,2016-07-27,2022-04-05,Fiesta Restaurant Group Inc.,,,,membership_changes.csv replayed
 LGIH,2016-07-27,9999-12-31,LGI Homes,1580670,Consumer Discretionary,Homebuilding,membership_changes.csv replayed
 BEAT,2016-07-29,2021-02-09,Biotelemetry Inc.,,,,membership_changes.csv replayed
 RAVN,2016-07-29,2021-12-01,Raven Industries Inc.,,,,membership_changes.csv replayed
-MHLD,2016-08-01,2019-03-15,Maiden Holdings Ltd,,,,membership_changes.csv replayed
-CPS,2016-08-10,2022-03-11,Cooper-Standard Holdings Inc.,,,,membership_changes.csv replayed
+MHLD,2016-08-01,2019-03-15,Maiden Holdings Ltd,1412100,,,membership_changes.csv replayed
+CPS,2016-08-10,2022-03-11,Cooper-Standard Holdings Inc.,1320461,,,membership_changes.csv replayed
 PATK,2016-08-18,9999-12-31,"Patrick Industries, Inc.",76605,Consumer Discretionary,Automotive Parts & Equipment,membership_changes.csv replayed
-WNC,2016-08-25,9999-12-31,Wabash National Corp,,,,membership_changes.csv replayed
+WNC,2016-08-25,9999-12-31,Wabash National Corp,879526,,,membership_changes.csv replayed
 SCVL,2016-08-26,9999-12-31,Shoe Carnival Inc.,,,,membership_changes.csv replayed
 SVU,2016-08-31,2018-10-22,Supervalu Inc.,,,,membership_changes.csv replayed
 EGRX,2016-09-01,9999-12-31,Eagle Pharmaceuticals Inc.,,,,membership_changes.csv replayed
 NLS,2016-09-01,2019-09-20,Nautilus Inc.,,,,membership_changes.csv replayed
 WCIC,2016-09-05,2017-02-10,WCI Communities Inc.,,,,membership_changes.csv replayed
-LOCO,2016-09-12,9999-12-31,El Pollo Loco Holdings Inc.,,,,membership_changes.csv replayed
+LOCO,2016-09-12,9999-12-31,El Pollo Loco Holdings Inc.,1606366,,,membership_changes.csv replayed
 AMPH,2016-09-21,9999-12-31,"Amphstar Pharmaceuticals, Inc.",1297184,Health Care,Pharmaceuticals,membership_changes.csv replayed
 FOXF,2016-09-22,2020-09-18,Fox Factory,1424929,Consumer Discretionary,Automotive Parts & Equipment,membership_changes.csv replayed
 SPSC,2016-09-22,9999-12-31,"SPS Commerce, Inc.",1092699,Information Technology,Application Software,membership_changes.csv replayed
 RRD,2016-09-27,2020-12-01,R. R. Donnelley & Sons Co,,,,membership_changes.csv replayed
 DFIN,2016-09-30,9999-12-31,"Donnelley Financial Solutions, Inc.",1669811,Financials,Financial Exchanges & Data,membership_changes.csv replayed
 LKSD,2016-09-30,2019-09-20,LSC Communications Inc,,,,membership_changes.csv replayed
-TTS,2016-09-30,2019-11-04,Tile Shop Holdings Inc,,,,membership_changes.csv replayed
+TTS,2016-09-30,2019-11-04,Tile Shop Holdings Inc,1552800,,,membership_changes.csv replayed
 ANF,2016-10-03,9999-12-31,Abercrombie & Fitch Class A,,,,membership_changes.csv replayed
-ASIX,2016-10-03,9999-12-31,AdvanSix Inc,,,,membership_changes.csv replayed
-PLAY,2016-10-03,9999-12-31,Dave & Buster's Entertainment Inc,,,,membership_changes.csv replayed
-CYH,2016-10-05,9999-12-31,Community Health Systems Inc,,,,membership_changes.csv replayed
+ASIX,2016-10-03,9999-12-31,AdvanSix Inc,1673985,,,membership_changes.csv replayed
+PLAY,2016-10-03,9999-12-31,Dave & Buster's Entertainment Inc,1525769,,,membership_changes.csv replayed
+CYH,2016-10-05,9999-12-31,Community Health Systems Inc,1108109,,,membership_changes.csv replayed
 OLLI,2016-10-05,2018-06-08,Ollies Bargain Outlet Holdings Inc,,,,membership_changes.csv replayed
 PKY,2016-10-07,2017-10-11,Parkway Inc,,,,membership_changes.csv replayed
 GES,2016-11-01,9999-12-31,Guess Inc,,,,membership_changes.csv replayed
 LION,2016-11-02,2019-06-28,Fidelity Southern Corp,,,,membership_changes.csv replayed
 INVA,2016-11-09,9999-12-31,"Innoviva, Inc.",1080014,Health Care,Pharmaceuticals,membership_changes.csv replayed
 ASNA,2016-11-10,2019-09-20,Ascena Retail Group Inc,,,,membership_changes.csv replayed
-IIIN,2016-11-28,9999-12-31,Insteel Industries Inc,,,,membership_changes.csv replayed
-WING,2016-12-01,2020-09-18,Wingstop Inc,,,,membership_changes.csv replayed
+IIIN,2016-11-28,9999-12-31,Insteel Industries Inc,764401,,,membership_changes.csv replayed
+WING,2016-12-01,2020-09-18,Wingstop Inc,1636222,,,membership_changes.csv replayed
 GCI,2016-12-05,9999-12-31,Gannett Co Inc,,,,membership_changes.csv replayed
 NBHC,2016-12-05,9999-12-31,National Bank Holdings Corporation,1475841,Financials,Regional Banks,membership_changes.csv replayed
 HMST,2016-12-06,9999-12-31,HomeStreet Inc,,,,membership_changes.csv replayed
 SHAK,2017-01-04,9999-12-31,"Shake Shack, Inc.",1620533,Consumer Discretionary,Restaurants,membership_changes.csv replayed
-VREX,2017-01-30,9999-12-31,Varex Imaging Corp,,,,membership_changes.csv replayed
+VREX,2017-01-30,9999-12-31,Varex Imaging Corp,1681622,,,membership_changes.csv replayed
 TGI,2017-02-01,9999-12-31,Triumph Group Inc,,,,membership_changes.csv replayed
-RH,2017-02-02,2019-12-31,RH,,,,membership_changes.csv replayed
+RH,2017-02-02,2019-12-31,RH,1528849,,,membership_changes.csv replayed
 HT,2017-02-10,9999-12-31,Hersha Hospitality REIT Trust,,,,membership_changes.csv replayed
-MYGN,2017-02-14,9999-12-31,Myriad Genetics Inc,,,,membership_changes.csv replayed
+MYGN,2017-02-14,9999-12-31,Myriad Genetics Inc,899923,,,membership_changes.csv replayed
 PGNX,2017-02-20,2020-06-19,Progenics Pharmaceuticals Inc,,,,membership_changes.csv replayed
 SFLY,2017-02-20,2019-09-27,Shutterfly Inc,,,,membership_changes.csv replayed
 SCMP,2017-02-22,2018-02-13,Sucampo Pharmaceuticals Inc Class,,,,membership_changes.csv replayed
@@ -1316,25 +1316,25 @@ OFIX,2017-03-15,9999-12-31,Orthofix International,,,,membership_changes.csv repl
 DNR,2017-03-17,2020-07-31,Denbury Resources Inc,,,,membership_changes.csv replayed
 FOSL,2017-03-17,2022-09-16,Fossil Group Inc,,,,membership_changes.csv replayed
 VSTO,2017-03-17,9999-12-31,Vista Outdoor Inc,,,,membership_changes.csv replayed
-OSUR,2017-03-22,9999-12-31,OraSure Technologies Inc,,,,membership_changes.csv replayed
+OSUR,2017-03-22,9999-12-31,OraSure Technologies Inc,1116463,,,membership_changes.csv replayed
 JBSS,2017-03-24,9999-12-31,"John B. Sanfilippo & Son, Inc.",880117,Consumer Staples,Packaged Foods & Meats,membership_changes.csv replayed
 PENN,2017-03-24,2018-10-09,Penn Entertainment,921738,Consumer Discretionary,Casinos & Gaming,membership_changes.csv replayed
-DBI,2017-03-28,9999-12-31,Designer Brands Inc Class A,,,,membership_changes.csv replayed
+DBI,2017-03-28,9999-12-31,Designer Brands Inc Class A,1319947,,,membership_changes.csv replayed
 WT,2017-03-28,9999-12-31,"WisdomTree Investments, Inc.",880631,Financials,Asset Management & Custody Banks,membership_changes.csv replayed
 HSKA,2017-03-31,9999-12-31,Heska Corp,,,,membership_changes.csv replayed
 OCLR,2017-04-11,2018-12-11,Oclaro Inc,,,,membership_changes.csv replayed
-CYTK,2017-04-19,9999-12-31,Cytokinetics Inc,,,,membership_changes.csv replayed
+CYTK,2017-04-19,9999-12-31,Cytokinetics Inc,1061983,,,membership_changes.csv replayed
 GIMO,2017-04-19,2017-12-26,Gigamon,,,,membership_changes.csv replayed
 CBL,2017-04-21,2020-06-19,CBL & Associates Properties REIT,,,,membership_changes.csv replayed
-AAOI,2017-04-24,2021-11-08,Applied Optoelectronics Inc,,,,membership_changes.csv replayed
+AAOI,2017-04-24,2021-11-08,Applied Optoelectronics Inc,1158114,,,membership_changes.csv replayed
 ARI,2017-04-27,9999-12-31,Apollo Commercial Real Estate Finance,,,,membership_changes.csv replayed
 WDR,2017-04-27,2021-04-30,Waddell & Reed Financial Inc,,,,membership_changes.csv replayed
 LMAT,2017-05-02,9999-12-31,LeMaitre Vascular,1158895,Health Care,Health Care Equipment,membership_changes.csv replayed
 RPT,2017-05-09,9999-12-31,Ramco-Gershenson Properties Trust,,,,membership_changes.csv replayed
 MXL,2017-05-12,9999-12-31,"MaxLinear, Inc.",1288469,Information Technology,Semiconductors,membership_changes.csv replayed
-LNTH,2017-05-15,2022-10-11,Lantheus Holdings Inc,,,,membership_changes.csv replayed
+LNTH,2017-05-15,2022-10-11,Lantheus Holdings Inc,1521036,,,membership_changes.csv replayed
 NE,2017-05-15,2020-05-29,Noble Corporation,1895262,Energy,Oil & Gas Drilling,membership_changes.csv replayed
-IRT,2017-05-29,2022-05-18,Independence Realty Inc Trust,,,,membership_changes.csv replayed
+IRT,2017-05-29,2022-05-18,Independence Realty Inc Trust,1466085,,,membership_changes.csv replayed
 CLDT,2017-06-01,9999-12-31,Chatham Lodging Trust REIT Trust,,,,membership_changes.csv replayed
 JCP,2017-06-01,2020-05-21,J.C. Penney Inc,,,,membership_changes.csv replayed
 TIME,2017-06-01,2018-01-31,Time Inc,,,,membership_changes.csv replayed
@@ -1359,13 +1359,13 @@ PPBI,2017-10-11,9999-12-31,Pacific Premier Bancorp Inc,,,,membership_changes.csv
 NMIH,2017-10-13,9999-12-31,"NMI Holdings, Inc.",1547903,Financials,Commercial & Residential Mortgage Finance,membership_changes.csv replayed
 ACLS,2017-10-18,9999-12-31,"Axcelis Technologies, Inc.",1113232,Information Technology,Semiconductor Materials & Equipment,membership_changes.csv replayed
 IVR,2017-11-21,9999-12-31,Invesco Mortgage Capital REIT Inc,,,,membership_changes.csv replayed
-TCMD,2017-11-21,2022-06-17,Tactile Systems Technology Inc,,,,membership_changes.csv replayed
+TCMD,2017-11-21,2022-06-17,Tactile Systems Technology Inc,1027838,,,membership_changes.csv replayed
 CEIX,2017-11-29,9999-12-31,CONSOL Energy Inc,,,,membership_changes.csv replayed
 PDFS,2017-11-29,9999-12-31,"PDF Solutions, Inc.",1120914,Information Technology,Semiconductor Materials & Equipment,membership_changes.csv replayed
 FTR,2017-12-05,2019-12-20,Frontier Communications Corp,,,,membership_changes.csv replayed
 DEA,2017-12-11,9999-12-31,"Easterly Government Properties, Inc.",1622194,Real Estate,Office REITs,membership_changes.csv replayed
 CUTR,2017-12-14,9999-12-31,Cutera Inc,,,,membership_changes.csv replayed
-CHCT,2017-12-21,9999-12-31,Community Healthcare Trust Inc,,,,membership_changes.csv replayed
+CHCT,2017-12-21,9999-12-31,Community Healthcare Trust Inc,1631569,,,membership_changes.csv replayed
 CORT,2017-12-26,9999-12-31,Corcept Therapeutics Incorporated,1088856,Health Care,Pharmaceuticals,membership_changes.csv replayed
 ALRM,2018-01-01,9999-12-31,"Alarm.Com, Inc.",1459200,Financials,Application Software,membership_changes.csv replayed
 UCTT,2018-01-02,9999-12-31,"Ultra Clean Holdings, Inc.",1275014,Information Technology,Semiconductor Materials & Equipment,membership_changes.csv replayed
@@ -1373,8 +1373,8 @@ TVPT,2018-01-16,2019-05-31,Travelport Worldwide Ltd,,,,membership_changes.csv re
 EXTR,2018-01-31,9999-12-31,"Extreme Networks, Inc.",1078271,Information Technology,Communications Equipment,membership_changes.csv replayed
 PMT,2018-02-01,9999-12-31,PennyMac Mortgage Investment Trust,1464423,Real Estate,Mortgage REITs,membership_changes.csv replayed
 GNBC,2018-02-04,2018-12-31,Green Bancorp Inc,,,,membership_changes.csv replayed
-JRVR,2018-02-11,9999-12-31,James River Group Holdings Ltd,,,,membership_changes.csv replayed
-REI,2018-02-12,2020-08-31,Ring Energy Inc,,,,membership_changes.csv replayed
+JRVR,2018-02-11,9999-12-31,James River Group Holdings Ltd,1620459,,,membership_changes.csv replayed
+REI,2018-02-12,2020-08-31,Ring Energy Inc,1384195,,,membership_changes.csv replayed
 EVTC,2018-02-13,9999-12-31,"EVERTEC, Inc.",1559865,Financials,Transaction & Payment Processing Services,membership_changes.csv replayed
 SBCF,2018-02-20,9999-12-31,Seacoast Banking Corporation of Florida,730708,Financials,Regional Banks,membership_changes.csv replayed
 NYMT,2018-03-06,9999-12-31,New York Mortgage Trust Inc,,,,membership_changes.csv replayed
@@ -1387,7 +1387,7 @@ OMI,2018-03-18,9999-12-31,Owens & Minor Inc,,,,membership_changes.csv replayed
 MGPI,2018-03-25,9999-12-31,MGP Ingredients Inc.,,,,membership_changes.csv replayed
 TRHC,2018-04-01,2022-03-01,Tabula Rasa HealthCare Inc,,,,membership_changes.csv replayed
 CJ,2018-04-03,2019-10-31,C&J Energy Services Inc,,,,membership_changes.csv replayed
-PUMP,2018-04-18,9999-12-31,ProPetro Holding Corp,,,,membership_changes.csv replayed
+PUMP,2018-04-18,9999-12-31,ProPetro Holding Corp,1680247,,,membership_changes.csv replayed
 WPG,2018-04-30,2020-11-12,Washington Prime Group Inc,,,,membership_changes.csv replayed
 KN,2018-05-01,9999-12-31,Knowles Corporation,1587523,Information Technology,Electronic Components,membership_changes.csv replayed
 DBD,2018-05-09,2022-12-16,Diebold Nixdorf,28823,Information Technology,Electronic Equipment & Instruments,membership_changes.csv replayed
@@ -1396,7 +1396,7 @@ REGI,2018-05-14,2022-06-15,Renewable Energy Group Inc,,,,membership_changes.csv 
 GME,2018-06-01,2021-08-03,GameStop Inc.,,,,membership_changes.csv replayed
 ODP,2018-06-01,9999-12-31,Office Depot Inc,,,,membership_changes.csv replayed
 AMBC,2018-06-04,9999-12-31,Ambac Financial Group Inc,,,,membership_changes.csv replayed
-RGNX,2018-06-06,9999-12-31,REGENXBIO Inc,,,,membership_changes.csv replayed
+RGNX,2018-06-06,9999-12-31,REGENXBIO Inc,1590877,,,membership_changes.csv replayed
 BHLB,2018-06-08,9999-12-31,Berkshire Hills Bancorp Inc,,,,membership_changes.csv replayed
 CTB,2018-06-15,2021-06-09,Cooper Tire & Rubber Co,,,,membership_changes.csv replayed
 ENDP,2018-06-15,2022-06-17,Endo International plc,,,,membership_changes.csv replayed
@@ -1404,21 +1404,21 @@ FSB,2018-06-15,2020-08-14,Franklin Financial Network Inc.,,,,membership_changes.
 ROCC,2018-06-21,9999-12-31,Ranger Oil Corp,,,,membership_changes.csv replayed
 HFWA,2018-06-29,9999-12-31,Heritage Financial Corporation,1046025,Financials,Regional Banks,membership_changes.csv replayed
 PFBC,2018-07-05,9999-12-31,Preferred Bank,1492165,Financials,Regional Banks,membership_changes.csv replayed
-RWT,2018-07-24,9999-12-31,Redwood Trust Inc,,,,membership_changes.csv replayed
+RWT,2018-07-24,9999-12-31,Redwood Trust Inc,930236,,,membership_changes.csv replayed
 CIVI,2018-07-31,9999-12-31,Civitas Resources Inc,,,,membership_changes.csv replayed
-GPMT,2018-07-31,9999-12-31,Granite Point Mortgage Trust Inc,,,,membership_changes.csv replayed
+GPMT,2018-07-31,9999-12-31,Granite Point Mortgage Trust Inc,1703644,,,membership_changes.csv replayed
 TFIN,2018-08-03,9999-12-31,"Triumph Bancorp, Inc.",1539638,Financials,Regional Banks,membership_changes.csv replayed
 ICHR,2018-08-24,9999-12-31,"Ichor Holdings, Ltd.",1652535,Information Technology,Semiconductor Materials & Equipment,membership_changes.csv replayed
 STAR,2018-08-24,9999-12-31,iStar Inc,,,,membership_changes.csv replayed
-UIS,2018-08-31,9999-12-31,Unisys Corp,,,,membership_changes.csv replayed
+UIS,2018-08-31,9999-12-31,Unisys Corp,746838,,,membership_changes.csv replayed
 LPI,2018-09-14,9999-12-31,Laredo Petroleum Inc,,,,membership_changes.csv replayed
 KLXE,2018-09-17,2020-04-05,KLX Energy Services Holdings In,,,,membership_changes.csv replayed
-VNDA,2018-09-28,9999-12-31,Vanda Pharmaceuticals Inc,,,,membership_changes.csv replayed
-GTX,2018-10-01,2020-09-24,Garrett Motion Inc,,,,membership_changes.csv replayed
+VNDA,2018-09-28,9999-12-31,Vanda Pharmaceuticals Inc,1347178,,,membership_changes.csv replayed
+GTX,2018-10-01,2020-09-24,Garrett Motion Inc,1735707,,,membership_changes.csv replayed
 CHEF,2018-10-09,9999-12-31,"Chefs' Warehouse, Inc.",1517175,Consumer Staples,Food Distributors,membership_changes.csv replayed
 VBTX,2018-10-10,9999-12-31,Veritex Holdings Inc,,,,membership_changes.csv replayed
 FBC,2018-10-22,2022-11-30,Flagstar Bancorp Inc,,,,membership_changes.csv replayed
-TTGT,2018-10-22,9999-12-31,TechTarget Inc,,,,membership_changes.csv replayed
+TTGT,2018-10-22,9999-12-31,TechTarget Inc,2018064,,,membership_changes.csv replayed
 AKRX,2018-10-29,2020-04-30,Akorn Inc.,,,,membership_changes.csv replayed
 ACA,2018-11-02,9999-12-31,"Arcosa, Inc.",1739445,Industrials,Construction & Engineering,membership_changes.csv replayed
 MMI,2018-11-05,9999-12-31,"Marcus & Millichap, Inc.",1578732,Real Estate,Real Estate Services,membership_changes.csv replayed
@@ -1426,14 +1426,14 @@ UNFI,2018-11-09,9999-12-31,United Natural Foods Inc,1020859,Consumer Staples,Foo
 SPN,2018-11-13,2019-09-20,Superior Energy Services Inc.,,,,membership_changes.csv replayed
 EGBN,2018-11-16,9999-12-31,Eagle Bancorp Inc,1050441,Financials,Regional Banks,membership_changes.csv replayed
 ADUS,2018-11-30,9999-12-31,Addus HomeCare Corp.,1468328,Health Care,Health Care Services,membership_changes.csv replayed
-NBR,2018-12-07,9999-12-31,Nabors Industries Ltd,,,,membership_changes.csv replayed
+NBR,2018-12-07,9999-12-31,Nabors Industries Ltd,1163739,,,membership_changes.csv replayed
 GPOR,2018-12-11,2020-11-12,Gulfport Energy Corporation,874499,Energy,Oil & Gas Exploration & Production,membership_changes.csv replayed
 SGH,2018-12-21,9999-12-31,SMART Global Holdings Inc,,,,membership_changes.csv replayed
-MEDP,2018-12-31,2020-09-18,Medpace Holdings Inc.,,,,membership_changes.csv replayed
+MEDP,2018-12-31,2020-09-18,Medpace Holdings Inc.,1668397,,,membership_changes.csv replayed
 ARLO,2019-01-02,9999-12-31,Arlo Technologies,1736946,Information Technology,Communications Equipment,membership_changes.csv replayed
 CRCM,2019-01-02,2020-02-12,Care.com Inc,,,,membership_changes.csv replayed
 NEO,2019-01-11,9999-12-31,"NeoGenomics Laboratories, Inc.",1077183,Health Care,Health Care Services,membership_changes.csv replayed
-MERC,2019-01-17,9999-12-31,Mercer International Inc,,,,membership_changes.csv replayed
+MERC,2019-01-17,9999-12-31,Mercer International Inc,1333274,,,membership_changes.csv replayed
 CONN,2019-02-01,2022-12-20,Conn's Inc,,,,membership_changes.csv replayed
 DRQ,2019-02-01,9999-12-31,Dril-Quip Inc.,,,,membership_changes.csv replayed
 NRE,2019-02-14,2019-09-27,NorthStar Realty Europe Corp,,,,membership_changes.csv replayed
@@ -1450,13 +1450,13 @@ XHR,2019-03-29,9999-12-31,"Xenia Hotels & Resorts, Inc.",1616000,Real Estate,Hot
 PBI,2019-04-02,9999-12-31,"Pitney Bowes, Inc.",78814,Industrials,Office Services & Supplies,membership_changes.csv replayed
 BOOT,2019-04-10,9999-12-31,"Boot Barn Holdings, Inc.",1610250,Consumer Discretionary,Apparel Retail,membership_changes.csv replayed
 CCS,2019-04-10,9999-12-31,"Century Communities, Inc.",1576940,Consumer Discretionary,Homebuilding,membership_changes.csv replayed
-BOOM,2019-04-17,9999-12-31,DMC Global Inc,,,,membership_changes.csv replayed
+BOOM,2019-04-17,9999-12-31,DMC Global Inc,34067,,,membership_changes.csv replayed
 GMS,2019-05-06,9999-12-31,GMS Inc,,,,membership_changes.csv replayed
-ARWR,2019-05-23,2019-12-20,Arrowhead Pharmaceuticals Inc,,,,membership_changes.csv replayed
+ARWR,2019-05-23,2019-12-20,Arrowhead Pharmaceuticals Inc,879407,,,membership_changes.csv replayed
 KTB,2019-05-23,9999-12-31,Kontoor Brands,1760965,Consumer Discretionary,"Apparel, Accessories & Luxury Goods",membership_changes.csv replayed
-BLMN,2019-05-31,9999-12-31,Bloomin' Brands Inc.,,,,membership_changes.csv replayed
+BLMN,2019-05-31,9999-12-31,Bloomin' Brands Inc.,1546417,,,membership_changes.csv replayed
 HOUS,2019-05-31,9999-12-31,Anywhere Real Estate Inc,,,,membership_changes.csv replayed
-MLAB,2019-06-28,9999-12-31,Mesa Laboratories Inc,,,,membership_changes.csv replayed
+MLAB,2019-06-28,9999-12-31,Mesa Laboratories Inc,724004,,,membership_changes.csv replayed
 USNA,2019-06-28,9999-12-31,USANA Health Sciences Inc,,,,membership_changes.csv replayed
 XNCR,2019-07-01,9999-12-31,Xencor Inc,1326732,Health Care,Biotechnology,membership_changes.csv replayed
 SM,2019-07-08,9999-12-31,SM Energy Company,893538,Energy,Oil & Gas Exploration & Production,membership_changes.csv replayed
@@ -1472,33 +1472,33 @@ HCC,2019-09-20,9999-12-31,"Warrior Met Coal, Inc.",1691303,Materials,Steel,membe
 MDR,2019-09-20,2020-01-24,McDermott International Inc,,,,membership_changes.csv replayed
 MIK,2019-09-20,2021-04-14,The Michaels Companies Inc,,,,membership_changes.csv replayed
 QEP,2019-09-20,2021-03-19,QEP Resources Inc,,,,membership_changes.csv replayed
-RRC,2019-09-20,2022-03-01,Range Resources Corp,,,,membership_changes.csv replayed
+RRC,2019-09-20,2022-03-01,Range Resources Corp,315852,,,membership_changes.csv replayed
 SIG,2019-09-20,9999-12-31,Signet Jewelers,832988,Consumer Discretionary,Other Specialty Retail,membership_changes.csv replayed
 TUP,2019-09-20,2022-12-16,Tupperware Brands Corp,,,,membership_changes.csv replayed
-VAL,2019-09-20,2020-08-14,Valaris plc,,,,membership_changes.csv replayed
+VAL,2019-09-20,2020-08-14,Valaris plc,314808,,,membership_changes.csv replayed
 CPE,2019-09-25,9999-12-31,Callon Petroleum Co,,,,membership_changes.csv replayed
 PSMT,2019-09-25,9999-12-31,PriceSmart,1041803,Consumer Staples,Consumer Staples Merchandise Retail,membership_changes.csv replayed
 FDP,2019-09-27,9999-12-31,Fresh Del Monte Produce Inc.,,,,membership_changes.csv replayed
 JAG,2019-09-27,2020-01-09,Jagged Peak Energy Inc,,,,membership_changes.csv replayed
 PCRX,2019-09-27,9999-12-31,"Pacira BioSciences, Inc.",1396814,Health Care,Pharmaceuticals,membership_changes.csv replayed
-PNTG,2019-09-30,9999-12-31,The Pennant Group Inc.,,,,membership_changes.csv replayed
-CLF,2019-10-07,2021-02-26,Cleveland-Cliffs Inc,,,,membership_changes.csv replayed
+PNTG,2019-09-30,9999-12-31,The Pennant Group Inc.,1766400,,,membership_changes.csv replayed
+CLF,2019-10-07,2021-02-26,Cleveland-Cliffs Inc,764065,,,membership_changes.csv replayed
 ABTX,2019-10-10,2022-09-30,Allegiance Bancshares Inc.,,,,membership_changes.csv replayed
 EPRT,2019-10-10,9999-12-31,"Essential Properties Realty Trust, Inc.",1728951,Real Estate,Diversified REITs,membership_changes.csv replayed
 GLUU,2019-10-17,2021-04-30,Glu Mobile Inc.,,,,membership_changes.csv replayed
 HNGR,2019-10-25,2022-09-30,Hanger Inc.,,,,membership_changes.csv replayed
-KREF,2019-10-29,9999-12-31,KKR Real Estate Finance Trust Inc.,,,,membership_changes.csv replayed
+KREF,2019-10-29,9999-12-31,KKR Real Estate Finance Trust Inc.,1631596,,,membership_changes.csv replayed
 FG,2019-10-31,2020-05-29,"F&G Annuities & Life, Inc.",1934850,Financials,Life & Health Insurance,membership_changes.csv replayed
 TALO,2019-10-31,9999-12-31,"Talos Energy, Inc.",1724965,Energy,Oil & Gas Exploration & Production,membership_changes.csv replayed
 CVET,2019-11-04,2022-10-17,Covetrus Inc.,,,,membership_changes.csv replayed
 OII,2019-11-04,9999-12-31,"Oceaneering International, Inc.",73756,Energy,Oil & Gas Equipment & Services,membership_changes.csv replayed
 SHEN,2019-11-07,9999-12-31,Shenandoah Telecommunications Co,354963,Communication Services,Wireless Telecommunication Services,membership_changes.csv replayed
-KNSL,2019-11-15,2020-12-28,"Kinsale Capital Group, Inc",,,,membership_changes.csv replayed
+KNSL,2019-11-15,2020-12-28,"Kinsale Capital Group, Inc",1669162,,,membership_changes.csv replayed
 RDNT,2019-11-19,9999-12-31,"RadNet, Inc.",790526,Health Care,Health Care Services,membership_changes.csv replayed
 SAFE,2019-12-02,9999-12-31,"Safehold, Inc.",1095651,Real Estate,Other Specialized REITs,membership_changes.csv replayed
 JOE,2019-12-04,9999-12-31,St. Joe Company,745308,Real Estate,Real Estate Development,membership_changes.csv replayed
-ILPT,2019-12-05,9999-12-31,Industrial Logistics Properties Trust,,,,membership_changes.csv replayed
-RC,2019-12-06,9999-12-31,Ready Capital Corp.,,,,membership_changes.csv replayed
+ILPT,2019-12-05,9999-12-31,Industrial Logistics Properties Trust,1717307,,,membership_changes.csv replayed
+RC,2019-12-06,9999-12-31,Ready Capital Corp.,1527590,,,membership_changes.csv replayed
 POLY,2019-12-16,2022-08-31,Poly,,,,membership_changes.csv replayed
 GVA,2019-12-20,9999-12-31,"Granite Construction, Inc.",861459,Industrials,Construction & Engineering,membership_changes.csv replayed
 OAS,2019-12-20,2020-10-02,Oasis Petroleum Inc.,,,,membership_changes.csv replayed
@@ -1516,14 +1516,14 @@ CSR,2020-02-07,9999-12-31,Centerspace Trust,798359,Real Estate,Multi-Family Resi
 ALEX,2020-02-12,9999-12-31,Alexander & Baldwin Inc,,,,membership_changes.csv replayed
 CRMT,2020-02-12,9999-12-31,America's Car-Mart Inc.,,,,membership_changes.csv replayed
 ARNC,2020-04-03,9999-12-31,Arconic Corp,,,,membership_changes.csv replayed
-M,2020-04-05,2021-12-17,Macy's Inc,,,,membership_changes.csv replayed
-YETI,2020-04-16,2021-01-20,YETI Holdings Inc,,,,membership_changes.csv replayed
+M,2020-04-05,2021-12-17,Macy's Inc,794367,,,membership_changes.csv replayed
+YETI,2020-04-16,2021-01-20,YETI Holdings Inc,1670592,,,membership_changes.csv replayed
 CLB,2020-04-30,9999-12-31,Core Laboratories N.V.,,,,membership_changes.csv replayed
 MDP,2020-04-30,2021-12-01,Meredith Corp,,,,membership_changes.csv replayed
-CPRI,2020-05-11,2021-01-06,Capri Holdings Ltd,,,,membership_changes.csv replayed
+CPRI,2020-05-11,2021-01-06,Capri Holdings Ltd,1530721,,,membership_changes.csv replayed
 HP,2020-05-21,9999-12-31,"Helmerich & Payne, Inc.",46765,Energy,Oil & Gas Drilling,membership_changes.csv replayed
-CHRS,2020-05-29,9999-12-31,Coherus BioSciences Inc,,,,membership_changes.csv replayed
-DHC,2020-05-29,2022-12-16,Diversified Healthcare Trust,,,,membership_changes.csv replayed
+CHRS,2020-05-29,9999-12-31,Coherus BioSciences Inc,1512762,,,membership_changes.csv replayed
+DHC,2020-05-29,2022-12-16,Diversified Healthcare Trust,1075415,,,membership_changes.csv replayed
 PLMR,2020-05-29,9999-12-31,"Palomar Holdings, Inc.",1761312,Financials,Property & Casualty Insurance,membership_changes.csv replayed
 PTEN,2020-05-29,9999-12-31,"Patterson-UTI Energy, Inc.",889900,Energy,Oil & Gas Drilling,membership_changes.csv replayed
 SLP,2020-05-29,9999-12-31,Simulations Plus Inc,,,,membership_changes.csv replayed
@@ -1534,12 +1534,12 @@ CAKE,2020-06-19,9999-12-31,"The Cheesecake Factory, Inc.",887596,Consumer Discre
 DNOW,2020-06-19,9999-12-31,NOW Inc,1599617,Industrials,Trading Companies & Distributors,membership_changes.csv replayed
 IBTX,2020-06-19,9999-12-31,Independent Bank Group Inc,,,,membership_changes.csv replayed
 MDRX,2020-06-19,9999-12-31,Allscripts Healthcare Solutions Inc,,,,membership_changes.csv replayed
-MTDR,2020-06-19,2022-04-01,Matador Resources Co,,,,membership_changes.csv replayed
+MTDR,2020-06-19,2022-04-01,Matador Resources Co,1520006,,,membership_changes.csv replayed
 REZI,2020-06-19,9999-12-31,"Resideo Technologies, Inc.",1740332,Industrials,Trading Companies & Distributors,membership_changes.csv replayed
 EAT,2020-06-24,9999-12-31,"Brinker International, Inc.",703351,Consumer Discretionary,Restaurants,membership_changes.csv replayed
-BDN,2020-06-29,9999-12-31,Brandywine Realty Trust,,,,membership_changes.csv replayed
+BDN,2020-06-29,9999-12-31,Brandywine Realty Trust,790816,,,membership_changes.csv replayed
 RPAI,2020-06-29,2021-10-21,Retail Properties of America Inc,,,,membership_changes.csv replayed
-SITC,2020-06-30,9999-12-31,SITE Centers Corp,,,,membership_changes.csv replayed
+SITC,2020-06-30,9999-12-31,SITE Centers Corp,894315,,,membership_changes.csv replayed
 FHB,2020-07-23,9999-12-31,"First Hawaiian, Inc.",36377,Financials,Regional Banks,membership_changes.csv replayed
 BANF,2020-07-31,9999-12-31,Bancfirst Corp,760498,Financials,Regional Banks,membership_changes.csv replayed
 CRS,2020-07-31,9999-12-31,Carpenter Technology Corp,,,,membership_changes.csv replayed
@@ -1551,10 +1551,10 @@ BKU,2020-08-31,9999-12-31,"BankUnited, Inc.",1504008,Financials,Regional Banks,m
 TRUP,2020-08-31,9999-12-31,Trupanion,1371285,Financials,Life & Health Insurance,membership_changes.csv replayed
 ATI,2020-09-18,9999-12-31,Allegheny Technologies Inc,,,,membership_changes.csv replayed
 COOP,2020-09-18,9999-12-31,Mr. Cooper Group Inc,,,,membership_changes.csv replayed
-PBF,2020-09-18,2022-11-30,PBF Energy Inc,,,,membership_changes.csv replayed
+PBF,2020-09-18,2022-11-30,PBF Energy Inc,1534504,,,membership_changes.csv replayed
 RCM,2020-09-18,2021-05-06,R1 RCM Inc,,,,membership_changes.csv replayed
 VRE,2020-09-18,9999-12-31,Veris Residential Inc,,,,membership_changes.csv replayed
-FLGT,2020-09-24,9999-12-31,Fulgent Genetics Inc,,,,membership_changes.csv replayed
+FLGT,2020-09-24,9999-12-31,Fulgent Genetics Inc,1674930,,,membership_changes.csv replayed
 CPK,2020-09-30,9999-12-31,Chesapeake Utilities Corp.,19745,Utilities,Gas Utilities,membership_changes.csv replayed
 SBH,2020-10-02,9999-12-31,"Sally Beauty Holdings, Inc.",1368458,Consumer Discretionary,Other Specialty Retail,membership_changes.csv replayed
 AGO,2020-10-06,9999-12-31,Assured Guaranty Ltd.,1273813,Financials,Property & Casualty Insurance,membership_changes.csv replayed
@@ -1566,8 +1566,8 @@ MD,2020-11-12,9999-12-31,Pediatrix Medical Group,893949,Health Care,Health Care 
 AAN,2020-12-01,9999-12-31,The Aaron's Company Inc,,,,membership_changes.csv replayed
 AMCX,2020-12-01,9999-12-31,AMC Networks Inc,,,,membership_changes.csv replayed
 SMPL,2020-12-28,9999-12-31,Simply Good Foods Company,1702744,Consumer Staples,Packaged Foods & Meats,membership_changes.csv replayed
-CELH,2021-01-06,2022-08-09,Celsius Holdings Inc,,,,membership_changes.csv replayed
-ELF,2021-01-06,9999-12-31,e.l.f. Beauty Inc,,,,membership_changes.csv replayed
+CELH,2021-01-06,2022-08-09,Celsius Holdings Inc,1341766,,,membership_changes.csv replayed
+ELF,2021-01-06,9999-12-31,e.l.f. Beauty Inc,1600033,,,membership_changes.csv replayed
 HTH,2021-01-20,9999-12-31,Hilltop Holdings Inc.,1265131,Financials,Regional Banks,membership_changes.csv replayed
 PBH,2021-01-28,9999-12-31,Prestige Consumer Healthcare,1295947,Health Care,Pharmaceuticals,membership_changes.csv replayed
 DCOM,2021-01-29,9999-12-31,"Dime Community Bancshares, Inc.",846617,Financials,Regional Banks,membership_changes.csv replayed
@@ -1579,7 +1579,7 @@ EPC,2021-03-19,9999-12-31,Edgewell Personal Care,1096752,Consumer Staples,Househ
 VCEL,2021-03-19,9999-12-31,Vericel,887359,Health Care,Biotechnology,membership_changes.csv replayed
 OI,2021-03-29,9999-12-31,"O-I Glass, Inc.",812074,Materials,"Metal, Glass & Plastic Containers",membership_changes.csv replayed
 CARA,2021-04-07,9999-12-31,Cara Therapeutics Inc,,,,membership_changes.csv replayed
-IDCC,2021-04-09,9999-12-31,InterDigital Inc.,,,,membership_changes.csv replayed
+IDCC,2021-04-09,9999-12-31,InterDigital Inc.,1405495,,,membership_changes.csv replayed
 RILY,2021-04-14,9999-12-31,B. Riley Financial Inc.,,,,membership_changes.csv replayed
 UFS,2021-04-19,2021-11-29,Domtar Corp,,,,membership_changes.csv replayed
 GNW,2021-04-30,9999-12-31,"Genworth Financial, Inc.",1276520,Financials,Multi-line Insurance,membership_changes.csv replayed
@@ -1587,12 +1587,12 @@ UTL,2021-04-30,9999-12-31,Unitil Corporation,755001,Utilities,Electric Utilities
 TBBK,2021-05-06,9999-12-31,"The Bancorp, Inc.",1295401,Financials,Regional Banks,membership_changes.csv replayed
 EFC,2021-05-13,9999-12-31,"Ellington Financial, Inc.",1411342,Financials,Specialized Finance,membership_changes.csv replayed
 AVNS,2021-05-14,9999-12-31,Avanos Medical Inc,,,,membership_changes.csv replayed
-JYNT,2021-05-26,9999-12-31,The Joint Corp,,,,membership_changes.csv replayed
+JYNT,2021-05-26,9999-12-31,The Joint Corp,1612630,,,membership_changes.csv replayed
 ORGO,2021-06-01,9999-12-31,Organogenesis Holdings Inc,,,,membership_changes.csv replayed
-SVC,2021-06-03,9999-12-31,Service Properties Trust,,,,membership_changes.csv replayed
-SLQT,2021-06-09,2022-10-03,SelectQuote Inc,,,,membership_changes.csv replayed
+SVC,2021-06-03,9999-12-31,Service Properties Trust,945394,,,membership_changes.csv replayed
+SLQT,2021-06-09,2022-10-03,SelectQuote Inc,1794783,,,membership_changes.csv replayed
 AMEH,2021-06-14,9999-12-31,"Apollo Medical Holdings, Inc",,,,membership_changes.csv replayed
-TWO,2021-06-21,9999-12-31,Two Harbors Investment Corp,,,,membership_changes.csv replayed
+TWO,2021-06-21,9999-12-31,Two Harbors Investment Corp,1465740,,,membership_changes.csv replayed
 ATGE,2021-07-06,9999-12-31,Adtalem Global Education Inc,,,,membership_changes.csv replayed
 MSEX,2021-07-14,9999-12-31,Middlesex Water Company,66004,Utilities,Water Utilities,membership_changes.csv replayed
 STRA,2021-08-02,9999-12-31,"Strategic Education, Inc.",1013934,Consumer Discretionary,Education Services,membership_changes.csv replayed
@@ -1604,54 +1604,54 @@ TRMK,2021-08-27,9999-12-31,Trustmark Corp.,36146,Financials,Regional Banks,membe
 THS,2021-09-02,9999-12-31,TreeHouse Foods Inc,,,,membership_changes.csv replayed
 LGND,2021-09-06,9999-12-31,"Ligand Pharmaceuticals, Inc.",886163,Health Care,Biotechnology,membership_changes.csv replayed
 HCSG,2021-09-17,9999-12-31,"Healthcare Services Group, Inc.",731012,Industrials,Environmental & Facilities Services,membership_changes.csv replayed
-QURE,2021-09-17,9999-12-31,UNIQURE N.V,,,,membership_changes.csv replayed
-WW,2021-09-17,9999-12-31,WW International Inc,,,,membership_changes.csv replayed
-OPRX,2021-10-01,9999-12-31,OptimizeRx Corp,,,,membership_changes.csv replayed
+QURE,2021-09-17,9999-12-31,UNIQURE N.V,1590560,,,membership_changes.csv replayed
+WW,2021-09-17,9999-12-31,WW International Inc,105319,,,membership_changes.csv replayed
+OPRX,2021-10-01,9999-12-31,OptimizeRx Corp,1448431,,,membership_changes.csv replayed
 SLVM,2021-10-01,9999-12-31,Sylvamo Corp.,1856485,Materials,Paper Products,membership_changes.csv replayed
-CCSI,2021-10-08,9999-12-31,Consensus Cloud Solutions Inc,,,,membership_changes.csv replayed
+CCSI,2021-10-08,9999-12-31,Consensus Cloud Solutions Inc,1866633,,,membership_changes.csv replayed
 HRMY,2021-10-21,9999-12-31,"Harmony Biosciences Holdings, Inc.",1802665,Health Care,Biotechnology,membership_changes.csv replayed
 TREE,2021-10-21,9999-12-31,LendingTree Inc,,,,membership_changes.csv replayed
 CDMO,2021-10-28,9999-12-31,Avid Bioservices Inc,,,,membership_changes.csv replayed
 NTCT,2021-11-04,9999-12-31,"NETSCOUT Systems, Inc.",1078075,Information Technology,Communications Equipment,membership_changes.csv replayed
 LYLT,2021-11-08,2022-07-04,Loyalty Ventures Inc,,,,membership_changes.csv replayed
 ONL,2021-11-15,9999-12-31,Orion Office REIT Inc,,,,membership_changes.csv replayed
-THRY,2021-11-23,9999-12-31,Thryv Holdings Inc,,,,membership_changes.csv replayed
+THRY,2021-11-23,9999-12-31,Thryv Holdings Inc,1556739,,,membership_changes.csv replayed
 EBS,2021-11-29,9999-12-31,Emergent BioSolutions Inc,,,,membership_changes.csv replayed
-CARS(CAP),2021-12-01,9999-12-31,Cars.com Inc,,,,membership_changes.csv replayed
+CARS(CAP),2021-12-01,9999-12-31,Cars.com Inc,1683606,,,membership_changes.csv replayed
 KAR,2021-12-01,9999-12-31,KAR Auction Services Inc,,,,membership_changes.csv replayed
 NVEE,2021-12-01,9999-12-31,NV5 Global Inc,,,,membership_changes.csv replayed
 NKTR,2021-12-17,9999-12-31,Nektar Therapeutics,,,,membership_changes.csv replayed
 TDS,2021-12-17,9999-12-31,"Telephone and Data Systems, Inc.",1051512,Communication Services,Integrated Telecommunication Services,membership_changes.csv replayed
 TR,2021-12-17,9999-12-31,"Tootsie Roll Industries, Inc.",98677,Consumer Staples,Packaged Foods & Meats,membership_changes.csv replayed
-DOUG,2021-12-30,9999-12-31,Douglas Elliman Inc,,,,membership_changes.csv replayed
+DOUG,2021-12-30,9999-12-31,Douglas Elliman Inc,1878897,,,membership_changes.csv replayed
 ITOS,2022-01-04,9999-12-31,iTeos Therapeutics Inc,,,,membership_changes.csv replayed
-CMP,2022-01-31,9999-12-31,Compass Minerals International Inc,,,,membership_changes.csv replayed
+CMP,2022-01-31,9999-12-31,Compass Minerals International Inc,1227654,,,membership_changes.csv replayed
 TWNK,2022-01-31,9999-12-31,Hostess Brands Inc,,,,membership_changes.csv replayed
-JACK,2022-02-02,9999-12-31,Jack in the Box Inc,,,,membership_changes.csv replayed
+JACK,2022-02-02,9999-12-31,Jack in the Box Inc,807882,,,membership_changes.csv replayed
 XPEL,2022-02-14,9999-12-31,"XPEL, Inc.",1767258,Consumer Discretionary,Automotive Parts & Equipment,membership_changes.csv replayed
 CRSR,2022-02-17,9999-12-31,Corsair Gaming,1743759,Information Technology,"Technology Hardware, Storage & Peripherals",membership_changes.csv replayed
 UE,2022-02-17,9999-12-31,Urban Edge Properties,1611547,Real Estate,Retail REITs,membership_changes.csv replayed
 GDEN,2022-03-01,9999-12-31,Golden Entertainment Inc,,,,membership_changes.csv replayed
 ZIMV,2022-03-01,9999-12-31,ZimVie Inc,,,,membership_changes.csv replayed
-CRNC,2022-03-11,9999-12-31,Cerence Inc,,,,membership_changes.csv replayed
+CRNC,2022-03-11,9999-12-31,Cerence Inc,1768267,,,membership_changes.csv replayed
 ASO,2022-03-15,9999-12-31,Academy Sports + Outdoors,1817358,Consumer Discretionary,Other Specialty Retail,membership_changes.csv replayed
 SONO,2022-03-29,9999-12-31,"Sonos, Inc.",1314727,Consumer Discretionary,Consumer Electronics,membership_changes.csv replayed
-EMBC,2022-03-31,9999-12-31,Embecta Corp,,,,membership_changes.csv replayed
+EMBC,2022-03-31,9999-12-31,Embecta Corp,1872789,,,membership_changes.csv replayed
 VIR,2022-04-01,9999-12-31,"Vir Biotechnology, Inc.",1706431,Health Care,Biotechnology,membership_changes.csv replayed
 PRG,2022-04-05,9999-12-31,"PROG Holdings, Inc.",1808834,Financials,Consumer Finance,membership_changes.csv replayed
 RCUS,2022-04-06,9999-12-31,"Arcus Biosciences, Inc.",1724521,Health Care,Biotechnology,membership_changes.csv replayed
-GOGO,2022-04-07,9999-12-31,Gogo Inc,,,,membership_changes.csv replayed
+GOGO,2022-04-07,9999-12-31,Gogo Inc,1537054,,,membership_changes.csv replayed
 ATEN,2022-04-25,9999-12-31,"A10 Networks, Inc.",1580808,Information Technology,Systems Software,membership_changes.csv replayed
 TPH,2022-05-02,9999-12-31,Tri Pointe Homes Inc,,,,membership_changes.csv replayed
 DVAX,2022-05-16,9999-12-31,Dynavax Technologies Corp,,,,membership_changes.csv replayed
 AOSL,2022-05-18,9999-12-31,"Alpha and Omega Semiconductor, Ltd.",1387467,Information Technology,Semiconductors,membership_changes.csv replayed
 EYE,2022-06-15,9999-12-31,National Vision Holdings,1710155,Consumer Discretionary,Other Specialty Retail,membership_changes.csv replayed
-IRWD,2022-06-17,9999-12-31,Ironwood Pharmaceuticals Inc,,,,membership_changes.csv replayed
+IRWD,2022-06-17,9999-12-31,Ironwood Pharmaceuticals Inc,1446847,,,membership_changes.csv replayed
 RAMP,2022-06-17,9999-12-31,"LiveRamp Holdings, Inc.",733269,Information Technology,Application Software,membership_changes.csv replayed
 TRN,2022-06-17,9999-12-31,"Trinity Industries, Inc.",99780,Industrials,Construction Machinery & Heavy Transportation Equipment,membership_changes.csv replayed
 URBN,2022-06-17,9999-12-31,"Urban Outfitters, Inc.",912615,Consumer Discretionary,Apparel Retail,membership_changes.csv replayed
 YELP,2022-06-17,9999-12-31,"Yelp, Inc.",1345016,Communication Services,Interactive Media & Services,membership_changes.csv replayed
-APPS,2022-06-28,9999-12-31,Digital Turbine Inc,,,,membership_changes.csv replayed
+APPS,2022-06-28,9999-12-31,Digital Turbine Inc,317788,,,membership_changes.csv replayed
 EHAB,2022-07-04,9999-12-31,Enhabit Inc,,,,membership_changes.csv replayed
 SNCY,2022-07-04,9999-12-31,Sun Country Airlines Holdings Inc,,,,membership_changes.csv replayed
 FTDR,2022-07-05,9999-12-31,"Frontdoor, Inc.",1727263,Consumer Discretionary,Specialized Consumer Services,membership_changes.csv replayed
@@ -1660,23 +1660,23 @@ GRBK,2022-07-19,9999-12-31,"Green Brick Partners, Inc.",1373670,Consumer Discret
 SHO,2022-07-20,9999-12-31,"Sunstone Hotel Investors, Inc.",1295810,Real Estate,Hotel & Resort REITs,membership_changes.csv replayed
 SIX,2022-07-25,9999-12-31,Six Flags Entertainment Corp,,,,membership_changes.csv replayed
 AHCO,2022-08-03,9999-12-31,AdaptHealth Corp.,1725255,Health Care,Health Care Equipment,membership_changes.csv replayed
-CLFD,2022-08-09,9999-12-31,Clearfield Inc,,,,membership_changes.csv replayed
+CLFD,2022-08-09,9999-12-31,Clearfield Inc,796505,,,membership_changes.csv replayed
 AVID,2022-08-31,9999-12-31,Avid Technology Inc,,,,membership_changes.csv replayed
 CPRX,2022-09-14,9999-12-31,Catalyst Pharmaceuticals Inc,,,,membership_changes.csv replayed
 AEO,2022-09-16,9999-12-31,American Eagle Outfitters,919012,Consumer Discretionary,Apparel Retail,membership_changes.csv replayed
-HPP,2022-09-16,9999-12-31,Hudson Pacific Properties Inc,,,,membership_changes.csv replayed
+HPP,2022-09-16,9999-12-31,Hudson Pacific Properties Inc,1482512,,,membership_changes.csv replayed
 MCY,2022-09-16,9999-12-31,Mercury General,64996,Financials,Property & Casualty Insurance,membership_changes.csv replayed
 MTX,2022-09-16,9999-12-31,Minerals Technologies,891014,Materials,Specialty Chemicals,membership_changes.csv replayed
 OUT,2022-09-16,9999-12-31,Outfront Media,1579877,Real Estate,Other Specialized REITs,membership_changes.csv replayed
-LESL,2022-09-27,9999-12-31,Leslie's Inc,,,,membership_changes.csv replayed
+LESL,2022-09-27,9999-12-31,Leslie's Inc,1821806,,,membership_changes.csv replayed
 HAIN,2022-09-30,9999-12-31,The Hain Celestial Group Inc,,,,membership_changes.csv replayed
 MCW,2022-09-30,9999-12-31,Mister Car Wash Inc,,,,membership_changes.csv replayed
 STEL,2022-09-30,9999-12-31,Stellar Bancorp Inc,,,,membership_changes.csv replayed
-XPER,2022-10-03,9999-12-31,Xperi Inc,,,,membership_changes.csv replayed
+XPER,2022-10-03,9999-12-31,Xperi Inc,1788999,,,membership_changes.csv replayed
 PAYO,2022-10-11,9999-12-31,Payoneer Global Inc.,1845815,Financials,Transaction & Payment Processing Services,membership_changes.csv replayed
 MLKN,2022-10-17,9999-12-31,"MillerKnoll, Inc.",66382,Industrials,Office Services & Supplies,membership_changes.csv replayed
 BFH,2022-11-01,9999-12-31,"Bread Financial Holdings, Inc.",1101215,Financials,Consumer Finance,membership_changes.csv replayed
-NUS,2022-11-30,9999-12-31,Nu Skin Enterprises Inc,,,,membership_changes.csv replayed
+NUS,2022-11-30,9999-12-31,Nu Skin Enterprises Inc,1021561,,,membership_changes.csv replayed
 SABR,2022-11-30,9999-12-31,Sabre,1597033,Consumer Discretionary,"Hotels, Resorts & Cruise Lines",membership_changes.csv replayed
 AGTI,2022-12-16,9999-12-31,Agiliti Inc,,,,membership_changes.csv replayed
 CWK,2022-12-16,9999-12-31,Cushman & Wakefield plc,1628369,Real Estate,Real Estate Services,membership_changes.csv replayed
