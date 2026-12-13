@@ -4,8 +4,10 @@ name: Refresh research
 # aged, and the app kept quoting them. This job rebuilds the whole chain once a
 # week, then the figure file, so the record and the panels stay on the same page.
 on:
-  schedule:
-    - cron: "0 5 * * 0"        # Sundays, 05:00 UTC
+  # OFF with the weekday scans, 2026-12-13: a rebuild fetches prices and filings,
+  # so it spends the same free limits. Uncomment the two lines to turn it back on.
+  # schedule:
+  #   - cron: "0 5 * * 0"        # Sundays, 05:00 UTC
   workflow_dispatch:
 
 permissions:
