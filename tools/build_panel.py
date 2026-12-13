@@ -81,10 +81,16 @@ INSTANT = {
 # Facts that cover a full year (income statement, cash flow).
 DURATION = {
     "rev": ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax",
-            "SalesRevenueNet", "RevenueFromContractWithCustomerIncludingAssessedTax"],
+            "SalesRevenueNet", "RevenueFromContractWithCustomerIncludingAssessedTax",
+            # The next five are for companies that do not use a sales tag:
+            # utilities, brokers, banks and REITs. They are lower priority.
+            "RegulatedAndUnregulatedOperatingRevenue", "RevenuesNetOfInterestExpense",
+            "SalesRevenueGoodsNet", "RealEstateRevenueNet",
+            "InterestAndDividendIncomeOperating"],
     "gp": ["GrossProfit"],
     # Gross profit is filled as revenue minus cost when the tag is missing.
-    "cost": ["CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold"],
+    "cost": ["CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold",
+             "CostOfServices", "CostOfGoodsAndServicesSoldExcludingDepreciationDepletionAndAmortization"],
     "ebit": ["OperatingIncomeLoss"],
     # Used only when operating income is not tagged: EBIT = pre-tax income plus
     # interest expense, so the definition does not change for a levered company.
@@ -169,6 +175,14 @@ def fill_derived(fields: dict[str, dict[int, float]]) -> None:
         c = cost.get(cik)
         if cik not in gp and c is not None and np.isfinite(r) and np.isfinite(c):
             gp[cik] = r - c
+    # The same identity read the other way: gross profit plus cost is revenue.
+    # Many companies tag gross profit and cost but never tag revenue.
+    for cik, g in gp.items():
+        if cik in rev or cik not in cost:
+            continue
+        c = cost[cik]
+        if np.isfinite(g) and np.isfinite(c):
+            rev[cik] = g + c
     ebit = fields.setdefault("ebit", {})
     pretax = fields.get("pretax", {})
     interest = fields.get("interest", {})

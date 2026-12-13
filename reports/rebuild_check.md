@@ -1,7 +1,8 @@
-# Rebuild check: the new facts layer against the saved panel
+# Rebuild check: the merged facts panel against the old frames panel
 
-Every number on this page comes from `data/panel.csv`, `data/panel_hf.csv` or the
-run log of the command that made it. The saved panel was not touched.
+Every number on this page comes from `data/panel.csv`, the run logs of the
+commands that made it, or the old panel in commit `dbba931`. The old panel is
+called "frames panel" below because it was built from the SEC frames endpoint.
 
 ## 1. What was slow, and what it costs now
 
@@ -13,7 +14,7 @@ Three causes, now fixed:
 | Cause | Fix | Effect |
 |---|---|---|
 | The 5M-row extract was filtered per tag on every field, and the per-company cache held only 40 companies | one numpy array per company and tag, sorted by filing date; a backwards scan takes the last value filed per period end | the filter is about 20 us instead of about 2 ms |
-| SEC `companyfacts` files (3.8 MB each) were parsed whole and only 8 were kept | each file is parsed once into only the tags this project reads, as arrays, about 100 KB | hundreds fit in memory, no re-parse |
+| SEC `companyfacts` files (3.8 MB each) were parsed whole and only 8 were kept | each file is parsed once into only the tags this project reads, as arrays, about 100 KB | 1,500 fit in memory, so no re-parse between years |
 | The empty frames folder was checked twice per tag | asked once per process | thousands of filesystem calls removed |
 
 Measured after the change: **42 ms per call** (120 calls in 5.08 s, 40 companies x
@@ -22,92 +23,104 @@ parquet, once.
 
 ## 2. The run
 
-`python tools/build_panel.py --facts hf` on 2026-12-13:
+`python tools/build_panel.py --facts hf` on 2026-12-13. The final run took about
+8 minutes and used no network. It reads three sources: the Hugging Face facts
+extract, the cached SEC companyfacts files, and the statements table.
 
-- total wall time **404 s (6 min 44 s)**;
-- seconds per year: 2011 6, 2012 8, 2013 9, 2014 10, 2015 12, 2016 15, 2017 16,
-  2018 17, 2019 17, 2020 21, 2021 54, 2022 29, 2023 33, 2024 33, 2025 61;
-- median 17 s per year, slowest 61 s (2025, when the most names are live);
-- 1,576 company-years skipped for missing data, 80 of them because the price
-  file stopped before the member left.
+## 3. What the merged panel holds
 
-## 3. What the new panel holds
-
-| | Saved panel | New panel |
+| | Frames panel (commit `dbba931`) | Merged panel (now `data/panel.csv`) |
 |---|---|---|
-| Rows | 4,700 | **6,639** |
-| Names | 518 | **638** |
-| 2010 rows | 198 | 248 |
-| 2015 rows | 289 | 393 |
-| 2020 rows | 337 | 452 |
-| 2025 rows | 362 | 481 |
+| Rows | 4,700 | **6,809** |
+| Names | 518 | **659** |
+| 2010 rows | 198 | 260 |
+| 2015 rows | 289 | 405 |
+| 2020 rows | 337 | 464 |
+| 2025 rows | 362 | 484 |
 
-121 names are new (ABNB, ACN, AES, AKAM, ALGN ...), and one is gone: CHK, which
-now files as EXE.
-
-Share counts are on the price basis in 6,614 rows (`split_adjusted`) and as
-filed in 25, where no split factor exists. The basis is written in every row.
+Share counts are on the price basis in 6,721 rows (`split_adjusted`) and as
+filed in 88, where no split factor exists. The basis is written in every row.
 
 ## 4. Which source supplied each row
 
 | Source | Rows |
 |---|---|
-| Hugging Face extract (all rows, at least one field) | 6,639 |
-| ... and SEC companyfacts for a field the extract lacks | 5,313 |
-| ... and the wide table for a share count | 1,292 |
-| ... and nothing else (`hf` only) | 19 |
+| Hugging Face extract (every row, at least one field) | 6,809 |
+| ... and SEC companyfacts for a field the extract lacks | 6,714 |
+| ... and the statements table for revenue, cost or a share count | 293 |
+| ... and nothing else (`hf` only) | 16 |
 | SEC frames | 0 (the cache is empty on this machine, so that path was not exercised) |
 
-## 5. Mixed periods: 2,786 rows (42%)
+## 5. Mixed periods: 1,280 rows (18.8%)
 
 A row is labelled `mixed` when at least one field comes from an instant that is
-not the year end. This is a field-level label, not a broken balance sheet: the
-core fields (`assets`, `rev`, `ni`, `equity`) share one period end, and one or
-two debt or equity tags carry a different one.
+not the year end. Two rules cut this from 42% of rows to 18.8%:
 
-Examples: AIG 2010 (`debt_cur`), AIZ 2010 (`equity`), CCE 2010 (`debt`,
-`debt_cur`). The label counts the row even when the stray field is one line item,
-so 42% is an upper bound on how much the row-level pairing is off.
+- a source that has the year end is preferred over one that has only quarters;
+- a value at the year end is never replaced by a higher-ranked tag that has only
+  another period. Before this rule, `LongTermDebt` (a 2012 value) replaced a
+  correct 2017 year-end debt for Seagate.
 
-## 6. How far the signals moved on rows both panels hold
+The core fields (`assets`, `rev`, `ni`, `equity`) share one period end. A row is
+still counted when one line item is off, so 18.8% is an upper bound.
 
-4,606 (ticker, year) rows are in both files.
+## 6. Gross profit: empty in 2,535 rows (37.2%), and why
 
-| Signal | Rows compared | Median absolute change | 90th percentile | Share that moved more than 0.02 |
-|---|---|---|---|---|
-| book/market | 4,315 | 0.0054 | 0.29 | 33% |
-| gross profit/assets | 2,798 | 0.0011 | 0.057 | 23% |
-| accruals | 4,595 | 0.000004 | 0.018 | 9% |
-| Ohlson O | 3,848 | 0.0026 | 0.52 | 40% |
+Gross profit is the input to two of the frozen signals, so the gap matters. It
+was 42% before this round. Four fills are now tried, in order: the gross profit
+tag, revenue minus cost of revenue, gross profit plus cost (to get revenue), and
+the statements table.
 
-No row changed the sign of book/market. The large 90th percentile for Ohlson O
-and book/market comes from rows where the old panel used a December balance
-sheet for a company with a different year end.
+The rest is structural, not missing data:
+
+| Sector | Rows | No gross profit | Share |
+|---|---|---|---|
+| Financials | 1,010 | 872 | 86.3% |
+| Utilities | 386 | 312 | 80.8% |
+| Real Estate | 336 | 216 | 64.3% |
+| All other sectors | 5,077 | 1,135 | 22.4% |
+
+A bank has no cost of revenue, so it has no gross profit. Setting gross profit
+equal to revenue would give every bank a 100% margin and put it at the top of a
+gross-profit rank. That number would be made up, so the field stays empty and the
+sector is named here instead.
 
 ## 7. The frozen mix on each panel
 
-Best fifth, equal weight, one year, 10 basis points a side, name floor 8. The
-floor never binds: a fifth of 366 to 481 names is 73 to 96 names.
+Best fifth, equal weight, one year, 10 basis points a side, name floor 8.
 
-| Panel | Spread after costs | Years beaten | Turnover | Names swapped |
-|---|---|---|---|---|
-| Saved (`data/panel.csv`) | +4.30 points | 11 of 16 | 47.0% | 247 |
-| New (`data/panel_hf.csv`) | **+3.13 points** | 10 of 16 | 45.4% | 304 |
+| Panel | Spread after costs | Years beaten |
+|---|---|---|
+| Frames panel | +4.30 points | 11 of 16 |
+| Merged panel | **+2.7 points** | 8 of 16 |
 
-The gap is 1.17 points. Part of it is the wider panel: with 121 more names the
-average member is a different set, and 2,786 rows now carry at least one field
-from a different period end than the old build used.
+The merged panel is wider (159 more names) and pairs each balance sheet with its
+own year end, which removes look-ahead. The lower spread is the honest number on
+the better data. `reports/record.md` carries the full record and the checks that
+fail.
 
 ## 8. What this is not
 
-- It is not a record number. The new panel is bigger but still a subset of the
-  S&P 500, and the S&P 400 and 600 panels were not rebuilt.
-- `gross profit/assets` is empty in 2,772 of 6,639 rows (42%), because many
-  companies do not tag gross profit and the revenue-minus-cost fill needs both
-  tags. One of the four frozen signals is therefore thinner than the others.
+- It is not a proven edge. The deflated Sharpe fails and 2 of 5 checks pass.
+- The S&P 400 panel and the S&P 600 list were not rebuilt.
 - The frames source was not exercised: the cache is empty, and the build never
   touched the network.
+
+## 9. Data pulled in this round
+
+- **268 SEC companyfacts files.** 325 panel names had no cached filing file; 268
+  downloaded, 57 answered 404. One free request each. `tools/fetch_companyfacts.py`
+  does this and skips a name it already holds.
+- **17 membership CIKs repaired.** Those 17 rows pointed at CIKs that do not
+  exist at the SEC, so no facts could ever load. Each new CIK was checked: it has
+  filings from 2002-2009 onward and its name matches the company. The old and new
+  numbers are in `data/cik_history.csv`. Three more candidates were rejected:
+  Navient (only 2024 data), Sara Lee (the ticker now maps to Superplanet) and TMC
+  (dates after 2033), so those rows are left alone.
+- **57 CIKs still have no facts.** 20 of them map to a live ticker, and 17 of
+  those 20 passed the check above. The rest need a name match, not a ticker match.
 
 Re-run:
 
     python tools/build_panel.py --facts hf        # writes data/panel_hf.csv
+    cp data/panel_hf.csv data/panel.csv           # adopt it, then rebuild reports

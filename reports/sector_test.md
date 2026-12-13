@@ -1,41 +1,41 @@
 # Sector-neutral ranking test
 
-Panel: 4,700 rows over 518 names, 2010-2025.
+Panel: 6,809 rows over 659 names, 2010-2025.
 Signals: book/market, earnings yield, gross profit/assets, Piotroski, accruals, Ohlson O (equal weight).
 Best fifth held one year, equal weight, no costs, no cash.
-Sectors from data/sectors.csv: 4,425 of 4,700 rows have one (2,458 of 2,669 scored rows). 49 names have none.
+Sectors from data/sectors.csv: 6,045 of 6,809 rows have one (3,398 of 3,913 scored rows). 117 names have none.
 A sector enters only with at least 5 scored names.
 
 | Ranking | Held a year | Average scored member | Spread | Years beaten | 2010-2017 | 2018-2025 |
 |---|---|---|---|---|---|---|
-| Across the whole index | +17.0% | +15.8% | +1.11 pts | 7/16 | +0.6 pts | +1.6 pts |
-| Inside each sector, union of winners | +16.7% | +15.8% | +0.89 pts | 8/16 | +0.3 pts | +1.5 pts |
-| Sector percentile, same size | +16.7% | +15.8% | +0.89 pts | 7/16 | +1.1 pts | +0.7 pts |
+| Across the whole index | +16.1% | +15.1% | +1.02 pts | 9/16 | +2.3 pts | -0.2 pts |
+| Inside each sector, union of winners | +16.2% | +15.1% | +1.12 pts | 10/16 | +0.5 pts | +1.7 pts |
+| Sector percentile, same size | +16.1% | +15.1% | +0.96 pts | 10/16 | +1.0 pts | +0.9 pts |
 
-**Result: ranking across the whole index wins by 0.22 points a year.** The best sector line is the union of sector winners at +0.89 points, against +1.11 for the whole index.
+**Result: ranking inside sectors wins by 0.11 points a year.** The best sector line is the union of sector winners at +1.12 points, against +1.02 for the whole index.
 
-Whole index: +1.11 points, 7 of 16 years. Union of sector winners: +0.89 points, 8 of 16 years. Sector percentile at the same size: +0.89 points, 7 of 16 years.
+Whole index: +1.02 points, 9 of 16 years. Union of sector winners: +1.12 points, 10 of 16 years. Sector percentile at the same size: +0.96 points, 10 of 16 years.
 
 ## Year by year
 
 | Year | Whole-index pick | Member | Sector pick | Picks |
 |---|---|---|---|---|
-| 2010 | +39.2% | +42.3% | +38.2% | 12 |
-| 2011 | +10.8% | +1.2% | +8.7% | 21 |
-| 2012 | +24.6% | +26.4% | +18.8% | 23 |
-| 2013 | +19.9% | +27.3% | +21.7% | 26 |
-| 2014 | +10.6% | +11.1% | +10.3% | 27 |
-| 2015 | -1.3% | +3.3% | +4.1% | 28 |
-| 2016 | +25.0% | +22.2% | +28.8% | 26 |
-| 2017 | +25.1% | +15.9% | +19.5% | 31 |
-| 2018 | +0.2% | +8.8% | +4.3% | 30 |
-| 2019 | -0.1% | +1.1% | +11.6% | 31 |
-| 2020 | +48.8% | +50.1% | +49.1% | 35 |
-| 2021 | -2.9% | -8.3% | -1.2% | 33 |
-| 2022 | +19.0% | +18.2% | +23.6% | 33 |
-| 2023 | +23.6% | +10.7% | +24.2% | 32 |
-| 2024 | +8.3% | +9.8% | +5.9% | 34 |
-| 2025 | +35.4% | +28.4% | +11.1% | 37 |
+| 2010 | +48.2% | +41.7% | +41.6% | 20 |
+| 2011 | +8.2% | -0.6% | +1.6% | 29 |
+| 2012 | +30.1% | +27.4% | +28.9% | 31 |
+| 2013 | +23.8% | +28.4% | +19.3% | 35 |
+| 2014 | +8.0% | +9.8% | +8.4% | 37 |
+| 2015 | -2.9% | +2.1% | +2.8% | 38 |
+| 2016 | +20.1% | +18.4% | +23.8% | 39 |
+| 2017 | +25.6% | +14.8% | +18.8% | 41 |
+| 2018 | -1.5% | +9.2% | +1.8% | 43 |
+| 2019 | -3.8% | +0.0% | +1.0% | 45 |
+| 2020 | +66.9% | +51.1% | +53.7% | 51 |
+| 2021 | -6.6% | -9.2% | -1.7% | 50 |
+| 2022 | +11.0% | +16.7% | +15.1% | 50 |
+| 2023 | +13.8% | +11.2% | +13.3% | 50 |
+| 2024 | +8.0% | +11.4% | +10.9% | 54 |
+| 2025 | +32.7% | +24.9% | +35.9% | 54 |
 
 ## Note
 

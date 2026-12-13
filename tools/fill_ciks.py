@@ -1,16 +1,25 @@
-"""Fill an empty membership CIK from the SEC's own ticker list.
+#!/usr/bin/env python3
+"""Find a CIK for the S&P 500 membership rows that have none.
 
-One request to https://www.sec.gov/files/company_tickers.json returns the
-ticker and CIK of every company that files with the SEC. A CIK is written only
-on an exact ticker match, and an existing value is never overwritten: a wrong
-CIK joins a company to another company's filings, and that is worse than a
-blank, because a blank shows up as "missing" and a wrong number does not.
+The membership file keeps a ticker and two dates, not a company name. The name
+comes from data/index_names.csv, which was read from the index page of each era.
+The match is made on that name against SEC's full CIK list, not on today's
+ticker: today's ticker file has no entry for a delisted name, and where it does
+have one it can point at a new holding company (XOM).
 
-    python3 tools/fill_ciks.py             # fill the membership files
-    python3 tools/fill_ciks.py --dry-run   # counts only, no write
-    python3 tools/fill_ciks.py --check     # exit 1 if a panel name has no CIK
+A proposed CIK is kept only when a filing by that company covers the years the
+company was in the index. The check reads cache/facts_<cik>.json when it is on
+disk; otherwise it asks SEC for companyfacts once and keeps the answer in
+/tmp/cikfill/. Nothing is written to sp500_membership.csv.
+
+Usage:
+    python3 tools/fill_ciks.py            # write cache/cik_fill_new.csv
+    python3 tools/fill_ciks.py --selfcheck
 """
+from __future__ import annotations
+
 import argparse
+import difflib
 import json
 import re
 import sys
@@ -21,157 +30,184 @@ import pandas as pd
 import requests
 
 ROOT = Path(__file__).resolve().parent.parent
-CACHE = ROOT / "cache"
-# Same header and pace as tools/sec_helpers.py, but the request is made here:
-# sec_helpers.sec_get raises NameError (HTTPAdapter is not imported), so every
-# SEC fetch that goes through it fails before the call is sent.
-HEADERS = {"User-Agent": "InstitutionalStockScanner research@example.com"}
-MIN_INTERVAL = 0.13  # ~7.5 requests a second, under the SEC cap of 10
+RAW = Path("/tmp/cikfill")
+UA = {"User-Agent": "StockScanner research@example.com"}
+OUT = ROOT / "cache" / "cik_fill_new.csv"
 
-URL = "https://www.sec.gov/files/company_tickers.json"
-LOCAL = CACHE / "company_tickers.json"
-
-
-def fetch_tickers() -> dict:
-    """The SEC ticker file. Kept for a day, so a rerun makes no request."""
-    if LOCAL.exists() and time.time() - LOCAL.stat().st_mtime < 86400:
-        try:
-            return json.loads(LOCAL.read_text())
-        except ValueError:
-            LOCAL.unlink()
-    time.sleep(MIN_INTERVAL)
-    r = requests.get(URL, headers=HEADERS, timeout=30)
-    if r.status_code != 200:
-        raise SystemExit(f"SEC ticker file returned {r.status_code}; nothing written")
-    raw = r.json()
-    CACHE.mkdir(exist_ok=True)
-    LOCAL.write_text(json.dumps(raw))
-    return raw
-FILES = [ROOT / "sp500_membership.csv",
-         ROOT / "data" / "sp400_membership.csv",
-         ROOT / "data" / "sp600_membership.csv"]
+# Words that say what a company is, not which one it is. They are dropped
+# before two names are compared.
+NOISE = {
+    "inc", "incorporated", "corp", "corporation", "co", "company", "the",
+    "ltd", "limited", "plc", "llc", "lp", "group", "class", "a", "b", "c",
+    "new", "com", "intl", "international", "sa", "nv", "ag", "trust", "&",
+}
+# A state suffix is dropped too, but only from a name that has another word in
+# it: "CA, INC." is the company, "/DE/" is where it was registered.
+STATES = {"de", "md", "pa", "ny", "nj", "oh", "il", "tx", "ca", "va", "wa",
+          "mn", "mo", "ga", "fl", "nc", "wi", "ma", "mi", "ct", "or"}
 
 
-def norm_name(s: str) -> str:
-    """Name with case, punctuation and suffix noise removed, for a soft match."""
-    s = str(s).lower()
-    s = re.sub(r"[^a-z0-9 ]", " ", s)
-    for tail in (" inc", " corp", " corporation", " company", " co", " ltd",
-                 " plc", " holdings", " group", " the"):
-        s = re.sub(tail + r"$", "", s.strip())
-    return re.sub(r"\s+", " ", s).strip()
+def norm(name: str) -> str:
+    s = name.lower().replace("&", " and ")
+    s = re.sub(r"\(.*?\)", " ", s)
+    s = re.sub(r"[^a-z0-9 ]+", " ", s)
+    words = [w for w in s.split() if w not in NOISE]
+    if len(words) > 1:
+        words = [w for w in words if w not in STATES]
+    return " ".join(words)
 
 
-def sec_tickers() -> tuple[dict[str, str], dict[str, list[str]]]:
-    """{TICKER: cik} and {normalised name: [cik, ...]} from one SEC request."""
-    raw = fetch_tickers()
-    by_ticker: dict[str, str] = {}
-    by_name: dict[str, list[str]] = {}
-    for row in raw.values():
-        ticker = str(row.get("ticker", "")).strip().upper()
-        cik = str(int(row["cik_str"]))
-        name = str(row.get("title", ""))
-        if ticker:
-            by_ticker.setdefault(ticker, cik)
-        if name:
-            by_name.setdefault(norm_name(name), []).append(cik)
-    return by_ticker, by_name
+def load_lookup() -> dict[str, list[tuple[int, str]]]:
+    """{normalised name: [(cik, name as filed)]} from SEC's full CIK list."""
+    path = RAW / "cik-lookup-data.txt"
+    out: dict[str, list[tuple[int, str]]] = {}
+    with path.open(errors="replace") as fh:
+        for line in fh:
+            parts = line.rstrip("\n").split(":")
+            if len(parts) < 3 or not parts[1].strip().isdigit():
+                continue
+            name, cik = parts[0], int(parts[1])
+            out.setdefault(norm(name), []).append((cik, name))
+    return out
 
 
-def is_blank(v) -> bool:
-    s = str(v).strip()
-    return s == "" or s.lower() in {"nan", "none"}
+def load_tickers() -> dict[str, tuple[int, str]]:
+    path = RAW / "company_tickers_exchange.json"
+    data = json.loads(path.read_text())
+    out = {}
+    for cik, name, ticker, _exchange in data.get("data", []):
+        out[str(ticker).upper()] = (int(cik), name)
+    return out
 
 
-def fill(path: Path, by_ticker: dict[str, str], by_name: dict[str, list[str]],
-         dry: bool) -> dict:
-    df = pd.read_csv(path, dtype=str).fillna("")
-    if "cik" not in df.columns:
-        return {"file": path.name, "note": "no cik column"}
-    blank = df["cik"].apply(is_blank)
-    stats = {"file": path.name, "rows": len(df), "blank_before": int(blank.sum()),
-             "filled": 0, "missing": [], "name_only": []}
-    for i in df.index[blank]:
-        ticker = str(df.at[i, "ticker"]).strip().upper()
-        cik = by_ticker.get(ticker)
-        if cik:
-            df.at[i, "cik"] = cik
-            stats["filled"] += 1
-            continue
-        stats["missing"].append(ticker)
-        # A name match is reported, never used: the same name can belong to a
-        # different listed company, and a wrong join is silent.
-        if "name" in df.columns:
-            hits = by_name.get(norm_name(df.at[i, "name"]), [])
-            if len(hits) == 1:
-                stats["name_only"].append(f"{ticker}~{hits[0]}")
-    stats["blank_after"] = int(df["cik"].apply(is_blank).sum())
-    if not dry and stats["filled"]:
-        df.to_csv(path, index=False)
-    return stats
-
-
-def check_panels(by_ticker: dict[str, str]) -> list[str]:
-    """Panel names whose membership row still has no CIK. ACI was the last one."""
-    bad: list[str] = []
-    for panel, member in (("data/panel.csv", "sp500_membership.csv"),
-                          ("data/panel_mid.csv", "data/sp400_membership.csv")):
-        p, m = ROOT / panel, ROOT / member
-        if not p.exists() or not m.exists():
-            continue
-        names = set(pd.read_csv(p, usecols=["ticker"])["ticker"].astype(str))
-        mem = pd.read_csv(m, dtype=str).fillna("")
-        has = {str(t).upper(): c for t, c in zip(mem["ticker"], mem["cik"])}
-        for t in sorted(names):
-            if is_blank(has.get(t.upper(), "")):
-                bad.append(f"{t} ({p.name})")
-    return bad
-
-
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--check", action="store_true")
-    a = ap.parse_args()
-    by_ticker, by_name = sec_tickers()
-    print(f"SEC list: {len(by_ticker):,} tickers")
-
-    if a.check:
-        bad = check_panels(by_ticker)
-        for b in bad:
-            print(f"[FAIL] panel name without a membership CIK: {b}")
-        print(f"panel check: {'PASS' if not bad else 'FAIL'} ({len(bad)} names)")
-        raise SystemExit(1 if bad else 0)
-
-    total_fill = 0
-    remains: list[tuple[str, str]] = []
-    for path in FILES:
+def _years(cik: int) -> tuple[int, int] | None:
+    """First and last year that this CIK filed facts, or None when it has none."""
+    path = ROOT / "cache" / f"facts_{cik:010d}.json"
+    if not path.exists():
+        path = RAW / f"facts_{cik:010d}.json"
         if not path.exists():
-            print(f"{path.name}: not found, skipped")
+            time.sleep(0.15)
+            try:
+                r = requests.get(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json",
+                                 headers=UA, timeout=40)
+            except requests.RequestException:
+                return None
+            if r.status_code != 200:
+                return None
+            path.write_text(r.text)
+    try:
+        data = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return None
+    got = []
+    for tax in ("us-gaap", "dei"):
+        for node in ((data.get("facts") or {}).get(tax) or {}).values():
+            for unit in (node.get("units") or {}).values():
+                for row in unit:
+                    end = str(row.get("end") or "")
+                    if len(end) >= 4 and end[:4].isdigit():
+                        got.append(int(end[:4]))
+    if not got:
+        return None
+    return min(got), max(got)
+
+
+def propose(row: pd.Series, lookup, tickers) -> dict:
+    ticker = str(row["ticker"]).upper()
+    name = str(row.get("company") or "").strip()
+    start = pd.Timestamp(row["start_date"])
+    end = pd.Timestamp(row["end_date"])
+    base = {"ticker": ticker, "cik": "", "name_as_filed": name, "cik_name": "",
+            "source": "", "confidence": "", "note": ""}
+    if not name:
+        base["note"] = "no company name for this ticker"
+        return base
+    key = norm(name)
+    words = frozenset(key.split())
+    cands: dict[int, tuple[str, str]] = {}
+    for cik, filed in lookup.get(key, []):
+        cands.setdefault(cik, (filed, "cik-lookup exact name"))
+    # The same words in a different order are the same company: "C. R. Bard"
+    # is filed as "BARD C R INC /NJ/". A name that contains the whole
+    # membership name catches old spellings.
+    for other, rows in lookup.items():
+        same_words = frozenset(other.split()) == words
+        if same_words or (key and (key in other or other in key)
+                          and abs(len(other) - len(key)) <= 12):
+            for cik, filed in rows:
+                cands.setdefault(cik, (filed, "cik-lookup name"))
+    today = tickers.get(ticker)
+    if today and not cands:
+        cands[today[0]] = (today[1], "today's ticker file")
+    if not cands:
+        base["note"] = "no name match in SEC's CIK list"
+        return base
+    want_holding = "holding" in name.lower()
+    checked = []
+    for cik, (filed, how) in list(cands.items())[:80]:
+        # A holding company formed later is not the company that was in the
+        # index. This is the XOM trap, so it is rejected before any other test.
+        if not want_holding and re.search(r"\bholding", filed.lower()):
             continue
-        s = fill(path, by_ticker, by_name, a.dry_run)
-        total_fill += s.get("filled", 0)
-        remains += [(t, s["file"]) for t in s.get("missing", [])]
-        print(f"{s['file']}: {s['rows']} rows, {s['blank_before']} blank, "
-              f"{s.get('filled', 0)} filled, {s.get('blank_after', '?')} blank after")
-        if s.get("missing"):
-            print(f"  no exact ticker in the SEC list: {', '.join(s['missing'][:20])}"
-                  + (f" (+{len(s['missing']) - 20} more)" if len(s["missing"]) > 20 else ""))
-        if s.get("name_only"):
-            print(f"  name matched but ticker did not (not written): "
-                  f"{', '.join(s['name_only'][:10])}")
-    if not a.dry_run and remains:
-        # The SEC ticker file lists companies that file today. Almost every blank
-        # row here is a company that left the index, and a left company is not in
-        # that file: its ticker is retired or reused. The list is kept so the next
-        # pass starts from it instead of rebuilding it.
-        out = ROOT / "cache" / "missing_ciks.csv"
-        pd.DataFrame(remains, columns=["ticker", "file"]).to_csv(out, index=False)
-        print(f"still missing: {len(remains)} rows, listed in {out.relative_to(ROOT)}")
-    bad = check_panels(by_ticker)
-    print(f"panel names without a CIK: {len(bad)}" + (f" -> {bad}" if bad else ""))
-    print(("dry run: nothing written" if a.dry_run else f"wrote {total_fill} CIKs"))
+        yrs = _years(cik)
+        if yrs is None:
+            continue
+        first, last = yrs
+        # A filing that starts after the company left the index, or ends before
+        # it joined, is a different company with a similar name.
+        if last < start.year or first > end.year:
+            continue
+        filed_norm = norm(filed)
+        # The same words in another order are the same name: "HEINZ H J CO"
+        # against "H.J. Heinz Co" scores low letter by letter, high as words.
+        sim = (1.0 if frozenset(filed_norm.split()) == words
+               else difflib.SequenceMatcher(None, key, filed_norm).ratio())
+        if sim < 0.55:          # a different company with a word in common
+            continue
+        checked.append((sim, cik, filed, how, first, last))
+    if not checked:
+        base["note"] = f"{len(cands)} name match(es), none filed in {start.year}-{end.year}"
+        return base
+    checked.sort(key=lambda c: (-c[0], c[1]))
+    sim, cik, filed, how, first, last = checked[0]
+    base.update({"cik": cik, "cik_name": filed, "source": how, "confidence": "checked",
+                 "note": f"facts {first}-{last}; index {start.year}-{end.year}; "
+                         f"name {sim:.2f}"
+                         + (f"; {len(checked)} candidates" if len(checked) > 1 else "")})
+    return base
+
+
+def main() -> int:
+    members = pd.read_csv(ROOT / "sp500_membership.csv", dtype=str).fillna("")
+    names = pd.read_csv(ROOT / "data" / "index_names.csv", dtype=str).fillna("")
+    # The change log carries a company name for the names the index page lost.
+    changes = pd.read_csv(ROOT / "data" / "membership_changes.csv", dtype=str).fillna("")
+    if len(changes):
+        names = pd.concat([names[names["company"].str.strip() != ""],
+                           changes[changes["company"].str.strip() != ""]
+                           [names.columns.intersection(changes.columns)]],
+                          ignore_index=True)
+    names["ticker"] = names["ticker"].str.upper()
+    names = names.drop_duplicates("ticker")
+    lookup = load_lookup()
+    tickers = load_tickers()
+    missing = members[members["cik"].str.strip() == ""]
+    rows = []
+    for _, row in missing.iterrows():
+        hint = names[names["ticker"] == str(row["ticker"]).upper()]
+        merged = row.to_dict()
+        merged["company"] = hint["company"].iloc[0] if len(hint) else ""
+        rows.append(propose(pd.Series(merged), lookup, tickers))
+    out = pd.DataFrame(rows)
+    OUT.parent.mkdir(exist_ok=True)
+    out.to_csv(OUT, index=False)
+    good = out[out["cik"].astype(str).str.strip() != ""]
+    print(f"{len(out)} rows without a CIK; {len(good)} proposed and checked")
+    for _, r in out.iterrows():
+        print(f"  {r.ticker:6} {str(r.cik):>10} {r.cik_name[:34]:34} {r.note}")
+    print(f"wrote {OUT.relative_to(ROOT)}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

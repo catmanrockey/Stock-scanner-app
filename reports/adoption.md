@@ -1,0 +1,137 @@
+# Adopting the merged-source panel
+
+Written 2026-12-13 by the data rebuild. This page says what changed, what the
+numbers are now, and what is still missing. Every number below comes from the
+files named beside it.
+
+## What was adopted
+
+`data/panel.csv` is now the panel built from the three filed-facts sources, with
+the SEC frames used only as the last fallback (`--facts hf`). The previous
+panel, built from SEC frames alone, is kept as `data/panel_frames.csv` so the
+two can be compared. The method is unchanged: `FROZEN_MIX` in `tools/signals.py`
+is still the method that was frozen on 2026-12-13.
+
+| | Frames panel | Adopted panel |
+|---|---|---|
+| Rows | 4,700 | **6,809** |
+| Names | 518 | **659** |
+| `gp_margin` empty | 38.3% | **37.2%** |
+| Rows with a mixed-period field | not labelled | **18.8%** |
+| App four-signal mix, after costs | +4.30 pts a year, 11 of 16 years | **+2.7 pts, 8 of 16** |
+| Mid-cap four-signal mix | not measured | +0.2 pts |
+
+The drop in the backtest is the price of the two rules. The frames panel paired
+a balance sheet with the nearest calendar-year income statement for 31% of its
+rows, and it used the value of record rather than the value filed by the cut
+date. The adopted panel does neither, so part of the old edge was that error.
+`reports/lookahead.md` measured the pairing gap at 1.54 points a year before
+this change.
+
+## What this round fixed
+
+1. **A source that has the year end beats one that has only a quarter end.**
+   The Hugging Face extract dropped some year-end balance sheets, so `debt` or
+   `cash` fell back to a quarter end and made the row `mixed`. The merge layer
+   now asks the next source for that same tag when the first has no row at the
+   year end. This is the field-by-field rule already used for gaps.
+2. **Five days of tolerance.** A 52/53-week year can put the balance sheet a
+   few days from the income statement. Five days covers that and cannot reach
+   the next quarter, about 90 days away.
+3. **The statements table is the fourth source.** `cache/hf_wide.parquet` holds
+   revenue, cost of revenue and gross profit per company-year. It fills those
+   three fields only, and only when the tag extract and companyfacts have
+   nothing, so a filed tag always wins.
+4. **More revenue and cost tags.** Revenue now also comes from
+   `RegulatedAndUnregulatedOperatingRevenue`, `RevenuesNetOfInterestExpense`,
+   `SalesRevenueGoodsNet`, `RealEstateRevenueNet` and
+   `InterestAndDividendIncomeOperating`. Cost now also comes from
+   `CostOfServices` and `CostOfGoodsAndServicesSoldExcludingDepreciation…`.
+5. **Revenue is filled from gross profit plus cost.** Many companies tag gross
+   profit and cost but never tag revenue. Gross profit plus cost is revenue by
+   definition, so the row no longer loses its margin for that reason alone.
+6. **A bigger companyfacts cache.** 400 companies became 1,500, so a 659-name
+   rebuild does not re-read the same 3.8 MB file every year.
+7. **No rank may beat a period.** A higher-ranked tag with a quarter-end value
+   used to replace a lower-ranked tag's year-end value. Seagate's 2017 debt was
+   a 2012 figure for that reason. The year-end value now wins.
+8. **More filings on disk.** 325 panel names had no cached companyfacts file.
+   268 were downloaded, one free request each. The other 57 answer 404: their
+   CIK numbers do not exist at the SEC.
+
+Effect of items 1 to 8 on the panel: `gp_margin` empty went from 44.9% to
+37.2%, and rows with a mixed-period field went from 42.0% to 18.8%.
+
+## Why the rest of the gross margin is still empty
+
+The missing rows are companies that file no cost of revenue and no gross
+profit. That is a fact about the filing, not a gap in the merge, so the value
+stays blank. By sector, from `data/sectors.csv`:
+
+| Sector | Rows | `gp_margin` empty |
+|---|---|---|
+| Financials | 1,010 | 86.3% |
+| Utilities | 386 | 80.8% |
+| Real Estate | 336 | 64.3% |
+| All other sectors | 5,077 | 22.4% |
+
+A bank has no cost of goods. A railroad such as CSX tags `OperatingIncomeLoss`
+and `Revenues` but no cost line at all. Setting gross profit equal to revenue
+for these names would give them a 100% margin and put them at the top of a
+gross-profit rank, which is worse than a blank.
+
+## CIK repair for the membership list
+
+`tools/fill_ciks.py` reads SEC's full CIK list and today's ticker file, matches
+on the company name of the era, and keeps a CIK only when a filing by that
+company covers the years it was in the index.
+
+- 23 membership rows had no CIK. **13 now have one, checked against filings**:
+  BCR 9892, CA 356028, CELG 816284, CMCSK 1166691, HNZ 46640, HOT 316206,
+  IPG 51644, JCP 1166126, LLTC 791907, LXK 1001288, NFX 912750, RRD 29669,
+  WIN 1282266.
+- 10 are still blank: BS, CVC, DWDP, FII, FNM, FRE, GRA, HAR, TFCF, TFCFA. No
+  name match, or no filing that covers the index years.
+- A holding company formed after the fact is rejected: HNZ first matched
+  "H. J. Heinz Corp II" (CIK 1600508, facts start 2010) and the name rule now
+  prefers "HEINZ H J CO" (CIK 46640, facts 2007-2013).
+- **No panel row was added by these 13 CIKs.** None of those names has a price
+  file in `cache/`, so the row cannot be built. Prices are the limit, not CIKs.
+
+A second pass fixed **17 more membership CIKs** that pointed at numbers the SEC
+does not know. Each new CIK has filings from 2002-2009 onward and a matching
+name: AN, BLDR, CCK, CPRI, GME, LUMN, MAT, MKTX, NBR, NOV, RIG, TAP, TRIP, UNM,
+VFC, WHR, ZION. These did add panel rows: the panel grew from 6,680 to 6,809
+rows and from 644 to 659 names. Three candidate fixes were rejected: Navient
+(facts start 2024), Sara Lee (the ticker now maps to Superplanet) and TMC (dates
+after 2033). The old and new numbers are in `data/cik_history.csv`.
+
+## S&P 600 history
+
+`tools/sp600_history.py` replays the 3,373 dated add and remove events in
+`data/membership_changes.csv` into 1,685 spells for 1,625 tickers, from
+1997-12-01. It writes `data/sp600_membership_pit.csv`. Limits:
+
+- only 559 spells are open, against 603 rows in today's list, because the
+  change log does not cover every name that was in the index before 1997 or
+  was missed;
+- 21% of the spells have a CIK, which is copied from today's list only when the
+  ticker is still there;
+- a seven-day spell exists (an add and a remove six days apart). It is kept as
+  the log records it.
+
+This file is not used by a panel yet. The S&P 600 panel needs prices and facts
+for the names that left, which is the same gap as above.
+
+## What is still missing
+
+1. **Prices for delisted names.** 1,568 company-years are skipped in the
+   rebuild; some because the price file stops more than two months before the
+   member left, the rest because no price file exists at all. CIKs for those
+   names are now known, but a CIK is not a price.
+2. **57 membership CIKs with no facts in any source.** 17 of the 20 that map to
+   a live ticker were fixed above. The rest need a name match, not a ticker
+   match.
+3. **The frames path is still untested** on this machine: the frames cache is
+   empty, so `--facts auto` never reached it.
+4. **Four warnings** in `reports/data_check.md`: 0 fail, 4 warn.

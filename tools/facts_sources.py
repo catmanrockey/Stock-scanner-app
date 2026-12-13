@@ -57,6 +57,13 @@ REPORT = ROOT / "reports" / "facts_sources.md"
 # A duration fact is a full year when its span is close to 365 days. XBRL gives
 # 52/53-week years too, so the window cannot be tight.
 ANNUAL_DAYS = (330, 400)
+# A 52/53-week year can put the balance sheet a few days away from the income
+# statement. Five days covers that, and is far too narrow to join another
+# quarter: the nearest quarter end is about 90 days away.
+TOL_DAYS = 5
+# The statements table carries revenue, cost and gross profit, which the tag
+# extract often lacks. It is a fourth place to look, field by field.
+WIDE_FIELDS = {"rev": "revenue", "cost": "cost_of_revenue", "gp": "gross_profit"}
 FIELD_ORDER = list(INSTANT) + list(DURATION) + ["shares"]
 
 _hf_cache: pd.DataFrame | None = None
@@ -65,7 +72,8 @@ _cf_cache: dict[int, dict] = {}
 _hf_cik: dict[int, dict] = {}
 _hf_tag: dict[tuple[int, str], dict] = {}
 _FACTS_MEMO: dict[tuple[int, int, int], tuple[dict, dict]] = {}
-_CF_KEEP = 400  # the compact form is about 100 KB per company, not 3.8 MB
+_CF_KEEP = 1500  # the compact form is about 100 KB per company, not 3.8 MB;
+# every name in the panel fits, so a year-by-year rebuild does not re-read files
 _CF_TAGS = ({t for tags in INSTANT.values() for t in tags}
             | {t for tags in DURATION.values() for t in tags}
             | {SHARES_TAG[1]})
@@ -132,6 +140,8 @@ def _wide_frame() -> pd.DataFrame | None:
             w = pd.read_parquet(WIDE)
             w["cik"] = pd.to_numeric(w["cik"], errors="coerce").astype("Int64")
             w["period_end"] = pd.to_datetime(w["period_end"], errors="coerce")
+            if "filed_date" in w.columns:
+                w["filed_date"] = pd.to_datetime(w["filed_date"], errors="coerce")
             _wide = w
         except (OSError, ValueError, KeyError) as exc:
             print(f"hf_wide.parquet not read for share counts: {type(exc).__name__}")
@@ -153,6 +163,37 @@ def _member_cik(ticker: str, default: int) -> int:
     except (OSError, ValueError, KeyError) as exc:
         print(f"membership CIK not read for {ticker}: {type(exc).__name__}")
     return default
+
+
+def _wide_statement(cik: int, end: pd.Timestamp | None,
+                    asof: pd.Timestamp) -> dict[str, float]:
+    """Revenue, cost and gross profit from the statements table.
+
+The table is annual by construction, so only the filed date and the period
+    end have to be checked. A row filed after `asof` is not used.
+    """
+    w = _wide_frame()
+    if w is None or end is None:
+        return {}
+    mine = w[w["cik"] == cik]
+    if mine.empty:
+        return {}
+    mine = mine[[abs((e - end).days) <= TOL_DAYS for e in mine["period_end"]]]
+    if mine.empty:
+        return {}
+    if "filed_date" in mine.columns:
+        mine = mine[mine["filed_date"] <= asof]
+    if mine.empty:
+        return {}
+    mine = mine.sort_values(["filed_date", "period_end"], kind="mergesort")
+    out: dict[str, float] = {}
+    for field, col in WIDE_FIELDS.items():
+        if col not in mine.columns:
+            continue
+        vals = pd.to_numeric(mine[col], errors="coerce").dropna()
+        if len(vals):
+            out[field] = float(vals.iloc[-1])
+    return out
 
 
 def _wide_shares(cik: int, end: pd.Timestamp | None) -> tuple[float, str]:
@@ -443,23 +484,30 @@ def annual_facts(cik: int, fiscal_year: int, asof: pd.Timestamp) -> tuple[dict, 
     fields: dict[str, float] = {}
     src: dict[str, str] = {}
 
-    def tag_rows(tag: str, taxonomy: str, is_duration: bool = False) -> list[dict]:
-        """First source with a usable fact for this tag.
+    def tag_rows(tag: str, taxonomy: str, is_duration: bool = False,
+                 want_end: pd.Timestamp | None = None) -> list[dict]:
+        """First source with a usable fact for this tag, at the year end if it has one.
 
-        A source can have the tag and still not have a year for it: the HF
-        extract may be half written, and a company may file only quarters. In
-        that case the next source is asked, so one thin source cannot blank a
-        field that another source holds.
+        A source can have the tag and still not have the year for it: the HF
+        extract dropped some year-end balance sheets, and a company may file
+        only quarters. So a source that has the wanted period end is preferred,
+        and the first source with any rows is the fallback.
         """
+        fallback: list[dict] = []
         for rows in (_hf_rows(cik, tag, asof), _cf_rows(cik, tag, taxonomy, asof),
                      _frame_rows(cik, tag, taxonomy, asof, fiscal_year)):
             if not rows:
                 continue
             if is_duration:
                 rows = _annual(rows)
-            if rows:
+            if not rows:
+                continue
+            if want_end is not None and any(
+                    abs((r["end"] - want_end).days) <= TOL_DAYS for r in rows):
                 return rows
-        return []
+            if not fallback:
+                fallback = rows
+        return fallback
 
     # Pick the fiscal period end from the revenue and profit tags first: they
     # are the facts a company always files, so they anchor the year.
@@ -481,33 +529,56 @@ def annual_facts(cik: int, fiscal_year: int, asof: pd.Timestamp) -> tuple[dict, 
             taxonomy, is_duration = "us-gaap", field in DURATION
         chosen = np.nan
         chosen_src = ""
+        chosen_mixed = False      # did the value kept so far come from another period?
         # Earlier tag in the list wins, as in build_panel.merged().
         for tag in reversed(tags):
-            rows = tag_rows(tag, taxonomy, is_duration=is_duration)
+            rows = tag_rows(tag, taxonomy, is_duration=is_duration, want_end=end)
             if not rows:
                 continue
             if end is not None:
-                same = [r for r in rows if r["end"] == end]
+                exact = [r for r in rows if r["end"] == end]
+                near = [r for r in rows if abs((r["end"] - end).days) <= TOL_DAYS]
                 mixed = False
-                if not same and not is_duration:
+                if exact:
+                    same = exact
+                elif near:
+                    same = near          # the same year, a 52/53-week label
+                elif is_duration:
+                    continue            # never pair a year with a shorter period
+                else:
                     # Keep the row, but say that its period is not the year end.
                     # Shares are dated at the cover date by rule, so they are
                     # never a mixed period: they do not enter the ratio.
                     same, mixed = rows[-1:], field != "shares"
-                if not same:
-                    continue
             else:
                 same = rows[-1:]
                 mixed = False
+            # A value that matches the year end beats a tag that outranks it but
+            # only has another period. Before this rule, a ranked tag with a
+            # quarter-end value replaced a good year-end one, which is where the
+            # stray-field count came from.
+            if np.isfinite(chosen) and not chosen_mixed and mixed:
+                continue
             last = max(same, key=lambda r: (str(r.get("filed")), r["val"] == r["val"]))
             if np.isfinite(last["val"]):
                 chosen = float(last["val"])
                 chosen_src = last["source"] + (":mixed" if mixed else "")
+                chosen_mixed = mixed
         fields[field] = chosen
         src[field] = chosen_src
 
+    # The statements table is the fourth place to look, and it is where most of
+    # the missing gross profit sits. It is filled field by field, so a table row
+    # never replaces a tag value.
+    wide = _wide_statement(cik, end, asof)
+    for f, col in WIDE_FIELDS.items():
+        if not np.isfinite(fields.get(f, np.nan)) and np.isfinite(wide.get(f, np.nan)):
+            fields[f] = float(wide[f])
+            src[f] = f"hf_wide.{col}"
+
     # The same two derived fills the builder makes: liabilities from assets and
-    # equity, gross profit from revenue and cost, EBIT from pre-tax and interest.
+    # equity, gross profit from revenue and cost, revenue from gross profit and
+    # cost, EBIT from pre-tax and interest.
     box = {f: {cik: v} for f, v in fields.items() if np.isfinite(v)}
     fill_derived(box)
     for f, d in box.items():

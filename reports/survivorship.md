@@ -1,27 +1,27 @@
 # What the missing delisted names do to the answer
 
-235 member-years are missing from the panel.
+187 member-years are missing from the panel.
 The name left the index part-way through the holding year, so there is no
 full-year return for it. Each one is a missing data point, and most delistings
 are bad news.
 
-213 of the 235 member-years do have a saved price file, so this
-is not only a price gap. 22 have none. (A member-year is one name in one
+167 of the 187 member-years do have a saved price file, so this
+is not only a price gap. 20 have none. (A member-year is one name in one
 holding year, so a name can appear in two of them.)
 
 | Assumption | Method | Basket a year | Average scored member | Spread | Years beaten |
 |---|---|---|---|---|---|
-| none | App four-signal mix | 20.1% | 15.8% | +4.3 pts | 11/16 |
-| none | Piotroski + shareholder yield + low PEG | 17.0% | 12.7% | +4.4 pts | 12/15 |
-| none | Earnings yield + low NOA + FCF/assets | 18.4% | 15.3% | +3.1 pts | 13/16 |
-| -30% | App four-signal mix | 20.1% | 12.2% | +7.8 pts | 13/16 |
-| -30% | Piotroski + shareholder yield + low PEG | 17.0% | 8.9% | +8.1 pts | 13/15 |
-| -30% | Earnings yield + low NOA + FCF/assets | 18.4% | 12.7% | +5.6 pts | 15/16 |
-| -100% | App four-signal mix | 20.1% | 6.6% | +13.5 pts | 15/16 |
-| -100% | Piotroski + shareholder yield + low PEG | 17.0% | 2.4% | +14.6 pts | 15/15 |
-| -100% | Earnings yield + low NOA + FCF/assets | 18.4% | 8.6% | +9.7 pts | 16/16 |
+| none | App four-signal mix | 17.8% | 15.1% | +2.7 pts | 8/16 |
+| none | Piotroski + shareholder yield + low PEG | 14.8% | 14.2% | +0.5 pts | 10/16 |
+| none | Earnings yield + low NOA + FCF/assets | 16.6% | 14.7% | +2.0 pts | 13/16 |
+| -30% | App four-signal mix | 17.8% | 13.0% | +4.8 pts | 12/16 |
+| -30% | Piotroski + shareholder yield + low PEG | 14.8% | 11.6% | +3.1 pts | 12/16 |
+| -30% | Earnings yield + low NOA + FCF/assets | 16.6% | 13.2% | +3.4 pts | 15/16 |
+| -100% | App four-signal mix | 17.8% | 9.6% | +8.2 pts | 14/16 |
+| -100% | Piotroski + shareholder yield + low PEG | 14.8% | 7.5% | +7.3 pts | 14/16 |
+| -100% | Earnings yield + low NOA + FCF/assets | 16.6% | 10.8% | +5.8 pts | 15/16 |
 
-The missing rows are 5% of all member-years, so the spread against
+The missing rows are 3% of all member-years, so the spread against
 the average scored member depends on what those names did. Nobody should quote
 that spread as a fact until the rows are filled. A name is counted in one holding
 year only: the year it left.
