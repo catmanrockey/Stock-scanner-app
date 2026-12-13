@@ -19,6 +19,7 @@ import argparse
 import itertools
 import json
 import random
+import sys
 import time
 from pathlib import Path
 
@@ -28,6 +29,24 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 PANEL = ROOT / "data" / "panel.csv"
 REPORT = ROOT / "reports" / "method_search.md"
+
+DECISIONS = ROOT / "reports" / "decisions.md"
+FORCED = False
+
+
+def freeze_guard(force: bool) -> bool:
+    """True when a new search must stop.
+
+    The search is frozen because 2,062 methods were tried and none survived the
+    correction for that many tries. Removing reports/decisions.md lifts the freeze.
+    """
+    if force or not DECISIONS.exists():
+        return False
+    print("STOP: the search is frozen. reports/decisions.md holds the frozen method and "
+          "the conditions that lift the freeze.\n"
+          "Run with --force only to re-check an existing result, not to hunt for a new one.")
+    return True
+
 RESULTS = ROOT / "reports" / "method_search.csv"
 
 # name: (column, higher is better)
@@ -186,6 +205,8 @@ def write_report(rows: list[dict], extra: str = "") -> None:
     skipped = max((r.get("skipped", 0) for r in rows), default=0)
     lines = ["# Method search", "",
              f"Updated {time.strftime('%Y-%m-%d %H:%M:%S')}.", "",
+             *(["**Run under --force.** The search is frozen; see reports/decisions.md.",
+                ""] if FORCED else []),
              "Held: best fifth of the scan for one year, equal weight, yearly rebalance.",
              "Costs: 10 basis points a side on the names that change, so turnover x 20 bp.",
              "Ranked by the weaker half of the sample, so one hot stretch cannot win.",
@@ -213,7 +234,12 @@ def main() -> None:
     ap.add_argument("--loops", type=int, default=3, help="random-weight rounds")
     ap.add_argument("--draws", type=int, default=400, help="random weight vectors per round")
     ap.add_argument("--seed", type=int, default=7, help="random seed, change it for a new search")
+    ap.add_argument("--force", action="store_true", help="run even though the search is frozen")
     args = ap.parse_args()
+    global FORCED
+    FORCED = bool(args.force)
+    if freeze_guard(args.force):
+        sys.exit(2)
     d = load(PANEL)
     rng = np.random.default_rng(args.seed)
     random.seed(args.seed)

@@ -34,7 +34,8 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "cache"
 DATA = ROOT / "data"
-REPORT = ROOT / "reports" / "data_check.md"
+REPORTS = ROOT / "reports"
+REPORT = REPORTS / "data_check.md"
 TODAY = pd.Timestamp.today().normalize()
 
 results: list[tuple[str, str, str]] = []
@@ -66,6 +67,80 @@ def read_prices(path: Path) -> pd.Series | None:
 
 def last_price_date(s: pd.Series):
     return s.index[-1] if len(s) else None
+
+
+def check_figures() -> None:
+    """data/figures.json must exist, be fresh, be complete, and match its CSVs.
+
+    The app quotes these numbers in its captions. A stale or partial file would
+    let a caption state an old result as today's, so a gap is a FAIL, not a warn.
+    """
+    path = DATA / "figures.json"
+    if not path.exists():
+        add("figures", "FAIL", "data/figures.json is missing; run tools/build_figures.py")
+        return
+    try:
+        fig = json.loads(path.read_text())
+    except Exception as exc:
+        add("figures", "FAIL", f"data/figures.json will not parse: {type(exc).__name__}")
+        return
+
+    # The key list lives with the builder, so a new key cannot be forgotten here.
+    try:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("build_figures", ROOT / "tools" / "build_figures.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        required = mod.REQUIRED
+    except Exception:
+        required = []
+
+    stale = []
+    for src in fig.get("source_files", []):
+        p = ROOT / src["file"] if str(src.get("file", "")).startswith("data/") else REPORTS / str(src.get("file"))
+        if not p.exists():
+            stale.append(f"{src.get('file')} is gone")
+        elif p.stat().st_mtime > path.stat().st_mtime:
+            stale.append(f"{src.get('file')} is newer")
+    gaps = [k for k in required if fig.get(k) is None]
+    if stale or gaps:
+        parts = []
+        if stale:
+            parts.append("; ".join(stale[:3]))
+        if gaps:
+            parts.append("empty: " + ", ".join(gaps[:4]))
+        add("figures", "FAIL", " ".join(parts))
+        return
+
+    # A spread in the file must sit on the CSV row it came from.
+    drift = []
+    try:
+        big = pd.read_csv(REPORTS / "factor_lab.csv").set_index("label")
+        mid = pd.read_csv(REPORTS / "factor_lab_mid.csv").set_index("label")
+    except Exception:
+        big = mid = pd.DataFrame()
+    for value_key, method_key, frame in (
+            ("best_spread_big", "best_method", big),
+            ("four_signal_big", None, big),
+            ("six_signal_big", None, big),
+            ("grid_max_spread_big", "grid_max_method", big),
+            ("best_spread_mid", "best_method", mid),
+            ("four_signal_mid", None, mid),
+            ("six_signal_mid", None, mid)):
+        label = fig.get(method_key) if method_key else {
+            "four_signal_big": "App four-signal mix", "six_signal_big": "App six-signal mix",
+            "four_signal_mid": "App four-signal mix", "six_signal_mid": "App six-signal mix",
+        }[value_key]
+        if frame.empty or label not in frame.index or fig.get(value_key) is None:
+            continue
+        want = float(frame.loc[label, "spread"])
+        if abs(want - float(fig[value_key])) > 0.05:
+            drift.append(f"{value_key} says {fig[value_key]}, CSV says {want:+.2f}")
+    if drift:
+        add("figures", "WARN", "; ".join(drift[:3]))
+        return
+
+    add("figures", "PASS", f"{len(required)} headline numbers, all filled, from {len(fig.get('source_files', []))} files")
 
 
 def main() -> None:
@@ -356,6 +431,9 @@ def main() -> None:
         add("app", level, f"filing metrics on {checked_names} cached names: {detail}")
     except Exception as exc:
         add("app", "WARN", f"filing metrics check did not run: {type(exc).__name__}")
+
+    # ------------------------------------------------------------ one figure file
+    check_figures()
 
     # --------------------------------------------------------------- summary
     fails = [r for r in results if r[1] == "FAIL"]

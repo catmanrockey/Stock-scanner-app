@@ -1,0 +1,12 @@
+old_ticker,new_ticker,effective_date,source,verified_note
+ADS,BFH,2022-04-04,https://www.sec.gov/Archives/edgar/data/1101215/000110121523000049/bfh-20221231.htm,Alliance Data Systems renamed Bread Financial; 10-K states the ticker changed to BFH on 4 April 2022
+COG,CTRA,2021-10-04,https://www.sec.gov/Archives/edgar/data/858470/000110465921122041/tm2129019d1_8k.htm,8-K of 1 October 2021: Cabot Oil & Gas renamed Coterra and moved from COG to CTRA at the open on 4 October 2021
+FBHS,FBIN,2022-12-15,https://ir.fbin.com/investor-faqs,Company FAQ and 8-K: FBHS changed to FBIN on 15 December 2022 with the MasterBrand spin-off
+GPS,GAP,2024-08-22,https://investors.gapinc.com/press-releases/news-details/2024/Gap-Inc.-To-Change-Ticker-Symbol-to-GAP-on-August-22-To-Report-Second-Quarter-Fiscal-2024-Results-on-August-29/default.aspx,Company release of 8 August 2024: symbol changed from GPS to GAP on 22 August 2024
+HFC,DINO,2022-03-15,https://www.sec.gov/Archives/edgar/data/48039/000119312522077293/d260898d8k.htm,8-K: HF Sinclair replaced HollyFrontier as the listed company and trades as DINO from 15 March 2022
+KFT,MDLZ,2012-10-02,https://www.mondelezinternational.com/investors/stock/spin-off-information,Kraft Foods renamed Mondelez; MDLZ started trading 2 October 2012 and the KFT ticker was retired
+RE,EG,2023-07-10,https://www.everestglobal.com/us-en/news-media/press-releases/2023/everest-to-rebrand-company-name-and-nyse-ticker,Everest Re Group renamed Everest Group and moved to EG on 10 July 2023
+SAI,LDOS,2013-09-30,https://www.sec.gov/Archives/edgar/data/1336920/000119312513362164/d595478dex991.htm,SAIC Inc renamed Leidos Holdings; shares traded as LDOS from 30 September 2013
+UA,UAA,2016-12-07,https://www.sec.gov/Archives/edgar/data/1336917/000133691716000116/november282016form8-k.htm,8-K: Class A common stock moved from UA to UAA at the open on 7 December 2016
+WLTW,WTW,2022-01-10,https://investors.wtwco.com/news-releases/news-release-details/willis-towers-watson-announces-nasdaq-ticker-symbol-change-wltw,Company release of 7 January 2022: Nasdaq symbol changed from WLTW to WTW on 10 January 2022
+TSO,ANDV,2017-08-01,https://www.sec.gov/Archives/edgar/data/50104/000005010417000141/exhibit991tsoandtllpnamech.htm,Tesoro renamed Andeavor; TSO retired and ANDV began trading on 1 August 2017. The ANDV price file ends on 28 September 2018 when Marathon bought Andeavor so later years stay missing

@@ -986,11 +986,11 @@ def _value_quality_test(f: Fundamentals):
 
     Six bands, two points each: book-to-market, earnings yield, Piotroski,
     accruals, gross profit / assets, and Ohlson O. Needs three or more of the
-    six. On 4,714 company-years from 2010 to 2025, with the wider tag fallbacks
+    six. On 4,731 company-years from 2010 to 2025, with the wider tag fallbacks
     and delisted names included, the equal-weight six-signal mix measured about
     zero against the average member. The four-signal subset (book/market, gross
-    profit/assets, accruals, Ohlson O) reached 4.7 points a year in 10 of 16
-    years, which is p 0.25 after six tests: promising, not proven.
+    profit/assets, accruals, Ohlson O) reached 4.8 points a year in 10 of 16
+    years, which is p 0.24 after six tests: promising, not proven.
     """
     checks = []
     pb = f.pb_val()
@@ -4201,6 +4201,22 @@ def _leader_pio(row) -> float:
     return v if np.isfinite(v) and 0 <= v <= 9 else np.nan
 
 
+@st.cache_data(ttl=600, show_spinner=False)
+def app_figures() -> dict:
+    """The one headline file: data/figures.json, written by tools/build_figures.py.
+
+    Every number the page quotes comes from here, so a caption and a report
+    cannot disagree. An empty dict means the file is missing or stale; the
+    data check fails on that, and the page then says so instead of guessing.
+    """
+    path = Path(__file__).resolve().parent / "data" / "figures.json"
+    try:
+        data = json.loads(path.read_text())
+    except Exception:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
 @st.cache_data(ttl=1800, show_spinner=False)
 def leader_measurements() -> dict:
     """{tested label: (large-cap spread, mid-cap spread)} from the last full run.
@@ -4275,7 +4291,8 @@ def leader_tables(df: pd.DataFrame, top_n: int = 5, board_n: int = 10):
             proof = f"Tested as **{spec.get('tested', 'this test')}**: no reading found in the reports."
             verdict = "unmeasured"
         per_test.append({"name": spec["name"], "note": spec["note"], "rows": pd.DataFrame(rows),
-                         "proof": proof, "verdict": verdict})
+                         "proof": proof, "verdict": verdict,
+                         "big": big, "mid": mid})
     counts = pd.Series({t: len(v) for t, v in listed.items()}).sort_values(ascending=False)
     board_rows = []
     for ticker, names in listed.items():
@@ -4338,14 +4355,96 @@ def _name_profile(df: pd.DataFrame, ticker: str) -> pd.Series:
     return pd.Series(out)
 
 
+def _fig_text(fig: dict, key: str) -> str:
+    """One headline number as text, or a dash when the file has no value."""
+    v = fig.get(key)
+    if isinstance(v, float):
+        return f"{v:,.1f}"
+    if isinstance(v, int):
+        return f"{v:,}"
+    return "—" if v is None else str(v)
+
+
+def _plain_test_line(block: dict) -> str:
+    """One line a new user can read without knowing any finance words."""
+    big, mid = _num(block.get("big")), _num(block.get("mid"))
+    start = f"**In one line:** {block.get('note', '')}"
+    if not (np.isfinite(big) and np.isfinite(mid)):
+        return start
+    if block.get("verdict") == "kept":
+        end = (f" It beat the average member by {big:+.1f} points a year in large caps and "
+               f"{mid:+.1f} in mid-caps.")
+    elif big > 0:
+        end = (f" It worked in large caps ({big:+.1f}) but not in mid-caps ({mid:+.1f}).")
+    else:
+        end = (f" It did not beat the average member ({big:+.1f} large caps, {mid:+.1f} mid-caps).")
+    return start + end
+
+
+def _name_verdict(row, prof: pd.Series) -> str:
+    """Three short sentences about one name: price, safety, and what to do."""
+    parts = []
+    price, fair = _num(row.get("Price")), _num(row.get("Fair Value"))
+    if np.isfinite(price) and np.isfinite(fair) and fair > 0:
+        gap = (price / fair - 1) * 100
+        side = "below" if gap < 0 else "above"
+        parts.append(f"It trades {abs(gap):.0f}% {side} our fair value of ${fair:,.0f}.")
+    else:
+        parts.append("We have no fair value for it today.")
+    z, o = _num(row.get("Altman Z")), _num(row.get("Ohlson O"))
+    if np.isfinite(z) and np.isfinite(o):
+        parts.append(f"Two bankruptcy tests: Altman {z:.1f} and Ohlson {o:.1f} "
+                     f"({_lean(z, 'z').strip()}, {_lean(o, 'o').strip()}).")
+    else:
+        parts.append("At least one bankruptcy test is missing, so safety is unknown.")
+    if not prof.empty:
+        best = prof.idxmax()
+        worst = prof.idxmin()
+        parts.append(f"Its strongest rank today is {best.lower()} ({prof[best]:.0f} of 100) and its "
+                     f"weakest is {worst.lower()} ({prof[worst]:.0f}). Studying it means checking "
+                     f"why the weakest number is weak.")
+    else:
+        parts.append("It has too few numbers today to rank, so look at the missing fields first.")
+    return " ".join(parts)
+
+
+def _render_forward_record() -> None:
+    """The alerts we made, and the bar they must clear. Nothing is claimed early."""
+    path = Path(__file__).resolve().parent / "reports" / "alerts.csv"
+    st.markdown("#### The forward record")
+    if not path.exists():
+        st.caption("No alert log yet. The scorecard writes reports/alerts.csv after each scan.")
+        return
+    try:
+        d = pd.read_csv(path)
+    except Exception:
+        st.caption("The alert file could not be read. Run tools/score_alerts.py.")
+        return
+    fig = app_figures()
+    st.caption(f"{_fig_text(fig, 'alert_buy_count')} buy alerts and "
+               f"{_fig_text(fig, 'alert_sell_count')} sell alerts are logged over "
+               f"{_fig_text(fig, 'alerts_logged_days')} scan day(s). A horizon is shown only when "
+               "at least 10 signals have finished, so the table stays empty until enough time "
+               "passes. The bar was fixed in advance: 30 finished alerts at 12 months, a spread "
+               "above zero, and at least 55% beating the scan average.")
+    if d is not None and not d.empty and "status" in d.columns:
+        st.dataframe(d, width="stretch", hide_index=True)
+    st.caption("Read the full report in reports/alerts.md. A draw is not a reason to change the "
+               "method: only the bar decides.")
+
+
 def render_test_leaders(df: pd.DataFrame) -> None:
     """Plain-English page: where each test stands, the top five, and the overlap."""
+    fig = app_figures()
+    if not fig:
+        st.warning("The number file is missing (data/figures.json). Run tools/build_figures.py. "
+                   "The page still ranks names, but it cannot quote a measured result.")
     st.markdown("### What each test has proved, and what it has not")
     st.caption(f"{len(LEADER_TESTS)} tests, each ranked inside today's scan. The spread beside a "
                "test comes from the last full test run: best fifth, held one year, after 10 basis "
-               "points a side, on about 4,700 large-cap row-years and 2,600 mid-cap row-years. "
-               "No test has a corrected chance under 5% of being luck, so treat this as a short "
-               "list to study, not a buy signal.")
+               f"points a side, on {_fig_text(fig, 'panel_rows')} large-cap row-years and "
+               f"{_fig_text(fig, 'mid_rows')} mid-cap row-years. No test has a corrected chance "
+               "under 5% of being luck, so treat this as a short list to study, not a buy signal.")
     filled = {}
     for col in ("Ohlson O", "Altman Z", "GP/Assets %"):
         if col in df.columns:
@@ -4353,11 +4452,24 @@ def render_test_leaders(df: pd.DataFrame) -> None:
     if filled:
         st.caption("Data filled today: " + ", ".join(f"{k} {v} of {len(df)}" for k, v in filled.items())
                    + ". A test that needs a missing number is hidden instead of guessed.")
-    st.caption("Against the index fund: the four-signal mix earned 19.8% a year from 2010 to 2025, "
-               "against 14.1% for the S&P 500 index. Most of that gap is the equal-weight and "
-               "smaller-company tilt: after market, size and value are removed the gap is about "
-               "-1%, and on mid-caps the same mix earned +0.9 points over the average member. "
-               "One method has held in three separate looks: Piotroski + shareholder yield + low PEG.")
+    if fig:
+        st.caption(f"Against the index fund: the four-signal mix earned "
+                   f"{_fig_text(fig, 'four_signal_return')}% a year against "
+                   f"{_fig_text(fig, 'index_return_pct')}% for the S&P 500 index. Most of that "
+                   f"gap is the equal-weight and smaller-company tilt: after market, size and "
+                   f"value are removed the gap is about {_fig_text(fig, 'alpha_pct')}%. The same "
+                   f"mix adds {_fig_text(fig, 'four_signal_big')} points in large caps but only "
+                   f"{_fig_text(fig, 'four_signal_mid')} on mid-caps, so the best tested method "
+                   f"stays {fig.get('best_method', 'the value and quality trio')} at "
+                   f"{_fig_text(fig, 'best_spread_big')} points.")
+        st.caption(f"Three checks on the best method: {fig.get('walk_forward_windows_passed', 0)} "
+                   f"of {fig.get('walk_forward_windows_total', 2)} frozen-weight windows pass, and "
+                   f"the deflated Sharpe is {_fig_text(fig, 'deflated_prob_pct')}%, under the 95% "
+                   "bar. So this is a ranking aid, not a proven edge.")
+        st.caption(f"Fundamentals come from the latest filing, not a point-in-time feed. A check of "
+                   f"{_fig_text(fig, 'pit_rows_checked')} company-years found "
+                   f"{_fig_text(fig, 'pit_change_5_pct')}% changed by more than 5% after the first "
+                   f"filing, so the backtest carries a small optimism.")
 
     per_test, board, counts = leader_tables(df)
     if not per_test:
@@ -4380,7 +4492,8 @@ def render_test_leaders(df: pd.DataFrame) -> None:
     st.markdown(f"#### {len(kept)} tests that beat the average member in both universes")
     for block in kept:
         st.markdown(f"#### {block['name']}")
-        st.caption(f"**Our test:** {block['proof']}  \n{block['note']}")
+        st.caption(_plain_test_line(block))
+        st.caption(f"**How we tested it:** {block['proof']}")
         st.dataframe(block["rows"], width="stretch", hide_index=True,
                      column_config={"Price": st.column_config.NumberColumn(format="$%.2f"),
                                     "Score": st.column_config.NumberColumn(format="%.0f")})
@@ -4392,7 +4505,8 @@ def render_test_leaders(df: pd.DataFrame) -> None:
                    "that works in only one of the two is listed here, not above.")
         for block in failed:
             st.markdown(f"#### {block['name']}")
-            st.caption(f"**Our test:** {block['proof']}  \n{block['note']}")
+            st.caption(_plain_test_line(block))
+            st.caption(f"**How we tested it:** {block['proof']}")
             st.dataframe(block["rows"], width="stretch", hide_index=True,
                          column_config={"Price": st.column_config.NumberColumn(format="$%.2f"),
                                         "Score": st.column_config.NumberColumn(format="%.0f")})
@@ -4421,6 +4535,9 @@ def render_test_leaders(df: pd.DataFrame) -> None:
                 if not prof.empty:
                     st.caption("How it ranks in today's scan (0 = worst, 100 = best)")
                     st.bar_chart(prof)
+                st.markdown(f"**Should you look at {r['Ticker']}?** {_name_verdict(r, prof)}")
+
+    _render_forward_record()
 
 
 def get_top_value_quality(df: pd.DataFrame, top_n: int = 3) -> pd.DataFrame:
@@ -4453,10 +4570,10 @@ def scan_value_quality_rank(df: pd.DataFrame, top_n: int = 10) -> pd.DataFrame:
 
     Old-style tests use fixed cut-offs. This method puts every stock on a
     0-100 scale against today's scan, so a quiet market and a cheap market
-    score the same. It needs all six numbers. On 4,714 company-years from 2010
+    score the same. It needs all six numbers. On 4,731 company-years from 2010
     to 2025 (wider tag fallbacks, delisted members included) this equal-weight
     six-signal mix measured about zero against the average member. The strongest
-    four-signal subset reached 4.7 points a year, in 10 of 16 years, p 0.25 after
+    four-signal subset reached 4.8 points a year, in 10 of 16 years, p 0.24 after
     six tests. Use it to rank, not as a promise of extra return.
     """
     if df is None or df.empty:
@@ -5020,10 +5137,10 @@ def render_value_verdict(item_data):
                                for r in rows]), width="stretch", hide_index=True)
     st.caption("Bands: book-to-market 0.67 (P/B 1.5) and 0.33 (P/B 3); earnings yield 8% and 5%; "
                "Piotroski 7; Altman 3 and 1.8; Ohlson O -3.2 (3.8% distress) and -1.0; "
-               "shareholder yield 4% and 2%. On 4,714 company-years from 2010 to 2025, with "
+               "shareholder yield 4% and 2%. On 4,731 company-years from 2010 to 2025, with "
                "delisted names included, the value-plus-quality subset (book/market, gross "
-               "profit/assets, accruals, Ohlson O) put the top fifth 4.7 points a year above the "
-               "average member, in 10 of 16 years. After six tests that is p 0.25: it is a "
+               "profit/assets, accruals, Ohlson O) put the top fifth 4.8 points a year above the "
+               "average member, in 10 of 16 years. After six tests that is p 0.24: it is a "
                "ranking aid, not a proven edge.")
 
 
@@ -6754,11 +6871,11 @@ if "scan_df" in st.session_state:
                                            "Method Score", "Status", "Industry", "Company"]],
                                  width="stretch", hide_index=True)
                     st.caption("Every stock is scored against the other stocks in today's scan, not "
-                               "against a fixed cut-off. Measured on 4,714 company-years "
+                               "against a fixed cut-off. Measured on 4,731 company-years "
                                "(2010-2025, delisted names included): the value-plus-quality subset "
                                "(book/market, gross profit/assets, accruals, Ohlson O) beat the average "
-                               "member by 4.7 points a year, in 10 of 16 years. After six tests that is "
-                               "p 0.25, so it is a ranking aid, not a proven edge.")
+                               "member by 4.8 points a year, in 10 of 16 years. After six tests that is "
+                               "p 0.24, so it is a ranking aid, not a proven edge.")
             vq_top = get_top_value_quality(df, top_n=3)
             with st.expander(f"💵 Value + Quality — Top {len(vq_top)} Passers", expanded=True):
                 if vq_top.empty:

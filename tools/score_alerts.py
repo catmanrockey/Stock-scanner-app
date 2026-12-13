@@ -11,10 +11,13 @@ of the scan, or not.
 A horizon with fewer than 10 finished signals is reported as too few, not as a
 number. A signal is finished only when its later date is in the past.
 
+The pass bar is written down before the answers arrive, in BAR below, so the
+goalposts cannot move later.
+
 Usage:
     python3 tools/score_alerts.py
 
-Writes reports/alerts.md.
+Writes reports/alerts.md and reports/alerts.csv.
 """
 import datetime
 from pathlib import Path
@@ -27,10 +30,16 @@ CACHE = ROOT / "cache"
 SCANS = CACHE / "scan_log.csv"
 SELLS = CACHE / "sell_log.csv"
 REPORT = ROOT / "reports" / "alerts.md"
+TABLE = ROOT / "reports" / "alerts.csv"
 HORIZONS = (3, 6, 12)
 MIN_SIGNALS = 10
 FILES = ("daily_{t}.csv", "tiingo2_{t}.csv", "nasdaq_{t}.csv", "td_{t}.csv")
 TODAY = pd.Timestamp(datetime.date.today())
+
+# Fixed on 2026-12-13, before any horizon finished. Do not change it later.
+PRECOMMIT_DATE = "2026-12-13"
+BAR = {"signals": 30, "mean_above": 0.0, "beat_share": 0.55, "fail_share": 0.45,
+       "horizon": 12}
 
 
 def price_series(ticker: str) -> pd.Series | None:
@@ -46,9 +55,13 @@ def price_series(ticker: str) -> pd.Series | None:
                           index=pd.to_datetime(d["date"], errors="coerce", utc=True)
                           .dt.tz_localize(None))
             s = s.dropna().sort_index()
+            if len(s) < 2:
+                continue
             # Same guard as the panel builder: many 60% jumps is a broken series.
-            if len(s) > 60 and int((s.pct_change().abs() > 0.6).sum()) <= 5:
-                return s
+            # A newly listed name has few rows, so the guard needs 60 rows first.
+            if len(s) > 60 and int((s.pct_change().abs() > 0.6).sum()) > 5:
+                continue
+            return s
         except Exception:
             continue
     return None
@@ -79,20 +92,29 @@ def forward_return(s: pd.Series, day: pd.Timestamp, months: int):
     return end / start - 1.0
 
 
-def load_alerts() -> tuple[pd.DataFrame, pd.DataFrame]:
+def load_alerts() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     if not SCANS.exists():
         raise SystemExit("cache/scan_log.csv is missing. Run the scan first.")
     scans = pd.read_csv(SCANS, dtype={"Date": str})
     scans["Date"] = pd.to_datetime(scans["Date"], errors="coerce")
     scans = scans.dropna(subset=["Date", "Ticker"])
+    for col in ("Status", "Bucket", "Version"):
+        if col not in scans.columns:
+            scans[col] = ""
     scans["Ticker"] = scans["Ticker"].astype(str).str.upper().str.replace(".", "-", regex=False)
+    # A scoring version change can leave the same name twice on the same day.
+    # Keep the newest version, or one alert counts twice.
+    scans = (scans.sort_values("Version")
+             .drop_duplicates(["Date", "Ticker"], keep="last")
+             .reset_index(drop=True))
     buys = scans[scans["Status"].astype(str).str.startswith("IN BUY ZONE")
-                 & (scans["Bucket"].astype(str) == "Core Quality")]
+                 & (scans["Bucket"].astype(str) == "Core Quality")].copy()
     if SELLS.exists():
         sells = pd.read_csv(SELLS, dtype={"Date": str})
         sells["Date"] = pd.to_datetime(sells["Date"], errors="coerce")
-        sells["Ticker"] = sells["Ticker"].astype(str).str.upper()
-        sells = sells.dropna(subset=["Date", "Ticker"])
+        sells["Ticker"] = sells["Ticker"].astype(str).str.upper().str.replace(".", "-", regex=False)
+        sells = (sells.dropna(subset=["Date", "Ticker"])
+                 .drop_duplicates(["Date", "Ticker"], keep="last"))
     else:
         sells = pd.DataFrame(columns=["Date", "Ticker", "Action", "Price"])
     return scans, buys, sells
@@ -122,9 +144,11 @@ def score(signals: pd.DataFrame, universe: dict, cache: dict) -> dict:
     rows = {}
     for h in HORIZONS:
         spreads, names = [], []
+        missing = 0
         for _, r in signals.iterrows():
             s = cache.get(r["Ticker"])
             if s is None:
+                missing += 1
                 continue
             own = forward_return(s, r["Date"], h)
             uni = universe.get(r["Date"], {}).get(h, np.nan)
@@ -140,6 +164,7 @@ def score(signals: pd.DataFrame, universe: dict, cache: dict) -> dict:
             "best": float(arr.max()) if arr.size else np.nan,
             "above": float((arr > 0).mean()) if arr.size else np.nan,
             "names": names,
+            "no_price_file": missing,
         }
     return rows
 
@@ -157,6 +182,46 @@ def line(label: str, stats: dict, good_when_above: bool) -> str:
     return f"- {label} — " + "; ".join(h_list) + "."
 
 
+def verdict(buy_stats: dict) -> str:
+    """Plain English read of the fixed bar, or a note that it is too early."""
+    st = buy_stats[BAR["horizon"]]
+    if st["n"] < BAR["signals"]:
+        return (f"Too early. The bar needs {BAR['signals']} finished buy alerts at "
+                f"{BAR['horizon']} months; there are {st['n']}. No verdict yet.")
+    if st["mean"] > BAR["mean_above"] and st["above"] >= BAR["beat_share"]:
+        return (f"Passed. {st['n']} finished alerts, {st['mean'] * 100:+.1f} points on "
+                f"average, {st['above'] * 100:.0f}% beat the scan.")
+    if st["mean"] <= BAR["mean_above"] or st["above"] < BAR["fail_share"]:
+        return (f"Failed. {st['n']} finished alerts, {st['mean'] * 100:+.1f} points on "
+                f"average, {st['above'] * 100:.0f}% beat the scan.")
+    return (f"Draw. {st['n']} finished alerts, {st['mean'] * 100:+.1f} points, "
+            f"{st['above'] * 100:.0f}% beat the scan. That is between the pass and "
+            "fail bars, so the answer is more waiting.")
+
+
+def write_table(buys: pd.DataFrame, sells: pd.DataFrame,
+                buy_stats: dict, sell_stats: dict) -> pd.DataFrame:
+    """One row per signal type and horizon, for other tools to read."""
+    rows = []
+    for name, sig, stats in (("buy", buys, buy_stats), ("sell", sells, sell_stats)):
+        for h in HORIZONS:
+            st = stats[h]
+            ok = st["n"] >= MIN_SIGNALS
+            rows.append({
+                "signal": name,
+                "horizon_months": h,
+                "signals": int(len(sig)),
+                "finished": st["n"],
+                "mean_spread_pts": round(st["mean"] * 100, 2) if ok else "",
+                "pct_beat": round(st["above"] * 100, 1) if ok else "",
+                "status": "ok" if ok else "too few",
+            })
+    df = pd.DataFrame(rows)
+    TABLE.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(TABLE, index=False)
+    return df
+
+
 def main() -> None:
     scans, buys, sells = load_alerts()
     tickers = sorted(set(scans["Ticker"]) | set(sells["Ticker"]))
@@ -168,6 +233,8 @@ def main() -> None:
     days = sorted(scans["Date"].dt.date.unique())
     oldest = days[0] if days else None
     finished = {h: buy_stats[h]["n"] for h in HORIZONS}
+    no_price = int(sum(1 for t in buys["Ticker"].unique() if cache.get(t) is None))
+    weak = int(buys["Status"].astype(str).str.contains("no 52W data").sum())
 
     lines = ["# Alert scorecard", "",
              f"Run {pd.Timestamp.now():%Y-%m-%d %H:%M}. "
@@ -208,15 +275,41 @@ def main() -> None:
             lines.append(f"| {h} months | {st['n']} | {st['mean'] * 100:+.1f} pts | "
                          f"{(1 - st['above']) * 100:.0f}% |")
 
-    lines += ["", "## What this shows", "",
+    lines += ["", "## The bar, written before the answers arrive", "",
+              f"Fixed on {PRECOMMIT_DATE}, before any horizon had finished. It does not move.", "",
+              f"- At least {BAR['signals']} finished buy alerts at {BAR['horizon']} months.",
+              f"- The average spread at {BAR['horizon']} months is above zero.",
+              f"- At least {BAR['beat_share'] * 100:.0f}% of those alerts beat the average "
+              "name in the same scan.", "",
+              "Read it this way:",
+              "- **Passed** when all three hold.",
+              f"- **Failed** when the average spread is zero or below, or fewer than "
+              f"{BAR['fail_share'] * 100:.0f}% beat the scan.",
+              "- **Draw** in between. A draw means more waiting, not a new search.", "",
+              "The 3-month and 6-month numbers are shown for information. They are not the test.", "",
+              f"**Current verdict: {verdict(buy_stats)}**", "",
+              "## What this shows", "",
               line("Buy alerts at 3, 6 and 12 months", buy_stats, True),
               line("Sell alerts at 3, 6 and 12 months", sell_stats, False), ""]
-    lines += ["A horizon under 10 finished signals is not reported as a number. "
-              "Spreads use the saved price files and skip a name when its start or "
-              "end price is more than 15 days from the date asked for.", ""]
+
+    notes = ["A horizon under 10 finished signals is not reported as a number. "
+             "Spreads use the saved price files and skip a name when its start or "
+             "end price is more than 15 days from the date asked for.",
+             "The benchmark is the names scanned that day, not the S&P 500 index. "
+             "The scan runs in three parts a day, so a day holds all three parts."]
+    if no_price:
+        notes.append(f"{no_price} buy alerts have no saved price file yet, so they "
+                     "cannot be measured. They stay in the log and are counted when "
+                     "their price file arrives.")
+    if weak:
+        notes.append(f"{weak} of the buy alerts carry `IN BUY ZONE (no 52W data)`. "
+                     "They are included because the app showed them as a buy.")
+    notes.append("One alert counts once per name per day.")
+    lines += ["How to read the numbers:", ""] + [f"- {n}" for n in notes] + [""]
 
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     REPORT.write_text("\n".join(lines) + "\n")
+    table = write_table(buys, sells, buy_stats, sell_stats)
     try:
         shown = REPORT.relative_to(ROOT)
     except ValueError:
@@ -224,7 +317,7 @@ def main() -> None:
     print(f"[{'PASS' if sum(finished.values()) else 'WAIT'}] alerts: "
           f"{len(buys)} buy and {len(sells)} sell signals over {len(days)} day(s); "
           f"finished 3m={finished[3]}, 6m={finished[6]}, 12m={finished[12]}. "
-          f"Wrote {shown}.")
+          f"Wrote {shown} and {len(table)} CSV rows.")
 
 
 if __name__ == "__main__":

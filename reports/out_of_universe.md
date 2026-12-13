@@ -3,27 +3,27 @@
 The S&P 500 panel is the one the methods were found on. A method found there can
 be a coincidence of those names. So we built a second panel from the S&P MidCap
 400, rebuilt from the dated change log on Wikipedia (2012-2025, 2,576 rows,
-426 names). 100 tickers appear in both panels, so this is close to a clean
+429 names). 103 tickers appear in both panels, so this is close to a clean
 independent sample.
 
 Same test in both: best fifth held one year, equal weight, 10 basis points a side.
 
 | Method | S&P 500 | MidCap 400 | Holds up |
 |---|---|---|---|
-| Shareholder yield | +2.6 (11/16) | +3.6 (8/14) | **yes** |
-| Shareholder yield + low share issuance | +1.3 (8/15) | +4.2 (8/14) | **yes** |
-| Free cash flow/assets + gross margin | +1.4 (11/16) | +3.3 (9/14) | **yes** |
-| Book/market + shareholder yield + low share issuance | +0.5 (7/15) | +3.5 (8/14) | weak yes |
-| App four-signal mix | +3.9 (10/16) | +0.7 (8/14) | no |
-| Fama-French value (book/market) | +3.4 (11/16) | +0.9 (6/14) | no |
-| Piotroski + shareholder yield + low PEG | +4.4 (12/15) | +1.4 (6/14) | no |
-| Magic Formula | +1.5 (7/16) | -2.6 (6/14) | no |
-| App six-signal mix | -0.0 (7/16) | -3.1 (4/14) | no |
+| Shareholder yield | +2.4 (11/16) | +3.6 (8/14) | **yes** |
+| Shareholder yield + low share issuance | +1.4 (9/15) | +4.0 (9/14) | **yes** |
+| Free cash flow/assets + gross margin | +1.4 (11/16) | +3.2 (8/14) | **yes** |
+| Book/market + shareholder yield + low share issuance | +0.6 (8/15) | +3.8 (8/14) | weak yes |
+| App four-signal mix | +4.0 (10/16) | +0.3 (8/14) | no |
+| Fama-French value (book/market) | +3.5 (11/16) | +0.6 (7/14) | no |
+| Piotroski + shareholder yield + low PEG | +4.4 (12/15) | +1.6 (6/14) | no |
+| Magic Formula | +1.6 (7/16) | -2.4 (6/14) | no |
+| App six-signal mix | +0.0 (7/16) | -3.2 (4/14) | no |
 
 ## What this means
 
 1. **The best S&P 500 methods did not carry over.** The four-signal mix fell from
-   +3.9 to +0.7 points; the Piotroski trio from +4.4 to +1.4. A method that only
+   +4.0 to +0.3 points; the Piotroski trio from +4.4 to +1.6. A method that only
    works in the sample it was found in is a fitted result.
 2. **One theme did carry over: what the company does with its cash.** Shareholder
    yield (dividends plus buybacks) is positive in both panels, and adding low

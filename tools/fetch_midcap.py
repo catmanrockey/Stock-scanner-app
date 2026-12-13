@@ -123,6 +123,26 @@ def build_membership() -> None:
     # page uses a dot (MOG.A). Without this the price fetch fails silently.
     df["ticker"] = df["ticker"].str.replace(".", "-", regex=False)
     df = df.drop_duplicates(subset=["ticker", "start_date", "end_date"])
+    # Two spells of the same name can overlap when the page records a re-add
+    # next to the open row. Merge them, or the panel counts the company twice
+    # in the shared years and doubles its weight in every test.
+    merged = []
+    for ticker, part in df.groupby("ticker", sort=False):
+        part = part.sort_values("start_date")
+        start, end, cik = None, None, ""
+        for _, r in part.iterrows():
+            if start is None:
+                start, end, cik = r["start_date"], r["end_date"], r["cik"]
+            elif pd.Timestamp(r["start_date"]) <= pd.Timestamp(end):
+                end = max(end, r["end_date"])
+                cik = cik or r["cik"]
+            else:
+                merged.append({"ticker": ticker, "start_date": start, "end_date": end, "cik": cik})
+                start, end, cik = r["start_date"], r["end_date"], r["cik"]
+        if start is not None:
+            merged.append({"ticker": ticker, "start_date": start, "end_date": end, "cik": cik})
+    df = (pd.DataFrame(merged).sort_values(["ticker", "start_date"])
+          .reset_index(drop=True))
     OUT.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(OUT, index=False)
     no_cik = int((df["cik"] == "").sum())

@@ -1,0 +1,71 @@
+# Decisions: the method is frozen
+
+Frozen on 2026-12-13. This file is the record of what we will do next, and what
+we will stop doing.
+
+## The frozen method
+
+**App four-signal mix:** book/market + gross profit/assets + accruals + Ohlson O.
+Equal weight. Hold the best fifth of the scan for one year. Rebalance in June.
+
+Why this one:
+
+- The app can compute all four parts today, from the filings it already reads.
+- It was tested before it was chosen. It sits on a list of six methods written
+  down in advance, not on the top of a search.
+- It keeps the most usable history. The best-scoring method, Piotroski +
+  shareholder yield + low PEG at +4.4 points, needs a PEG the app does not
+  compute. A method the app cannot run is not a method.
+
+## What it measured
+
+| Test | Result | Read |
+|---|---|---|
+| Spread over the average member, after 10 bp a side | **+3.9 points a year**, 10 of 16 years (2010-25) | real in the sample, small |
+| After costs on the six-method short list | **+4.7 points a year**, 10 of 16 years | costs are not the problem |
+| 2010-17 and 2018-25 | **+3.0 and +5.0** | both halves positive |
+| t and p on the short list | t 1.73, p 0.042 | clears one test |
+| p after six chosen tests | **0.251** | does **not** clear the bar |
+| Bootstrap, 2,000 draws | **passes**: 100% above zero, range +2.4 to +9.2 | not one lucky year |
+| Walk-forward, weights frozen | **passes in 1 of 2 windows**: 2017-20 -4.8 (1/4 years), 2021-25 +2.6 (4/5) | fails |
+| Deflated Sharpe after 473 methods | **fails**: 0.63, 67% | fails |
+
+Source: `reports/factor_lab.csv`, `reports/preset_methods.md`,
+`reports/robustness.md`.
+
+## The search is closed
+
+2,062 methods were tried on this panel. The best corrected p in the grid is
+**0.404**. That is far above 0.05. A larger search finds a bigger number, not a
+better method.
+
+`tools/method_search.py` and `tools/factor_lab.py` now stop and exit with code 2
+while this file exists. Use `--force` only to re-check a result, not to hunt.
+
+## Allowed now
+
+1. **Forward record.** Every alert is logged. Score it at 3, 6 and 12 months
+   against the same day's scan. `tools/score_alerts.py` does this.
+2. **Data quality.** Fill the missing names, fix renames, keep the data check at
+   zero failures.
+3. **Bug fixes.** Anything that makes a shown number wrong.
+4. **Clear words.** Explain every number on the screen in plain English.
+
+## Not allowed now
+
+1. New signals or new weight searches on the same 2010-2025 panel.
+2. A new method promoted because it scored well in one half.
+3. A caption that quotes a number the reports do not hold.
+
+## What lifts the freeze
+
+One of these two, and only these:
+
+1. **A point-in-time fundamentals source.** Data that holds each figure as it was
+   first reported, with no later restatement. That is a new sample, so a new
+   search on it is honest work.
+2. **Two full years of forward record** on the frozen method, scored against the
+   same day's scan.
+
+Until then, the answer to "is there a better mix?" is: we cannot tell from this
+data, and more tries will only fool us.

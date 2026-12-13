@@ -25,6 +25,15 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+try:                      # the rename map lives beside this script
+    from ticker_map import resolve, change_date
+except Exception:         # a renamed ticker is then left unresolved
+    def resolve(t: str) -> str:
+        return t
+
+    def change_date(t: str) -> str | None:
+        return None
 import requests
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -155,6 +164,20 @@ def fill_derived(fields: dict[str, dict[int, float]]) -> None:
 
 
 def price_series(ticker: str) -> pd.Series | None:
+    # A company that changed its ticker keeps one price history under the new
+    # symbol. Read that file instead of leaving the old years blank.
+    names = [ticker]
+    alt = resolve(ticker)
+    if alt and alt != ticker:
+        names.append(alt)
+    for symbol in names:
+        got = _series(symbol)
+        if got is not None:
+            return got
+    return None
+
+
+def _series(ticker: str) -> pd.Series | None:
     for name in (f"daily_{ticker}.csv", f"tiingo2_{ticker}.csv"):
         path = CACHE / name
         if not path.exists():
@@ -319,6 +342,11 @@ def main() -> None:
     swapped = members["start"] > members["end"]
     if swapped.any():
         members.loc[swapped, ["start", "end"]] = members.loc[swapped, ["end", "start"]].values
+
+    # A renamed company must not be counted twice: stop its old ticker at the
+    # change date, because the new ticker carries the same company from then on.
+    cut = pd.to_datetime(members["ticker"].str.upper().map(change_date), errors="coerce")
+    members["end"] = pd.concat([members["end"], cut], axis=1).min(axis=1)
 
     prices = {}
     rows, skipped = [], 0

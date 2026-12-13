@@ -2,7 +2,7 @@
 """Test every signal alone, every pair, every triple, and the published
 configurations that large investment firms use.
 
-The panel holds 23 signals over 4,553 company-years (488 names, 2010-2025,
+The panel holds 23 signals over 4,714 company-years (518 names, 2010-2025,
 delisted names included). This tool holds the best fifth for one year, equal
 weight, and pays 10 basis points a side on the names that change.
 
@@ -17,6 +17,7 @@ Usage:
 import argparse
 import importlib.util
 import itertools
+import sys
 from math import erfc, sqrt
 from pathlib import Path
 
@@ -25,6 +26,24 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
 REPORT = ROOT / "reports" / "factor_lab.md"
+
+DECISIONS = ROOT / "reports" / "decisions.md"
+FORCED = False
+
+
+def freeze_guard(force: bool) -> bool:
+    """True when a new search must stop.
+
+    The search is frozen because 2,062 methods were tried and none survived the
+    correction for that many tries. Removing reports/decisions.md lifts the freeze.
+    """
+    if force or not DECISIONS.exists():
+        return False
+    print("STOP: the search is frozen. reports/decisions.md holds the frozen method and "
+          "the conditions that lift the freeze.\n"
+          "Run with --force only to re-check an existing result, not to hunt for a new one.")
+    return True
+
 CSV = ROOT / "reports" / "factor_lab.csv"
 
 # Published configurations, mapped to the signals this panel holds.
@@ -121,7 +140,12 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--panel", default="", help="use another panel file")
     ap.add_argument("--tag", default="", help="suffix for the report and csv")
+    ap.add_argument("--force", action="store_true", help="run even though the search is frozen")
     args = ap.parse_args()
+    global FORCED
+    FORCED = bool(args.force)
+    if freeze_guard(args.force):
+        sys.exit(2)
     ms = load_method_search()
     panel = Path(args.panel) if args.panel else ms.PANEL
     d = ms.load(panel)
@@ -270,6 +294,8 @@ def main() -> None:
     lines = [
         "# Every method, alone and in combination",
         "",
+        *(["**Run under --force.** The search is frozen; see reports/decisions.md.", ""]
+          if FORCED else []),
         "## Do our signals behave like the real factors?",
         "",
         "The same years, from the published factor file in data/factors.csv.",
