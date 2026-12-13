@@ -8,22 +8,22 @@ A name with no cached price file is left out of both columns.
 
 | Year | Live members | In panel | Return, in panel | Return, not in panel | Gap |
 |---|---|---|---|---|---|
-| 2010 | 495 | 374 | +38.7% | +41.0% | -2.2 pts |
-| 2011 | 498 | 395 | -0.6% | +0.1% | -0.7 pts |
-| 2012 | 500 | 410 | +28.7% | +29.3% | -0.6 pts |
-| 2013 | 502 | 421 | +26.8% | +29.7% | -3.0 pts |
-| 2014 | 508 | 431 | +7.8% | +5.7% | +2.1 pts |
-| 2015 | 513 | 438 | +1.9% | +1.4% | +0.5 pts |
-| 2016 | 517 | 452 | +18.5% | +7.2% | +11.3 pts |
-| 2017 | 518 | 463 | +12.8% | +12.8% | +0.0 pts |
-| 2018 | 520 | 474 | +9.5% | +0.6% | +8.9 pts |
-| 2019 | 523 | 483 | -4.9% | -18.1% | +13.2 pts |
-| 2020 | 522 | 487 | +51.7% | +61.3% | -9.6 pts |
-| 2021 | 522 | 488 | -7.2% | -13.2% | +6.0 pts |
+| 2010 | 497 | 378 | +38.7% | +41.0% | -2.3 pts |
+| 2011 | 502 | 399 | -0.6% | +0.1% | -0.6 pts |
+| 2012 | 504 | 413 | +28.4% | +29.3% | -0.9 pts |
+| 2013 | 505 | 422 | +26.7% | +29.5% | -2.8 pts |
+| 2014 | 511 | 434 | +7.8% | +5.7% | +2.1 pts |
+| 2015 | 516 | 441 | +2.0% | +1.4% | +0.6 pts |
+| 2016 | 520 | 455 | +18.4% | +7.2% | +11.2 pts |
+| 2017 | 519 | 465 | +12.9% | +12.8% | +0.1 pts |
+| 2018 | 521 | 476 | +9.4% | -1.3% | +10.6 pts |
+| 2019 | 523 | 484 | -4.9% | -21.4% | +16.5 pts |
+| 2020 | 522 | 487 | +51.7% | +63.3% | -11.6 pts |
+| 2021 | 522 | 488 | -7.2% | -11.5% | +4.3 pts |
 | 2022 | 519 | 486 | +14.1% | -1.5% | +15.5 pts |
 | 2023 | 519 | 490 | +12.4% | -2.7% | +15.1 pts |
 
-Average gap over 14 years: +4.0 points a year. A positive number means the panel holds the better-returning members.
+Average gap over 14 years: +4.1 points a year. A positive number means the panel holds the better-returning members.
 
 ## S&P 400
 
@@ -48,7 +48,7 @@ Average gap over 14 years: -1.1 points a year. A positive number means the panel
 
 ## Reading
 
-- S&P 500: the panel's names returned +4.0 points a year more than the members it left out, over 14 years. The ranking record describes the names the panel kept, not the whole index.
+- S&P 500: the panel's names returned +4.1 points a year more than the members it left out, over 14 years. The ranking record describes the names the panel kept, not the whole index.
 - S&P 400: the panel's names returned -1.1 points a year more than the members it left out, over 14 years. The ranking record describes the names the panel kept, not the whole index.
 
 This test cannot say which way a *signal* is biased, because it has no

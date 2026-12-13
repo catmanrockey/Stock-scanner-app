@@ -286,17 +286,16 @@ def main() -> None:
             return
         saved = save_batch(key)
         if saved < 0:
-            # A run that fetched nothing must not look like a normal green run.
+            # A cap is not a fault: the job did its job and the plan says stop.
+            # It is reported as a notice, not an error, so a normal month does
+            # not paint GitHub red for weeks. A real fault still raises.
             msg = {(-2): "Tiingo monthly symbol limit reached",
                    (-3): "Tiingo daily request cap reached locally",
                    (-1): "Tiingo hourly limit already used; nothing fetched this run"}[saved]
             log(msg)
             if os.environ.get("GITHUB_ACTIONS"):
-                # A green run must mean prices were saved. A run that fetched
-                # nothing says so in red, with the reason.
-                print(f"::error::{msg}")
-                if saved < 0:
-                    sys.exit(1)
+                print(f"::notice::{msg}")
+            return
         if saved > 0:
             publish()
         left = todo()

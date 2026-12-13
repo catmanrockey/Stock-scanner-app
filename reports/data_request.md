@@ -11,14 +11,14 @@ point-in-time fundamentals and prices for companies that have left the index.
 
 ## What we have
 
-- **Fundamentals.** 1,511 cached SEC companyfacts files, a 5.0M-row facts extract
+- **Fundamentals.** 1,524 cached SEC companyfacts files, a 5.0M-row facts extract
   from the public ZipLime dataset, and an annual statements table. Every fact
   carries the date it was filed, and a row uses only facts filed by its cut date.
-- **Panel.** 6,809 company-years for 659 S&P 500 names, 2010-2025, in
+- **Panel.** 6,824 company-years for 659 S&P 500 names, 2010-2025, in
   `data/panel.csv`. Each row records which source supplied each field.
 - **Prices.** 834 of 881 S&P 500 tickers have a split-adjusted daily file in
-  `cache/`. Two sources are compared name by name.
-- **Membership.** S&P 500 spells with dates, and 1,686 S&P 600 spells replayed
+  `cache/`. Two sources are compared name by name over 2.8M days.
+- **Membership.** S&P 500 spells with dates, and 1,685 S&P 600 spells replayed
   from a dated change log.
 - **Checks.** 0 fail and 4 warnings in `reports/data_check.md`.
 

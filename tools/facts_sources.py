@@ -196,8 +196,14 @@ The table is annual by construction, so only the filed date and the period
     return out
 
 
-def _wide_shares(cik: int, end: pd.Timestamp | None) -> tuple[float, str]:
-    """Annual shares for this CIK and period end, on the stated basis."""
+def _wide_shares(cik: int, end: pd.Timestamp | None,
+                 asof: pd.Timestamp | None = None) -> tuple[float, str]:
+    """Annual shares for this CIK and period end, on the stated basis.
+
+    A share count filed after the cut date is not used, and the last filing
+    before the cut wins. Without the cut, 38 of 146 rows took a count from a
+    later 10-K: BF-B 2011 used a 2013 filing.
+    """
     w = _wide_frame()
     if w is None:
         return float("nan"), ""
@@ -206,6 +212,11 @@ def _wide_shares(cik: int, end: pd.Timestamp | None) -> tuple[float, str]:
         mine = mine[mine["period_end"] == end]
     if mine.empty:
         return float("nan"), ""
+    if asof is not None and "filed_date" in mine.columns:
+        mine = mine[mine["filed_date"] <= pd.Timestamp(asof)]
+        if mine.empty:
+            return float("nan"), ""
+        mine = mine.sort_values(["filed_date", "period_end"], kind="mergesort")
     for col, name in (("shares_outstanding", "hf_wide.outstanding"),
                       ("shares_basic_weighted", "hf_wide.basic_weighted")):
         if col not in mine.columns:
@@ -229,7 +240,12 @@ def _hf_arrays(g: pd.DataFrame) -> dict[str, np.ndarray]:
     company-year, which was most of the 0.9 s call. Arrays cost about 20 us.
     Sorting by (knowledge, filed) once keeps the "last value filed" rule.
     """
-    order = [c for c in ("knowledge", "filed_date") if c in g.columns]
+    # Sort by the filing date first: `_hf_rows` binary-searches this column, so
+    # it must be in order. The knowledge quarter breaks a tie between two values
+    # filed on the same day, and never reorders a later filing before an earlier
+    # one. (Sorting by knowledge first broke the search: 397 of 400 slices were
+    # not in filed order, so a fact filed after the cut could be read.)
+    order = [c for c in ("filed_date", "knowledge") if c in g.columns]
     if order:
         g = g.sort_values(order, kind="mergesort")
     cols = set(g.columns)
@@ -592,7 +608,7 @@ def annual_facts(cik: int, fiscal_year: int, asof: pd.Timestamp) -> tuple[dict, 
     # basic count is the cross-check, because shares *issued* can sit at one
     # number for a decade (KO showed 7.04 bn against 4.32 bn).
     if not np.isfinite(fields.get("shares", np.nan)):
-        got, how = _wide_shares(cik, end)
+        got, how = _wide_shares(cik, end, asof)
         if np.isfinite(got) and got > 0:
             fields["shares"] = float(got)
             src["shares"] = how

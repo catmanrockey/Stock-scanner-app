@@ -1,6 +1,6 @@
 # Robustness check
 
-Run 2026-12-13 18:32 on 6,809 company-years, 659 names, 2010-2025.
+Run 2026-12-13 19:24 on 6,824 company-years, 659 names, 2010-2025.
 
 Held: best fifth, equal weight, one year. **Spread is in points a year** (the picked fifth's yearly growth minus the average member's, compounded). Mean year is the plain average of the yearly gaps, so it is higher.
 
@@ -8,26 +8,26 @@ Ranks are taken across all years together, as tools/method_search.py does. The s
 
 | Portfolio | Spread (pts) | Beaten | Mean year | Bootstrap 5-95 | Share above 0 | Sharpe | Deflated |
 |---|---|---|---|---|---|---|---|
-| Best of the frozen 473-row table (recomputed) | +2.5 | 11/16 | +2.8 | +0.5 to +5.0 | 98% | 0.50 | 18% |
-| Saved pick from the table | +0.1 | 9/16 | +1.3 | -3.2 to +5.0 | 63% | 0.12 | 1% |
-| Simple value pair | -1.0 | 6/16 | -0.5 | -3.0 to +2.0 | 32% | -0.08 | 0% |
+| Best of the frozen 473-row table (recomputed) | +2.9 | 9/16 | +3.5 | -0.3 to +6.8 | 94% | 0.38 | 7% |
+| Saved pick from the table | -0.0 | 9/16 | +1.1 | -3.4 to +4.9 | 60% | 0.11 | 1% |
+| Simple value pair | -1.0 | 6/16 | -0.6 | -3.1 to +1.9 | 31% | -0.09 | 0% |
 
 The bootstrap resamples the 16 years, 2,000 times, seed fixed, and recompounds each draw, so the interval belongs to the compounded spread.
 
 ## Where the winner comes from
 
-The saved table holds 473 rows (468 distinct methods). It does not match a recomputation on the current panel, so either the panel or the scoring code changed after the table was written. Recomputed, 7 of 468 methods are within 0.05 points of their saved spread, the mean gap is 2.02 and the largest is 5.92; 427 moved by more than half a point.
+The saved table holds 473 rows (468 distinct methods). It does not match a recomputation on the current panel, so either the panel or the scoring code changed after the table was written. Recomputed, 5 of 468 methods are within 0.05 points of their saved spread, the mean gap is 2.00 and the largest is 5.85; 425 moved by more than half a point.
 
-So the winner is chosen from the recomputation, by the frozen rule (the highest of the two weaker 8-year spreads), not from the saved number. That winner is **book/market(1) + Ohlson O(2) + shareholder yield(2) + gross profit/assets(2) + ROA(1)**, with halves +2.6 and +2.3 points. The saved table's own pick was book/market(2) + Piotroski(0.5) + accruals(1), which recomputes to halves -0.6 and +0.8. Both are in the table above so the difference cannot pass unseen.
+So the winner is chosen from the recomputation, by the frozen rule (the highest of the two weaker 8-year spreads), not from the saved number. That winner is **book/market + gross profit/assets + accruals + Ohlson O**, with halves +3.5 and +2.3 points. The saved table's own pick was book/market(2) + Piotroski(0.5) + accruals(1), which recomputes to halves -0.5 and +0.5. Both are in the table above so the difference cannot pass unseen.
 
-Methods tried in the search: 3,325. Spread of the Sharpe across the 2,048 grid methods this script could rebuild (1,277 have no readable weights or fewer than 5 years): 0.19; across the 468 methods that survived their two halves: 0.17. The deflation bar uses the wider spread, because the search looked at every method: a Sharpe of 0.70 against the winner's 0.50. Deflated is the chance the winner clears that bar, not the chance its true Sharpe is above zero.
+Methods tried in the search: 3,325. Spread of the Sharpe across the 2,048 grid methods this script could rebuild (1,277 have no readable weights or fewer than 5 years): 0.19; across the 468 methods that survived their two halves: 0.16. The deflation bar uses the wider spread, because the search looked at every method: a Sharpe of 0.70 against the winner's 0.38. Deflated is the chance the winner clears that bar, not the chance its true Sharpe is above zero.
 
 ## Ranking basis
 
 | Portfolio | Spread, all years pooled | Spread, each year ranked alone |
 |---|---|---|
-| Best of the frozen 473-row table (recomputed) | +2.5 | +2.4 |
-| Saved pick from the table | +0.1 | -0.3 |
+| Best of the frozen 473-row table (recomputed) | +2.9 | +2.8 |
+| Saved pick from the table | -0.0 | -0.3 |
 | Simple value pair | -1.0 | -0.5 |
 
 Pooling compares a 2010 name with a 2025 name, which no live screen can do. The pooled column is kept because the frozen record was measured that way.
@@ -36,24 +36,24 @@ Pooling compares a 2010 name with a 2025 name, which no live screen can do. The 
 
 | Weights picked on | Frozen for | Weights | Train spread | Test spread | Test beaten |
 |---|---|---|---|---|---|
-| 2010-2016 | 2017-2020 | book/market + earnings yield | +2.6 | -2.8 | 2/4 |
-| 2010-2020 | 2021-2025 | book/market + gross profit/assets + accruals + Ohlson O | +3.0 | +3.4 | 2/5 |
+| 2010-2016 | 2017-2020 | book/market + earnings yield | +2.7 | -2.8 | 2/4 |
+| 2010-2020 | 2021-2025 | book/market + gross profit/assets + accruals + Ohlson O | +3.2 | +3.3 | 2/5 |
 
 With each year ranked on its own:
 
 | Weights picked on | Frozen for | Weights | Train spread | Test spread | Test beaten |
 |---|---|---|---|---|---|
-| 2010-2016 | 2017-2020 | book/market + earnings yield | +2.7 | -2.8 | 2/4 |
-| 2010-2020 | 2021-2025 | book/market + gross profit/assets + accruals + Ohlson O | +2.3 | +3.6 | 2/5 |
+| 2010-2016 | 2017-2020 | book/market + earnings yield | +2.8 | -2.6 | 2/4 |
+| 2010-2020 | 2021-2025 | book/market + gross profit/assets + accruals + Ohlson O | +2.4 | +3.5 | 2/5 |
 
 ## Verdict
 
-The edge does not clear every check. Failed: deflated, walk_forward.
+The edge does not clear every check. Failed: bootstrap, deflated, walk_forward.
 
-- Bootstrap: **passes**. 98% of resamples keep the winner above zero, and the range is +0.5 to +5.0 points a year.
-- Walk-forward: **passes in 0 of 2 windows** with pooled ranks (2017-2020 -2.8 points, 2/4 years; 2021-2025 +3.4 points, 2/5 years). Ranking each year on its own gives 0 of 2 (2017-2020 -2.8 points, 2/4 years; 2021-2025 +3.6 points, 2/5 years). One of the two windows fails either way, so the out-of-sample test is not passed.
-- Deflated Sharpe: **fails**. With 3,325 methods counted, the bar is a Sharpe of 0.70. The winner reaches 0.50, so the deflated score is 18%, below the 95% bar.
+- Bootstrap: **fails**. 94% of resamples keep the winner above zero, and the range is -0.3 to +6.8 points a year.
+- Walk-forward: **passes in 0 of 2 windows** with pooled ranks (2017-2020 -2.8 points, 2/4 years; 2021-2025 +3.3 points, 2/5 years). Ranking each year on its own gives 0 of 2 (2017-2020 -2.6 points, 2/4 years; 2021-2025 +3.5 points, 2/5 years). One of the two windows fails either way, so the out-of-sample test is not passed.
+- Deflated Sharpe: **fails**. With 3,325 methods counted, the bar is a Sharpe of 0.70. The winner reaches 0.38, so the deflated score is 7%, below the 95% bar.
 
-The simple value pair is not the answer either: Sharpe -0.08, deflated 0%, spread -1.0 points. Read it as: the signals are worth keeping, but the size of the edge is not established.
+The simple value pair is not the answer either: Sharpe -0.09, deflated 0%, spread -1.0 points. Read it as: the signals are worth keeping, but the size of the edge is not established.
 
 Caveats: 16 yearly observations, so the range is wide. Costs are not included in this file. The panel starts in 2010, so 16 years is the whole record. The search table is frozen, but the panel under it has been rebuilt since, which is why the winner is recomputed here.

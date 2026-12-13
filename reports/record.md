@@ -1,8 +1,8 @@
 # The whole record
 
-Written 2026-12-13 18:32 UTC by `tools/record_report.py`.
+Written 2026-12-13 19:24 UTC by `tools/record_report.py`.
 
-We tested 3,325 ways to rank stocks on 6,809 company-years. One method is frozen for the forward record: the four-signal mix. After costs it beat the average member of the index by a few points a year. It is not a proven edge. The deflated Sharpe fails, the walk-forward test passed in 1 of 2 windows, and the alpha against a simple factor mix is +2.7% a year with t +0.94, which is inside the noise. The point of this page is that you can see all of that, not just the good part.
+We tested 3,325 ways to rank stocks on 6,824 company-years. One method is frozen for the forward record: the four-signal mix. After costs it beat the average member of the index by a few points a year. It is not a proven edge. The deflated Sharpe fails, the walk-forward test passed in 1 of 2 windows, and the alpha against a simple factor mix is +2.6% a year with t +0.89, which is inside the noise. The point of this page is that you can see all of that, not just the good part.
 
 ## The frozen method, year by year
 
@@ -12,24 +12,24 @@ Each year's spread below is after costs: the basket return minus 10 basis points
 
 | Year | Basket | Average member | Spread (after costs) | Beat the average? |
 |---|---|---|---|---|
-| 2010 | +46.8% | +41.7% | +4.8 pts | yes |
-| 2011 | +5.8% | -1.2% | +6.9 pts | yes |
-| 2012 | +30.7% | +27.9% | +2.7 pts | yes |
-| 2013 | +24.5% | +28.4% | -3.9 pts | no |
-| 2014 | +8.6% | +9.8% | -1.3 pts | no |
-| 2015 | +0.9% | +2.0% | -1.2 pts | no |
-| 2016 | +23.5% | +18.4% | +5.0 pts | yes |
+| 2010 | +46.8% | +41.0% | +5.5 pts | yes |
+| 2011 | +5.8% | -1.4% | +7.0 pts | yes |
+| 2012 | +30.7% | +27.7% | +2.9 pts | yes |
+| 2013 | +24.1% | +28.2% | -4.2 pts | no |
+| 2014 | +8.1% | +10.0% | -1.9 pts | no |
+| 2015 | +0.9% | +2.2% | -1.3 pts | no |
+| 2016 | +23.4% | +18.4% | +4.9 pts | yes |
 | 2017 | +30.2% | +14.8% | +15.3 pts | yes |
-| 2018 | +0.0% | +9.0% | -9.1 pts | no |
-| 2019 | -1.1% | -0.2% | -1.0 pts | no |
+| 2018 | +0.0% | +8.9% | -8.9 pts | no |
+| 2019 | +1.0% | +0.1% | +0.9 pts | yes |
 | 2020 | +65.6% | +51.4% | +14.1 pts | yes |
 | 2021 | -4.6% | -9.2% | +4.6 pts | yes |
-| 2022 | +14.1% | +16.7% | -2.8 pts | no |
+| 2022 | +13.8% | +16.7% | -3.1 pts | no |
 | 2023 | +11.0% | +11.3% | -0.4 pts | no |
 | 2024 | +3.7% | +11.3% | -7.7 pts | no |
 | 2025 | +52.5% | +25.0% | +27.4 pts | yes |
 
-All years together: **+2.7 points a year** after costs, 8/16 years beaten. On mid-caps the same mix gives **+0.2 points**.
+All years together: **+2.8 points a year** after costs, 9/16 years beaten. On mid-caps the same mix gives **+0.2 points**.
 
 Each row is one year's return, so the rows do not add up. The all-years figure compounds the yearly returns, which is why it is smaller than the average row.
 
@@ -37,13 +37,13 @@ Each row is one year's return, so the rows do not add up. The all-years figure c
 
 | Check | Result | What it found |
 |---|---|---|
-| Bootstrap of the yearly spread, 2,000 draws | pass | 98% of resamples keep the winner above zero, and the range is +0.5 to +5.0 points a year. |
-| Walk-forward, weights frozen on old years | fail | passed in 0 of 2 windows. With pooled ranks (2017-2020 -2.8 points, 2/4 years; 2021-2025 +3.4 points, 2/5 years). Ranking each year on its own gives 0 of 2 (2017-2020 -2.8 points, 2/4 years; 2021-2025 +3.6 points, 2/5 years). One of the two windows fails either way, so the out-of-sample test is not passed. |
-| Deflated Sharpe, after every method tried | fail | With 3,325 methods counted, the bar is a Sharpe of 0.70. The winner reaches 0.50, so the deflated score is 18%, below the 95% bar. |
-| Sector-neutral ranking | partly | the sector rank scored +1.12 points a year against +1.02 for the whole-index rank (10/16 against 9/16 years beaten), so ranking inside sectors won by 0.10 points. The app ranks across the whole index, which this test does not ask it to change. |
-| Survivorship: the names that left the index | pass | with the missing names left out the spread is +2.7 points a year, 8/16 years. With every missing name counted as a total loss it is +8.2 points, 14/16 years. Counting the failures makes the result larger, not smaller. |
+| Bootstrap of the yearly spread, 2,000 draws | fail | 94% of resamples keep the winner above zero, and the range is -0.3 to +6.8 points a year. |
+| Walk-forward, weights frozen on old years | fail | passed in 0 of 2 windows. With pooled ranks (2017-2020 -2.8 points, 2/4 years; 2021-2025 +3.3 points, 2/5 years). Ranking each year on its own gives 0 of 2 (2017-2020 -2.6 points, 2/4 years; 2021-2025 +3.5 points, 2/5 years). One of the two windows fails either way, so the out-of-sample test is not passed. |
+| Deflated Sharpe, after every method tried | fail | With 3,325 methods counted, the bar is a Sharpe of 0.70. The winner reaches 0.38, so the deflated score is 7%, below the 95% bar. |
+| Sector-neutral ranking | partly | the sector rank scored +1.28 points a year against +1.12 for the whole-index rank (11/16 against 9/16 years beaten), so ranking inside sectors won by 0.16 points. The app ranks across the whole index, which this test does not ask it to change. |
+| Survivorship: the names that left the index | pass | with the missing names left out the spread is +2.8 points a year, 9/16 years. With every missing name counted as a total loss it is +8.3 points, 14/16 years. Counting the failures makes the result larger, not smaller. |
 
-2 of 5 checks pass. That is why this is sold as a research tool with a visible record, not as a signal service.
+1 of 5 checks pass. That is why this is sold as a research tool with a visible record, not as a signal service.
 
 ## Tests that did not work
 
@@ -51,17 +51,17 @@ Each of these is a well-known idea. Each one failed to earn a spread of half a p
 
 | Test | Large caps | Mid-caps | Read |
 |---|---|---|---|
-| App six-signal mix | +0.9 | -2.7 | works in large caps only |
+| App six-signal mix | +1.0 | -2.7 | works in large caps only |
+| Low volatility (Baker-Bradley-Wurgler) | -2.7 | -2.3 | fails in both universes |
 | Magic Formula (Greenblatt): EBIT/EV + ROC | -0.7 | -2.6 | fails in both universes |
 | 52-week high momentum (George-Hwang) | -2.5 | -2.6 | fails in both universes |
-| Low volatility (Baker-Bradley-Wurgler) | -2.6 | -2.3 | fails in both universes |
-| Piotroski F-score value | -1.6 | -2.2 | fails in both universes |
-| Fama-French momentum (UMD) | -1.9 | -0.0 | flat in at least one universe, so no edge |
-| Quality minus Junk (AQR): profit, safety | +0.5 | -1.0 | works in large caps only |
+| Piotroski F-score value | -1.5 | -2.2 | fails in both universes |
+| Fama-French momentum (UMD) | -2.0 | -0.0 | flat in at least one universe, so no edge |
+| Quality minus Junk (AQR): profit, safety | +0.5 | -1.0 | flat in at least one universe, so no edge |
 | Fama-French profitability (RMW) | -1.0 | +0.6 | works in mid-caps only |
-| Quality (ROA + gross profit) | +0.8 | -0.1 | works in large caps only |
-| Fama-French value (B/M) | +0.1 | +0.6 | works in mid-caps only |
-| Barra-style value (B/P, E/P, S/Y) | +0.2 | +0.9 | works in mid-caps only |
+| Quality (ROA + gross profit) | +0.6 | -0.1 | works in large caps only |
+| Fama-French value (B/M) | +0.2 | +0.6 | works in mid-caps only |
+| Barra-style value (B/P, E/P, S/Y) | +0.3 | +0.9 | works in mid-caps only |
 
 ## The forward record
 
@@ -77,7 +77,7 @@ The bar was fixed before the answers arrived: 30 finished buy alerts at 12 month
 
 ## What this page is not
 
-- The panel is a subset of the index: its S&P 500 names returned +4.0 points a year more than the members it left out, over 14 years; its S&P 400 names returned -1.1 points a year less than the members it left out, over 14 years. The record describes the names the panel kept.
+- The panel is a subset of the index: its S&P 500 names returned +4.1 points a year more than the members it left out, over 14 years; its S&P 400 names returned -1.1 points a year less than the members it left out, over 14 years. The record describes the names the panel kept.
 - It is not investment advice.
 - It is not a forecast. The past spreads are small and the correction for 3,325 tries leaves nothing significant.
 - It is not a promise that the app's top of the list will beat the index next year.

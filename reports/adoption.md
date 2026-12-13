@@ -14,19 +14,19 @@ is still the method that was frozen on 2026-12-13.
 
 | | Frames panel | Adopted panel |
 |---|---|---|
-| Rows | 4,700 | **6,809** |
+| Rows | 4,700 | **6,824** |
 | Names | 518 | **659** |
-| `gp_margin` empty | 38.3% | **37.2%** |
+| `gp_margin` empty | 38.3% | **37.5%** |
 | Rows with a mixed-period field | not labelled | **18.8%** |
-| App four-signal mix, after costs | +4.30 pts a year, 11 of 16 years | **+2.7 pts, 8 of 16** |
+| App four-signal mix, after costs | +4.30 pts a year, 11 of 16 years | **+2.8 pts, 9 of 16** |
 | Mid-cap four-signal mix | not measured | +0.2 pts |
 
-The drop in the backtest is the price of the two rules. The frames panel paired
-a balance sheet with the nearest calendar-year income statement for 31% of its
-rows, and it used the value of record rather than the value filed by the cut
-date. The adopted panel does neither, so part of the old edge was that error.
-`reports/lookahead.md` measured the pairing gap at 1.54 points a year before
-this change.
+Part of the drop is the price of the two rules, and part is the wider universe:
+the frames panel paired a balance sheet with the nearest calendar-year income
+statement for 31% of its rows, and it used the value of record rather than the
+value filed by the cut date. The adopted panel does neither. This page does not
+separate the two causes; `reports/lookahead.md` measured the pairing gap at 1.54
+points a year before the change, which is an upper bound on that part.
 
 ## What this round fixed
 
@@ -59,8 +59,18 @@ this change.
    268 were downloaded, one free request each. The other 57 answer 404: their
    CIK numbers do not exist at the SEC.
 
-Effect of items 1 to 8 on the panel: `gp_margin` empty went from 44.9% to
-37.2%, and rows with a mixed-period field went from 42.0% to 18.8%.
+9. **The share count obeys the cut date.** 38 of 146 rows took their count from
+   a 10-K filed after the row date (BF-B 2011 used a 2013 filing). The table read
+   had no cut date and no sort by filing date. It now drops a later filing and
+   takes the last one before the cut.
+10. **Membership start dates from a dated archive.** 435 rows carried an
+   approximate start, mostly `2000-01-01` for a name that joined much earlier.
+   They are replaced by the dated spell in the free S&P 500 archive; 256 moved by
+   more than a year. The old file is `data/sp500_membership_before_snapshot.csv`
+   and the change list is `reports/membership_dates.md`.
+
+Effect of items 1 to 10 on the panel: `gp_margin` empty went from 44.9% to
+37.5%, and rows with a mixed-period field went from 42.0% to 18.8%.
 
 ## Why the rest of the gross margin is still empty
 
@@ -70,10 +80,10 @@ stays blank. By sector, from `data/sectors.csv`:
 
 | Sector | Rows | `gp_margin` empty |
 |---|---|---|
-| Financials | 1,010 | 86.3% |
-| Utilities | 386 | 80.8% |
+| Financials | 1,020 | 86.3% |
+| Utilities | 399 | 81.5% |
 | Real Estate | 336 | 64.3% |
-| All other sectors | 5,077 | 22.4% |
+| All other sectors | 5,069 | 22.5% |
 
 A bank has no cost of goods. A railroad such as CSX tags `OperatingIncomeLoss`
 and `Revenues` but no cost line at all. Setting gross profit equal to revenue
@@ -101,8 +111,8 @@ company covers the years it was in the index.
 A second pass fixed **17 more membership CIKs** that pointed at numbers the SEC
 does not know. Each new CIK has filings from 2002-2009 onward and a matching
 name: AN, BLDR, CCK, CPRI, GME, LUMN, MAT, MKTX, NBR, NOV, RIG, TAP, TRIP, UNM,
-VFC, WHR, ZION. These did add panel rows: the panel grew from 6,680 to 6,809
-rows and from 644 to 659 names. Three candidate fixes were rejected: Navient
+VFC, WHR, ZION. These did add panel rows: the panel grew from 6,639 (commit
+`dbba931`) to 6,824 rows and from 638 to 659 names. Three candidate fixes were rejected: Navient
 (facts start 2024), Sara Lee (the ticker now maps to Superplanet) and TMC (dates
 after 2033). The old and new numbers are in `data/cik_history.csv`.
 

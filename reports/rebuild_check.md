@@ -31,23 +31,23 @@ extract, the cached SEC companyfacts files, and the statements table.
 
 | | Frames panel (commit `dbba931`) | Merged panel (now `data/panel.csv`) |
 |---|---|---|
-| Rows | 4,700 | **6,809** |
+| Rows | 4,700 | **6,824** |
 | Names | 518 | **659** |
-| 2010 rows | 198 | 260 |
-| 2015 rows | 289 | 405 |
+| 2010 rows | 198 | 263 |
+| 2015 rows | 289 | 407 |
 | 2020 rows | 337 | 464 |
 | 2025 rows | 362 | 484 |
 
-Share counts are on the price basis in 6,721 rows (`split_adjusted`) and as
+Share counts are on the price basis in 6,736 rows (`split_adjusted`) and as
 filed in 88, where no split factor exists. The basis is written in every row.
 
 ## 4. Which source supplied each row
 
 | Source | Rows |
 |---|---|
-| Hugging Face extract (every row, at least one field) | 6,809 |
-| ... and SEC companyfacts for a field the extract lacks | 6,714 |
-| ... and the statements table for revenue, cost or a share count | 293 |
+| Hugging Face extract (every row, at least one field) | 6,824 |
+| ... and SEC companyfacts for a field the extract lacks | 6,732 |
+| ... and the statements table for revenue, cost or a share count | 324 |
 | ... and nothing else (`hf` only) | 16 |
 | SEC frames | 0 (the cache is empty on this machine, so that path was not exercised) |
 
@@ -64,7 +64,7 @@ not the year end. Two rules cut this from 42% of rows to 18.8%:
 The core fields (`assets`, `rev`, `ni`, `equity`) share one period end. A row is
 still counted when one line item is off, so 18.8% is an upper bound.
 
-## 6. Gross profit: empty in 2,535 rows (37.2%), and why
+## 6. Gross profit: empty in 2,560 rows (37.5%), and why
 
 Gross profit is the input to two of the frozen signals, so the gap matters. It
 was 42% before this round. Four fills are now tried, in order: the gross profit
@@ -75,10 +75,10 @@ The rest is structural, not missing data:
 
 | Sector | Rows | No gross profit | Share |
 |---|---|---|---|
-| Financials | 1,010 | 872 | 86.3% |
-| Utilities | 386 | 312 | 80.8% |
+| Financials | 1,020 | 880 | 86.3% |
+| Utilities | 399 | 325 | 81.5% |
 | Real Estate | 336 | 216 | 64.3% |
-| All other sectors | 5,077 | 1,135 | 22.4% |
+| All other sectors | 5,069 | 1,139 | 22.5% |
 
 A bank has no cost of revenue, so it has no gross profit. Setting gross profit
 equal to revenue would give every bank a 100% margin and put it at the top of a
@@ -92,7 +92,7 @@ Best fifth, equal weight, one year, 10 basis points a side, name floor 8.
 | Panel | Spread after costs | Years beaten |
 |---|---|---|
 | Frames panel | +4.30 points | 11 of 16 |
-| Merged panel | **+2.7 points** | 8 of 16 |
+| Merged panel | **+2.8 points** | 9 of 16 |
 
 The merged panel is wider (159 more names) and pairs each balance sheet with its
 own year end, which removes look-ahead. The lower spread is the honest number on

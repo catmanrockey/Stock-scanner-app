@@ -34,10 +34,15 @@ jobs:
       - name: Install
         run: pip install --quiet pandas pyarrow
 
-      - name: Download the snapshot
+      - name: Download the newest snapshot
         run: |
           mkdir -p /tmp/sp500data
-          base=https://github.com/Johnbrick123/sp500-data/releases/download/snapshot-2026-12
+          # Ask for the latest release, so the job picks up a new snapshot on its
+          # own. The tag is not pinned: a pinned one goes stale in a month.
+          tag=$(curl -sS --retry 3 https://api.github.com/repos/Johnbrick123/sp500-data/releases/latest \
+                | python -c "import json,sys; print(json.load(sys.stdin)['tag_name'])")
+          echo "snapshot $tag"
+          base=https://github.com/Johnbrick123/sp500-data/releases/download/$tag
           for f in prices.parquet members.parquet membership_intervals.parquet verification_report.txt; do
             curl -sSL --retry 3 -o "/tmp/sp500data/$f" "$base/$f"
             echo "$f $(stat -c %s /tmp/sp500data/$f)"
@@ -50,7 +55,12 @@ jobs:
         run: |
           git config user.name "data bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add cache/daily_*.csv reports/price_crosscheck.md
+          # A glob that matches nothing makes git add fail, which would turn a
+          # good check into a red step. Add each file only when it exists.
+          for f in cache/daily_*.csv; do
+            if [ -e "$f" ]; then git add "$f"; fi
+          done
+          git add reports/price_crosscheck.md
           if git diff --staged --quiet; then
             echo "No new prices and no change in the report."
             exit 0
