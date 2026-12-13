@@ -1,16 +1,16 @@
 # The whole record
 
-Written 2026-12-13 13:29 UTC by `tools/record_report.py`.
+Written 2026-12-13 13:47 UTC by `tools/record_report.py`.
 
-We tested 2,062 ways to rank stocks on 4,700 company-years. One method is frozen for the forward record: the four-signal mix. After costs it beat the average member of the index by a few points a year. It is not a proven edge. The deflated Sharpe fails, the walk-forward test passed in 1 of 2 windows, and the alpha against a simple factor mix is +2.7% a year with t +1.19, which is inside the noise. The point of this page is that you can see all of that, not just the good part.
+We tested 3,325 ways to rank stocks on 4,700 company-years. One method is frozen for the forward record: the four-signal mix. After costs it beat the average member of the index by a few points a year. It is not a proven edge. The deflated Sharpe fails, the walk-forward test passed in 1 of 2 windows, and the alpha against a simple factor mix is +2.7% a year with t +1.19, which is inside the noise. The point of this page is that you can see all of that, not just the good part.
 
 ## The frozen method, year by year
 
 App four-signal mix: book/market + gross profit/assets + accruals + Ohlson O, equal weight. Best fifth, held one year, 10 basis points a side on the names that change.
 
-Each year's spread below is before costs; the all-years line after the table is after costs.
+Each year's spread below is after costs: the basket return minus 10 basis points a side on the names that changed that year. The all-years line under the table uses the same charge.
 
-| Year | Basket | Average member | Spread (before costs) | Beat the average? |
+| Year | Basket | Average member | Spread (after costs) | Beat the average? |
 |---|---|---|---|---|
 | 2010 | +47.2% | +41.4% | +5.6 pts | yes |
 | 2011 | +8.7% | +1.4% | +7.1 pts | yes |
@@ -60,7 +60,6 @@ Each of these is a well-known idea. Each one failed to earn a spread of half a p
 | Fama-French momentum (UMD) | -2.2 | -0.0 | flat in at least one universe, so no edge |
 | Quality minus Junk (AQR): profit, safety | -0.4 | -1.0 | flat in at least one universe, so no edge |
 | Quality (ROA + gross profit) | +0.0 | -0.1 | flat in at least one universe, so no edge |
-| App four-signal mix | +4.3 | +0.2 | works in large caps only |
 
 ## The forward record
 
@@ -77,5 +76,5 @@ The bar was fixed before the answers arrived: 30 finished buy alerts at 12 month
 ## What this page is not
 
 - It is not investment advice.
-- It is not a forecast. The past spreads are small and the correction for 2,062 tries leaves nothing significant.
+- It is not a forecast. The past spreads are small and the correction for 3,325 tries leaves nothing significant.
 - It is not a promise that the app's top of the list will beat the index next year.

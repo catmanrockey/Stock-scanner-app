@@ -2,13 +2,13 @@
 
 Four reviewers read the app in parallel: scoring, valuation, data flow, screens,
 and the scheduled jobs. Every finding below was checked against the code, and
-most were checked against live output. All numbers in this file were re-run on
-2026-12-13 on a 4,700 company-year panel (518 names) and a 2,572 company-year
-mid-cap panel (428 names). Two rows of the tables below were corrected after
-the panel repair: see the note under each one. The fixes below are in this file's commit; two rows
-of the second table were corrected later, in commit 4fae592 (the deflated bar
-and the alpha), and the panel found two data faults of its own (see the note
-below).
+most were checked against live output. All panel and backtest numbers in this
+file were re-run on 2026-12-13 on a 4,700 company-year panel (518 names) and a
+2,572 company-year mid-cap panel (428 names); the app valuations in the first
+table come from the saved 2026-12-13 scan, not from the panel. The fixes below
+are in this file's commit. The deflated-Sharpe and alpha rows were corrected in
+commit 4fae592, and the panel repair of 2026-12-13 13:13 then changed every row
+of the new-test table: all values here are the post-repair ones.
 
 ## What was wrong and is now fixed
 
@@ -46,8 +46,8 @@ below).
 
 What this means: with all six signals on 2,669 of 4,700 rows, the biggest
 large-cap spread in the search is +4.6 points a year, the configuration that holds in both universes
-is shareholder yield at +2.4 and +3.6, and the app's own six-signal mix earns
-nothing. The
+is shareholder yield at +2.7 and +3.7, and the app's own six-signal mix earns
+nothing in mid-caps (+1.0 large, -2.7 mid). The
 honest claim is "this screen ranks companies sensibly", not "this method beats
 the market". The 2025 semiconductor rows (+839% WDC, +756% MU) are real market
 moves: the data check compares 80 sampled rows against the price files and they
@@ -82,8 +82,9 @@ the bar. Pick the current four-signal mix, then measure it forward, not backward
    and FactSet keep every restatement. Our backtest uses first filed values
    through `annual_facts(filed<=date)`, which is the right idea, but restated
    figures still creep in through the frames API.
-4. **Costs and turnover.** The reports use no cost or a flat 20 bps. Add per-name
-   spread and a turnover limit.
+4. **Costs and turnover.** The reports charge a flat 10 bp a side on turnover,
+   and `robustness.md` charges nothing. Neither is a per-name spread, and there
+   is no turnover limit. Add both.
 5. **Cash cushion is a rule of thumb.** Institutions size risk with volatility
    and correlation. Ours is a fixed percentage per regime.
 6. **Quality score missing on some names.** HIG can be Core Quality with no
@@ -120,15 +121,21 @@ portfolio construction and data quality, not in the ideas.
 
 1. **Freeze a sample.** Take 20 names and record today's price, fair value,
    status and action. Re-run in a week and diff. Any unexplained change is a bug.
+   **Still open.**
 2. **Replay a past day.** Re-run the scan with the saved files and check the top
-   ten match the log. This catches look-ahead.
+   ten match the log. This catches look-ahead. **Done:** `tools/replay_scan.py`,
+   with the result in `reports/replay.md`.
 3. **Paper trade for a quarter.** Log every buy alert with the price and date,
-   then measure 3, 6 and 12 month returns against the index. The app already
-   writes `cache/scan_log.csv`; add a small report that scores it.
-4. **Add a nightly check.** Run `python3 tools/data_check.py` on a schedule and
-   fail the run on any FAIL line.
-5. **Test the edge out of sample.** Split 2010-2017 from 2018-2025 (the reports
-   already do this) and require both halves to work before a method is promoted.
+   then measure 3, 6 and 12 month returns against the index. **Done in part:**
+   `tools/score_alerts.py` scores the alert log; no 12-month window has finished
+   yet, so `reports/alerts.md` has no verdict.
+4. **A nightly check.** **Done, except the schedule:**
+   `python3 tools/data_check.py` exits 1 on any FAIL line, and
+   `.github/workflows/data-check.yml` gates the job on it. The schedule is off
+   until the data limits allow it.
+5. **Test the edge out of sample.** Split 2010-2017 from 2018-2025 and require
+   both halves to work before a method is promoted. **Done:** every table shows
+   both halves, and `tools/robustness.py` walks the weights forward.
 
 ## Second round: 11 new equations, a 2,062-method grid
 

@@ -264,7 +264,8 @@ def window_covered(last, nxt, grace_days: int = 20) -> bool:
     A partial window is not a 12-month return, and reading it as one is wrong in
     both directions: XEC 2019 stopped at a COVID low and booked -77% (-21% by the
     real year end), while VAR 2020 booked a takeover premium earned in 78 days as
-    a full year (+45.7%). 31 of 4,731 rows (0.66%) ended early; they are skipped.
+    a full year (+45.7%). 31 of the 4,731 rows that the panel held before the
+    2026-12-13 repair (0.66%) ended early; they are skipped.
     """
     return pd.notna(last) and (nxt - last).days <= grace_days
 
@@ -423,12 +424,18 @@ def windows_short(path: Path) -> list[tuple[str, int]]:
     """
     df = pd.read_csv(path)
     out: list[tuple[str, int]] = []
+    unreadable: list[str] = []
     cache: dict[str, pd.Series | None] = {}
     for ticker, date, year in zip(df["ticker"], df["date"], df["year"]):
         if ticker not in cache:
             cache[ticker] = price_series(str(ticker))
         s = cache[ticker]
         if s is None:
+            # No usable series means this row cannot be checked, not that it is
+            # fine. CHK's file is refused for one 25x day, and its three rows
+            # are right, so they stay: say how many rows this affects.
+            if str(ticker) not in unreadable:
+                unreadable.append(str(ticker))
             continue
         day = pd.Timestamp(date)
         nxt = day + pd.DateOffset(years=1)
@@ -436,6 +443,9 @@ def windows_short(path: Path) -> list[tuple[str, int]]:
         last = w.index[-1] if not w.empty else pd.NaT
         if not window_covered(last, nxt):
             out.append((str(ticker), int(year)))
+    if unreadable:
+        print(f"{path.name}: {len(unreadable)} names have no usable price series, so their "
+              f"rows cannot be checked for a 12-month window: {', '.join(unreadable[:6])}")
     return out
 
 

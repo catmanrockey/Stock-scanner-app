@@ -1,10 +1,11 @@
-> **Historical record.** This file describes the build on 2026-12-12 and the faults found in the documents then. Most of them are fixed now. Read reports/audit.md and reports/record.md for the current state.
+> **Historical record.** This file describes the build of 2026-12-13 before the panel repair, and the faults found in the documents then. Most of them are fixed now. Read reports/audit.md and reports/record.md for the current state.
 
 # Docs audit: every number against its own data
 
-Checked 2026-12-13. The panel this audit used: `data/panel.csv` **4,702 rows /
-518 names** (2010-2025); `data/panel_mid.csv` **2,553 rows / 421 names**
-(2012-2025). Both have since been rebuilt, to 4,731 / 522 and 2,576 / 429.
+Checked 2026-12-13, before the panel repair. The panel this audit used:
+`data/panel.csv` **4,702 rows / 518 names** (2010-2025); `data/panel_mid.csv`
+**2,553 rows / 421 names** (2012-2025). Both have since been rebuilt, to
+4,700 / 518 and 2,572 / 428.
 
 Method: read each report, then compare every performance number with the CSV or
 tool next to it (`reports/factor_lab.csv`, `method_search.csv`, `joint_test.csv`,

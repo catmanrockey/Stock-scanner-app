@@ -175,7 +175,10 @@ def main() -> None:
                                 key=lambda kv: kv[1]["spread"])
     diff = best_sector["spread"] - whole["spread"]
     winner = "inside sectors" if diff > 0 else "across the whole index"
-    winning_line = best_name if diff > 0 else "the whole-index run"
+    # Name the line the number came from. The sentence used to switch the label
+    # to "the whole-index run" while still printing the sector spread, so one
+    # run was given two numbers in one sentence.
+    winning_line = best_name
     lines = [
         "# Sector-neutral ranking test", "",
         f"Panel: {len(d):,} rows over {d['ticker'].nunique()} names, "

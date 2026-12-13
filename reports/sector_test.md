@@ -12,7 +12,7 @@ A sector enters only with at least 5 scored names.
 | Inside each sector, union of winners | +16.7% | +15.8% | +0.89 pts | 8/16 | +0.3 pts | +1.5 pts |
 | Sector percentile, same size | +16.7% | +15.8% | +0.89 pts | 7/16 | +1.1 pts | +0.7 pts |
 
-**Result: ranking across the whole index wins by 0.22 points a year.** The best sector line is the whole-index run at +0.89 points, against +1.11 for the whole index.
+**Result: ranking across the whole index wins by 0.22 points a year.** The best sector line is the union of sector winners at +0.89 points, against +1.11 for the whole index.
 
 Whole index: +1.11 points, 7 of 16 years. Union of sector winners: +0.89 points, 8 of 16 years. Sector percentile at the same size: +0.89 points, 7 of 16 years.
 

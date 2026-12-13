@@ -259,8 +259,9 @@ def main() -> None:
         lines += ["## Result", "",
                   "No horizon has finished yet. A 3-month result needs a scan that is "
                   "at least 3 months old, and the log starts on "
-                  f"{oldest}. The scorecard will fill in on its own: the weekday scan "
-                  "adds a row per name each day, and this script needs no network.", ""]
+                  f"{oldest}. The scorecard fills in as scans run: a scan adds a row per "
+                  "name (the scheduled runs are off until the data limits allow them), and "
+                  "this script needs no network.", ""]
     else:
         lines += ["## Buy alerts", "",
                   "| Horizon | Signals | Average spread | Median | Best | Worst | Above the scan |",

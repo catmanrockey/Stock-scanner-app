@@ -3084,6 +3084,28 @@ def get_top_passers_for_test(df: pd.DataFrame, test_name: str, top_n: int = 3) -
     passers.insert(0, "Test Rank", range(1, len(passers) + 1))
     return passers
 
+# Half a point a year is the floor for calling a spread an edge. reports/record.md
+# and the verdict below use the same number, so the two pages cannot disagree.
+WORKS_FLOOR = 0.5
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def factor_check_numbers() -> dict:
+    """The alpha and its t, read from reports/factor_check.md. Empty when missing.
+
+    The page used to print the alpha without the t, so "inside the noise" was a
+    claim with no number beside it. Reading the report keeps the two in step.
+    """
+    path = Path(__file__).resolve().parent / "reports" / "factor_check.md"
+    try:
+        for line in path.read_text().splitlines():
+            if line.startswith("| alpha |"):
+                cells = [c.strip() for c in line.strip("|").split("|")]
+                return {"alpha": cells[1].replace(" a year", ""), "t": cells[2]}
+    except OSError as exc:
+        _swallow("factor_check_numbers", exc)
+    return {}
+
 # The tests shown on the Test Leaders page. Each one is a rank inside today's
 # scan, so a quiet market and a cheap market score the same. A test with no
 # proven edge in our two test universes is not listed; the note says where each
@@ -3128,8 +3150,8 @@ LEADER_TESTS: list = [
      "note": "Nine checks of a company getting stronger. Weak on its own; useful inside a "
              "value screen.",
      "parts": [("_pio", True, "Piotroski")]},
-    {"name": "Cheap growth", "tested": "earnings yield + gross profit/assets",
-     "note": "A low price with the business still earning well. Growth at a fair price.",
+    {"name": "Cheap and profitable", "tested": "earnings yield + gross profit/assets",
+     "note": "A low price with the business still earning well. Growth is not in this test.",
      "parts": [("P/E", False, "P/E"), ("GP/Assets %", True, "Gross profit / assets %")]},
     {"name": "Quality minus junk", "tested": "Quality minus Junk (AQR): profit, safety",
      "note": "Profitability plus safety, the AQR idea. Shown because funds run it. The "
@@ -3139,8 +3161,8 @@ LEADER_TESTS: list = [
                ("Cash Conv %", True, "Cash conversion % (low accruals)"),
                ("Ohlson O", False, "Ohlson O")]},
     {"name": "Fama-French profitability (RMW)", "tested": "gross profit/assets",
-     "note": "Gross profit over assets. Real in the literature, negative in large caps "
-             "(-2.8) and flat in mid-caps (+0.5) in our sample.",
+     "note": "Gross profit over assets. Real in the literature; weak in large caps and "
+             "flat in mid-caps in our sample. The measured pair is in the line below.",
      "parts": [("GP/Assets %", True, "Gross profit / assets %")]},
     {"name": "Fama-French momentum", "tested": "momentum 12-1",
      "note": "Price gain over the past year, skipping the last month.",
@@ -3263,7 +3285,9 @@ def leader_tables(df: pd.DataFrame, top_n: int = 5, board_n: int = 10):
         if np.isfinite(big) and np.isfinite(mid):
             proof = (f"Tested as **{spec['tested']}**: {big:+.1f} points a year in large caps, "
                      f"{mid:+.1f} in mid-caps, after costs.")
-            verdict = "kept" if (big > 0 and mid > 0) else "no edge"
+            # The same half-point floor reports/record.md uses for "works". A
+            # spread of +0.1 is not an edge, and the two pages must agree.
+            verdict = "kept" if (big >= WORKS_FLOOR and mid >= WORKS_FLOOR) else "no edge"
         else:
             proof = f"Tested as **{spec.get('tested', 'this test')}**: no reading found in the reports."
             verdict = "unmeasured"
@@ -3361,11 +3385,16 @@ def _plain_test_line(block: dict) -> str:
     if block.get("verdict") == "kept":
         end = (f" It beat the average member by {big:+.1f} points a year in large caps and "
                f"{mid:+.1f} in mid-caps.")
-    elif big > 0:
+    elif big >= WORKS_FLOOR:
         end = (f" It worked in large caps ({big:+.1f}) but not in mid-caps ({mid:+.1f}).")
-    elif mid > 0:
+    elif mid >= WORKS_FLOOR:
         # The mirror of the line above: one universe works, the other does not.
         end = (f" It worked in mid-caps ({mid:+.1f}) but not in large caps ({big:+.1f}).")
+    elif big > -WORKS_FLOOR or mid > -WORKS_FLOOR:
+        # A +0.1 spread is not "worked". Say flat, so the line agrees with the
+        # section heading that lists it as a test with no edge.
+        end = (f" It was flat ({big:+.1f} large caps, {mid:+.1f} mid-caps), which is not an "
+               "edge.")
     else:
         end = (f" It did not beat the average member ({big:+.1f} large caps, {mid:+.1f} mid-caps).")
     return start + end
@@ -3657,11 +3686,13 @@ def render_test_leaders(df: pd.DataFrame) -> None:
         st.warning("The number file is missing (data/figures.json). Run tools/build_figures.py. "
                    "The page still ranks names, but it cannot quote a measured result.")
     st.markdown("### What each test has proved, and what it has not")
-    st.caption(f"{len(LEADER_TESTS)} tests, each ranked inside today's scan. The spread beside a "
+    st.caption(f"{len(LEADER_TESTS)} tests, each ranked inside today's scan. Two of the rows "
+               "test the same two-signal mix under different names. The spread beside a "
                "test comes from the last full test run: best fifth, held one year, after 10 basis "
                f"points a side, on {_fig_text(fig, 'panel_rows')} large-cap row-years and "
                f"{_fig_text(fig, 'mid_rows')} mid-cap row-years. No test has a corrected chance "
-               "under 5% of being luck, so treat this as a short list to study, not a buy signal.")
+               "under 5% of being luck, so treat this as a short list to study, not a buy signal. "
+               f"A test counts as an edge only at {WORKS_FLOOR:.1f} points or more a year.")
     filled = {}
     for col in ("Ohlson O", "Altman Z", "GP/Assets %"):
         if col in df.columns:
@@ -3672,9 +3703,12 @@ def render_test_leaders(df: pd.DataFrame) -> None:
     if fig:
         st.caption(f"Against the index fund: the four-signal mix earned "
                    f"{_fig_text(fig, 'four_signal_return')}% a year against "
-                   f"{_fig_text(fig, 'index_return_pct')}% for the S&P 500 index. Most of that "
-                   f"gap is the equal-weight and smaller-company tilt: after market, size and "
-                   f"value are removed the gap is about {_fig_text(fig, 'alpha_pct')}%. The same "
+                   f"{_fig_text(fig, 'index_return_pct')}% for the S&P 500 index. After the six "
+                   f"Fama-French and momentum factors are removed, the alpha is "
+                   f"{(factor_check_numbers() or {}).get('alpha', _fig_text(fig, 'alpha_pct') + '%')}"
+                   f" a year with t {(factor_check_numbers() or {}).get('t', 'not read')}, which is "
+                   f"inside the noise: it is not proof that the mix adds value over a simple "
+                   f"factor portfolio. The same "
                    f"mix adds {_fig_text(fig, 'four_signal_big')} points in large caps but only "
                    f"{_fig_text(fig, 'four_signal_mid')} on mid-caps.")
         st.caption(f"The configuration that holds best in both universes is "
@@ -4369,21 +4403,28 @@ def value_quality_score(item_data):
     # Testing 1/P/B against 0.67 made P/B 1.5 a one-point row (1/1.5 = 0.6667),
     # while the band cell and the caption both said 1.5 is a full pass.
     # The points come from tools/scoring.py, where the edge cases are tested.
+    # The value cell and the band cell must use one unit, or a reader compares
+    # 1/P/B = 0.04 with "P/B > 3.0" and sees a contradiction.
     def pb_tier(value):
         v = _num(value)
         pts = pb_points(v)
         if pts is None:
-            return ("Book-to-market (1 / P/B)", "N/A", "no data", None)
-        return ("Book-to-market (1 / P/B)", _fmt_value(1.0 / v, ""),
+            return ("Price / book (P/B)", "N/A", "no data", None)
+        if v < 0:
+            # A negative book value is a real reading and scores 0. "-1.00x"
+            # beside "P/B > 3.0" would read as a band it missed for the wrong
+            # reason, so the cells say what the number is.
+            return ("Price / book (P/B)", "negative", "book value < 0", 0)
+        return ("Price / book (P/B)", _fmt_value(v, "x"),
                 "P/B <= 1.5" if pts == 2 else ("P/B <= 3.0" if pts == 1 else "P/B > 3.0"), pts)
 
     def ey_tier(value):
         v = _num(value)
         pts = ey_points(v)
         if pts is None:
-            return ("Earnings yield (1 / EV/EBIT)", "N/A", "no data", None)
-        return ("Earnings yield (1 / EV/EBIT)", _fmt_value(100.0 / v, "%"),
-                "EV/EBIT <= 12.5" if pts == 2 else ("EV/EBIT <= 20" if pts == 1 else "EV/EBIT > 20"),
+            return ("Earnings yield on EV (1 / EV/EBIT)", "N/A", "no data", None)
+        return ("Earnings yield on EV (1 / EV/EBIT)", _fmt_value(100.0 / v, "%"),
+                "yield >= 8%" if pts == 2 else ("yield >= 5%" if pts == 1 else "yield < 5%"),
                 pts)
 
     f_pts = None
@@ -4419,11 +4460,13 @@ def value_quality_score(item_data):
         f_show = f"{f_pts}/2" if f_pts is not None else "N/A"
     if f_pts is None:
         f_band = "no data"
-    elif not band_from_score:
-        f_band = "pass at 2/2"
-    else:
+    elif band_from_score:
         f_band = (f">= 7 (from F-score)" if f_pts == 2 else
                   (f">= 4 (from F-score)" if f_pts == 1 else "< 4 (from F-score)"))
+    else:
+        # The band cell must match the points beside it. It used to say
+        # "pass at 2/2" for a 1/2 row, which read as a full pass with 1 point.
+        f_band = f"band {f_pts}/2"
 
     o = _num(item_data.get("Ohlson O"))
     if np.isfinite(o):
@@ -4443,7 +4486,7 @@ def value_quality_score(item_data):
         tier(_num(item_data.get("Shareholder Yield %")), 4.0, 2.0, "%",
              "Shareholder yield (div + buyback)"),
         ("Accruals quality", f"{acc_pts}/2" if acc_pts is not None else "N/A",
-         "pass at 2" if acc_pts is not None else "no data", acc_pts),
+         f"band {acc_pts}/2" if acc_pts is not None else "no data", acc_pts),
     ]
     known = [r[3] for r in rows if r[3] is not None]
     total = sum(known)

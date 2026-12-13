@@ -3,7 +3,7 @@
 The S&P 500 panel is the one the methods were found on. A method found there can
 be a coincidence of those names. So we built a second panel from the S&P MidCap
 400, rebuilt from the dated change log on Wikipedia (2012-2025, 2,572 rows,
-428 names). 103 of 522 large-cap names appear in both panels, so the sample
+428 names). 102 of 518 large-cap names appear in both panels, so the sample
 is close to independent, not fully independent.
 
 Same test in both: best fifth held one year, equal weight, 10 basis points a side.
@@ -48,8 +48,17 @@ Same test in both: best fifth held one year, equal weight, 10 basis points a sid
 - The mid-cap panel starts in 2012 because the dated change log does.
 - No method here reaches a corrected p below 0.05 in either panel.
 
-## Next step that would settle it
+## The next step, now run
 
 Run both panels as one test: pick the method on the S&P 500 years up to 2017,
-then check it on mid-caps for 2018-2025. If it holds in that pairing, it is worth
-trading. That is the test to do next, not another search.
+then check it on mid-caps for 2018-2025, and the reverse. That test is now in
+`reports/joint_test.md`. The rank correlation between the training spread and
+the test spread is **+0.06** one way and **-0.23** the other: near zero, and
+slightly negative in reverse. Of the ten best methods on the S&P 500, 4 stayed
+positive on mid-caps; of the ten best on mid-caps, 1 stayed positive on the
+S&P 500. A method chosen on one panel does not carry over to the other, which is
+the same answer as the table above.
+
+The honest next step is not another search on this data. It is one of two
+things: point-in-time fundamentals, which needs a paid source, or two years of
+forward record on the frozen mix, which needs real alerts to come in.

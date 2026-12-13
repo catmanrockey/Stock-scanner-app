@@ -23,8 +23,8 @@ Honesty rules:
   in the one direction that says the method wins. A two-sided p is twice as
   large, and summarise() returns it as p_two_sided. The headline p uses the
   normal curve, the same as every saved report. With 16 years that is a little
-  too small: the frozen mix reads 0.039 by normal and 0.050 by the exact
-  Student-t test, which summarise() returns as p_t.
+  too small: the frozen mix read 0.033 by normal and 0.043 by the exact
+  Student-t test on the 2026-12-13 panel, which summarise() returns as p_t.
 
 Rank note (read this before quoting a number):
     By default the percentile rank is taken over every row of the panel, all
@@ -282,8 +282,8 @@ def t_p_one_sided(t: float, df: int) -> float:
     """Exact one-sided p from Student's t, for a t built on `df` years.
 
     16 yearly spreads are not a normal sample. The normal p that every saved
-    report uses is a little too small: the frozen mix shows 0.039 by normal and
-    0.050 by t. Both are reported so the gap is visible.
+    report uses is a little too small: the frozen mix shows 0.033 by normal and
+    0.043 by t on the 2026-12-13 panel. Both are reported so the gap is visible.
     """
     if df <= 0:
         return 1.0

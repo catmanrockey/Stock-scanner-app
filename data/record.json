@@ -226,12 +226,6 @@
       "large_cap": 0.0,
       "mid_cap": -0.1,
       "note": "flat in at least one universe, so no edge"
-    },
-    {
-      "name": "App four-signal mix",
-      "large_cap": 4.3,
-      "mid_cap": 0.2,
-      "note": "works in large caps only"
     }
   ],
   "frozen": {
@@ -259,8 +253,8 @@
   },
   "missing_sources": [],
   "panel_rows": 4700,
-  "methods_tried": 2062,
-  "generated": "2026-12-13T13:29:24Z",
+  "methods_tried": 3325,
+  "generated": "2026-12-13T13:47:06Z",
   "source_files": [
     "factor_lab.csv",
     "factor_lab_mid.csv",

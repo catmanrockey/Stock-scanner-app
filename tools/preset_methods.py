@@ -70,6 +70,21 @@ def searched_methods() -> int:
         return 0
 
 
+def _frozen_line(df: pd.DataFrame) -> str:
+    """The frozen mix's own p pair, read from this run's table.
+
+    The sentence used to hard-code 0.039 and 0.050, so a rebuilt table with a
+    different p sat beside a sentence that denied it.
+    """
+    name = "Book/market + gross profit/assets + accruals + Ohlson O"
+    row = df[df["method"] == name]
+    if row.empty:
+        return "read the p column beside each spread"
+    r = row.iloc[0]
+    return (f"the frozen four-signal mix is {r.p:.3f} by the normal curve and "
+            f"{r.p_t:.3f} by exact t ({r.p_adj:.3f} after six tests)")
+
+
 def main() -> None:
     ms = load_method_search()
     d = ms.load(ms.PANEL)
@@ -139,8 +154,7 @@ def main() -> None:
         "A p after correction above 0.05 means the result could be luck even on this "
         f"short list. Six tests is a far lower bar than the {searched:,}-method grid, but the "
         "bar still has to be cleared, not assumed. Read the exact t column before you call "
-        "any row significant: the frozen four-signal mix is 0.039 by the normal curve and "
-        "0.050 by exact t, which sits on the 5% line, not under it.",
+        "any row significant: " + _frozen_line(df) + ".",
     ]
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     REPORT.write_text("\n".join(lines) + "\n")

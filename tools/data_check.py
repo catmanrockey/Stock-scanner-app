@@ -937,8 +937,8 @@ def main() -> None:
         add("panel", "PASS" if dup == 0 else "FAIL",
             f"{len(p):,} rows, {p.ticker.nunique()} names, {dup} duplicate (ticker, year)")
         # The panel is not the index. Say how much of it is here, so nobody reads
-        # 4,731 company-years as every member of the S&P 500. A name is missing
-        # when its price window or a filing tag is not available.
+        # the row count as every member of the S&P 500. A name is missing when
+        # its price window or a filing tag is not available.
         mem = pd.read_csv(ROOT / "sp500_membership.csv", dtype=str).fillna("")
         st = pd.to_datetime(mem.get("start_date"), errors="coerce")
         en = pd.to_datetime(mem.get("end_date").replace("9999-12-31", "2100-01-01"),

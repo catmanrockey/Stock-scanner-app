@@ -395,9 +395,14 @@ def main() -> None:
     # The name says which search. "Best of the search" meant the 473-row table
     # here and the 2,062-method grid in data/figures.json, so one phrase carried
     # two methods and two numbers.
-    cases = [("Best of the frozen 473-row table (recomputed)", winner),
-             ("Saved pick from the table", saved_pick),
-             ("Simple value pair", "book/market + gross profit/assets")]
+    # When the recomputation and the saved table pick the same method, one row
+    # is enough: two identical rows read as two results.
+    if winner == saved_pick:
+        cases = [(f"Best of the frozen 473-row table (recomputed; the saved pick agrees)", winner)]
+    else:
+        cases = [("Best of the frozen 473-row table (recomputed)", winner),
+                 ("Saved pick from the table", saved_pick)]
+    cases.append(("Simple value pair", "book/market + gross profit/assets"))
     rows_out = []
     for i, (name, label) in enumerate(cases):
         w = parse_weights(label)
@@ -466,8 +471,11 @@ def main() -> None:
 
     sd_all = np.sqrt(var_sr) if np.isfinite(var_sr) else float("nan")
     sd_kept = np.sqrt(var_kept) if np.isfinite(var_kept) else float("nan")
+    unread = int(n_trials - len(trials_all)) if n_trials > len(trials_all) else 0
     out += [f"Methods tried in the search: {n_trials:,}. Spread of the Sharpe across the "
-            f"{len(trials_all)} grid methods this script could rebuild: {sd_all:.2f}; across the {len(trials)} "
+            f"{len(trials_all):,} grid methods this script could rebuild"
+            + (f" ({unread:,} have no readable weights or fewer than 5 years)" if unread else "")
+            + f": {sd_all:.2f}; across the {len(trials)} "
             f"methods that survived their two halves: {sd_kept:.2f}. The deflation bar uses the "
             f"wider spread, because the search looked at every method: a Sharpe of "
             f"{best['sr0']:.2f} against the winner's {best['sharpe']:.2f}. Deflated is the chance "

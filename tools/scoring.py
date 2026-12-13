@@ -1034,14 +1034,18 @@ def pb_points(pb) -> int | None:
 
     The test is on P/B itself. Testing 1/P/B against 0.67 made P/B 1.5 a one
     point row, because 1/1.5 is 0.6666..., while the caption called 1.5 a full
-    pass. None means the number is missing or cannot be a P/B.
+    pass. None means the number is missing (or zero, which is not a P/B). A
+    negative P/B is a real reading: the book value is negative, so the name
+    scores 0 and stays in the denominator instead of vanishing from the verdict.
     """
     try:
         v = float(pb)
     except (TypeError, ValueError):
         return None
-    if not np.isfinite(v) or v <= 0:
+    if not np.isfinite(v) or v == 0:
         return None
+    if v < 0:
+        return 0
     return 2 if v <= 1.5 else (1 if v <= 3.0 else 0)
 
 
@@ -1301,6 +1305,9 @@ def _check() -> int:
     same("P/B 3.0 -> 1", pb_points(3.0), 1)
     same("P/B 3.1 -> 0", pb_points(3.1), 0)
     same("P/B 0 has no band", pb_points(0.0) is None, True)
+    # A negative book value is a real reading: 0 points, not a missing row.
+    same("P/B -1 -> 0", pb_points(-1.0), 0)
+    same("P/B missing -> None", pb_points(None) is None, True)
     print("Earnings yield bands: EV/EBIT 12.5 is a full pass and 20 is a half")
     same("EV/EBIT 12.5 -> 2", ey_points(12.5), 2)
     same("EV/EBIT 20 -> 1", ey_points(20.0), 1)

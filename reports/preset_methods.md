@@ -18,4 +18,4 @@ Steadiest on this short list (highest t): **Book/market + gross profit/assets**,
 
 Highest t is not the same as the biggest spread. The four-signal mix has the larger spread and the weaker t, so it is not the best on both counts.
 
-A p after correction above 0.05 means the result could be luck even on this short list. Six tests is a far lower bar than the 2,062-method grid, but the bar still has to be cleared, not assumed. Read the exact t column before you call any row significant: the frozen four-signal mix is 0.039 by the normal curve and 0.050 by exact t, which sits on the 5% line, not under it.
+A p after correction above 0.05 means the result could be luck even on this short list. Six tests is a far lower bar than the 2,062-method grid, but the bar still has to be cleared, not assumed. Read the exact t column before you call any row significant: the frozen four-signal mix is 0.033 by the normal curve and 0.043 by exact t (0.197 after six tests).

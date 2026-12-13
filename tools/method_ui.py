@@ -91,6 +91,18 @@ def _tried_count() -> int:
         return int(_cb().methods_tried())
 
 
+def _tried_label() -> str:
+    """The trial count as text: exact when counted from code, "at least" otherwise.
+
+    The fallback reads the saved grid only, which is 1,263 short of the whole
+    search. Printed as "at least 2,062", it cannot understate the count.
+    """
+    try:
+        return f"{int(_module('method_search').trial_count()['total']):,}"
+    except Exception:
+        return f"at least {int(_cb().methods_tried()):,}"
+
+
 def _rules():
     return _module("screen_rules")
 
@@ -327,8 +339,8 @@ def render_method_lab(df: pd.DataFrame) -> None:
     # can do. Say so, and give the number the year-by-year rank gives instead.
     st.caption(pooled_rank_note())
     if tried > 1:
-        st.caption(f"This is one more test on top of {tried - 1:,} already tried, so the p is not "
-                   "corrected for your search.")
+        st.caption(f"This is one more test on top of {_tried_label()} already tried, so the p is "
+                   "not corrected for your search.")
     else:
         st.caption("The saved count of methods already tried could not be read, so the p shown "
                    "is not corrected for how many tests have been run.")

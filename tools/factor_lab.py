@@ -2,8 +2,8 @@
 """Test every signal alone, every pair, every triple, and the published
 configurations that large investment firms use.
 
-The panel holds 23 signals over 4,731 company-years (522 names, 2010-2025,
-delisted names included). This tool holds the best fifth for one year, equal
+The panel holds 23 signals over about 4,700 company-years (518 names, 2010-2025,
+delisted names included). The exact count is printed in the report header. This tool holds the best fifth for one year, equal
 weight, and pays 10 basis points a side on the names that change.
 
 For each test it reports the spread over the equal-weight universe, the years
@@ -189,9 +189,9 @@ def _check() -> int:
 
 
 def fmt_table(df: pd.DataFrame, top: int = 15, family_n: int | None = None) -> list[str]:
-    # Name the family size beside the correction: the frozen mix is 0.551 after
-    # 14 tests here and 0.236 after the six-test short list, and a reader who
-    # sees only "p after correction" cannot tell why the two differ.
+    # Name the family size beside the correction: the frozen mix is about 0.55
+    # after 14 tests here and about 0.20 after the six-test short list, and a
+    # reader who sees only "p after correction" cannot tell why they differ.
     adj = "p after correction" + (f" ({family_n} tests)" if family_n else "")
     # The two half columns are before costs while the first column is after
     # them: the halves exist to show whether a result holds in both periods, and
