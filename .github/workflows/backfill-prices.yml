@@ -13,8 +13,11 @@ name: Backfill prices
 # (Settings > Secrets and variables > Actions > New repository secret).
 
 on:
-  schedule:
-    - cron: "5 * * * *"
+  # OFF 2026-12-13, with the weekday scans: every one of these jobs spends a
+  # free data-source limit, and the user asked to keep the limits until the
+  # data work is done. Uncomment the two lines below to turn it back on.
+  # schedule:
+  #    - cron: "5 * * * *"
   workflow_dispatch:
 
 permissions:
