@@ -1,0 +1,17 @@
+                                    label  spread  beat  years      t     p  p_adj
+                      App four-signal mix   3.872    10     16  1.705 0.044  0.617
+                  Fama-French value (B/M)   3.490    11     16  1.788 0.037  0.517
+                 Graham value (B/M + E/P)   2.905     9     16  1.681 0.046  0.650
+             Shareholder yield (Boudoukh)   2.657    11     16  1.719 0.043  0.599
+        Barra-style value (B/P, E/P, S/Y)   2.215    10     16  1.327 0.092  1.000
+                  Piotroski F-score value   2.051    11     16  1.399 0.081  1.000
+Magic Formula (Greenblatt): EBIT/EV + ROC   1.351     8     16  0.683 0.247  1.000
+      Quality growth (ROA + gross profit)   0.049     7     16 -0.081 0.532  1.000
+                       App six-signal mix  -0.272     8     16 -0.188 0.574  1.000
+ Quality minus Junk (AQR): profit, safety  -0.406     7     16 -0.217 0.586  1.000
+               Fama-French momentum (UMD)  -2.133     7     16 -0.913 0.819  1.000
+     52-week high momentum (George-Hwang)  -2.741     6     16 -1.218 0.888  1.000
+          Fama-French profitability (RMW)  -2.821     5     16 -1.862 0.969  1.000
+   Low volatility (Baker-Bradley-Wurgler)  -3.302     7     16 -1.190 0.883  1.000
+
+2062 tests written to reports/factor_lab.csv

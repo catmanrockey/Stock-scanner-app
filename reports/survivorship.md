@@ -1,21 +1,21 @@
 # What the missing delisted names do to the answer
 
-467 member-years belong to a name that left the index and has no
+423 member-years belong to a name that left the index and has no
 price file. Each one is a missing data point, and most delistings are bad news.
 
 | Assumption | Method | Basket a year | Average member | Spread | Years beaten |
 |---|---|---|---|---|---|
-| none | App four-signal mix | 20.5% | 16.0% | +4.5 pts | 10/16 |
-| none | Piotroski + shareholder yield + low PEG | 17.7% | 13.0% | +4.7 pts | 12/15 |
-| none | Earnings yield + low NOA + FCF/assets | 18.8% | 15.5% | +3.4 pts | 13/16 |
-| -30% | App four-signal mix | 20.5% | 11.7% | +8.8 pts | 14/16 |
-| -30% | Piotroski + shareholder yield + low PEG | 17.7% | 9.0% | +8.7 pts | 13/15 |
-| -30% | Earnings yield + low NOA + FCF/assets | 18.8% | 11.2% | +7.6 pts | 15/16 |
-| -100% | App four-signal mix | 20.5% | 4.9% | +15.6 pts | 16/16 |
-| -100% | Piotroski + shareholder yield + low PEG | 17.7% | 2.4% | +15.3 pts | 15/15 |
-| -100% | Earnings yield + low NOA + FCF/assets | 18.8% | 4.4% | +14.4 pts | 16/16 |
+| none | App four-signal mix | 19.7% | 15.8% | +3.9 pts | 10/16 |
+| none | Piotroski + shareholder yield + low PEG | 17.0% | 12.7% | +4.3 pts | 12/15 |
+| none | Earnings yield + low NOA + FCF/assets | 18.3% | 15.4% | +2.9 pts | 12/16 |
+| -30% | App four-signal mix | 19.7% | 12.0% | +7.7 pts | 14/16 |
+| -30% | Piotroski + shareholder yield + low PEG | 17.0% | 9.3% | +7.7 pts | 13/15 |
+| -30% | Earnings yield + low NOA + FCF/assets | 18.3% | 11.6% | +6.7 pts | 15/16 |
+| -100% | App four-signal mix | 19.7% | 6.1% | +13.7 pts | 15/16 |
+| -100% | Piotroski + shareholder yield + low PEG | 17.0% | 3.5% | +13.5 pts | 15/15 |
+| -100% | Earnings yield + low NOA + FCF/assets | 18.3% | 5.6% | +12.7 pts | 16/16 |
 
-The missing rows are 9% of all member-years, so the spread against
+The missing rows are 8% of all member-years, so the spread against
 the average member depends heavily on what those names did. Nobody should quote
 that spread as a fact until the rows are filled.
 
