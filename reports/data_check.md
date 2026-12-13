@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-13 04:55. 25 pass, 7 warn, 0 fail.
+Run 2026-12-13 05:08. 26 pass, 7 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -35,4 +35,5 @@ Run 2026-12-13 04:55. 25 pass, 7 warn, 0 fail.
 | weights | PASS | 14 signals, and one frozen four-signal mix the same in 3 files |
 | sources | PASS | 1046 Yahoo names, 516 SEC files, 4731 panel rows |
 | scans | PASS | 1 scan, all readable, row counts match |
+| page | PASS | cold page and a saved scan both draw; 419 draws, 11 tabs |
 | figures | PASS | 40 headline numbers, all filled, from 11 files |

@@ -1,0 +1,1010 @@
+#!/usr/bin/env python3
+"""The score engine: one place, no Streamlit.
+
+This code used to sit inside android_scanner_app.py under a note that called it
+"single source of truth for the score". It was 986 lines in a 7,300-line page,
+so nobody could test it alone. It is moved here with no change to its logic:
+the same test names, the same weights, the same score.
+
+The page imports it. Nothing here calls Streamlit or reads a file.
+
+    python tools/scoring.py     # print the version and the test names
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, asdict, field
+
+import numpy as np
+import pandas as pd
+
+# ==============================================================================
+# THE SCORE ENGINE — one source of truth for the score
+# ==============================================================================
+SCORING_VERSION = "16T-2026.5"
+
+TEST_NAMES = [
+    # strategy half (first 6, max 12 points)
+    "Buffett Moat", "GARP", "Piotroski", "Quant Factor",
+    "Ben Graham", "CAN SLIM",
+    # institutional half (10, max 20 points)
+    "ROIC Spread", "Cash Conv", "Margin Stab", "Low Disrupt",
+    "Balance Sheet", "Low SBC", "Momentum", "Accruals", "Beneish",
+    "Value + Quality",
+]
+
+WEIGHTS = {
+    "Buffett Moat": 0.0644, "GARP": 0.0552, "Piotroski": 0.0644,
+    "Quant Factor": 0.0368, "Ben Graham": 0.0276, "CAN SLIM": 0.0276,
+    "ROIC Spread": 0.1104, "Cash Conv": 0.092, "Margin Stab": 0.0644,
+    "Low Disrupt": 0.0552, "Balance Sheet": 0.0552, "Low SBC": 0.0368,
+    "Momentum": 0.092, "Accruals": 0.0736, "Beneish": 0.0644,
+    "Value + Quality": 0.08,
+}
+
+FINANCIAL_WEIGHTS = dict(WEIGHTS)
+
+# Data dependencies shown beside every test. These explain missing evidence;
+# they are not extra scoring rules. The test weights below also determine the
+# relative importance of missing evidence.
+TEST_DATA_REQUIREMENTS = {
+    "Buffett Moat": "ROE, debt/equity, gross margin, FCF, revenue growth / dividend data",
+    "GARP": "Profitability, EPS growth, sector P/E, cash conversion, PEG",
+    "Piotroski": "At least six comparable annual SEC filing signals",
+    "Quant Factor": "ROE, sector P/E, positive net income",
+    "Ben Graham": "Positive EPS and book value per share",
+    "CAN SLIM": "EPS growth and 52-week price history",
+    "ROIC Spread": "NOPAT and invested capital (or financial-sector ROE)",
+    "Cash Conv": "Free cash flow / operating cash flow and net income",
+    "Margin Stab": "At least three annual operating-margin observations",
+    "Low Disrupt": "Margin history, debt/equity and revenue growth",
+    "Balance Sheet": "Net debt / EBITDA (or sector-appropriate leverage)",
+    "Low SBC": "Share-based compensation and operating cash flow",
+    "Momentum": "At least 12 months of adjusted price history",
+    "Accruals": "Net income, operating cash flow and average assets",
+    "Beneish": "Multiple years of comparable financial-statement inputs",
+    "Value + Quality": "P/B, EV/EBIT, Piotroski, accruals, gross profit / assets, Ohlson O",
+}
+
+# A bounded 30% evidence-confidence haircut avoids treating unknown facts as
+# proven failures. Missing high-weight tests reduce coverage more than low-
+# weight tests; the 70% floor prevents missing data alone from zeroing a score.
+DATA_CONFIDENCE_HAIRCUT = 0.30
+
+MIN_SCORED_TESTS = 9        # fewer evaluable tests than this: the score is not comparable
+MIN_SCORED_TESTS_FIN = 8
+COST_OF_EQUITY = 0.095  # 9.5% Financial Cost of Equity
+# Fair value: every method that the data supports is computed, and the score
+# and the buy zone use the middle (median) of them.
+FAIR_VALUE_DCF_YEARS = 5
+FAIR_VALUE_TERMINAL_GROWTH = 0.025
+# A 5-year forecast cannot use a single-quarter growth rate, and a high rate
+# swamps every other method, so the DCF growth stays in a narrow band.
+FAIR_VALUE_GROWTH_MIN = -0.05
+FAIR_VALUE_GROWTH_MAX = 0.15
+# A live sector median P/E needs enough names to be a median, not one outlier.
+MIN_SECTOR_PE_NAMES = 5
+FINANCIAL_GROWTH_TARGET = 0.070  # 7.0% Financial EPS/BVPS growth bar
+FINANCIAL_MOS = 0.85  # 15% Financial Margin of Safety
+FINANCIAL_SMALL_MOS = 0.82
+GATE_PENALTY = 0.70
+
+# --- Legacy "free credit" switches -------------------------------------------
+# Retained from v12 so old behaviour is still reproducible.
+LEGACY_FIN_PIOTROSKI_FLOOR = False   # old: every financial scored >=1 on Piotroski
+LEGACY_SBC_MISSING_CREDIT = False    # old: Low SBC scored 1 when SEC SBC was absent
+
+# --- Sector medians used to relativise the thresholds ------------------------
+# roe / gm / om / pe are approximate medians for the sector; the tests ask
+# "is this company better than its own sector" rather than beating a fixed bar.
+SECTOR_PROFILE = {
+    "Technology":              {"roe": 0.20, "gm": 0.55, "om": 0.18, "pe": 28.0},
+    "Communication Services":  {"roe": 0.14, "gm": 0.50, "om": 0.16, "pe": 20.0},
+    "Healthcare":              {"roe": 0.12, "gm": 0.55, "om": 0.12, "pe": 23.0},
+    "Consumer Cyclical":       {"roe": 0.14, "gm": 0.33, "om": 0.09, "pe": 20.0},
+    "Consumer Defensive":      {"roe": 0.16, "gm": 0.34, "om": 0.11, "pe": 22.0},
+    "Industrials":             {"roe": 0.15, "gm": 0.31, "om": 0.12, "pe": 21.0},
+    "Basic Materials":         {"roe": 0.11, "gm": 0.27, "om": 0.11, "pe": 17.0},
+    "Energy":                  {"roe": 0.13, "gm": 0.32, "om": 0.12, "pe": 14.0},
+    "Utilities":               {"roe": 0.10, "gm": 0.35, "om": 0.16, "pe": 18.0},
+    "Real Estate":             {"roe": 0.08, "gm": 0.45, "om": 0.20, "pe": 25.0},
+    "Financial Services":      {"roe": 0.12, "gm": 0.55, "om": 0.28, "pe": 14.0},
+    "Other":                   {"roe": 0.13, "gm": 0.38, "om": 0.13, "pe": 20.0},
+}
+
+SUBSECTOR_BENCHMARKS = {
+    "Asset & Wealth Management": {"base_pe": 15.0, "min_pe": 11.5, "max_pe": 19.0,
+        "pe_w": 0.65, "pb_w": 0.15, "analyst_w": 0.20, "max_de": 0.55, "cap_vs_pb": 3.00},
+    "Insurance Brokers": {"base_pe": 18.0, "min_pe": 14.0, "max_pe": 22.0,
+        "pe_w": 0.65, "pb_w": 0.15, "analyst_w": 0.20, "max_de": 1.15, "cap_vs_pb": 3.50},
+    "Life & Health Insurance": {"base_pe": 10.5, "min_pe": 8.5, "max_pe": 13.5,
+        "pe_w": 0.40, "pb_w": 0.40, "analyst_w": 0.20, "max_de": 0.85, "cap_vs_pb": 1.60},
+    "Banking & Custody": {"base_pe": 11.5, "min_pe": 9.0, "max_pe": 14.0,
+        "pe_w": 0.40, "pb_w": 0.40, "analyst_w": 0.20, "max_de": 1.50, "cap_vs_pb": 1.60},
+    "P&C Insurance": {"base_pe": 12.0, "min_pe": 9.5, "max_pe": 15.0,
+        "pe_w": 0.35, "pb_w": 0.45, "analyst_w": 0.20, "max_de": 0.65, "cap_vs_pb": 1.75},
+    # Card networks and payment processors are asset-light and earn high
+    # multiples. Without their own row the fixed table valued Mastercard at 13x
+    # earnings, about 92% below its market price.
+    "Payments & Card Networks": {"base_pe": 26.0, "min_pe": 20.0, "max_pe": 34.0,
+        "pe_w": 0.75, "pb_w": 0.05, "analyst_w": 0.20, "max_de": 3.00, "cap_vs_pb": 40.00},
+    "Diversified Financials": {"base_pe": 13.0, "min_pe": 10.0, "max_pe": 16.5,
+        "pe_w": 0.50, "pb_w": 0.30, "analyst_w": 0.20, "max_de": 1.00, "cap_vs_pb": 2.00},
+}
+DEFAULT_SUBSECTOR = "P&C Insurance"
+
+
+def _num(x, default=np.nan) -> float:
+    try:
+        if x is None:
+            return default
+        v = float(x)
+        return v if np.isfinite(v) else default
+    except (TypeError, ValueError):
+        return default
+
+
+def _revenue_cagr(facts: dict, years: int = 3) -> float:
+    """Yearly revenue growth from annual filings, as a fraction. NaN when unusable.
+
+    `facts` maps period end -> revenue. The gap between the two filings is
+    measured in days, so a missing year cannot turn into a fake yearly rate.
+    """
+    ends = sorted(facts) if facts else []
+    if len(ends) < 2:
+        return np.nan
+    last = ends[-1]
+    try:
+        target = pd.Timestamp(last) - pd.DateOffset(years=years)
+        near = [e for e in ends[:-1] if abs((pd.Timestamp(e) - target).days) <= 100]
+    except (ValueError, TypeError):
+        return np.nan
+    if not near:
+        return np.nan
+    first = min(near, key=lambda e: abs((pd.Timestamp(e) - target).days))
+    a, b = _num(facts[first]), _num(facts[last])
+    if not (np.isfinite(a) and np.isfinite(b) and a > 0 and b > 0):
+        return np.nan
+    span = (pd.Timestamp(last) - pd.Timestamp(first)).days / 365.25
+    if span < years - 0.5:
+        return np.nan
+    return float(np.clip((b / a) ** (1.0 / span) - 1.0, -1.0, 3.0))
+
+
+def _money(x) -> str:
+    """'$12.34', or 'N/A' when the number is missing."""
+    v = _num(x)
+    return f"${v:,.2f}" if np.isfinite(v) else "N/A"
+
+
+def _pct(x) -> str:
+    """'+9.4%' from a fraction, or 'N/A' when the number is missing."""
+    v = _num(x)
+    return f"{v * 100:+.1f}%" if np.isfinite(v) else "N/A"
+
+
+def _sp(sector: str) -> dict:
+    return SECTOR_PROFILE.get(str(sector or "Other"), SECTOR_PROFILE["Other"])
+
+
+def _rel(value, base, default=np.nan):
+    """value / sector median, or NaN when either side is unusable."""
+    v, b = _num(value), _num(base)
+    if not (np.isfinite(v) and np.isfinite(b) and b > 0):
+        return default
+    return v / b
+
+
+def _tier2(ok_full: bool, ok_partial: bool, applicable: bool = True):
+    """2 / 1 / 0, or None when the test cannot be evaluated."""
+    if not applicable:
+        return None
+    return 2 if ok_full else (1 if ok_partial else 0)
+
+
+@dataclass
+class Fundamentals:
+    ticker: str
+    as_of: str = ""
+    sector: str = "Other"
+    industry: str = "General"
+    is_financial: bool = False
+    fin_subsector: str = DEFAULT_SUBSECTOR
+    cap_tier: str = "Mid-Cap"
+    price: float = np.nan
+    market_cap: float = np.nan
+    shares_out: float = np.nan
+    hi_52: float = np.nan
+    lo_52: float = np.nan
+    dma_200: float = np.nan
+    vol_3y: float = np.nan
+    beta: float = 1.0
+    pe: float = np.nan
+    pb: float = np.nan
+    eps_ttm: float = np.nan
+    eps_fwd: float = np.nan
+    book_value_per_share: float = np.nan
+    analyst_target: float = np.nan
+    roe: float = np.nan
+    roa: float = np.nan
+    gross_margin: float = np.nan
+    op_margin: float = np.nan
+    de_ratio: float = np.nan
+    current_ratio: float = np.nan
+    eps_growth: float = np.nan
+    rev_growth: float = np.nan
+    rev_cagr_3y: float = np.nan   # 3-year revenue growth from SEC annual filings
+    fcf: float = np.nan
+    net_income: float = np.nan
+    total_debt: float = np.nan
+    total_cash: float = np.nan
+    ebitda: float = np.nan
+    ebit: float = np.nan
+    net_debt_ebitda: float = np.nan
+    dividend_yield: float = np.nan
+    payout_ratio: float = np.nan
+    altman_z: float = np.nan
+    sec_margin_std: float = np.nan
+    sec_sbc_ocf: float = np.nan
+    sec_dilution_cagr: float = np.nan
+    roiic_pct: float = np.nan
+    # --- v15 inputs, all computed upstream from filings / price history ---
+    roic_pct: float = np.nan          # NOPAT / invested capital, percent
+    f_score: float = np.nan           # real Piotroski 0-9
+    accruals_ratio: float = np.nan    # (NI - CFO) / average total assets
+    beneish_m: float = np.nan         # Beneish M-Score
+    momentum_12_1: float = np.nan     # 12-month return skipping last month, fraction
+    cfo: float = np.nan
+    total_assets: float = np.nan
+    gp_assets_pct: float = np.nan     # gross profit / total assets, percent
+    ohlson_o: float = np.nan          # Ohlson O, lower is safer
+
+    def pe_val(self) -> float:
+        v = _num(self.pe)
+        return v if 0 < v < 99 else np.nan
+
+    def pb_val(self) -> float:
+        v = _num(self.pb)
+        return v if 0 < v < 99 else np.nan
+
+    def pct_from_hi(self) -> float:
+        hi, px = _num(self.hi_52), _num(self.price)
+        if not (np.isfinite(hi) and hi > 0 and np.isfinite(px)):
+            return np.nan
+        return (px - hi) / hi
+
+    def vol_or_proxy(self) -> float:
+        v = _num(self.vol_3y)
+        return v if np.isfinite(v) else np.nan
+
+
+@dataclass
+class ScoreResult:
+    ticker: str
+    as_of: str
+    scoring_version: str
+    is_financial: bool
+    val_model: str
+    weights: dict
+    tests: dict
+    gates: list
+    composite: float
+    raw_composite: float
+    fair_value: float
+    safe_buy: float
+    diff_pct: float
+    status: str
+    is_core: bool
+    bucket: str
+    moat_count: int
+    roic_spread: float
+    fcf_conv: float
+    eps_used: float
+    norm_roe: float
+    evidence_coverage: float = 1.0
+    evidence_adjustment: float = 1.0
+    pre_evidence_score: float = 0.0
+    fair_value_methods: list = field(default_factory=list)
+    fair_value_growth: dict = field(default_factory=dict)
+    fair_gap_pct: float = np.nan   # price against fair value, separate from the buy zone
+
+    def test_detail_rows(self) -> list:
+        rows = []
+        for name in TEST_NAMES:
+            value = self.tests.get(name)
+            if self.is_financial and name == "Beneish":
+                status = "Not applicable to financial statements"
+            elif value is None:
+                status = "Missing required data"
+            else:
+                status = {2: "Pass", 1: "Partial", 0: "Fail"}.get(value, "Unknown")
+            rows.append({
+                "Test": name,
+                "Score": "N/A" if value is None else f"{value}/2",
+                "Result": status,
+                "Importance": f"{self.weights.get(name, 0.0) * 100:.1f}%",
+                "Required data": TEST_DATA_REQUIREMENTS.get(name, "Underlying financial / market data"),
+            })
+        return rows
+
+    def _count(self, want) -> int:
+        return sum(1 for v in self.tests.values() if v is not None and want(v))
+
+    @property
+    def passed(self) -> int:
+        return self._count(lambda v: v == 2)
+
+    @property
+    def partial(self) -> int:
+        return self._count(lambda v: v == 1)
+
+    @property
+    def failed(self) -> int:
+        return self._count(lambda v: v == 0)
+
+    @property
+    def na(self) -> int:
+        return sum(1 for v in self.tests.values() if v is None)
+
+    @property
+    def scored(self) -> int:
+        return len(self.tests) - self.na
+
+    @property
+    def test_summary(self) -> str:
+        base = f"{self.passed}P/{self.partial}M/{self.failed}F"
+        return f"{base}+{self.na}NA" if self.na else base
+
+    @property
+    def strat_pts(self) -> int:
+        return sum(v for k, v in self.tests.items() if k in TEST_NAMES[:6] and v is not None)
+
+    @property
+    def inst_pts(self) -> int:
+        return sum(v for k, v in self.tests.items() if k in TEST_NAMES[6:] and v is not None)
+
+    def as_dict(self) -> dict:
+        d = dict(self.__dict__)
+        d.update(tests=dict(self.tests), gates=list(self.gates), weights=dict(self.weights))
+        d["Test Record"] = self.test_summary
+        d["Strat Pts"] = self.strat_pts
+        d["Inst Pts"] = self.inst_pts
+        for k in TEST_NAMES:
+            d[k] = np.nan if self.tests.get(k) is None else self.tests.get(k)
+        return d
+
+
+def compute_pe_pb_fair_value(price, eps, bvps, roe, eps_growth, subsector, analyst_target):
+    bench = SUBSECTOR_BENCHMARKS.get(subsector, SUBSECTOR_BENCHMARKS[DEFAULT_SUBSECTOR])
+    norm_eps = eps
+    if bvps > 0 and norm_eps > 0 and (norm_eps / bvps) > 0.24 and roe <= 0.25:
+        norm_eps = bvps * 0.24 + (norm_eps - bvps * 0.24) * 0.25
+    roe_known = np.isfinite(_num(roe))
+    eff_roe = min(roe, 0.20) + max(roe - 0.20, 0.0) * 0.20 if roe_known else np.nan
+    roe_bonus = float(np.clip((eff_roe - 0.12) * 14.0, -2.0, 2.2)) if roe_known else 0.0
+    growth_bonus = (float(np.clip((eps_growth - 0.06) * 14.0, -1.2, 1.5))
+                    if np.isfinite(_num(eps_growth)) else 0.0)
+    target_pe = float(np.clip(bench["base_pe"] + roe_bonus + growth_bonus,
+                              bench["min_pe"], bench["max_pe"]))
+    pe_fair = (norm_eps * target_pe) if norm_eps > 0 else price
+    roe_spread = eff_roe - COST_OF_EQUITY if roe_known else np.nan
+    growth_for_pb = max(eps_growth - 0.04, 0.0) if np.isfinite(_num(eps_growth)) else 0.0
+    justified_pb = (float(np.clip(1.0 + max(roe_spread, -0.04) * 10.5 + growth_for_pb * 3.5, 0.85, 3.25))
+                    if roe_known else np.nan)
+    pb_fair = (bvps * justified_pb) if (bvps > 0 and np.isfinite(justified_pb)) else np.nan
+    if bvps > 0 and np.isfinite(pb_fair) and pe_fair > pb_fair * bench["cap_vs_pb"]:
+        pe_fair = pb_fair * bench["cap_vs_pb"]
+    if analyst_target and analyst_target > 0:
+        cap = analyst_target * 1.12
+        pe_fair = min(pe_fair, cap)
+        pb_fair = min(pb_fair, cap)
+        if np.isfinite(pb_fair):
+            fair_val = (bench["pe_w"] * pe_fair + bench["pb_w"] * pb_fair
+                        + bench["analyst_w"] * analyst_target)
+        else:
+            fair_val = 0.80 * pe_fair + 0.20 * analyst_target
+    else:
+        if np.isfinite(pb_fair):
+            w_sum = bench["pe_w"] + bench["pb_w"]
+            fair_val = (bench["pe_w"] / w_sum) * pe_fair + (bench["pb_w"] / w_sum) * pb_fair
+        else:
+            fair_val = pe_fair
+    return {"target_pe": round(target_pe, 2), "justified_pb": round(justified_pb, 2),
+            "pe_fair": round(pe_fair, 2), "pb_fair": round(pb_fair, 2),
+            "fair_val": round(fair_val, 2)}
+
+
+def _financial_eps(f: Fundamentals):
+    price = _num(f.price, 0.0)
+    bvps = _num(f.book_value_per_share)
+    pb_val, pe_val = f.pb_val(), f.pe_val()
+    if not (np.isfinite(bvps) and bvps > 0):
+        bvps = price / pb_val if np.isfinite(pb_val) and pb_val > 0 else 0.0
+    trail = _num(f.eps_ttm)
+    if not np.isfinite(trail):
+        if np.isfinite(pe_val) and pe_val > 0:
+            trail = price / pe_val
+        elif _num(f.net_income, 0.0) > 0 and _num(f.shares_out, 0.0) > 0:
+            trail = f.net_income / f.shares_out
+        else:
+            # Unknown EPS stays unknown: a 0 would read as a loss and trip the gate.
+            trail = np.nan
+    fwd = _num(f.eps_fwd)
+    if fwd > 0 and np.isfinite(trail) and trail > 0:
+        eps = 0.65 * fwd + 0.35 * min(trail, fwd * 1.20)
+    elif fwd > 0:
+        eps = fwd
+    else:
+        eps = float(trail) if np.isfinite(trail) else np.nan
+        if bvps > 0 and np.isfinite(eps) and eps > 0 and (eps / bvps) > 0.24:
+            eps = bvps * 0.24 + (eps - bvps * 0.24) * 0.25
+    roe = _num(f.roe)
+    norm_roe = min(roe, (eps / bvps) * 1.10) if (np.isfinite(roe) and bvps > 0 and eps > 0 and fwd > 0) else roe
+    return eps, bvps, norm_roe
+
+
+def _graham_number(eps, bvps) -> float:
+    """Graham Number = sqrt(22.5 * EPS * BVPS). 0 when not computable."""
+    e, b = _num(eps), _num(bvps)
+    if not (np.isfinite(e) and np.isfinite(b) and e > 0 and b > 0):
+        return 0.0
+    return float(np.sqrt(22.5 * e * b))
+
+
+def _fv_norm_eps(f: Fundamentals) -> float:
+    """Average of the positive EPS estimates (trailing and forward)."""
+    vals = [v for v in (_num(f.eps_ttm), _num(f.eps_fwd)) if np.isfinite(v) and v > 0]
+    return float(np.mean(vals)) if vals else np.nan
+
+
+def _fv_dcf_value(fcf_per_share, growth, discount) -> float:
+    """Present value of FCF/share for N years, then a growing perpetuity."""
+    f0, r = _num(fcf_per_share), _num(discount)
+    if not (np.isfinite(f0) and f0 > 0 and np.isfinite(r) and np.isfinite(growth)
+            and r > FAIR_VALUE_TERMINAL_GROWTH + 0.01):
+        return np.nan
+    g = float(np.clip(_num(growth), FAIR_VALUE_GROWTH_MIN, FAIR_VALUE_GROWTH_MAX))
+    pv, cf = 0.0, f0
+    for t in range(1, FAIR_VALUE_DCF_YEARS + 1):
+        cf *= 1.0 + g
+        pv += cf / (1.0 + r) ** t
+    end = cf * (1.0 + FAIR_VALUE_TERMINAL_GROWTH) / (r - FAIR_VALUE_TERMINAL_GROWTH)
+    pv += end / (1.0 + r) ** FAIR_VALUE_DCF_YEARS
+    return pv
+
+
+def _fv_median(values) -> float:
+    """Middle value of the usable estimates; the mean of the middle two when even."""
+    vals = sorted(float(v) for v in values if np.isfinite(_num(v)) and _num(v) > 0)
+    if not vals:
+        return np.nan
+    mid = len(vals) // 2
+    return vals[mid] if len(vals) % 2 else 0.5 * (vals[mid - 1] + vals[mid])
+
+
+def _fv_growth_inputs(f: Fundamentals) -> dict:
+    """Growth estimates that need no invented number. `Used in DCF` is their median."""
+    ttm, fwd = _num(f.eps_ttm), _num(f.eps_fwd)
+    fwd_g = (fwd / ttm - 1.0) if (np.isfinite(ttm) and ttm > 0
+                                 and np.isfinite(fwd) and fwd > 0) else np.nan
+    roe, payout = _num(f.roe), _num(f.payout_ratio)
+    sus_g = (roe * (1.0 - payout)) if (np.isfinite(roe) and np.isfinite(payout)
+                                       and 0.0 <= payout <= 1.0) else np.nan
+    vals = sorted(v for v in (fwd_g, sus_g) if np.isfinite(v))
+    if not vals:
+        rev_g = _num(f.rev_growth)
+        vals = [rev_g] if np.isfinite(rev_g) else []
+    if vals:
+        mid = len(vals) // 2
+        g = vals[mid] if len(vals) % 2 else 0.5 * (vals[mid - 1] + vals[mid])
+        g = float(np.clip(g, FAIR_VALUE_GROWTH_MIN, FAIR_VALUE_GROWTH_MAX))
+    else:
+        g = np.nan
+    return {"3Y revenue (SEC filings)": _num(f.rev_cagr_3y),
+            "Forward EPS (next year vs trailing)": fwd_g,
+            "Sustainable (ROE x retained earnings)": sus_g,
+            "Used in DCF": g}
+
+
+def fair_value_methods(f: Fundamentals, sector_pe=None) -> dict:
+    """Every fair-value method the data supports. The score uses the median.
+
+    `sector_pe` is the live median P/E of the sector from this scan. Without it the
+    fixed SECTOR_PROFILE table is used, and the method label says which one ran.
+    """
+    price = _num(f.price)
+    rows = []  # (method, value, enters the median)
+    if f.is_financial:
+        eps, bvps, norm_roe = _financial_eps(f)
+        growth_in = _fv_growth_inputs(f)
+        val = compute_pe_pb_fair_value(price, eps, bvps, norm_roe, growth_in["Used in DCF"],
+                                       f.fin_subsector, _num(f.analyst_target, 0.0))
+        rows.append(("P/E model (target P/E x EPS)", val["pe_fair"], True))
+        rows.append(("P/B model (justified P/B x book value)", val["pb_fair"], True))
+        label = "Median of P/E model, P/B model and analyst target"
+    else:
+        sp = _sp(f.sector)
+        eps_n = _fv_norm_eps(f)
+        growth_in = _fv_growth_inputs(f)
+        growth = growth_in["Used in DCF"]
+        shares = _num(f.shares_out)
+        fcf_ps = ((_num(f.fcf) / shares)
+                  if (np.isfinite(_num(f.fcf)) and np.isfinite(shares) and shares > 0)
+                  else np.nan)
+        g_txt = (f"{_pct(growth)} growth, {FAIR_VALUE_DCF_YEARS} yr, then "
+                 f"{FAIR_VALUE_TERMINAL_GROWTH * 100:.1f}%"
+                 if np.isfinite(_num(growth)) else "no growth data")
+        rows.append((f"Discounted cash flow ({g_txt})",
+                     _fv_dcf_value(fcf_ps, growth, COST_OF_EQUITY), True))
+        live_pe = _num(sector_pe)
+        if np.isfinite(live_pe) and live_pe > 0:
+            pe_used, pe_txt = live_pe, f"live median {live_pe:.1f}x"
+        else:
+            pe_used, pe_txt = sp["pe"], f"table {sp['pe']:.0f}x"
+        rows.append((f"Sector P/E ({pe_txt}) x normalised EPS",
+                     eps_n * pe_used if np.isfinite(eps_n) else np.nan, True))
+        # A no-growth value must use current earnings, so it is not counting growth twice.
+        eps_epv = _num(f.eps_ttm)
+        if not (np.isfinite(eps_epv) and eps_epv > 0):
+            eps_epv = eps_n
+        rows.append((f"Earnings power value (current EPS / {COST_OF_EQUITY * 100:.1f}% cost of equity)",
+                     eps_epv / COST_OF_EQUITY if np.isfinite(eps_epv) else np.nan, True))
+        rows.append(("Graham floor (sqrt(22.5 x EPS x book value))",
+                     _graham_number(_num(f.eps_ttm), _num(f.book_value_per_share)), False))
+        label = "Median of DCF, sector P/E, earnings power and analyst target"
+    target = _num(f.analyst_target, 0.0)
+    if target > 0:
+        rows.append(("Analyst target", target, True))
+    used = [v for _, v, use in rows if use and np.isfinite(_num(v)) and _num(v) > 0]
+    median = _fv_median(used)
+    spread = (round((max(used) - min(used)) / median * 100.0, 1)
+              if len(used) >= 2 and np.isfinite(median) and median > 0 else np.nan)
+    return {
+        "median": median,
+        "label": label,
+        "count": len(used),
+        "spread_pct": spread,
+        "growth": growth_in,
+        "rows": [{"Method": m,
+                  "Value": (round(float(v), 2)
+                            if np.isfinite(_num(v)) and _num(v) > 0 else np.nan),
+                  "In median": "Yes" if use else "No (reference only)"}
+                 for m, v, use in rows],
+    }
+
+
+def _piotroski_test(f: Fundamentals, applicable: bool = True):
+    fs = _num(f.f_score)
+    if not applicable or not np.isfinite(fs):
+        return (1 if LEGACY_FIN_PIOTROSKI_FLOOR and f.is_financial else None)
+    return 2 if fs >= 7 else (1 if fs >= 4 else 0)
+
+
+def _common_tests(f: Fundamentals, ctx: dict) -> dict:
+    """Tests shared by both branches. Sector-relative where it makes sense."""
+    sp = _sp(f.sector)
+    pe_val = ctx["pe_val"]
+    price = _num(f.price, 0.0)
+    roe = _num(f.roe)
+    op_m = _num(f.op_margin)
+    de = _num(f.de_ratio, np.nan)
+    curr = _num(f.current_ratio, np.nan)
+    eps_g = _num(f.eps_growth)
+    rev_g = _num(f.rev_growth)
+    vol = f.vol_or_proxy()
+    pct_hi = f.pct_from_hi()
+
+    rel_roe = _rel(roe, sp["roe"])
+    rel_om = _rel(op_m, sp["om"])
+    rel_pe = _rel(pe_val, sp["pe"])
+
+    tests = {}
+    tests["Piotroski"] = _piotroski_test(f)
+
+    # --- Momentum: 12-1 price return, the real thing -------------------------
+    mom = _num(f.momentum_12_1)
+    tests["Momentum"] = _tier2(mom >= 0.15, mom >= 0.0, np.isfinite(mom))
+
+    # --- Accruals (Sloan): high accruals = lower earnings quality -----------
+    acc = _num(f.accruals_ratio)
+    tests["Accruals"] = _tier2(acc <= 0.0, acc <= 0.05, np.isfinite(acc))
+
+    # --- Beneish M-Score: manipulation screen -------------------------------
+    m = _num(f.beneish_m)
+    tests["Beneish"] = _tier2(m <= -2.22, m <= -1.78, np.isfinite(m))
+
+    # --- Graham Number, the actual rule -------------------------------------
+    gnum = _graham_number(ctx["eps"], ctx["bvps"])
+    curr_ok = np.isfinite(curr)
+    tests["Ben Graham"] = _tier2(
+        gnum > 0 and price <= gnum and (not curr_ok or curr >= 1.5),
+        gnum > 0 and price <= gnum * 1.25 and (not curr_ok or curr >= 1.2),
+        gnum > 0,
+    )
+
+    # --- CAN SLIM: relative strength + earnings growth ----------------------
+    tests["CAN SLIM"] = _tier2(eps_g >= 0.15 and pct_hi >= -0.15,
+                               eps_g >= 0.08 or pct_hi >= -0.10,
+                               np.isfinite(eps_g) and np.isfinite(pct_hi))
+
+    # --- ROIC spread on NOPAT / invested capital ----------------------------
+    roic = _num(f.roic_pct)
+    if np.isfinite(roic):
+        spread = roic - COST_OF_EQUITY * 100.0
+    else:                                  # no invested-capital data
+        spread = np.nan
+    tests["ROIC Spread"] = _tier2(spread >= 10.0, spread >= 3.0, np.isfinite(spread))
+
+    # --- Cash conversion ----------------------------------------------------
+    fc = _num(ctx["fcf_conv"])
+    tests["Cash Conv"] = _tier2(fc >= 0.90, fc >= 0.70, np.isfinite(fc))
+
+    # --- Margin stability: accounting margin sigma, never price vol ---------
+    mstd = _num(f.sec_margin_std)
+    tests["Margin Stab"] = _tier2(mstd <= 2.5, mstd <= 6.0, np.isfinite(mstd))
+
+    # --- Share-based comp intensity -----------------------------------------
+    sbc = _num(f.sec_sbc_ocf)
+    if np.isfinite(sbc):
+        tests["Low SBC"] = 2 if sbc <= 8.0 else (1 if sbc <= 18.0 else 0)
+    else:
+        tests["Low SBC"] = 1 if LEGACY_SBC_MISSING_CREDIT else None
+
+    # --- Quant Factor: relative profitability at a relative price -----------
+    q_ok = np.isfinite(rel_roe) and np.isfinite(rel_pe) and _num(ctx["ni"], 0.0) > 0
+    tests["Quant Factor"] = _tier2(
+        q_ok and rel_roe >= 1.35 and rel_pe <= 1.00,
+        q_ok and rel_roe >= 1.10 and rel_pe <= 1.20,
+        q_ok,
+    )
+
+    # --- GARP, with Lynch's PEG: price paid per point of growth ------------
+    prof = ctx["profitable"]
+    profitability_known = (np.isfinite(_num(ctx["ni"])) or np.isfinite(_num(f.roe)))
+    peg = (pe_val / (eps_g * 100.0)) if (np.isfinite(pe_val) and np.isfinite(eps_g)
+                                          and eps_g > 0) else np.nan
+    peg_ok_full = (not np.isfinite(peg)) or peg <= 1.0
+    peg_ok_part = (not np.isfinite(peg)) or peg <= 2.0
+    tests["GARP"] = _tier2(
+        prof and eps_g >= 0.12 and np.isfinite(rel_pe) and rel_pe <= 1.25
+             and _num(ctx["fcf_conv"]) >= 0.60 and peg_ok_full,
+        prof and eps_g >= 0.05 and np.isfinite(rel_pe) and rel_pe <= 1.60 and peg_ok_part,
+        profitability_known and np.isfinite(eps_g) and np.isfinite(rel_pe),
+    )
+
+    # --- Buffett Moat: relative returns on capital, self-funded ------------
+    moat = ctx["moat_count"]
+    tests["Buffett Moat"] = _tier2(
+        np.isfinite(rel_roe) and rel_roe >= 1.25 and de < 0.60 and moat >= 3,
+        np.isfinite(rel_roe) and rel_roe >= 1.00 and moat >= 2,
+        np.isfinite(rel_roe) and np.isfinite(de),
+    )
+
+    # --- Low Disrupt: no shared inputs with Moat (was double counted) ------
+    tests["Low Disrupt"] = _tier2(
+        mstd <= 3.0 and de < 0.60 and rev_g >= -0.02,
+        (mstd <= 6.0) or (de < 0.80),
+        np.isfinite(mstd) and np.isfinite(de) and np.isfinite(rev_g),
+    )
+
+    ctx.update(rel_roe=rel_roe, rel_om=rel_om, rel_pe=rel_pe,
+               roic_spread=spread, mom=mom, mstd=mstd, vol=vol)
+    return tests
+
+
+def _moat_count(f: Fundamentals, ctx: dict) -> int:
+    sp = _sp(f.sector)
+    roe = _num(f.roe)
+    roa = _num(f.roa)
+    gross_m = _num(f.gross_margin)
+    de = _num(f.de_ratio)
+    fcf = _num(f.fcf)
+    rev_g = _num(f.rev_growth)
+    div_y = _num(f.dividend_yield, 0.0)
+    return sum([
+        _num(_rel(roe, sp["roe"]), 0.0) >= 1.25,
+        _num(_rel(gross_m, sp["gm"]), 0.0) >= 1.10,
+        np.isfinite(de) and de < 0.50 and fcf > 0,
+        rev_g >= 0.05 or _num(_rel(roa, sp["roe"] * 0.5), 0.0) >= 1.2,
+        div_y >= 1.0,
+    ])
+
+
+def _balance_sheet_test(f: Fundamentals, ctx: dict):
+    nd = _num(ctx["nd_ebitda"])
+    if not np.isfinite(nd):
+        return None
+    altman = _num(f.altman_z)
+    z_req = 3.5 if f.cap_tier == "Small-Cap" else 3.0
+    if nd <= 0.5 and (not np.isfinite(altman) or altman >= z_req):
+        return 2
+    if nd <= 2.0:
+        return 1
+    return 0
+
+
+def _score_financial(f: Fundamentals):
+    price = _num(f.price)
+    eps, bvps, norm_roe = _financial_eps(f)
+    pe_val, pb_val = f.pe_val(), f.pb_val()
+    de = _num(f.de_ratio)
+    bench = SUBSECTOR_BENCHMARKS.get(f.fin_subsector,
+                                     SUBSECTOR_BENCHMARKS[DEFAULT_SUBSECTOR])
+    fv = fair_value_methods(f)
+    fair_val = fv["median"]
+    roic_spread = (norm_roe - COST_OF_EQUITY) * 100.0
+
+    cfo, ni = _num(f.cfo), _num(f.net_income)
+    # Banks: cash conversion is CFO / net income, the same as everyone else.
+    fcf_conv = (cfo / ni) if (np.isfinite(cfo) and np.isfinite(ni) and ni > 0) else np.nan
+
+    gates = []
+    if np.isfinite(eps) and eps <= 0:
+        gates.append("NEG_EARNINGS")
+    if np.isfinite(de) and de > bench["max_de"] * 1.8:
+        gates.append("EXCESS_LEVERAGE")
+    dil = _num(f.sec_dilution_cagr)
+    if np.isfinite(dil) and dil > 3.5:
+        gates.append("DILUTION>3.5%")
+
+    ctx = dict(pe_val=pe_val, pb_val=pb_val, eps=eps, bvps=bvps, ni=ni,
+               fcf_conv=fcf_conv, profitable=(eps > 0 and ni > 0),
+               nd_ebitda=np.nan, moat_count=0)
+    ctx["moat_count"] = _moat_count(f, ctx)
+    tests = _common_tests(f, ctx)
+    tests["Balance Sheet"] = (
+        None if not np.isfinite(de)
+        else (2 if de <= bench["max_de"] else (1 if de <= bench["max_de"] * 1.4 else 0))
+    )
+    # Beneish is not meaningful for banks / insurers / asset managers.
+    tests["Beneish"] = None
+    tests["Value + Quality"] = _value_quality_test(f)
+    # Invested capital (debt + equity - cash) is not a meaningful denominator for
+    # a bank: deposits are operating funding, not financing. Use the ROE spread.
+    spread_fin = (norm_roe - COST_OF_EQUITY) * 100.0 if np.isfinite(norm_roe) else np.nan
+    tests["ROIC Spread"] = (None if not np.isfinite(spread_fin) else (2 if spread_fin >= 10.0 else (1 if spread_fin >= 3.0 else 0)))
+    roic_spread = spread_fin
+
+    # Beneish is structurally inapplicable to banks/insurers; other N/As are
+    # missing evidence and remain in the denominator for coverage accounting.
+    applicable = [k for k in TEST_NAMES if k != "Beneish"]
+    weights = {k: FINANCIAL_WEIGHTS[k] for k in applicable}
+    total_w = sum(weights.values()) or 1.0
+    weights = {k: w / total_w for k, w in weights.items()}
+
+    vol = f.vol_or_proxy()
+    ms = tests.get("Margin Stab")
+    is_core = ((ms is None or ms >= 1)
+               and (tests.get("Buffett Moat") or 0) >= 1
+               and (not np.isfinite(vol) or vol <= 40.0) and not gates)
+    mos = FINANCIAL_SMALL_MOS if f.cap_tier == "Small-Cap" else FINANCIAL_MOS
+    return dict(tests=tests, gates=gates, fair_val=fair_val,
+                roic_spread=roic_spread,
+                fcf_conv=fcf_conv,
+                moat_count=ctx["moat_count"], is_core=is_core, mos=mos,
+                val_model=fv["label"], weights=weights, fv=fv,
+                no_val_basis=not np.isfinite(fair_val),
+                eps_used=eps, norm_roe=norm_roe)
+
+
+def _value_quality_test(f: Fundamentals):
+    """Cheap, safe and profitable in one check.
+
+    Six bands, two points each: book-to-market, earnings yield, Piotroski,
+    accruals, gross profit / assets, and Ohlson O. Needs three or more of the
+    six. On the full panel (see data/figures.json), the equal-weight six-signal
+    mix measured about zero against the average member. The four-signal subset
+    (book/market, gross profit/assets, accruals, Ohlson O) is the one frozen for
+    the forward record. It is small after costs, and it does not clear the
+    correction for the number of tests: promising, not proven.
+    """
+    checks = []
+    pb = f.pb_val()
+    bm = (1.0 / pb) if (np.isfinite(pb) and pb > 0) else np.nan
+    if np.isfinite(bm):
+        checks.append(2 if bm >= 0.67 else (1 if bm >= 0.33 else 0))
+    mc, debt, cash, ebit = (_num(f.market_cap), _num(f.total_debt),
+                            _num(f.total_cash), _num(f.ebit))
+    ev = mc + (debt if np.isfinite(debt) else 0.0) - (cash if np.isfinite(cash) else 0.0)
+    ey = (ebit / ev * 100.0) if (np.isfinite(ebit) and np.isfinite(ev) and ev > 0) else np.nan
+    if np.isfinite(ey):
+        checks.append(2 if ey >= 8.0 else (1 if ey >= 5.0 else 0))
+    fs = _num(f.f_score)
+    if np.isfinite(fs):
+        checks.append(2 if fs >= 7 else (1 if fs >= 5 else 0))
+    ac = _num(f.accruals_ratio)
+    if np.isfinite(ac):
+        checks.append(2 if ac <= -0.02 else (1 if ac <= 0.02 else 0))
+    gp = _num(f.gp_assets_pct)
+    if np.isfinite(gp):
+        checks.append(2 if gp >= 33.0 else (1 if gp >= 20.0 else 0))
+    o = _num(f.ohlson_o)
+    if np.isfinite(o):
+        checks.append(2 if o <= -3.2 else (1 if o <= -1.0 else 0))
+    if len(checks) < 3:
+        return None
+    total, top = sum(checks), 2 * len(checks)
+    return 2 if total >= 0.7 * top else (1 if total >= 0.4 * top else 0)
+
+
+def _score_nonfinancial(f: Fundamentals, sector_pe=None):
+    price = _num(f.price)
+    roe = _num(f.roe)
+    roa = _num(f.roa)
+    fcf = _num(f.fcf)
+    ni = _num(f.net_income)
+    shares = _num(f.shares_out)
+    ebitda = _num(f.ebitda)
+    pe_val, pb_val = f.pe_val(), f.pb_val()
+    target = _num(f.analyst_target, 0.0)
+
+    fv = fair_value_methods(f, sector_pe)
+    fair_val = fv["median"]
+
+    # Cash conversion is cash generated over reported profit. Operating cash flow is
+    # the right numerator; free cash flow is only a fallback when CFO is missing.
+    cfo = _num(f.cfo)
+    cash_gen = cfo if np.isfinite(cfo) else fcf
+    fcf_conv = ((cash_gen / ni)
+                if (np.isfinite(cash_gen) and np.isfinite(ni) and ni > 0) else np.nan)
+    nd_ebitda = _num(f.net_debt_ebitda)
+    if not np.isfinite(nd_ebitda):
+        td, tc = _num(f.total_debt), _num(f.total_cash)
+        if np.isfinite(ebitda) and ebitda > 0 and np.isfinite(td) and np.isfinite(tc):
+            nd_ebitda = (td - tc) / ebitda
+        else:
+            nd_ebitda = np.nan
+
+    dil = _num(f.sec_dilution_cagr)
+    altman = _num(f.altman_z)
+    gates = []
+    if np.isfinite(altman) and altman < 1.8:
+        gates.append("Z<1.8")
+    if nd_ebitda > 4.0:
+        gates.append("DEBT>4x")
+    if np.isfinite(dil) and dil > 3.5:
+        gates.append("DILUTION>3.5%")
+    if np.isfinite(fcf) and np.isfinite(ni) and fcf < 0 and ni < 0:
+        gates.append("CASH_BURN")
+    m = _num(f.beneish_m)
+    if np.isfinite(m) and m > -1.78:
+        gates.append("BENEISH>−1.78")
+
+    ctx = dict(pe_val=pe_val, pb_val=pb_val,
+               eps=_num(f.eps_ttm), bvps=_num(f.book_value_per_share),
+               ni=ni, fcf_conv=fcf_conv,
+               profitable=(np.isfinite(roe) and roe > 0) and ((np.isfinite(ni) and ni > 0) or (np.isfinite(fcf) and fcf > 0)),
+               nd_ebitda=nd_ebitda, moat_count=0)
+    ctx["moat_count"] = _moat_count(f, ctx)
+    tests = _common_tests(f, ctx)
+    tests["Balance Sheet"] = _balance_sheet_test(f, ctx)
+    tests["Value + Quality"] = _value_quality_test(f)
+
+    # Keep the full applicable-test weight set, including unavailable tests.
+    # This lets evidence coverage reflect the importance of what is missing.
+    weights = {k: WEIGHTS[k] for k in TEST_NAMES}
+    total_w = sum(weights.values()) or 1.0
+    weights = {k: w / total_w for k, w in weights.items()}
+
+    vol = f.vol_or_proxy()
+    ms = tests.get("Margin Stab")
+    is_core = ((ms is None or ms == 2) and (tests.get("Buffett Moat") or 0) >= 1
+               and (not np.isfinite(vol) or vol <= 42.0) and not gates)
+    mos = 0.75 if f.cap_tier == "Small-Cap" else 0.78
+    return dict(tests=tests, gates=gates, fair_val=fair_val,
+                roic_spread=ctx["roic_spread"] if np.isfinite(ctx["roic_spread"])
+                else (roa - COST_OF_EQUITY) * 100.0,
+                fcf_conv=fcf_conv, moat_count=ctx["moat_count"], is_core=is_core,
+                mos=mos, val_model=fv["label"], weights=weights, fv=fv,
+                no_val_basis=not np.isfinite(fair_val),
+                eps_used=_num(f.eps_ttm), norm_roe=roe)
+
+
+def score_stock(f: Fundamentals, sector_pe=None) -> ScoreResult:
+    price = _num(f.price)
+    if not (np.isfinite(price) and price > 0):
+        raise ValueError(f"{f.ticker}: price must be positive, got {f.price!r}")
+
+    branch = (_score_financial(f) if f.is_financial
+              else _score_nonfinancial(f, sector_pe))
+    tests, gates = branch["tests"], branch["gates"]
+    weights = branch["weights"]
+    scored_weight = sum(weights[k] for k in weights if tests.get(k) is not None)
+    total_weight = sum(weights.values()) or 1.0
+    evidence_coverage = scored_weight / total_weight
+    # Score quality only on tests that have evidence, then apply a bounded
+    # evidence-confidence haircut. Unknown is not scored as a failed company
+    # characteristic, but a thin evidence base cannot retain full conviction.
+    known_score = (sum((tests[k] / 2.0) * weights[k] for k in weights
+                       if tests.get(k) is not None) / scored_weight * 100.0
+                   if scored_weight > 0 else 0.0)
+    evidence_adjustment = 1.0 - DATA_CONFIDENCE_HAIRCUT * (1.0 - evidence_coverage)
+    raw = known_score * evidence_adjustment
+    composite = raw * GATE_PENALTY if gates else raw
+
+    fair_val = branch["fair_val"]
+    if branch["is_core"] and np.isfinite(fair_val) and fair_val > 0:
+        safe_buy = round(fair_val * branch["mos"], 2)
+        diff_pct = ((safe_buy - price) / price) * 100.0
+        if f.is_financial:
+            pct_hi = _num(f.pct_from_hi())
+            fin_ok = ((np.isfinite(pct_hi) and pct_hi <= -0.05)
+                      or (np.isfinite(_num(f.eps_growth)) and _num(f.eps_growth) >= 0.08))
+            if price <= safe_buy and fin_ok:
+                status = "IN BUY ZONE"
+            elif price <= safe_buy and not np.isfinite(pct_hi):
+                status = "IN BUY ZONE (no 52W data)"
+            elif price <= safe_buy:
+                # Cheap, but no dip yet. "At 52W High" would be a false claim.
+                status = "In Buy Zone (no dip)"
+            elif diff_pct >= -8.0:
+                status = f"Near ({abs(diff_pct):.0f}% dip)"
+            else:
+                status = f"Wait ({abs(diff_pct):.0f}% dip)"
+        else:
+            pct_hi = _num(f.pct_from_hi())
+            # A missing 52-week range must not read as "at the high".
+            if price <= safe_buy and not np.isfinite(pct_hi):
+                status = "IN BUY ZONE (no 52W data)"
+            elif price <= safe_buy and pct_hi <= -0.10:
+                status = "IN BUY ZONE"
+            elif price <= safe_buy:
+                # Cheap but still near the high: say how near, do not claim the high.
+                status = f"Near 52W High ({abs(pct_hi) * 100:.0f}% off)"
+            elif diff_pct >= -8.0:
+                status = f"Near ({abs(diff_pct):.0f}% dip)"
+            else:
+                status = f"Wait ({abs(diff_pct):.0f}% dip)"
+    else:
+        # No buy zone without a margin of safety, and no invented safe buy.
+        safe_buy = np.nan
+        diff_pct = np.nan
+        if not np.isfinite(fair_val):
+            status = "No Valuation Basis"
+        elif price <= fair_val * branch["mos"]:
+            # Cheap enough for a buy, but the quality tests did not pass, so no alert.
+            status = "Cheap, but not Core Quality"
+        else:
+            status = "Tactical (no buy zone)"
+    fair_gap_pct = (((fair_val - price) / price) * 100.0
+                    if (np.isfinite(fair_val) and price > 0) else np.nan)
+
+    n_scored = sum(1 for v in tests.values() if v is not None)
+    low_data = n_scored < (MIN_SCORED_TESTS_FIN if f.is_financial else MIN_SCORED_TESTS)
+    if low_data:
+        # Too few tests is not a Core Quality result, and it gives no buy zone.
+        # A high score from four easy tests must not become a buy signal.
+        applicable_n = len(TEST_NAMES) - (1 if f.is_financial else 0)
+        status = f"Low Data ({n_scored}/{applicable_n} tests)"
+        safe_buy = np.nan
+        diff_pct = np.nan
+    elif branch.get("no_val_basis"):
+        status = "No Valuation Basis"
+    is_core = branch["is_core"] and not low_data
+
+    return ScoreResult(
+        ticker=f.ticker, as_of=f.as_of, scoring_version=SCORING_VERSION,
+        is_financial=f.is_financial, val_model=branch["val_model"],
+        weights=weights, tests=tests, gates=gates,
+        composite=round(composite, 1), raw_composite=round(raw, 1),
+        fair_value=round(float(fair_val), 2), safe_buy=safe_buy,
+        diff_pct=round(diff_pct, 1), status=status,
+        is_core=is_core,
+        bucket="Core Quality" if is_core else "Tactical / Cyclical",
+        moat_count=branch["moat_count"],
+        roic_spread=round(float(branch["roic_spread"]), 1),
+        fcf_conv=float(branch["fcf_conv"]) if np.isfinite(_num(branch["fcf_conv"]))
+        else np.nan,
+        eps_used=branch["eps_used"], norm_roe=branch["norm_roe"],
+        evidence_coverage=evidence_coverage,
+        evidence_adjustment=evidence_adjustment,
+        pre_evidence_score=round(known_score, 1),
+        fair_value_methods=branch["fv"]["rows"],
+        fair_value_growth=branch["fv"]["growth"],
+        fair_gap_pct=round(fair_gap_pct, 1) if np.isfinite(fair_gap_pct) else np.nan,
+    )
+
+
+if __name__ == "__main__":
+    print("scoring version:", SCORING_VERSION)
+    print("tests:", len(TEST_NAMES))
+    print("weights sum:", round(sum(WEIGHTS.values()), 3))

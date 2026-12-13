@@ -235,6 +235,31 @@ def check_sources() -> None:
     add("sources", "PASS" if ok else "FAIL", message)
 
 
+def check_page() -> None:
+    """Every tab must draw with a saved scan, with no network.
+
+    The page is one long Streamlit script. An error in any tab stays invisible
+    until a user clicks that tab, so the stub run in tools/render_check.py
+    draws all of them here on every check.
+    """
+    import subprocess
+
+    try:
+        run = subprocess.run([sys.executable, str(ROOT / "tools" / "render_check.py")],
+                             capture_output=True, text=True, timeout=300)
+    except Exception as exc:
+        add("page", "WARN", f"the page check did not run: {type(exc).__name__}")
+        return
+    out = [l for l in (run.stdout or "").splitlines() if l.strip()]
+    if out and "render_check: PASS" in out[-1]:
+        line = next((l for l in out if "with a saved scan" in l), "")
+        tail = line.split(": ", 1)[-1] if line else "no detail"
+        add("page", "PASS", f"cold page and a saved scan both draw; {tail}")
+    else:
+        why = (out or (run.stderr or "").splitlines() or ["no output"])[-1]
+        add("page", "FAIL", f"a tab did not draw: {why.strip()[:150]}")
+
+
 def main() -> None:
     # ---------------------------------------------------------------- prices
     files = sorted(glob.glob(str(CACHE / "daily_*.csv"))) + \
@@ -560,6 +585,9 @@ def main() -> None:
 
     # ------------------------------------------------------- every saved scan
     check_scans()
+
+    # --------------------------------------------------------- every tab draws
+    check_page()
 
     # ------------------------------------------------------------ one figure file
     check_figures()
