@@ -26,6 +26,9 @@ import pandas as pd
 # One rule set for both builders. The math, the price window and the filing
 # frames live in build_panel.py; a fix there reaches both panels at once.
 from build_panel import (  # noqa: E402
+    DURATION,
+    INSTANT,
+    SHARES_TAG,
     fill_derived,
     f_score,
     frame,
@@ -48,45 +51,10 @@ OUT = ROOT / "data" / "panel_mid.csv"
 
 FIRST_YEAR, LAST_YEAR = 2010, 2025
 
-# Instantaneous facts (balance sheet) at the fiscal year end.
-INSTANT = {
-    "assets": ["Assets"],
-    "curr_a": ["AssetsCurrent"],
-    "curr_l": ["LiabilitiesCurrent"],
-    "liab": ["Liabilities"],
-    "equity": ["StockholdersEquity",
-               "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
-               "CommonStockholdersEquity"],
-    "cash": ["CashAndCashEquivalentsAtCarryingValue",
-             "CashCashEquivalentsAndShortTermInvestments",
-             "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"],
-    "re_earn": ["RetainedEarningsAccumulatedDeficit"],
-    "debt": ["LongTermDebtNoncurrent", "LongTermDebt", "DebtAndCapitalLeaseObligations",
-             "LongTermDebtAndCapitalLeaseObligations"],
-    "debt_cur": ["LongTermDebtCurrent", "DebtCurrent", "ShortTermBorrowings"],
-}
-# Facts that cover a full year (income statement, cash flow).
-DURATION = {
-    "rev": ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax",
-            "SalesRevenueNet", "RevenueFromContractWithCustomerIncludingAssessedTax"],
-    "gp": ["GrossProfit"],
-    # Gross profit is filled as revenue minus cost when the tag is missing.
-    "cost": ["CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold"],
-    "ebit": ["OperatingIncomeLoss"],
-    # Used only when operating income is not tagged: EBIT = pre-tax income plus
-    # interest expense, so the definition does not change for a levered company.
-    "pretax": ["IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
-               "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"],
-    "interest": ["InterestExpense", "InterestExpenseDebt", "InterestExpenseNonoperating"],
-    "ni": ["NetIncomeLoss", "ProfitLoss"],
-    "cfo": ["NetCashProvidedByUsedInOperatingActivities",
-            "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"],
-    "bb": ["PaymentsForRepurchaseOfCommonStock"],
-    "div": ["PaymentsOfDividendsCommonStock", "PaymentsOfDividends"],
-    "tax": ["IncomeTaxExpenseBenefit"],
-    "capex": ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"],
-}
-SHARES_TAG = ("dei", "EntityCommonStockSharesOutstanding", "shares")
+# The tag lists are imported from build_panel.py. They used to be copied here,
+# and the copies drifted: the mid-cap build was reading 4 revenue tags while the
+# S&P 500 build read 9, so a name could have a margin in one panel and not the
+# other. One list, one owner.
 
 
 def dedupe(df: pd.DataFrame) -> pd.DataFrame:

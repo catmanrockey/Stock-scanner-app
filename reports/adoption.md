@@ -14,11 +14,19 @@ is still the method that was frozen on 2026-12-13.
 
 | | Frames panel | Adopted panel |
 |---|---|---|
-| Rows | 4,700 | **6,824** |
-| Names | 518 | **659** |
-| `gp_margin` empty | 38.3% | **37.5%** |
-| Rows with a mixed-period field | not labelled | **18.8%** |
-| App four-signal mix, after costs | +4.30 pts a year, 11 of 16 years | **+2.8 pts, 9 of 16** |
+| Rows | 4,700 | **6,844** |
+| Names | 518 | **655** |
+| `gp_margin` empty | 38.3% | **36.4%** |
+| Rows with a mixed-period field | not labelled | **17.7%** |
+| App four-signal mix, after costs | +4.30 pts a year, 11 of 16 years | **+2.5 pts, 8 of 16** |
+
+A second pass on 2026-12-13 changed these numbers. The facts layer now records
+the filing date behind every field, takes a year anchor from all three sources,
+uses the weighted basic share count when a statements table reports shares issued
+(KO was about 30% too high), and the mid-cap builder shares the S&P 500 tag lists.
+Three rows with an unusable balance sheet were dropped. The frozen mix moved from
++2.8 pts, 9 of 16 to **+2.5 pts, 8 of 16**. The method did not change; only how it
+is measured.
 | Mid-cap four-signal mix | not measured | +0.2 pts |
 
 Part of the drop is the price of the two rules, and part is the wider universe:
@@ -70,7 +78,7 @@ points a year before the change, which is an upper bound on that part.
    and the change list is `reports/membership_dates.md`.
 
 Effect of items 1 to 10 on the panel: `gp_margin` empty went from 44.9% to
-37.5%, and rows with a mixed-period field went from 42.0% to 18.8%.
+36.4%, and rows with a mixed-period field went from 42.0% to 17.7%.
 
 ## Why the rest of the gross margin is still empty
 

@@ -28,7 +28,7 @@ mix: a fact whose period end differs from the year end is either dropped or
 labelled `:mixed`, so the count of mixed fields is visible instead of assumed.
 
 hf_slim.parquet: found
-frames cache: empty
+frames cache: found
 
 | Company | Year | Source of assets | Source of revenue | Period end | Fields filled |
 |---|---|---|---|---|---|

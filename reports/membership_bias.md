@@ -15,15 +15,17 @@ A name with no cached price file is left out of both columns.
 | 2014 | 511 | 434 | +7.8% | +5.7% | +2.1 pts |
 | 2015 | 516 | 441 | +2.0% | +1.4% | +0.6 pts |
 | 2016 | 520 | 455 | +18.4% | +7.2% | +11.2 pts |
-| 2017 | 519 | 465 | +12.9% | +12.8% | +0.1 pts |
-| 2018 | 521 | 476 | +9.4% | -1.3% | +10.6 pts |
-| 2019 | 523 | 484 | -4.9% | -21.4% | +16.5 pts |
-| 2020 | 522 | 487 | +51.7% | +63.3% | -11.6 pts |
-| 2021 | 522 | 488 | -7.2% | -11.5% | +4.3 pts |
-| 2022 | 519 | 486 | +14.1% | -1.5% | +15.5 pts |
-| 2023 | 519 | 490 | +12.4% | -2.7% | +15.1 pts |
+| 2017 | 519 | 464 | +12.8% | +12.9% | -0.1 pts |
+| 2018 | 521 | 475 | +9.4% | -1.8% | +11.2 pts |
+| 2019 | 523 | 483 | -4.7% | -23.3% | +18.6 pts |
+| 2020 | 522 | 486 | +51.6% | +64.1% | -12.5 pts |
+| 2021 | 522 | 487 | -7.1% | -13.7% | +6.6 pts |
+| 2022 | 519 | 484 | +14.0% | +0.9% | +13.1 pts |
+| 2023 | 519 | 488 | +12.5% | -2.2% | +14.7 pts |
+| 2024 | 519 | 490 | +14.5% | +6.4% | +8.1 pts |
+| 2025 | 520 | 491 | +20.9% | +9.9% | +11.0 pts |
 
-Average gap over 14 years: +4.1 points a year. A positive number means the panel holds the better-returning members.
+Average gap over 16 years: +4.9 points a year. A positive number means the panel holds the better-returning members.
 
 ## S&P 400
 
@@ -48,7 +50,7 @@ Average gap over 14 years: -1.1 points a year. A positive number means the panel
 
 ## Reading
 
-- S&P 500: the panel's names returned +4.1 points a year more than the members it left out, over 14 years. The ranking record describes the names the panel kept, not the whole index.
+- S&P 500: the panel's names returned +4.9 points a year more than the members it left out, over 16 years. The ranking record describes the names the panel kept, not the whole index.
 - S&P 400: the panel's names returned -1.1 points a year more than the members it left out, over 14 years. The ranking record describes the names the panel kept, not the whole index.
 
 This test cannot say which way a *signal* is biased, because it has no

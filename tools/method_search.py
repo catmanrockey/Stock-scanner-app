@@ -37,12 +37,15 @@ FORCED = False
 def freeze_guard(force: bool) -> bool:
     """True when a new search must stop.
 
-    The search is frozen because 2,062 methods were tried and none survived the
-    correction for that many tries. Removing reports/decisions.md lifts the freeze.
+    The search is frozen because none of the methods tried survived the
+    correction for that many tries. The count is computed by trial_count(), so
+    the message cannot quote a stale total. Removing reports/decisions.md lifts
+    the freeze.
     """
     if force or not DECISIONS.exists():
         return False
-    print("STOP: the search is frozen. reports/decisions.md holds the frozen method and "
+    print(f"STOP: the search is frozen ({trial_count()['total']:,} methods tried). "
+          "reports/decisions.md holds the frozen method and "
           "the conditions that lift the freeze.\n"
           "Run with --force only to re-check an existing result, not to hunt for a new one.")
     return True

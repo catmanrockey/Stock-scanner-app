@@ -14,9 +14,10 @@ point-in-time fundamentals and prices for companies that have left the index.
 - **Fundamentals.** 1,524 cached SEC companyfacts files, a 5.0M-row facts extract
   from the public ZipLime dataset, and an annual statements table. Every fact
   carries the date it was filed, and a row uses only facts filed by its cut date.
-- **Panel.** 6,824 company-years for 659 S&P 500 names, 2010-2025, in
-  `data/panel.csv`. Each row records which source supplied each field.
-- **Prices.** 834 of 881 S&P 500 tickers have a split-adjusted daily file in
+- **Panel.** 6,847 company-years for 655 S&P 500 names, 2010-2025, in
+  `data/panel.csv`. Each row records which source supplied each field. A second
+  panel holds 2,571 rows for 427 S&P 400 names.
+- **Prices.** 831 of 881 S&P 500 tickers have a split-adjusted daily file in
   `cache/`. Two sources are compared name by name over 2.8M days.
 - **Membership.** S&P 500 spells with dates, and 1,685 S&P 600 spells replayed
   from a dated change log.
@@ -24,8 +25,9 @@ point-in-time fundamentals and prices for companies that have left the index.
 
 ## What we still need, in order of value
 
-1. **Daily prices for these S&P 500 names with no price file (47).** The list is
-   in `reports/missing_prices.md`. Any free source, any format.
+1. **Daily prices for the 31 S&P 500 names with no price file at all.** 145
+   members have no panel row in total; `reports/missing_prices.md` gives each one
+   with its reason. Any free source, any format.
 2. **A correct SEC CIK for 57 membership rows that point at a number the SEC does
    not know.** A name match is needed, not a ticker match, because a ticker can
    be reused. `cache/cik_fill_new.csv` shows the 13 that were solved this way.
@@ -53,7 +55,7 @@ point-in-time fundamentals and prices for companies that have left the index.
 | Papers With Backtest HF datasets | Gated: needs a paid subscription to download |
 | MarketParquet | Free sample is the last 365 days only; the archive is paid |
 | Kaggle Arandkei delisted archive | CC BY 4.0, but a Kaggle account is needed to download |
-| Wayback Machine Yahoo CSVs | Possible, slow, and the pages are incomplete |
+| Wayback Machine Yahoo CSVs | Measured: EK has 0 archived CSVs, ACE has 873 usable days of 2010-2013 only. Too thin to build a 12-month row |
 | Tiingo free plan | Used, 500 symbols a month. It answers 404 for all 47 delisted names, so it cannot fill them |
 | Massive (Polygon) free key | Recent dates only: 2023 and 2024 answer 403, 2026 returns data. No use for 2010-2025 |
 | SEC companyfacts for 40 membership CIKs | The filer exists, the fact set does not: submissions 200, companyfacts 404 |

@@ -1,0 +1,138 @@
+{
+  "EK": {
+    "days": 0,
+    "snapshots": [],
+    "usable": false
+  },
+  "ACE": {
+    "days": 873,
+    "first": "2010-01-04",
+    "last": "2013-06-21",
+    "by_year": {
+      "2010": 252,
+      "2011": 252,
+      "2012": 250,
+      "2013": 119
+    },
+    "snapshots": [
+      {
+        "timestamp": "20140618022048",
+        "url": "http://ichart.finance.yahoo.com/table.csv?s=ace&d=0&e=23&f=2008&g=d&a=0&b=4&c=1982&ignore=.csv",
+        "rows": 3735,
+        "start": "1993-03-26",
+        "end": "2008-01-23"
+      },
+      {
+        "timestamp": "20140618022040",
+        "url": "http://ichart.finance.yahoo.com/table.csv?s=ace&d=1&e=20&f=2007&g=d&a=0&b=4&c=1982&ignore=.csv",
+        "rows": 3502,
+        "start": "1993-03-26",
+        "end": "2007-02-20"
+      },
+      {
+        "timestamp": "20140618022057",
+        "url": "http://ichart.finance.yahoo.com/table.csv?s=ace&d=10&e=10&f=2011&g=d&a=0&b=4&c=1982&ignore=.csv",
+        "rows": 4695,
+        "start": "1993-03-26",
+        "end": "2011-11-10"
+      },
+      {
+        "timestamp": "20140618022039",
+        "url": "http://ichart.finance.yahoo.com/table.csv?s=ace&d=10&e=4&f=2006&g=d&a=0&b=4&c=1982&ignore=.csv",
+        "rows": 3431,
+        "start": "1993-03-26",
+        "end": "2006-11-03"
+      },
+      {
+        "timestamp": "20140618022052",
+        "url": "http://ichart.finance.yahoo.com/table.csv?s=ace&d=11&e=18&f=2008&g=d&a=0&b=4&c=1982&ignore=.csv",
+        "rows": 3965,
+        "start": "1993-03-26",
+        "end": "2008-12-18"
+      },
+      {
+        "timestamp": "20140618022059",
+        "url": "http://ichart.finance.yahoo.com/table.csv?s=ace&d=11&e=3&f=2012&g=d&a=0&b=4&c=1982&ignore=.csv",
+        "rows": 4960,
+        "start": "1993-03-26",
+        "end": "2012-12-03"
+      },
+      {
+        "timestamp": "20140618022036",
+        "url": "http://ichart.finance.yahoo.com/table.csv?s=ace&d=11&e=4&f=2004&g=d&a=0&b=4&c=1982&ignore=.csv",
+        "rows": 2947,
+        "start": "1993-03-26",
+        "end": "2004-12-03"
+      },
+      {
+        "timestamp": "20140618022053",
+        "url": "http://ichart.finance.yahoo.com/table.csv?s=ace&d=3&e=25&f=2011&g=d&a=0&b=4&c=1982&ignore=.csv",
+        "rows": 4555,
+        "start": "1993-03-26",
+        "end": "2011-04-25"
+      },
+      {
+        "timestamp": "20140618022042",
+        "url": "http://ichart.finance.yahoo.com/table.csv?s=ace&d=4&e=15&f=2007&g=d&a=0&b=4&c=1982&ignore=.csv",
+        "rows": 3561,
+        "start": "1993-03-26",
+        "end": "2007-05-15"
+      },
+      {
+        "timestamp": "20140618022037",
+        "url": "http://ichart.finance.yahoo.com/table.csv?s=ace&d=5&e=15&f=2006&g=d&a=0&b=4&c=1982&ignore=.csv",
+        "rows": 3332,
+        "start": "1993-03-26",
+        "end": "2006-06-15"
+      },
+      {
+        "timestamp": "20140618022043",
+        "url": "http://ichart.finance.yahoo.com/table.csv?s=ace&d=5&e=21&f=2007&g=d&a=0&b=4&c=1982&ignore=.csv",
+        "rows": 3587,
+        "start": "1993-03-26",
+        "end": "2007-06-21"
+      },
+      {
+        "timestamp": "20140618022100",
+        "url": "http://ichart.finance.yahoo.com/table.csv?s=ace&d=5&e=22&f=2013&g=d&a=0&b=4&c=1982&ignore=.csv",
+        "rows": 5098,
+        "start": "1993-03-26",
+        "end": "2013-06-21"
+      },
+      {
+        "timestamp": "20140618022055",
+        "url": "http://ichart.finance.yahoo.com/table.csv?s=ace&d=8&e=25&f=2011&g=d&a=0&b=4&c=1982&ignore=.csv",
+        "rows": 4661,
+        "start": "1993-03-26",
+        "end": "2011-09-23"
+      },
+      {
+        "timestamp": "20140618022034",
+        "url": "http://ichart.finance.yahoo.com/table.csv?s=ace&d=9&e=10&f=2004&g=d&a=0&b=4&c=1982&ignore=.csv",
+        "rows": 2908,
+        "start": "1993-03-26",
+        "end": "2004-10-08"
+      },
+      {
+        "timestamp": "20140618022045",
+        "url": "http://ichart.finance.yahoo.com/table.csv?s=ace&d=9&e=21&f=2007&g=d&a=0&b=4&c=1982&ignore=.csv",
+        "rows": 3671,
+        "start": "1993-03-26",
+        "end": "2007-10-19"
+      },
+      {
+        "timestamp": "20140618022050",
+        "url": "http://ichart.finance.yahoo.com/table.csv?s=ace&d=9&e=29&f=2008&g=d&a=0&b=4&c=1982&ignore=.csv",
+        "rows": 3930,
+        "start": "1993-03-26",
+        "end": "2008-10-29"
+      }
+    ],
+    "usable": true
+  },
+  "CBE": {
+    "days": 0,
+    "snapshots": [],
+    "usable": false
+  }
+}

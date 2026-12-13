@@ -166,38 +166,47 @@ def _member_cik(ticker: str, default: int) -> int:
 
 
 def _wide_statement(cik: int, end: pd.Timestamp | None,
-                    asof: pd.Timestamp) -> dict[str, float]:
+                    asof: pd.Timestamp) -> tuple[dict[str, float], dict[str, pd.Timestamp]]:
     """Revenue, cost and gross profit from the statements table.
 
 The table is annual by construction, so only the filed date and the period
     end have to be checked. A row filed after `asof` is not used.
+
+    Returns the values and the filing date each one came from, so a caller can
+    prove that no value was filed after the cut.
     """
     w = _wide_frame()
     if w is None or end is None:
-        return {}
+        return {}, {}
     mine = w[w["cik"] == cik]
     if mine.empty:
-        return {}
+        return {}, {}
     mine = mine[[abs((e - end).days) <= TOL_DAYS for e in mine["period_end"]]]
     if mine.empty:
-        return {}
+        return {}, {}
     if "filed_date" in mine.columns:
         mine = mine[mine["filed_date"] <= asof]
     if mine.empty:
-        return {}
+        return {}, {}
     mine = mine.sort_values(["filed_date", "period_end"], kind="mergesort")
     out: dict[str, float] = {}
+    filed: dict[str, pd.Timestamp] = {}
     for field, col in WIDE_FIELDS.items():
         if col not in mine.columns:
             continue
-        vals = pd.to_numeric(mine[col], errors="coerce").dropna()
-        if len(vals):
-            out[field] = float(vals.iloc[-1])
-    return out
+        vals = pd.to_numeric(mine[col], errors="coerce")
+        good = vals[np.isfinite(vals)]
+        if good.empty:
+            continue
+        i = good.index[-1]          # the last filing before the cut that has it
+        out[field] = float(good.iloc[-1])
+        filed[field] = (pd.Timestamp(mine.loc[i, "filed_date"])
+                        if "filed_date" in mine.columns else pd.NaT)
+    return out, filed
 
 
 def _wide_shares(cik: int, end: pd.Timestamp | None,
-                 asof: pd.Timestamp | None = None) -> tuple[float, str]:
+                 asof: pd.Timestamp | None = None) -> tuple[float, str, pd.Timestamp]:
     """Annual shares for this CIK and period end, on the stated basis.
 
     A share count filed after the cut date is not used, and the last filing
@@ -206,26 +215,43 @@ def _wide_shares(cik: int, end: pd.Timestamp | None,
     """
     w = _wide_frame()
     if w is None:
-        return float("nan"), ""
+        return float("nan"), "", pd.NaT
     mine = w[w["cik"] == cik]
     if end is not None:
         mine = mine[mine["period_end"] == end]
     if mine.empty:
-        return float("nan"), ""
+        return float("nan"), "", pd.NaT
     if asof is not None and "filed_date" in mine.columns:
         mine = mine[mine["filed_date"] <= pd.Timestamp(asof)]
         if mine.empty:
-            return float("nan"), ""
+            return float("nan"), "", pd.NaT
         mine = mine.sort_values(["filed_date", "period_end"], kind="mergesort")
+    got: dict[str, tuple[float, pd.Timestamp]] = {}
     for col, name in (("shares_outstanding", "hf_wide.outstanding"),
                       ("shares_basic_weighted", "hf_wide.basic_weighted")):
         if col not in mine.columns:
             continue
-        vals = pd.to_numeric(mine[col], errors="coerce").dropna()
-        vals = vals[vals > 0]
-        if len(vals):
-            return float(vals.iloc[-1]), name
-    return float("nan"), ""
+        vals = pd.to_numeric(mine[col], errors="coerce")
+        good = vals[np.isfinite(vals) & (vals > 0)]
+        if good.empty:
+            continue
+        i = good.index[-1]
+        when = (pd.Timestamp(mine.loc[i, "filed_date"])
+                if "filed_date" in mine.columns else pd.NaT)
+        got[name] = (float(good.iloc[-1]), when)
+    if not got:
+        return float("nan"), "", pd.NaT
+    out = got.get("hf_wide.outstanding")
+    wt = got.get("hf_wide.basic_weighted")
+    # The outstanding tag is sometimes shares ISSUED, which can sit far above the
+    # weighted count used for EPS: KO 2013 reads 7.04 bn against 5.40 bn, and a
+    # market cap on that count is 30% too high. A gap above 25% means the
+    # outstanding tag is not the count to multiply a price by.
+    if out and wt and out[0] > 1.25 * wt[0]:
+        return wt[0], "hf_wide.basic_weighted(issued shares in outstanding)", wt[1]
+    if out:
+        return out[0], "hf_wide.outstanding", out[1]
+    return wt[0], "hf_wide.basic_weighted", wt[1]
 
 
 def _days(series) -> np.ndarray:
@@ -499,6 +525,11 @@ def annual_facts(cik: int, fiscal_year: int, asof: pd.Timestamp) -> tuple[dict, 
         return dict(hit[0]), dict(hit[1])
     fields: dict[str, float] = {}
     src: dict[str, str] = {}
+    # The filing date and the period end behind each value. They are not written
+    # to the panel; they let an audit prove that no value was filed after the
+    # cut, and that every instant shares one period end.
+    filed_of: dict[str, pd.Timestamp] = {}
+    end_of: dict[str, pd.Timestamp] = {}
 
     def tag_rows(tag: str, taxonomy: str, is_duration: bool = False,
                  want_end: pd.Timestamp | None = None) -> list[dict]:
@@ -529,12 +560,23 @@ def annual_facts(cik: int, fiscal_year: int, asof: pd.Timestamp) -> tuple[dict, 
     # are the facts a company always files, so they anchor the year.
     anchors: list[dict] = []
     for tag in DURATION["rev"] + DURATION["ni"]:
-        anchors += tag_rows(tag, "us-gaap", is_duration=True)
+        # Every source, not the first that answers. The extract can hold a tag
+        # for a company and still be missing the year end: VZ 2019 has 48 revenue
+        # rows and none at 31 December, so the year had no anchor at all.
+        for source_rows in (_hf_rows(cik, tag, asof), _cf_rows(cik, tag, "us-gaap", asof),
+                            _frame_rows(cik, tag, "us-gaap", asof, fiscal_year)):
+            anchors += _annual(source_rows)
     end = _fiscal_end(anchors, fiscal_year)
+    # No anchor means no year to attach a balance sheet to. The panel always asks
+    # with a cut after the year end, so this only fires on a misuse; it returns
+    # nothing rather than an unanchored number.
+    if end is None:
+        src = {"_period_end": "", "_mixed": "", "_fields": "", "_unanchored": "1",
+               "_filed": "", "_ends": ""}
+        _FACTS_MEMO[key] = ({}, src)
+        return {}, dict(src)
 
-    instant_tags = {t for tags in INSTANT.values() for t in tags}
-    duration_tags = {t for tags in DURATION.values() for t in tags}
-    shares_tax, shares_tag, shares_unit = SHARES_TAG
+    shares_tax, shares_tag, _shares_unit = SHARES_TAG
 
     for field in FIELD_ORDER:
         if field == "shares":
@@ -580,27 +622,37 @@ def annual_facts(cik: int, fiscal_year: int, asof: pd.Timestamp) -> tuple[dict, 
                 chosen = float(last["val"])
                 chosen_src = last["source"] + (":mixed" if mixed else "")
                 chosen_mixed = mixed
+                filed_of[field] = last["filed"]
+                end_of[field] = last["end"]
         fields[field] = chosen
         src[field] = chosen_src
 
     # The statements table is the fourth place to look, and it is where most of
     # the missing gross profit sits. It is filled field by field, so a table row
     # never replaces a tag value.
-    wide = _wide_statement(cik, end, asof)
+    wide, wide_filed = _wide_statement(cik, end, asof)
     for f, col in WIDE_FIELDS.items():
         if not np.isfinite(fields.get(f, np.nan)) and np.isfinite(wide.get(f, np.nan)):
             fields[f] = float(wide[f])
             src[f] = f"hf_wide.{col}"
+            filed_of[f] = wide_filed.get(f, pd.NaT)
+            end_of[f] = end
 
     # The same two derived fills the builder makes: liabilities from assets and
     # equity, gross profit from revenue and cost, revenue from gross profit and
     # cost, EBIT from pre-tax and interest.
     box = {f: {cik: v} for f, v in fields.items() if np.isfinite(v)}
     fill_derived(box)
+    known = [v for v in filed_of.values() if pd.notna(v)]
     for f, d in box.items():
         if f in fields and not np.isfinite(fields[f]) and np.isfinite(d.get(cik, np.nan)):
             fields[f] = float(d[cik])
             src[f] = "derived"
+            # A derived value is no newer than its newest input, so the newest
+            # input date is a safe upper bound for the audit.
+            if known:
+                filed_of[f] = max(known)
+            end_of[f] = end
 
     # Share counts: the dei cover tag is rare in the slim extract, so 40% of
     # rows lost a name for that reason alone. The wide table carries an annual
@@ -608,12 +660,18 @@ def annual_facts(cik: int, fiscal_year: int, asof: pd.Timestamp) -> tuple[dict, 
     # basic count is the cross-check, because shares *issued* can sit at one
     # number for a decade (KO showed 7.04 bn against 4.32 bn).
     if not np.isfinite(fields.get("shares", np.nan)):
-        got, how = _wide_shares(cik, end, asof)
+        got, how, when = _wide_shares(cik, end, asof)
         if np.isfinite(got) and got > 0:
             fields["shares"] = float(got)
             src["shares"] = how
+            filed_of["shares"] = when
+            end_of["shares"] = end
 
     src["_period_end"] = end.date().isoformat() if end is not None else ""
+    src["_filed"] = ";".join(f"{f}={(d.date().isoformat())}" for f, d in sorted(filed_of.items())
+                              if pd.notna(d))
+    src["_ends"] = ";".join(f"{f}={(d.date().isoformat())}" for f, d in sorted(end_of.items())
+                             if pd.notna(d))
     src["_mixed"] = ",".join(sorted(f for f, s in src.items() if s.endswith(":mixed")))
     src["_fields"] = ",".join(sorted(f for f in FIELD_ORDER if np.isfinite(fields.get(f, np.nan))))
     _FACTS_MEMO[key] = (fields, src)

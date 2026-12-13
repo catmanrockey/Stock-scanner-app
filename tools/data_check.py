@@ -212,11 +212,16 @@ def check_figures() -> None:
 
     # A spread in the file must sit on the CSV row it came from.
     drift = []
+    # A missing table must be a FAIL, not a quiet skip: without it the spread
+    # in figures.json has nothing to sit on, and the check would pass blind.
     try:
         big = pd.read_csv(REPORTS / "factor_lab.csv").set_index("label")
         mid = pd.read_csv(REPORTS / "factor_lab_mid.csv").set_index("label")
-    except Exception:
-        big = mid = pd.DataFrame()
+    except Exception as exc:
+        add("figures", "FAIL",
+            f"the spread tables will not read ({type(exc).__name__}), so the card "
+            "numbers cannot be checked against them")
+        return
     for value_key, method_key, frame in (
             ("best_spread_big", "best_method", big),
             ("four_signal_big", None, big),
@@ -229,7 +234,12 @@ def check_figures() -> None:
             "four_signal_big": "App four-signal mix", "six_signal_big": "App six-signal mix",
             "four_signal_mid": "App four-signal mix", "six_signal_mid": "App six-signal mix",
         }[value_key]
-        if frame.empty or label not in frame.index or fig.get(value_key) is None:
+        if fig.get(value_key) is None:
+            continue          # an empty key is already a FAIL above
+        if label not in frame.index:
+            # A renamed row would otherwise leave this number unchecked while
+            # the check still passed. The row must be there to prove the value.
+            drift.append(f"{value_key}: no row named '{label}' in the spread table")
             continue
         want = float(frame.loc[label, "spread"])
         if abs(want - float(fig[value_key])) > 0.05:
@@ -254,8 +264,13 @@ def check_figures() -> None:
         years = f"{int(pnl.year.min())}-{int(pnl.year.max())}"
         if fig.get("panel_years") not in (None, years):
             drift.append(f"panel_years says {fig['panel_years']}, the file holds {years}")
-    except Exception:
-        pass
+    except Exception as exc:
+        # Same rule as the spread tables: a panel that will not read leaves the
+        # row and name counts unchecked, so it must fail rather than pass.
+        add("figures", "FAIL",
+            f"data/panel.csv or data/panel_mid.csv will not read ({type(exc).__name__}), "
+            "so the panel counts cannot be checked")
+        return
 
     if drift:
         # A quoted number that is not on its own file is a wrong number, not a
@@ -637,9 +652,17 @@ def main() -> None:
     # the adjusted series is a review item, not a fault. A 10x day is not: the
     # adjusted series already removes splits, so 10x is a reused ticker or a
     # broken adjustment. Those files must never reach a backtest.
+    # A jumpy file matters only if a panel row reads across it. Say which do,
+    # so a reader knows whether the warning touches a published return.
+    jump_in_panel = sorted({t.split(":", 1)[1] for t, _n in jumpy
+                            if t.split(":", 1)[1] in panel_tickers})
     add("prices", "PASS" if not jumpy else "WARN",
-        f"{len(jumpy)} files jump 60% or more on five days or more: "
-        + ", ".join(f"{t}({n})" for t, n in jumpy[:6])
+        (f"{len(jumpy)} files jump 60% or more on five days or more: "
+         + ", ".join(f"{t}({n})" for t, n in jumpy[:6])
+         + (f"; {len(jump_in_panel)} of them are in the research panel "
+            f"({', '.join(jump_in_panel[:4])}), so check a jump against the news "
+            "before trusting that row" if jump_in_panel
+            else "; none of them is in the research panel"))
         if jumpy else "no file jumps 60% or more on five days")
     if huge:
         # Only a jump inside a panel row's return window can hurt a backtest.
@@ -682,7 +705,8 @@ def main() -> None:
         spin_names = []
         for ticker, v in both.items():
             m = pd.concat([complete_month_ends(v["yahoo"]),
-                           complete_month_ends(v["tiingo"])], axis=1).dropna()
+                           complete_month_ends(v["tiingo"])], axis=1,
+                          sort=False).dropna()
             if len(m) < 24:
                 continue
             # A spin-off is paid in shares, and one source adjusts for it while
@@ -691,7 +715,8 @@ def main() -> None:
             # dropped from the correlation and counted here. The check stays
             # strict for every other month.
             daily = pd.concat([v["yahoo"].pct_change(),
-                               v["tiingo"].pct_change()], axis=1).dropna()
+                               v["tiingo"].pct_change()], axis=1,
+                              sort=False).dropna()
             drop_months: set = set()
             if len(daily.columns) == 2:
                 step = daily[(daily.iloc[:, 0] - daily.iloc[:, 1]).abs() > 0.20]
@@ -715,7 +740,7 @@ def main() -> None:
             total = (m.iloc[-1] / m.iloc[0]) - 1
             ay = v["yahoo"].resample("YE").last().pct_change()
             at = v["tiingo"].resample("YE").last().pct_change()
-            jy = pd.concat([ay, at], axis=1).dropna()
+            jy = pd.concat([ay, at], axis=1, sort=False).dropna()
             gaps = (jy.iloc[:, 0] - jy.iloc[:, 1]).abs() if len(jy) else pd.Series(dtype=float)
             checked.append((ticker, float(total.iloc[0] - total.iloc[1]), len(m), c,
                             int((gaps > 0.05).sum()),
@@ -784,7 +809,8 @@ def main() -> None:
         b = raw_close(q, "adjClose")
         if a is None or b is None:
             continue
-        m = pd.concat([complete_month_ends(a), complete_month_ends(b)], axis=1).dropna()
+        m = pd.concat([complete_month_ends(a), complete_month_ends(b)], axis=1,
+                      sort=False).dropna()
         if len(m) < 24:
             continue
         r = m.pct_change(fill_method=None).dropna()
@@ -931,11 +957,34 @@ def main() -> None:
             f"{live_rows} names are marked as current members; the index holds 500")
         peak_y = max(counts, key=counts.get)
         low_y = min(counts, key=counts.get)
+        # Why the count can sit above 505: some rows carry an end date stamped
+        # with the day the file was built, and many of those are old symbols of
+        # a company that still trades under a new one (PCLN is now BKNG). Both
+        # make a name look live long after it left. Name the cause and the count
+        # instead of calling it an approximate date.
+        near = m[(m["end_date"] != "9999-12-31")
+                 & (m["end"] >= TODAY - pd.Timedelta(days=2))
+                 & (m["end"] <= TODAY + pd.Timedelta(days=2))]
+        stamped = sorted(near["ticker"].str.upper().unique())
+        renamed = []
+        try:
+            from ticker_map import resolve
+            renamed = [t for t in stamped if resolve(t) and resolve(t).upper() != t]
+        except Exception as exc:
+            print(f"note: ticker_map not read ({type(exc).__name__}); the rename "
+                  "count is left out", flush=True)
+        reason = ""
+        if stamped:
+            reason = (f"; {len(stamped)} rows are stamped with an end date next to today "
+                      f"({', '.join(stamped[:4])})")
+            if renamed:
+                reason += (f", and {len(renamed)} of those are an old symbol of a company "
+                           f"that still trades ({', '.join(renamed[:4])}), so the list "
+                           "keeps one company twice")
         add("list", "PASS" if max(counts.values()) <= 510 else "WARN",
             f"members per July: {counts[low_y]} in {low_y} to {counts[peak_y]} in {peak_y}; "
-            f"the index holds 500 to 505, so {counts[peak_y] - 505} extra names in {peak_y} "
-            f"come from approximate historical dates, not a doubled current list "
-            f"({live_rows} live)"
+            f"the index holds 500 to 505, so {counts[peak_y] - 505} extra names in {peak_y}"
+            f" ({live_rows} rows marked live){reason}"
             if max(counts.values()) > 510 else
             f"members per July: {counts[low_y]} in {low_y} to {counts[peak_y]} in {peak_y}")
     except Exception as exc:

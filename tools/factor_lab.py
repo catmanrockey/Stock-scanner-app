@@ -36,8 +36,10 @@ FORCED = False
 def freeze_guard(force: bool) -> bool:
     """True when a new search must stop.
 
-    The search is frozen because 2,062 methods were tried and none survived the
-    correction for that many tries. Removing reports/decisions.md lifts the freeze.
+    The search is frozen because none of the methods tried survived the
+    correction for that many tries. The count belongs to method_search.trial_count()
+    and changes when the search changes, so it is not typed here. Removing
+    reports/decisions.md lifts the freeze.
     """
     if force or not DECISIONS.exists():
         return False

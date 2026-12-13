@@ -6,9 +6,13 @@ the test, keeps the bar for "not luck" reachable. The six methods here are the
 standard published ones, not the winners of a search.
 
 Each method holds the best fifth for one year, equal weight, and pays 10 basis
-points a side on the names that change. The report gives the after-cost spread,
-the years beaten, a t statistic over the yearly spreads and a p value adjusted
-for the six tests.
+points a side on the names that change. The report gives two after-cost
+measures, because they answer two questions: the mean of the yearly spreads
+(each year weighted the same) and the compounded spread over all years (the
+one every other report uses). They differ by about half a point here, so both
+are printed and the column names say which is which. It also gives the years
+beaten, a t statistic over the yearly spreads and a p value adjusted for the
+six tests.
 
 Usage:
     python3 tools/preset_methods.py
@@ -131,8 +135,8 @@ def main() -> None:
         "p is one-sided. The normal curve is a little generous with few years, so the "
         "exact t value is shown beside it.",
         "",
-        "| Method | Spread after costs a year | All years | Years beaten | Turnover | t | "
-        "p (normal) | p exact t | p after 6 tests |",
+        "| Method | Mean yearly spread after costs | Compounded, all years | Years beaten | "
+        "Turnover | t | p (normal) | p exact t | p after 6 tests |",
         "|---|---|---|---|---|---|---|---|---|",
     ]
     for _, r in df.iterrows():
@@ -141,15 +145,24 @@ def main() -> None:
             f"{r.beat}/{r.years} | {r.turnover:.0f}% | {r.t:+.2f} | {r.p:.3f} | "
             f"{r.p_t:.3f} | {r.p_adj:.3f} |")
     searched = searched_methods()
+    # Name the spread that is actually the largest, and the one with the best t.
+    # A hard-coded sentence said the four-signal mix had the weaker t while the
+    # table showed it had the strongest, so the text contradicted the numbers.
+    widest = df.sort_values("all_years", ascending=False).iloc[0]
     lines += [
         "",
         f"Steadiest on this short list (highest t): **{best.method}**, "
-        f"{best.net_spread:+.1f} points a year after costs, t {best.t:+.2f}, "
+        f"{best.net_spread:+.1f} points of mean yearly spread after costs "
+        f"({best.all_years:+.1f} compounded), t {best.t:+.2f}, "
         f"p {best.p:.3f} by the normal curve and {best.p_t:.3f} by exact t, which becomes "
         f"{best.p_adj:.3f} after six tests.",
         "",
-        "Highest t is not the same as the biggest spread. The four-signal mix has the "
-        "larger spread and the weaker t, so it is not the best on both counts.",
+        (f"The widest compounded spread is the same method, **{widest.method}** at "
+         f"{widest.all_years:+.1f} points: on this short list the steadiest row and the "
+         f"widest row are the same row." if widest.method == best.method else
+         f"Highest t is not the same as the widest spread: the best t is **{best.method}** "
+         f"at {best.all_years:+.1f} points compounded, while the widest is "
+         f"**{widest.method}** at {widest.all_years:+.1f}."),
         "",
         "A p after correction above 0.05 means the result could be luck even on this "
         f"short list. Six tests is a far lower bar than the {searched:,}-method grid, but the "

@@ -14,8 +14,19 @@ cache/news_*.json
 # must never be committed by the cache/ add in a workflow.
 cache/*.part
 
+# Freshness stamps and one-off search pages are cache state, not data. The file
+# they describe is still used, and sec_get refetches when a stamp is missing.
+cache/*.date
+cache/companysearch_*.xml
+cache/company_tickers_exchange.json
+
 # Logs change on every run, so tracking them keeps the tree dirty.
 logs/
+
+# One panel, one file. The build writes data/panel.csv; an older build also wrote
+# data/panel_hf.csv, and committing both kept two identical 3.1 MB files. This
+# line stops the old build from adding the copy back.
+data/panel_hf.csv
 
 # Local secrets
 .env
@@ -23,3 +34,7 @@ logs/
 # Research frames cache
 /tmp/panel_frames/
 holdings.json
+
+# Python bytecode is rebuilt, never shipped
+__pycache__/
+*.pyc

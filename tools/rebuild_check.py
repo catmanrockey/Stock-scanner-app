@@ -11,7 +11,7 @@ rows both hold and prints:
   a comparison of two different name sets.
 
 Usage:
-    python3 tools/rebuild_check.py /tmp/panel_hf_test.csv
+    python3 tools/rebuild_check.py /tmp/panel_test.csv
 """
 import sys
 from pathlib import Path
@@ -49,7 +49,7 @@ def frozen_spread(d: pd.DataFrame, floor: int | None = None) -> dict | None:
 
 
 def main() -> None:
-    new_path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("/tmp/panel_hf_test.csv")
+    new_path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("/tmp/panel_test.csv")
     old = pd.read_csv(OLD)
     new = pd.read_csv(new_path)
     old["ticker"] = old["ticker"].str.upper()

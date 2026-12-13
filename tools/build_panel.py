@@ -742,10 +742,9 @@ def main() -> None:
             print(f"facts layer not loaded ({type(exc).__name__}: {exc}); the frames path "
                   "is used for every row")
             fs = None
-    # An offline rebuild must never overwrite the saved panel, which the record
-    # is built on. Without --out it gets its own file.
-    out_path = Path(args.out) if args.out else (OUT if args.facts != "hf"
-                                                else ROOT / "data" / "panel_hf.csv")
+    # One panel, one file: the facts layer is the adopted source, so its rebuild
+    # writes the panel itself. --out makes a scratch copy that cannot touch it.
+    out_path = Path(args.out) if args.out else OUT
     sources: dict[str, int] = {}
 
     prices = {}
@@ -959,6 +958,19 @@ def main() -> None:
     if sources:
         print("rows by source: " + ", ".join(f"{k} {v}" for k, v in
                                               sorted(sources.items(), key=lambda kv: -kv[1])))
+    if not df.empty and "accruals" in df.columns:
+        # Accruals are earnings minus operating cash flow over assets, so the
+        # value sits between -1 and +1 for any real balance sheet. A row outside
+        # that range has assets near zero (MDT 2015, LIN 2018, AMCR 2019: merger
+        # years with a placeholder share count). Its ROA, cash-flow and accrual
+        # signals are all junk, so the row goes instead of being clipped.
+        bad = df["accruals"].notna() & ~df["accruals"].between(-1.0, 1.0)
+        if bad.any():
+            gone = ", ".join(f"{t} {y}" for t, y in zip(df.loc[bad, "ticker"],
+                                                    df.loc[bad, "year"]))
+            print(f"dropped {int(bad.sum())} rows with an unusable balance sheet "
+                  f"(accruals outside -1 to +1): {gone}")
+            df = df.loc[~bad].reset_index(drop=True)
     if not args.no_write and not df.empty:
         out_path.parent.mkdir(parents=True, exist_ok=True)
         df.to_csv(out_path, index=False)

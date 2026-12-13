@@ -1,6 +1,6 @@
 # Point-in-time check
 
-Run 2026-12-13 19:24. Read 40 cached companyfacts files, 0 unreadable.
+Run 2026-12-13 21:23. Read 40 cached companyfacts files, 0 unreadable.
 
 The app shows the value from the latest filing, because that is what a live screen sees today. A backtest wants the value from the first filing, which is all an investor could read at the time. This check compares the two for every fiscal year it can.
 

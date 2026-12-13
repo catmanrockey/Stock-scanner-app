@@ -1,12 +1,12 @@
 # Data check
 
-Run 2026-12-13 19:43. 50 pass, 4 warn, 0 fail.
+Run 2026-12-13 21:27. 50 pass, 4 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
 | prices | PASS | 1475 files read, 0 with duplicate dates |
 | prices | PASS | 0 files hold a zero or negative price |
-| prices | WARN | 14 files jump 60% or more on five days or more: yahoo:CHRD(7), yahoo:CYN(6), yahoo:PARA(5), yahoo:SRPT(5), yahoo:SUNE(15), tiingo:CHK(5) |
+| prices | WARN | 14 files jump 60% or more on five days or more: yahoo:CHRD(7), yahoo:CYN(6), yahoo:PARA(5), yahoo:SRPT(5), yahoo:SUNE(15), tiingo:CHK(5); 1 of them are in the research panel (GME), so check a jump against the news before trusting that row |
 | prices | PASS | 6 files move more than 10x in one day, which is a split or a reused ticker, not a return: yahoo:CHRD 257x on 2020-11-20, yahoo:SPWR 42x on 2026-11-18, tiingo:CHK 26x on 2024-10-04, tiingo:CPWR 299x on 2017-05-16; none of them is in the research panel |
 | prices | PASS | 5 files where the adjusted close is a clean reverse split (CHK 200x, MI 4000x, NBR 50x, STI 50x, WIN 200x); the ratio ends at 1.0 in each, so the adjustment is right |
 | prices | PASS | no file has a split factor that is not a clean step |
@@ -28,12 +28,12 @@ Run 2026-12-13 19:43. 50 pass, 4 warn, 0 fail.
 | list | PASS | 0 rows without a valid date |
 | list | PASS | 0 repeated tickers (), 10 rows without a CIK |
 | list | PASS | 503 names are marked as current members; the index holds 500 |
-| list | WARN | members per July: 497 in 2010 to 525 in 2019; the index holds 500 to 505, so 20 extra names in 2019 come from approximate historical dates, not a doubled current list (503 live) |
-| panel x2 | PASS | 2,572 mid-cap rows, 428 names, 0 duplicate (ticker, year) |
+| list | WARN | members per July: 497 in 2010 to 524 in 2019; the index holds 500 to 505, so 19 extra names in 2019 (503 rows marked live); 18 rows are stamped with an end date next to today (ACT, BUD, CCR, CDAY) |
+| panel x2 | PASS | 2,571 mid-cap rows, 427 names, 0 duplicate (ticker, year) |
 | panel x2 | PASS | every banded signal is inside its band |
-| panel | PASS | 6,824 rows, 659 names, 0 duplicate (ticker, year) |
-| panel | WARN | covers 6,824 of 8,258 member-years (83%): the rest have no price window or no filing tag |
-| panel | PASS | 6,824 forward returns, -79.2% to +839.8% |
+| panel | PASS | 6,844 rows, 655 names, 0 duplicate (ticker, year) |
+| panel | WARN | covers 6,844 of 8,244 member-years (83%): the rest have no price window or no filing tag |
+| panel | PASS | 6,844 forward returns, -79.2% to +839.8% |
 | panel | PASS | signals inside their stated units |
 | panel | PASS | every banded signal is inside its band |
 | panel | PASS | every row covers its 12-month window |
@@ -43,7 +43,7 @@ Run 2026-12-13 19:43. 50 pass, 4 warn, 0 fail.
 | sec | PASS | 1524 cached filings, 1 of the first 5 parsed a balance sheet |
 | app | PASS | filing metrics on 3 cached names: altman_z 2/3, ohlson_o 2/3, gp_assets_pct 2/3 |
 | weights | PASS | 14 signals, and one frozen four-signal mix the same in 3 files |
-| sources | PASS | 1048 Yahoo names, 1524 SEC files, 6824 panel rows; thin signals: facts_source, shares_basis |
+| sources | PASS | 1048 Yahoo names, 1524 SEC files, 6844 panel rows; thin signals: facts_source, shares_basis |
 | scans | PASS | 1 scan, all readable, row counts match |
 | scan cols | WARN | 2026-12-13_041311_manual.csv.gz has no Accruals %; the frozen method cannot be scored from it. A new scan will carry the column. |
 | fscore | PASS | 3 hand-worked companies: all nine passes each rule, and the ROA and gross-margin traps each cost one point |

@@ -7,8 +7,10 @@ unless the winner survives three checks:
 
   1. Bootstrap: resample the years with replacement and see how often the
      compounded spread is still above zero.
-  2. Deflated Sharpe: the winner's Sharpe, reduced by the fact that 2,062
-     methods were tried. Bailey and Lopez de Prado (2014) give the formula.
+  2. Deflated Sharpe: the winner's Sharpe, reduced by the number of methods the
+     search actually tried (3,325 on the current search; the tool counts it at
+     run time and prints the count). Bailey and Lopez de Prado (2014) give the
+     formula.
   3. Walk-forward: pick the weights on old years only, then trade the next years
      with those frozen weights. Repeat with a later split.
 
