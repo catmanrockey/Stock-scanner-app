@@ -217,6 +217,22 @@ def check_scans() -> None:
     add("scans", "PASS" if ok else "FAIL", message)
 
 
+def check_sources() -> None:
+    """A core saved source must not be empty, and the report must exist."""
+    import importlib.util
+
+    try:
+        spec = importlib.util.spec_from_file_location("source_coverage_chk",
+                                                      ROOT / "tools" / "source_coverage.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        ok, message = mod.check()
+    except Exception as exc:
+        add("sources", "WARN", f"the source check did not run: {type(exc).__name__}: {exc}")
+        return
+    add("sources", "PASS" if ok else "FAIL", message)
+
+
 def main() -> None:
     # ---------------------------------------------------------------- prices
     files = sorted(glob.glob(str(CACHE / "daily_*.csv"))) + \
@@ -520,6 +536,9 @@ def main() -> None:
 
     # ------------------------------------------------------ one copy of each mix
     check_weights()
+
+    # ---------------------------------------------------- every saved source
+    check_sources()
 
     # ------------------------------------------------------- every saved scan
     check_scans()

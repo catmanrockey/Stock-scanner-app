@@ -7004,7 +7004,7 @@ if "scan_df" in st.session_state:
         st.caption(f"**Saved data in the repo** — {data_line}. The daily update refreshes "
                    "these files.")
 
-    tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8, tab9, tab10, tab11 = st.tabs([
+    tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8, tab9, tab10, tab11, tab12 = st.tabs([
         "🏆 Top 10",
         "💎 Core Quality",
         "⚡ Tactical",
@@ -7016,6 +7016,7 @@ if "scan_df" in st.session_state:
         "🏛️ The Whole Record",
         "📰 New Filings",
         "🧩 Build Your Screen",
+        "📊 My Backtest",
     ])
 
     with tab8:
@@ -7034,6 +7035,13 @@ if "scan_df" in st.session_state:
             st.info("The screen builder is missing (tools/screen_ui.py).")
         else:
             helper.render_screen_builder(df)
+
+    with tab12:
+        helper = _helper("backtest_ui")
+        if helper is None:
+            st.info("The backtest page is missing (tools/backtest_ui.py).")
+        else:
+            helper.render_backtest_lab()
 
     with tab1:
         c_bz, c_div = st.columns([1, 2])
@@ -7219,6 +7227,12 @@ if "scan_df" in st.session_state:
 
     with tab7:
         st.subheader("🕒 Scan History & Accuracy Scorecard")
+        coverage = _helper("source_coverage")
+        if coverage is not None:
+            with st.expander("📚 What data this scan could read", expanded=False):
+                st.dataframe(coverage.scan_fill(df), width="stretch", hide_index=True)
+                st.caption("A blank field is a gap in the saved data, not a zero. Every saved "
+                           "source and its fill rate is in reports/sources.md.")
         render_scan_changes()
         st.caption("Compare past scan buy/sell prices against current market data to verify valuation accuracy.")
         c_save, c_ref = st.columns([1, 1])

@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-13 04:14. 24 pass, 7 warn, 0 fail.
+Run 2026-12-13 04:24. 25 pass, 7 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -33,5 +33,6 @@ Run 2026-12-13 04:14. 24 pass, 7 warn, 0 fail.
 | sec | PASS | 516 cached companyfacts files, 1 parsed for the balance sheet |
 | app | PASS | filing metrics on 3 cached names: altman_z 3/3, ohlson_o 3/3, gp_assets_pct 3/3 |
 | weights | PASS | 14 signals, and one frozen four-signal mix the same in 3 files |
+| sources | PASS | 1046 Yahoo names, 516 SEC files, 4731 panel rows |
 | scans | PASS | 1 scan, all readable, row counts match |
 | figures | PASS | 40 headline numbers, all filled, from 11 files |

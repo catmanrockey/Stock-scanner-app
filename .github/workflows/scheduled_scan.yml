@@ -77,6 +77,7 @@ jobs:
           python tools/build_figures.py
           python tools/record_report.py
           python tools/scan_archive.py
+          python tools/source_coverage.py
 
       # The runner disk is thrown away after each run, so the scan history, the
       # "already alerted today" list and the scorecard must go back into the repo
@@ -89,7 +90,7 @@ jobs:
           for f in cache/scan_log.csv cache/sell_log.csv cache/alerted_*.txt \
                    cache/scans reports/alerts.md reports/alerts.csv data/figures.json \
                    data/record.json reports/figures.md reports/record.md \
-                   reports/scans.md; do
+                   reports/scans.md reports/sources.md; do
             [ -e "$f" ] && git add "$f"
           done
           if git diff --staged --quiet; then
