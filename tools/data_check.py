@@ -347,6 +347,18 @@ def main() -> None:
     except Exception as exc:
         add("list", "FAIL", f"could not read the file: {exc}")
 
+    # --------------------------------------------------------------- mid panel
+    # The mid-cap panel is a second test universe. A name that appears twice in
+    # one year doubles its weight, and that bug went unseen until 2026-12-13.
+    try:
+        mp = pd.read_csv(DATA / "panel_mid.csv")
+        mdup = int(mp.duplicated(["ticker", "year"]).sum())
+        add("panel x2", "PASS" if mdup == 0 else "FAIL",
+            f"{len(mp):,} mid-cap rows, {mp.ticker.nunique()} names, "
+            f"{mdup} duplicate (ticker, year)")
+    except Exception as exc:
+        add("panel x2", "FAIL", f"could not read the mid-cap panel: {exc}")
+
     # ---------------------------------------------------------------- panel
     try:
         p = pd.read_csv(DATA / "panel.csv")

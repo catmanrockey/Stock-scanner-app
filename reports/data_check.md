@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-13 02:20. 21 pass, 7 warn, 0 fail.
+Run 2026-12-13 02:22. 22 pass, 7 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -25,6 +25,7 @@ Run 2026-12-13 02:20. 21 pass, 7 warn, 0 fail.
 | list | PASS | 0 repeated tickers (), 25 rows without a CIK |
 | list | PASS | 503 names are marked as current members; the index holds 500 |
 | list | WARN | members per July: 495 to 525 |
+| panel x2 | PASS | 2,576 mid-cap rows, 429 names, 0 duplicate (ticker, year) |
 | panel | PASS | 4,731 rows, 522 names, 0 duplicate (ticker, year) |
 | panel | PASS | forward return -77.1% to +839.8% |
 | panel | PASS | signals inside their stated units |
