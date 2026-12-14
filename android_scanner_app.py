@@ -2695,6 +2695,149 @@ def analyze_single_ticker(ticker: str, cik_map: dict, meta_map: dict | None = No
         time.sleep(0.15)
     return res
 
+
+def _as_float(value) -> float:
+    """A number, or NaN. A word such as N/A becomes NaN, never 0."""
+    try:
+        out = float(value)
+    except (TypeError, ValueError):
+        return float("nan")
+    return out if np.isfinite(out) else float("nan")
+
+
+def render_ticker_list(tickers: list[str], limit: int = 12) -> None:
+    """Audit a pasted list and rank it. One row a name, the same tests as one audit.
+
+    The limit is real. Each name reads its SEC filings, so a long list takes
+    minutes and the SEC treats a burst of requests as abuse. Names past the limit
+    are named on the page, not dropped in silence. For a wider list, use the wide
+    screen below: it holds every name the free data covers, and hands its best 12
+    to this function.
+    """
+    names: list[str] = []
+    for raw in tickers:
+        sym = str(raw).strip().upper().replace(".", "-")
+        if sym and sym not in names:
+            names.append(sym)
+    over = names[limit:]
+    names = names[:limit]
+    if not names:
+        st.info("No ticker in the box.")
+        return
+    cik_map = load_sec_cik_map()
+    rows: list[dict] = []
+    failed: list[str] = []
+    started = time.time()
+    bar = st.progress(0.0, text=f"Auditing {len(names)} names…")
+    for i, sym in enumerate(names, 1):
+        res = None
+        try:
+            res = analyze_single_ticker(sym, cik_map, pace=True)
+        except Exception as exc:          # one bad name must not stop the list
+            _swallow("list_audit", exc)
+        if not res:
+            failed.append(sym)
+        else:
+            rows.append({
+                "Ticker": sym,
+                "Company": res.get("Company", ""),
+                "Score": _as_float(res.get("Composite Score")),
+                "Bucket": res.get("Bucket", ""),
+                "Test Record": res.get("Test Record", ""),
+                "Price": res.get("Price"),
+                "Buy / Stop": res.get("Safe Buy / Stop"),
+                "Status": res.get("Status", ""),
+                "ROE %": _as_float(res.get("ROE %")),
+                "3Y Rev Growth %": _as_float(res.get("3Y Revenue Growth %")),
+                "Institutional /20": _as_float(res.get("Inst Pts (/20)")),
+                "Strategy /12": _as_float(res.get("Strat Pts (/12)")),
+                "Evidence %": _as_float(res.get("Evidence Coverage %")),
+            })
+        bar.progress(i / len(names), text=f"Audited {i} of {len(names)}: {sym}")
+    bar.empty()
+    took = time.time() - started
+    if not rows:
+        st.error("No name in the list could be audited. Check the symbols: "
+                 + ", ".join(failed) + ".")
+        return
+    board = pd.DataFrame(rows).sort_values("Score", ascending=False, na_position="last")
+    board.insert(0, "Rank", range(1, len(board) + 1))
+    st.markdown(f"#### {len(board)} names, ranked by the same score a single audit shows")
+    st.dataframe(board, width="stretch", hide_index=True)
+    st.caption(f"Audited {len(board)} of {len(names)} names in {took:.0f} seconds. The score is "
+               "the 0-100 score of one audit, with the same tests. A blank cell means the "
+               "data was not found, not that the value is zero.")
+    if failed:
+        st.warning(f"No audit for {len(failed)} name(s): {', '.join(failed)}. The symbol may "
+                   "be wrong, or the filing and price data may be missing.")
+    if over:
+        st.info(f"{len(over)} name(s) past the limit of {limit} were not audited: "
+                f"{', '.join(over)}. Paste them next.")
+
+
+WIDE_SCREEN_PATH = Path(__file__).with_name("data") / "wide_screen.csv"
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def wide_screen_frame() -> pd.DataFrame | None:
+    """The wide screen: one row a ticker, a blank cell where a free source had nothing."""
+    try:
+        return pd.read_csv(WIDE_SCREEN_PATH)
+    except (OSError, ValueError) as exc:
+        _swallow("wide_screen_read", exc)
+        return None
+
+
+def render_wide_screen() -> None:
+    """Screen every name the free data covers, then audit the best few in full."""
+    with st.container(border=True):
+        st.subheader("🧮 Wide Screen (every name the free data covers)")
+        frame = wide_screen_frame()
+        if frame is None or frame.empty:
+            st.caption("No wide screen file yet. Build it once with "
+                       "`python3 tools/wide_screen.py --build`.")
+            return
+        priced = int(frame["price"].notna().sum())
+        facts = int(frame["revenue"].notna().sum())
+        ratios = int(frame["pe"].notna().sum())
+        st.caption(f"{len(frame):,} tickers in the file. {facts:,} have an annual revenue, "
+                   f"{priced:,} have a last price, and {ratios:,} have a P/E. A blank cell is "
+                   "a gap in the free data, not a zero. The file and its build rules are in "
+                   "reports/wide_screen.md.")
+        c1, c2, c3, c4 = st.columns(4)
+        need_price = c1.checkbox("Only names with a price", value=True, key="ws_price")
+        min_rev = c2.number_input("Revenue at least ($m)", min_value=0, value=100, step=50,
+                                  key="ws_rev")
+        min_roe = c3.number_input("ROE at least (%)", min_value=None, value=0.0, step=1.0,
+                                  key="ws_roe")
+        max_pe = c4.number_input("P/E at most (0 = any)", min_value=0.0, value=0.0, step=5.0,
+                                 key="ws_pe")
+        keep = frame
+        if need_price:
+            keep = keep[keep["price"].notna()]
+        if min_rev:
+            keep = keep[keep["revenue"] >= float(min_rev) * 1_000_000]
+        if min_roe:
+            keep = keep[keep["roe"] >= float(min_roe)]
+        if max_pe:
+            keep = keep[(keep["pe"] > 0) & (keep["pe"] <= float(max_pe))]
+        keep = keep.sort_values(["net_margin", "roe"], ascending=False)
+        st.write(f"**{len(keep):,} names pass these limits.**")
+        if keep.empty:
+            st.caption("Loosen a limit to see names. The file holds only what the free "
+                       "sources answer, so a tight limit can leave nothing.")
+            return
+        cols = ["ticker", "name", "price", "pe", "revenue", "rev_growth", "net_margin",
+                "roe", "mom12_1", "as_of"]
+        st.dataframe(keep.head(50)[cols], width="stretch", hide_index=True)
+        st.caption("The first 50 rows, sorted by net margin. Revenue is in dollars. `mom12_1` "
+                   "is the 12-1 price momentum in percent, and `as_of` is the date of the last "
+                   "close. The sort is a reading order, not a recommendation.")
+        top = [str(t) for t in keep["ticker"].head(12)]
+        st.caption(f"The first 12 in this order: {', '.join(top)}.")
+        if st.button("Audit these 12 in full", key="ws_audit"):
+            render_ticker_list(top)
+
 # ==============================================================================
 # 5. NOTIFICATION ENGINE (NTFY PUSH + GMAIL EMAIL + EXCEL ATTACHMENT)
 # ==============================================================================
@@ -6027,6 +6170,8 @@ with st.container(border=True):
                             st.markdown(f"- [{item['title']}]({item['link']}) — {when}")
                         st.caption(f"Read at {feed['fetched']} UTC. The answer is cached for 24 "
                                    "hours, so a page refresh asks the feed again only once a day.")
+
+render_wide_screen()
 
 with st.expander("🔔 Phone & Email Alert Settings", expanded=False):
     st.markdown("**Option A — Instant Phone Push (Zero Login Needed)**")
