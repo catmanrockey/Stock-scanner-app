@@ -2,6 +2,9 @@ streamlit>=1.35.0
 yfinance>=0.2.40
 pandas>=2.0.0
 numpy>=1.24.0
+# The facts layer reads cache/hf_slim.parquet. Without this the import fails, and
+# build_panel catches that and writes a frames-only panel over data/panel.csv.
+pyarrow>=14.0
 openpyxl>=3.1.2
 finvizfinance>=0.14.7
 requests>=2.31.0

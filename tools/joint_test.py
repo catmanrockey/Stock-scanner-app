@@ -24,8 +24,6 @@ REPORT = ROOT / "reports" / "joint_test.md"
 SPLIT = 2017
 
 
-def load(path: Path) -> pd.DataFrame:
-    return pd.read_csv(path)
 
 
 def spread_on(ms, d: pd.DataFrame, weights: dict) -> tuple[float, int] | None:
@@ -47,8 +45,12 @@ def main() -> None:
     lab = importlib.util.module_from_spec(spec2)
     spec2.loader.exec_module(lab)
 
-    big = load(ms.PANEL)
-    mid = load(ROOT / "data" / "panel_mid.csv")
+    # Read both panels through method_search.load, which drops a row with no
+    # forward return and applies the shared clip table. A plain read_csv here
+    # scored an unclipped earnings yield, so the same method showed one spread
+    # in factor_lab.md and another in this report.
+    big = ms.load(ms.PANEL)
+    mid = ms.load(ROOT / "data" / "panel_mid.csv")
 
     names = list(ms.SIGNALS)
     combos = ([(n,) for n in names]

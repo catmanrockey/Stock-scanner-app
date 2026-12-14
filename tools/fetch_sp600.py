@@ -12,6 +12,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from source_inventory import save_csv  # writes through .part, then renames
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "sp600_membership.csv"
 URL = "https://en.wikipedia.org/wiki/List_of_S%26P_600_companies"
@@ -38,7 +40,7 @@ def main() -> None:
         })
     df = pd.DataFrame(rows).drop_duplicates(subset="ticker")
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    df.to_csv(OUT, index=False)
+    save_csv(df, OUT, index=False)
     print(f"wrote {OUT.relative_to(ROOT)}: {len(df)} members, {df.cik.ne('').sum()} with a CIK")
 
 

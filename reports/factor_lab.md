@@ -33,11 +33,11 @@ combinations, the correction is severe: a top result needs a t near 4 to survive
 | Quality (ROA + gross profit) | +0.7 pts | 7/16 | -0.7 | +2.2 | 31% | +0.26 | 0.399 | 1.000 | - |
 | Quality minus Junk (AQR): profit, safety | +0.6 pts | 8/16 | +3.3 | -1.7 | 41% | +0.35 | 0.363 | 1.000 | - |
 | Barra-style value (B/P, E/P, S/Y) | +0.4 pts | 8/16 | +0.8 | +0.2 | 41% | +0.56 | 0.289 | 1.000 | - |
+| App six-signal mix | +0.2 pts | 9/16 | +0.9 | -0.2 | 56% | +0.39 | 0.349 | 1.000 | - |
 | Fama-French value (B/M) | +0.2 pts | 7/16 | +0.1 | +0.4 | 27% | +0.51 | 0.304 | 1.000 | - |
-| App six-signal mix | +0.1 pts | 9/16 | +0.9 | -0.3 | 56% | +0.35 | 0.365 | 1.000 | - |
 | Magic Formula (Greenblatt): EBIT/EV + ROC | -0.3 pts | 8/16 | +0.0 | -0.5 | 38% | -0.13 | 0.552 | 1.000 | - |
 | Fama-French profitability (RMW) | -1.1 pts | 8/16 | -0.3 | -1.9 | 26% | -0.53 | 0.703 | 1.000 | - |
-| Piotroski F-score value | -1.4 pts | 7/16 | -0.8 | -1.8 | 67% | -0.25 | 0.600 | 1.000 | - |
+| Piotroski F-score value | -1.4 pts | 7/16 | -0.7 | -1.8 | 67% | -0.21 | 0.582 | 1.000 | - |
 | Fama-French momentum (UMD) | -2.1 pts | 6/16 | -2.7 | -1.3 | 85% | -1.03 | 0.848 | 1.000 | - |
 | 52-week high momentum (George-Hwang) | -2.7 pts | 6/16 | -2.9 | -2.2 | 83% | -1.47 | 0.929 | 1.000 | - |
 | Low volatility (Baker-Bradley-Wurgler) | -2.8 pts | 7/16 | -1.7 | -3.8 | 44% | -1.15 | 0.874 | 1.000 | - |

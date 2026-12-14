@@ -12,7 +12,7 @@ The page imports it. Nothing here calls Streamlit or reads a file.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, asdict, field
+from dataclasses import dataclass, field
 
 import numpy as np
 import pandas as pd
@@ -83,7 +83,6 @@ FAIR_VALUE_GROWTH_MIN = -0.05
 FAIR_VALUE_GROWTH_MAX = 0.15
 # A live sector median P/E needs enough names to be a median, not one outlier.
 MIN_SECTOR_PE_NAMES = 5
-FINANCIAL_GROWTH_TARGET = 0.070  # 7.0% Financial EPS/BVPS growth bar
 FINANCIAL_MOS = 0.85  # 15% Financial Margin of Safety
 FINANCIAL_SMALL_MOS = 0.82
 GATE_PENALTY = 0.70
@@ -746,7 +745,6 @@ def _balance_sheet_test(f: Fundamentals, ctx: dict):
 
 
 def _score_financial(f: Fundamentals):
-    price = _num(f.price)
     eps, bvps, norm_roe = _financial_eps(f)
     pe_val, pb_val = f.pe_val(), f.pb_val()
     de = _num(f.de_ratio)
@@ -850,15 +848,12 @@ def _value_quality_test(f: Fundamentals):
 
 
 def _score_nonfinancial(f: Fundamentals, sector_pe=None):
-    price = _num(f.price)
     roe = _num(f.roe)
     roa = _num(f.roa)
     fcf = _num(f.fcf)
     ni = _num(f.net_income)
-    shares = _num(f.shares_out)
     ebitda = _num(f.ebitda)
     pe_val, pb_val = f.pe_val(), f.pb_val()
-    target = _num(f.analyst_target, 0.0)
 
     fv = fair_value_methods(f, sector_pe)
     fair_val = fv["median"]
@@ -1261,8 +1256,6 @@ def _check() -> int:
     print("Score assembly: all 16 tests at 2 -> 100.0")
     saved = _score_nonfinancial
     try:
-        _score_nonfinancial_ = saved
-
         def fake(f2, sector_pe=None):
             return dict(tests={k: 2 for k in TEST_NAMES}, gates=[], fair_val=100.0,
                         roic_spread=15.0, fcf_conv=1.2, moat_count=4, is_core=True,

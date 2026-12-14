@@ -46,6 +46,32 @@ def growth(values) -> float:
     return float(np.prod(v) ** (1 / len(v)) - 1)
 
 
+def index_gap() -> float | None:
+    """The frozen mix's gap over the index fund, read from factor_lab.md.
+
+    The paragraph below used to type "about +5.7 points a year". The panel is
+    rebuilt and the gap moved to +3.6, so the number is read from the report
+    that measures it, and left out when that report has no row.
+    """
+    try:
+        section = (ROOT / "reports" / "factor_lab.md").read_text().split(
+            "## Against the index fund itself")[1]
+    except (OSError, IndexError):
+        return None
+    # Read inside that section only: the same method name also heads a row in the
+    # test grid, and its last cell there is the rank IC, not a gap.
+    for line in section.splitlines():
+        if line.startswith("| App four-signal mix |"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|") if c.strip().endswith("pts")]
+            if not cells:
+                return None
+            try:
+                return float(cells[-1].replace("pts", "").strip().lstrip("+"))
+            except ValueError:
+                return None
+    return None
+
+
 def missing_rows(d: pd.DataFrame, members: pd.DataFrame) -> dict[int, list[str]]:
     """{year: tickers that left during that holding year with no panel row}.
 
@@ -86,6 +112,7 @@ def main() -> None:
     with_file = sum(1 for names in missing.values() for t in names
                     if any(ms.ROOT.glob(f"cache/*_{t}.csv")))
     no_file = total_missing - with_file
+    gap = index_gap()
 
     lines = ["# What the missing delisted names do to the answer", "",
              f"{total_missing} member-years are missing from the panel.",
@@ -131,11 +158,13 @@ def main() -> None:
               "that spread as a fact until the rows are filled. A name is counted in one holding",
               "year only: the year it left.",
               "",
-              "The gap over the index fund is not affected the same way, because the index return",
-              "comes from the published factor file, not from our panel. That gap (about +5.7 points",
-              "a year for the four-signal mix) is still an upper bound: the basket can only hold",
-              "names that have a price file, so a name that failed and vanished is never bought.",
-              "",
+                            "The gap over the index fund is not affected the same way, because the index return",
+              "comes from the published factor file, not from our panel. That gap"
+              + (f" ({gap:+.1f} points a year for the four-signal mix, from reports/factor_lab.md)"
+                 if gap is not None else " (the four-signal mix against the index fund, in"
+                 " reports/factor_lab.md)")
+              + " is still an upper bound: the basket can only hold",
+              "names that have a price file, so a name that failed and vanished is never bought.", "",
               "The -30% case is probably too harsh for the whole set. The membership list does",
               "not say why each name left. A takeover usually pays a premium, so the truth sits",
               "between the first row and the middle row; treat the middle row as a range, not a number.",

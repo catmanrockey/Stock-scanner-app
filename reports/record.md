@@ -1,8 +1,8 @@
 # The whole record
 
-Written 2026-12-14 00:39 UTC by `tools/record_report.py`.
+Written 2026-12-14 02:04 UTC by `tools/record_report.py`.
 
-We tested 3,325 ways to rank stocks on 6,880 company-years. One method is frozen for the forward record: the four-signal mix. After costs it beat the average member of the index by a few points a year. It is not a proven edge. The deflated Sharpe fails, the walk-forward test passed in 1 of 2 windows, and the alpha against a simple factor mix is +3.1% a year with t +1.23, which is inside the noise. The point of this page is that you can see all of that, not just the good part.
+We tested 3,325 ways to rank stocks on 6,880 company-years. One method is frozen for the forward record: the four-signal mix. After costs it beat the average member of the index by a few points a year. It is not a proven edge. The deflated Sharpe fails, the walk-forward test passed in 0 of 2 windows, and the alpha against a simple factor mix is +3.1% a year with t +1.23, which is inside the noise. The point of this page is that you can see all of that, not just the good part.
 
 ## The frozen method, year by year
 
@@ -29,18 +29,20 @@ Each year's spread below is after costs: the basket return minus 10 basis points
 | 2024 | +4.9% | +12.0% | -7.2 pts | no |
 | 2025 | +52.8% | +26.2% | +26.4 pts | yes |
 
-All years together: **+2.5 points a year** after costs, 8/16 years beaten. On mid-caps the same mix gives **+0.2 points**.
+All years together: **+2.5 points a year** after costs, 8/16 years beaten. On mid-caps the same mix gives **-1.2 points**.
 
 Each row is one year's return, so the rows do not add up. The all-years figure compounds the yearly returns, which is why it is smaller than the average row.
 
 ## The checks
 
+The first two rows test the winner of the search, which is not always the frozen mix; the row name says so. The walk-forward rows refit the four signals, so they test a refit, not the frozen mix.
+
 | Check | Result | What it found |
 |---|---|---|
-| Bootstrap of the yearly spread, 2,000 draws | fail | 93% of resamples keep the winner above zero, and the range is -0.4 to +5.3 points a year. |
-| Walk-forward, weights frozen on old years | fail | passed in 0 of 2 windows. With pooled ranks (2017-2020 +0.8 points, 2/4 years; 2021-2025 +3.8 points, 2/5 years). Ranking each year on its own gives 0 of 2 (2017-2020 -1.5 points, 2/4 years; 2021-2025 -4.0 points, 3/5 years). One of the two windows fails either way, so the out-of-sample test is not passed. |
-| Deflated Sharpe, after every method tried | fail | With 3,325 methods counted, the bar is a Sharpe of 0.71. The winner reaches 0.38, so the deflated score is 13%, below the 95% bar. |
-| Sector-neutral ranking | pass | the sector rank scored +0.98 points a year against +0.26 for the whole-index rank (11/16 against 9/16 years beaten), so ranking inside sectors won by 0.72 points. The app ranks across the whole index, which this test does not ask it to change. |
+| Bootstrap of the yearly spread (search winner), 2,000 draws | fail | 94% of resamples keep the winner above zero, and the range is -0.3 to +5.3 points a year. |
+| Walk-forward, weights frozen on old years | fail | passed in 0 of 2 windows. With pooled ranks (2017-2020 +0.8 points, 2/4 years; 2021-2025 +3.8 points, 2/5 years). Ranking each year on its own gives 0 of 2 (2017-2020 -1.5 points, 2/4 years; 2021-2025 -0.7 points, 2/5 years). One of the two windows fails either way, so the out-of-sample test is not passed. |
+| Deflated Sharpe of the search winner, after every method tried | fail | With 3,325 methods counted, the bar is a Sharpe of 0.71. The winner reaches 0.39, so the deflated score is 13%, below the 95% bar. |
+| Sector-neutral ranking | pass | the sector rank scored +0.99 points a year against +0.33 for the whole-index rank (11/16 against 9/16 years beaten), so ranking inside sectors won by 0.66 points. The app ranks across the whole index, which this test does not ask it to change. |
 | Survivorship: the names that left the index | pass | with the missing names left out the spread is +2.5 points a year, 8/16 years. With every missing name counted as a total loss it is +10.0 points, 14/16 years. Counting the failures makes the result larger, not smaller. |
 
 2 of 5 checks pass. That is why this is sold as a research tool with a visible record, not as a signal service.
@@ -51,17 +53,18 @@ Each of these is a well-known idea. Each one failed to earn a spread of half a p
 
 | Test | Large caps | Mid-caps | Read |
 |---|---|---|---|
-| Low volatility (Baker-Bradley-Wurgler) | -2.8 | -2.3 | fails in both universes |
-| App six-signal mix | +0.1 | -2.7 | flat in at least one universe, so no edge |
+| Piotroski F-score value | -1.4 | -4.8 | fails in both universes |
+| App six-signal mix | +0.2 | -4.3 | flat in at least one universe, so no edge |
+| Magic Formula (Greenblatt): EBIT/EV + ROC | -0.3 | -3.1 | flat in at least one universe, so no edge |
+| Low volatility (Baker-Bradley-Wurgler) | -2.8 | -2.4 | fails in both universes |
 | 52-week high momentum (George-Hwang) | -2.7 | -2.6 | fails in both universes |
-| Magic Formula (Greenblatt): EBIT/EV + ROC | -0.3 | -2.6 | flat in at least one universe, so no edge |
-| Piotroski F-score value | -1.4 | -2.2 | fails in both universes |
 | Fama-French momentum (UMD) | -2.1 | -0.0 | flat in at least one universe, so no edge |
-| Fama-French profitability (RMW) | -1.1 | +0.6 | works in mid-caps only |
-| Quality minus Junk (AQR): profit, safety | +0.6 | -1.0 | works in large caps only |
-| Quality (ROA + gross profit) | +0.7 | -0.1 | works in large caps only |
-| Fama-French value (B/M) | +0.2 | +0.6 | works in mid-caps only |
-| Barra-style value (B/P, E/P, S/Y) | +0.4 | +0.9 | works in mid-caps only |
+| Quality minus Junk (AQR): profit, safety | +0.6 | -1.2 | works in large caps only |
+| Fama-French profitability (RMW) | -1.1 | +0.7 | works in mid-caps only |
+| Barra-style value (B/P, E/P, S/Y) | +0.4 | -0.5 | flat in at least one universe, so no edge |
+| Quality (ROA + gross profit) | +0.7 | -0.2 | works in large caps only |
+| Graham value (B/M + E/P) | +0.8 | -0.1 | works in large caps only |
+| Fama-French value (B/M) | +0.2 | -0.0 | flat in at least one universe, so no edge |
 
 ## The forward record
 

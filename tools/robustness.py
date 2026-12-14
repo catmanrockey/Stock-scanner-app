@@ -142,23 +142,6 @@ def evaluate(d: pd.DataFrame, weights: dict, by_year: bool = False) -> dict:
     }
 
 
-def spread_stats(rows) -> dict:
-    """Compatibility helper: the same numbers from a yearly() result."""
-    if not rows:
-        return {}
-    p, u = _growth([r[1] for r in rows]), _growth([r[2] for r in rows])
-    first = [r for r in rows if r[0] <= HALF]
-    second = [r for r in rows if r[0] > HALF]
-
-    def sp(part):
-        return (_growth([r[1] for r in part]) - _growth([r[2] for r in part])) * 100
-
-    return {"cagr": p * 100, "universe": u * 100, "spread": (p - u) * 100,
-            "beat": sum(1 for r in rows if r[1] > r[2]), "years": len(rows),
-            "first": sp(first), "second": sp(second),
-            "worst": min(sp(first), sp(second))}
-
-
 def parse_weights(label: str) -> dict:
     """'book/market(2) + Piotroski(0.5)' -> {'book/market': 2.0, ...}"""
     out = {}
@@ -453,10 +436,16 @@ def main() -> None:
     out += ["", "The bootstrap resamples the 16 years, 2,000 times, seed fixed, and "
                 "recompounds each draw, so the interval belongs to the compounded spread.", ""]
 
+    # Say "it does not match" only when the numbers say it does not: the sentence
+    # used to be typed, so a table that matched its own recomputation still read
+    # as drifted.
+    matched = drift["moved"] == 0 and drift["worst"] <= 0.05
     out += ["## Where the winner comes from", "",
-            f"The saved table holds {len(saved)} rows ({len(labels)} distinct methods). It does "
-            f"not match a recomputation on the current panel, so either the panel or the scoring "
-            f"code changed after the table was written. Recomputed, {drift['close']} of "
+            f"The saved table holds {len(saved)} rows ({len(labels)} distinct methods). "
+            + ("It still matches a recomputation on the current panel." if matched else
+               "It does not match a recomputation on the current panel, so either the panel "
+               "or the scoring code changed after the table was written.")
+            + f" Recomputed, {drift['close']} of "
             f"{drift['n']} methods are within 0.05 points of their saved spread, the mean gap is "
             f"{drift['mean']:.2f} and the largest is {drift['worst']:.2f}; {drift['moved']} moved "
             f"by more than half a point.",

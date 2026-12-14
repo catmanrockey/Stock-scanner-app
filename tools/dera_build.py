@@ -244,6 +244,21 @@ def main() -> int:
         d[col] = d[col].dt.date.astype(str)
     d = d.dropna(subset=["period_end", "filed"])
     out = Path(args.out) if args.out else OUT
+    # A run over a short year range would otherwise replace the full table with
+    # a smaller one. Keep the rows the new run does not cover, and let the new
+    # row win where both have the same company-year.
+    if out.exists() and not args.out:
+        try:
+            old = pd.read_csv(out, dtype={"period_end": str, "filed": str})
+            if len(d) < len(old):
+                found = len(d)
+                both = pd.concat([old, d], ignore_index=True)
+                d = (both.drop_duplicates(["cik", "period_end"], keep="last")
+                     .sort_values(["cik", "period_end"]))
+                print(f"this run found {found:,} rows against {len(old):,} saved; "
+                      f"kept both: {len(d):,} rows", flush=True)
+        except (OSError, ValueError, KeyError) as exc:
+            print(f"saved table not read for the merge ({type(exc).__name__})", flush=True)
     d.to_csv(out, index=False)
     print(f"wrote {out}: {len(d)} company-years, "
           f"{d['cik'].nunique()} CIKs, {d['period_end'].min()} to {d['period_end'].max()}")

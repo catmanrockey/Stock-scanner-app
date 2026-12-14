@@ -168,7 +168,11 @@ def fill_derived(fields: dict[str, dict[int, float]]) -> None:
             equity[cik] = a - liab[cik]
         if cik not in liab and cik in equity and np.isfinite(a) and np.isfinite(equity[cik]):
             liab[cik] = a - equity[cik]
-    rev = fields.get("rev", {})
+    # setdefault, not get: the fill below writes into this dict, and a dict that
+    # is not in `fields` throws the fill away. facts_sources passes a box built
+    # only from the fields that are present, so a company that tags gross profit
+    # and cost but no revenue silently lost its revenue.
+    rev = fields.setdefault("rev", {})
     cost = fields.get("cost", {})
     gp = fields.setdefault("gp", {})
     for cik, r in rev.items():
@@ -314,41 +318,63 @@ def yr_growth(a: float, b: float) -> float:
 
 
 def f_score(cur: dict, prev: dict, cik: int) -> float:
-    """Piotroski's nine checks, with a missing input left out, never counted as a fail."""
+    """Piotroski's nine checks, with a missing input left out, never counted as a fail.
+
+    Two counts are kept apart, and the difference matters. `points` holds the
+    checks a company passes. `seen` holds the checks it could be given at all,
+    passed or failed. The score is the sum of `points`, and it is reported only
+    when `seen` reaches 6, so a company with thin data gets no score rather than
+    a flattering one.
+
+    The first two checks used to add a point only when they passed, and the gate
+    counted `points`, so a company with a loss and a negative cash flow needed
+    all seven of the remaining checks before it was scored at all. Those are the
+    distressed names the score exists to rank, and they were being dropped.
+    """
     def g(d, f, c=cik):
         return pick(d, f, c)
-    checks = []
+    points: list[int] = []
+    seen = 0
     roa_t, roa_p = ratio(g(cur, "ni"), g(cur, "assets")), ratio(g(prev, "ni"), g(prev, "assets"))
     cfo_t = g(cur, "cfo")
-    if np.isfinite(roa_t) and roa_t > 0:
-        checks.append(1)
-    if np.isfinite(cfo_t) and cfo_t > 0:
-        checks.append(1)
+    if np.isfinite(roa_t):
+        seen += 1
+        points.append(1 if roa_t > 0 else 0)
+    if np.isfinite(cfo_t):
+        seen += 1
+        points.append(1 if cfo_t > 0 else 0)
     if np.isfinite(roa_t) and np.isfinite(roa_p):
-        checks.append(1 if roa_t > roa_p else 0)
+        seen += 1
+        points.append(1 if roa_t > roa_p else 0)
     if np.isfinite(cfo_t) and np.isfinite(roa_t):
-        checks.append(1 if cfo_t / max(g(cur, "assets"), 1.0) > roa_t else 0)
+        seen += 1
+        points.append(1 if cfo_t / max(g(cur, "assets"), 1.0) > roa_t else 0)
     lev_t = ratio(g(cur, "debt"), g(cur, "assets"))
     lev_p = ratio(g(prev, "debt"), g(prev, "assets"))
     if np.isfinite(lev_t) and np.isfinite(lev_p):
         # Piotroski asks for a decrease. Equal leverage is not a decrease.
-        checks.append(1 if lev_t < lev_p else 0)
+        seen += 1
+        points.append(1 if lev_t < lev_p else 0)
     cr_t = ratio(g(cur, "curr_a"), g(cur, "curr_l"))
     cr_p = ratio(g(prev, "curr_a"), g(prev, "curr_l"))
     if np.isfinite(cr_t) and np.isfinite(cr_p):
-        checks.append(1 if cr_t > cr_p else 0)
+        seen += 1
+        points.append(1 if cr_t > cr_p else 0)
     sh_t, sh_p = g(cur, "shares"), g(prev, "shares")
     if np.isfinite(sh_t) and np.isfinite(sh_p) and sh_p > 0:
-        checks.append(1 if sh_t <= sh_p else 0)
+        seen += 1
+        points.append(1 if sh_t <= sh_p else 0)
     gm_t = ratio(g(cur, "gp"), g(cur, "rev"))
     gm_p = ratio(g(prev, "gp"), g(prev, "rev"))
     if np.isfinite(gm_t) and np.isfinite(gm_p):
-        checks.append(1 if gm_t > gm_p else 0)
+        seen += 1
+        points.append(1 if gm_t > gm_p else 0)
     to_t = ratio(g(cur, "rev"), g(cur, "assets"))
     to_p = ratio(g(prev, "rev"), g(prev, "assets"))
     if np.isfinite(to_t) and np.isfinite(to_p):
-        checks.append(1 if to_t > to_p else 0)
-    return float(sum(checks)) if len(checks) >= 6 else np.nan
+        seen += 1
+        points.append(1 if to_t > to_p else 0)
+    return float(sum(points)) if seen >= 6 else np.nan
 
 
 def ohlson(cur: dict, prev: dict, cik: int, mcap: float) -> float:
@@ -1041,8 +1067,10 @@ def _check() -> int:
     import math
 
     fails: list[str] = []
+    seen = [0]          # the printed count is the number of cases that ran
 
     def same(label, got, want, tol=1e-9):
+        seen[0] += 1
         missing = got is None or (isinstance(got, float) and got != got)
         if want is None:
             ok = missing
@@ -1105,9 +1133,25 @@ def _check() -> int:
     same("band leaves an empty cell empty", guard_signal("noa", float("nan")), None)
     same("band ignores a column it does not own", guard_signal("bm", 42.0), 42.0)
 
+    # The revenue identity must survive a box that has no revenue key at all.
+    # facts_sources passes only the fields that are present, so the fill used to
+    # be written into a throwaway dict.
+    thin_box = {"assets": {1: 100.0}, "gp": {1: 80.0}, "cost": {1: 120.0}}
+    fill_derived(thin_box)
+    same("revenue from gp + cost with no revenue key", thin_box.get("rev", {}).get(1), 200.0)
+
+    # A company with a loss and a negative cash flow, with six evaluable
+    # checks, is still scored: 2 of 9. Before the gate counted evaluable tests
+    # instead of points, it needed seven comparison checks and returned nothing.
+    loss_cur = dict(ni=-10, assets=200, cfo=-4, debt=60, curr_a=80, curr_l=40)
+    loss_prev = dict(ni=-2, assets=100, cfo=5, debt=40, curr_a=40, curr_l=20)
+    same("F-score distressed but scored",
+         f_score(panel(loss_cur), panel(loss_prev), 1), 2.0)
+
     for line in fails:
         print("FAIL", line)
-    print(f"panel_check: {'PASS' if not fails else 'FAIL'} ({18 - len(fails)} of 18)")
+    print(f"panel_check: {'PASS' if not fails else 'FAIL'} "
+          f"({seen[0] - len(fails)} of {seen[0]})")
     return 0 if not fails else 1
 
 

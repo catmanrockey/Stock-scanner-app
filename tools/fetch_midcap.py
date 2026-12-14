@@ -23,6 +23,8 @@ from pathlib import Path
 import pandas as pd
 import requests
 
+from source_inventory import save_csv  # writes through .part, then renames
+
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "cache"
 OUT = ROOT / "data" / "sp400_membership.csv"
@@ -201,7 +203,7 @@ def fetch_prices(limit: int, max_requests: int = 900) -> None:
         else:
             out = df.copy()
             out["date"] = out["date"].dt.strftime("%Y-%m-%d")
-            out.to_csv(CACHE / f"daily_{t}.csv", index=False)
+            save_csv(out, CACHE / f"daily_{t}.csv", index=False)
             saved += 1
             print(f"{t:6s} saved {len(df)} days", flush=True)
         time.sleep(1.0)

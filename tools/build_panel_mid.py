@@ -48,6 +48,12 @@ from build_panel import (  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 MEMBERSHIP = ROOT / "data" / "sp400_membership.csv"
 OUT = ROOT / "data" / "panel_mid.csv"
+# Split factors for the share count. Optional, as in build_panel.py: without
+# them the panel still builds and every row says `as_filed(no factor)`.
+try:
+    import shares_basis as _basis
+except Exception:                     # tool not present, or its table missing
+    _basis = None
 
 FIRST_YEAR, LAST_YEAR = 2010, 2025
 
@@ -146,7 +152,21 @@ def main() -> None:
                     and sh > 0 and np.isfinite(sig["price"])):
                 skipped += 1
                 continue
-            mcap = sh * sig["price"]
+            # The price in cache/ is split-adjusted to today, but a share count
+            # is as filed on the day. Multiplying the two is wrong by the split
+            # factor: a 2-for-1 split halves the market cap and doubles
+            # book/market, the earnings yield and shareholder yield, and it
+            # shrinks the Altman and ROIC denominators. build_panel.py has
+            # applied the factor since 2026-12-13; this builder did not, so 324
+            # of its 2,571 rows (12.6%) carried a wrong market cap.
+            sh_adj, basis = sh, "as_filed"
+            if _basis is not None:
+                got = _basis.adjusted_shares(ticker, sh, day)
+                if np.isfinite(got) and got > 0:
+                    sh_adj, basis = float(got), "split_adjusted"
+                else:
+                    basis = "as_filed(no factor)"
+            mcap = sh_adj * sig["price"]
             debt = np.nansum([pick(cur, "debt", cik), pick(cur, "debt_cur", cik)]) or 0.0
             cash = pick(cur, "cash", cik)
             cash = cash if np.isfinite(cash) else 0.0
@@ -229,6 +249,9 @@ def main() -> None:
                 "asset_growth": asset_growth, "noa": noa, "shares_chg": shares_chg,
                 "cfo_a": cfo_a, "fcf_a": fcf_a, "roic": roic,
                 "gp_margin": gp_margin, "altman": altman,
+                # Both bases are written, as in build_panel.py, so a reader can
+                # see which one a market value used.
+                "shares_as_filed": float(sh), "shares_basis": basis,
             })
             made += 1
         print(f"{year}: {made} rows from {len(live)} members", flush=True)
@@ -236,6 +259,17 @@ def main() -> None:
     df = dedupe(pd.DataFrame(rows))
     if not df.empty:
         df = df.sort_values(["year", "ticker"]).reset_index(drop=True)
+    if not df.empty and "accruals" in df.columns:
+        # The same rule as build_panel.py: accruals are earnings minus operating
+        # cash flow over assets, so a value outside -1 to +1 is a merger-year
+        # balance sheet, not a company. The row goes rather than being clipped.
+        bad = df["accruals"].notna() & ~df["accruals"].between(-1.0, 1.0)
+        if bad.any():
+            gone = ", ".join(f"{t} {y}" for t, y in zip(df.loc[bad, "ticker"],
+                                                    df.loc[bad, "year"]))
+            print(f"dropped {int(bad.sum())} rows with an unusable balance sheet "
+                  f"(accruals outside -1 to +1): {gone}")
+            df = df.loc[~bad].reset_index(drop=True)
     listed = members["ticker"].str.upper().nunique()
     names = df["ticker"].nunique() if not df.empty else 0
     # A dry run with no rows must say so, not raise a KeyError on an empty frame.
@@ -270,8 +304,11 @@ def _check() -> int:
     import math
 
     fails: list[str] = []
+    seen = [0]      # the printed total is the number of cases that ran, not a guess
 
     def same(label, got, want, tol=1e-9):
+        seen[0] += 1
+
         def missing(v):
             return v is None or v is pd.NaT or (isinstance(v, float) and v != v)
 
@@ -349,8 +386,8 @@ def _check() -> int:
 
     for line in fails:
         print("FAIL", line)
-    total = 16
-    print(f"panel_mid_check: {'PASS' if not fails else 'FAIL'} ({total - len(fails)} of {total})")
+    print(f"panel_mid_check: {'PASS' if not fails else 'FAIL'} "
+          f"({seen[0] - len(fails)} of {seen[0]})")
     return 0 if not fails else 1
 
 

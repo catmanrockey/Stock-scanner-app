@@ -161,7 +161,7 @@ def main() -> None:
     out = []
     per_rule = {}
     for label, rule in RULES.items():
-        rets, beats, exits = [], 0, {"stop": 0, "target": 0, "time": 0, "hold": 0, "delisted": 0}
+        rets, exits = [], {"stop": 0, "target": 0, "time": 0, "hold": 0, "delisted": 0}
         by_year = {}
         for y, t, entry, px in rows:
             res = simulate(px, entry, rule)

@@ -22,6 +22,8 @@ from pathlib import Path
 import pandas as pd
 import requests
 
+from source_inventory import save_csv  # writes through .part, then renames
+
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "cache"
 MEMBERSHIP = ROOT / "sp500_membership.csv"
@@ -79,7 +81,7 @@ def main() -> None:
         if len(out) < MIN_ROWS:
             skipped += 1
             continue
-        out.to_csv(CACHE / f"daily_{t}.csv", index=False)
+        save_csv(out, CACHE / f"daily_{t}.csv", index=False)
         saved += 1
         print(f"{t:6s} saved {len(out)} days, {out.date.iloc[0]} to {out.date.iloc[-1]}", flush=True)
 

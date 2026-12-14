@@ -36,8 +36,8 @@ SCAN_FIELDS = [
     ("Ohlson O", "SEC filings"),
     ("GP/Assets %", "SEC filings"),
     ("Accruals %", "SEC filings"),
-    ("Short % Float", "cache/short_interest.csv.gz"),
-    ("Insider Signal", "cache/insider_monthly.csv.gz"),
+    ("Short % Float", "data/short_interest.csv.gz"),
+    ("Insider Signal", "data/insider_monthly.csv.gz"),
     ("Analyst Target", "analyst feed"),
 ]
 

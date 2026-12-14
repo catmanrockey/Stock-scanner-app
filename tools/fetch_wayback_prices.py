@@ -26,6 +26,8 @@ from pathlib import Path
 import pandas as pd
 import requests
 
+from source_inventory import save_csv, save_text  # atomic writes
+
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "cache"
 OUT = CACHE / "wayback_test.json"
@@ -122,9 +124,9 @@ def main() -> int:
               f"years {sorted(years)}")
         if args.write and args.ticker:
             p = CACHE / f"wayback_{t.upper()}.csv"
-            s.rename("adjClose").to_csv(p, index_label="date")
+            save_csv(s.rename("adjClose"), p, index_label="date")
             print(f"wrote {p.name}")
-    OUT.write_text(json.dumps(out, indent=2) + "\n")
+    save_text(json.dumps(out, indent=2) + "\n", OUT)
     print(f"wrote {OUT.name}")
     return 0
 

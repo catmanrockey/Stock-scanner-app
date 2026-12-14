@@ -29,6 +29,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from source_inventory import save_csv  # writes through .part, then renames
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "insider_monthly.csv.gz"
 BASES = [
@@ -197,7 +199,8 @@ def main() -> None:
             if moved:
                 print(f"  {moved} month totals above ${MAX_INSIDER_DOLLARS / 1e9:.0f}B "
                       f"set empty", flush=True)
-            allrows.sort_values(["ticker", "month"]).to_csv(OUT, index=False, compression="gzip")
+            save_csv(allrows.sort_values(["ticker", "month"]), OUT, index=False,
+                     compression="gzip")
         time.sleep(0.3)
     total = pd.read_csv(OUT)
     print(f"saved {len(total)} rows, {total.ticker.nunique()} tickers, "

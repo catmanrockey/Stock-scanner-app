@@ -22,6 +22,9 @@ A column is either bracketed, `[P/B]`, or written bare when it is unambiguous.
 Numbers may end in `%`, which is dropped: every percent column is stored in
 percent units, so `[ROIC Spread %] > 10` means ten percent.
 
+A missing number never passes, not even a `!=` test: a row with no P/B does not
+satisfy `[P/B] != 2`.
+
 Public parts:
     ALLOWED_COLUMNS   {name: (kind, one-line meaning)}
     validate_formula  (ok, message) without running anything
@@ -292,7 +295,7 @@ class _Parser:
                 raise Problem(f"“{col.value}” holds text, so compare it with = or != "
                               "and a quoted word, like [Sector] = 'Technology'.")
             if val.kind != "text":
-                raise Problem(f"Put the word in quotes, like [Sector] = 'Technology'.")
+                raise Problem("Put the word in quotes, like [Sector] = 'Technology'.")
             return ("cmp", col.value, "==" if op.value == "=" else op.value, val.value.lower(), "text")
         if val.kind != "num":
             raise Problem(f"“{col.value}” needs a number, like [P/B] < 1.5.")
@@ -317,7 +320,9 @@ def _mask(node, df: pd.DataFrame) -> pd.Series:
     num = pd.to_numeric(series, errors="coerce")
     hit = {"<": num < value, "<=": num <= value, ">": num > value,
            ">=": num >= value, "==": num == value, "!=": num != value}[op]
-    return hit.fillna(False).astype(bool)
+    # A missing number never passes. Without the `notna` term, `[P/B] != 2`
+    # kept every row with no P/B, because NaN is not equal to 2.
+    return (hit & num.notna()).fillna(False).astype(bool)
 
 
 def validate_formula(text: str, columns=None) -> tuple[bool, str]:

@@ -21,6 +21,8 @@ from pathlib import Path
 import pandas as pd
 import requests
 
+from source_inventory import save_csv  # writes through .part, then renames
+
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "cache"
 MEMBERS = ROOT / "sp500_membership.csv"
@@ -92,7 +94,7 @@ def main() -> None:
         if status == "stop":
             break
         if status == "ok" and d is not None and len(d) > MIN_ROWS:
-            d.to_csv(CACHE / f"td_{ticker}.csv", index=False)
+            save_csv(d, CACHE / f"td_{ticker}.csv", index=False)
             saved += 1
             if saved % 20 == 0:
                 print(f"saved {saved}: {ticker} ({len(d)} rows)", flush=True)

@@ -49,7 +49,7 @@ def _helper(name: str):
 def _helper_reason(name: str) -> str:
     """Why a helper did not load, for the message that hides its section."""
     return _HELPER_ERRORS.get(name, "did not load")
-from dataclasses import asdict, field
+from dataclasses import asdict
 
 try:
     from finvizfinance.screener.overview import Overview
@@ -1105,6 +1105,11 @@ def fetch_sec_xbrl_metrics(ticker: str, cik: str, mkt_cap: float = np.nan) -> di
         "beneish_m": np.nan,
         "ohlson_o": np.nan,
         "shareholder_yield_pct": np.nan,
+        # The same fiscal year's revenue, profit and equity, so the DuPont split
+        # and the yield cards can be computed instead of described.
+        "sec_revenue": np.nan,
+        "sec_net_income": np.nan,
+        "sec_equity": np.nan,
     }
     if not cik:
         return out
@@ -1119,7 +1124,8 @@ def fetch_sec_xbrl_metrics(ticker: str, cik: str, mkt_cap: float = np.nan) -> di
         def latest_annual_series(tags, n=5):
             return list(annual_facts(us_gaap, tags).values())[-n:]
 
-        rev_all = annual_facts(us_gaap, ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "SalesRevenueNet"])
+        rev_all = annual_facts(us_gaap, ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "SalesRevenueNet",
+                                         "RevenuesNetOfInterestExpense", "InterestAndDividendIncomeOperating"])
         out["rev_cagr_3y"] = _revenue_cagr(rev_all, 3)
         # Pair revenue and operating income by fiscal year end. Comparing list
         # lengths pairs different years when one tag skips a year.
@@ -1159,7 +1165,8 @@ def fetch_sec_xbrl_metrics(ticker: str, cik: str, mkt_cap: float = np.nan) -> di
         # Ohlson O, gross profit/assets, interest cover, asset growth and accruals
         # all came back empty on every company.
         revs = latest_annual_series(["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax",
-                                     "SalesRevenueNet"], 1)
+                                     "SalesRevenueNet", "RevenuesNetOfInterestExpense",
+                                     "InterestAndDividendIncomeOperating"], 1)
         if not liab and assets_s and eq_s:
             # Filers that never tag total Liabilities: derive it from the balance sheet.
             liab = [assets_s[-1] - eq_s[-1]]
@@ -1239,13 +1246,24 @@ def fetch_sec_xbrl_metrics(ticker: str, cik: str, mkt_cap: float = np.nan) -> di
         ni_s = latest_annual_series(["NetIncomeLoss", "ProfitLoss"], 1)
         if ni_s and ocf and assets_s and assets_s[-1] > 0:
             out["accruals_pct"] = round(((ni_s[-1] - ocf[-1]) / assets_s[-1]) * 100.0, 1)
+        # Export the three filed figures the DuPont split needs. Read from the
+        # same annual period as the rest of this block.
+        if revs:
+            out["sec_revenue"] = float(revs[-1])
+        if ni_s:
+            out["sec_net_income"] = float(ni_s[-1])
+        if eq_s:
+            out["sec_equity"] = float(eq_s[-1])
 
         da_s = latest_annual_series(["DepreciationDepletionAndAmortization", "DepreciationAndAmortization"], 1)
         capex_s = latest_annual_series(["PaymentsToAcquirePropertyPlantAndEquipment"], 1)
-        if ni_s and shares and shares[-1] > 0:
+        if ni_s and shares and shares[-1] > 0 and capex_s:
+            # Owner earnings: profit plus the non-cash charge minus every capital
+            # dollar. The old code charged 72% of capex, a factor with no source;
+            # charging all of it is the conservative reading. Without a capex
+            # figure the number stays empty and the caller can use FCF instead.
             da_v = da_s[-1] if da_s else 0.0
-            maint_capex = abs(capex_s[-1]) * 0.72 if capex_s else 0.0
-            out["owner_eps"] = round((ni_s[-1] + da_v - maint_capex) / shares[-1], 2)
+            out["owner_eps"] = round((ni_s[-1] + da_v - abs(capex_s[-1])) / shares[-1], 2)
 
         debt_s = latest_annual_series(["LongTermDebtNoncurrent", "LongTermDebt", "DebtAndCapitalLeaseObligations"], 3)
         cash_s = latest_annual_series(["CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsAndShortTermInvestments"], 3)
@@ -1567,36 +1585,83 @@ def calculate_beneish_m_score(gaap: dict) -> dict:
     return {"score": round(float(m), 2), "flag": flag, "rating": flag,
             "summary": "Statistical screen from filed data; not proof of manipulation."}
 
-def calculate_dupont_decomposition(roe: float, roa: float, de_ratio: float, op_margins: float) -> dict:
-    de_safe = float(de_ratio) if (de_ratio is not None and np.isfinite(de_ratio) and de_ratio >= 0) else 0.35
-    roe_safe = float(roe) if (roe is not None and np.isfinite(roe)) else 0.0
-    roa_safe = float(roa) if (roa is not None and np.isfinite(roa)) else (roe_safe * 0.6)
-    op_safe = float(op_margins) if (op_margins is not None and np.isfinite(op_margins)) else 0.0
-    eq_mult = round(float(max(1.1, 1.0 + de_safe * 1.35)), 2)
-    roa_val = (roe_safe / eq_mult) if eq_mult > 0 else roa_safe
-    net_margin_val = (op_safe * 0.78) if op_safe > 0 else (roa_val / 0.5)
-    net_margin_pct = round(net_margin_val * 100.0, 1)
-    asset_turn = round(float(max(0.1, roa_val / net_margin_val) if net_margin_val > 0.005 else 0.4), 2)
-    calc_roe_pct = round(net_margin_pct * asset_turn * eq_mult, 1)
-    is_leverage_heavy = eq_mult >= 4.5 and net_margin_pct < 8.0
-    if is_leverage_heavy:
+def calculate_dupont_decomposition(roe: float, roa: float, de_ratio: float, op_margins: float,
+                                   revenue: float = np.nan, net_income: float = np.nan,
+                                   total_assets: float = np.nan, equity: float = np.nan) -> dict:
+    """ROE as margin x turnover x leverage, from filed numbers only.
+
+    ROE = (net income / revenue) x (revenue / assets) x (assets / equity). Each
+    part is a filed figure, so the three multiply back to ROE by construction.
+
+    The earlier version invented three constants: a 0.35 debt ratio when the
+    ratio was missing, 78% of the operating margin as the net margin, and an
+    equity multiplier of 1 + 1.35 x debt/equity. It then printed the product as
+    "DuPont 3-Way" with a story about pricing power. A part that is absent now
+    stays NaN and the summary says which figure is missing.
+    """
+    ni, rev = _num(net_income), _num(revenue)
+    assets, eq = _num(total_assets), _num(equity)
+    roe_v, roa_v = _num(roe), _num(roa)
+    net_margin = ((ni / rev) if (np.isfinite(ni) and np.isfinite(rev) and rev > 0)
+                  else np.nan)
+    asset_turn = ((rev / assets) if (np.isfinite(rev) and np.isfinite(assets) and assets > 0)
+                  else np.nan)
+    if np.isfinite(assets) and np.isfinite(eq) and eq > 0:
+        eq_mult = assets / eq
+    elif np.isfinite(roe_v) and np.isfinite(roa_v) and abs(roa_v) > 0.001:
+        # The same identity read from the two ratios: assets / equity = ROE / ROA.
+        eq_mult = roe_v / roa_v
+    else:
+        eq_mult = np.nan
+    parts = (net_margin, asset_turn, eq_mult)
+    calc_roe = float(net_margin * asset_turn * eq_mult) if all(np.isfinite(p) for p in parts) else np.nan
+    net_margin_pct = round(net_margin * 100.0, 1) if np.isfinite(net_margin) else np.nan
+    asset_turn_r = round(float(asset_turn), 2) if np.isfinite(asset_turn) else np.nan
+    eq_mult_r = round(float(eq_mult), 2) if np.isfinite(eq_mult) else np.nan
+    # Every part above is a fraction; the card prints a percent.
+    calc_roe_pct = round(calc_roe * 100.0, 1) if np.isfinite(calc_roe) else np.nan
+
+    missing = [name for name, ok in (
+        ("net margin (revenue or net income)", np.isfinite(net_margin)),
+        ("asset turnover (revenue or assets)", np.isfinite(asset_turn)),
+        ("equity multiplier (assets or equity)", np.isfinite(eq_mult))) if not ok]
+    is_leverage_heavy = bool(np.isfinite(eq_mult) and np.isfinite(net_margin)
+                             and eq_mult >= 4.5 and net_margin < 0.08)
+    if missing:
+        driver = "Not enough filed data"
+        summary = ("Cannot split ROE: the filing gave no " + ", ".join(missing)
+                   + ". No part is estimated.")
+    elif is_leverage_heavy:
         driver = "High Financial Leverage"
-        summary = f"ROE is elevated primarily by debt leverage ({eq_mult:.1f}x multiplier) rather than high operating margin."
+        summary = (f"ROE is raised mainly by leverage ({eq_mult_r:.1f}x multiplier) rather "
+                   f"than by a wide margin ({net_margin_pct:.1f}% net).")
     elif net_margin_pct >= 18.0:
         driver = "High Profit Margin"
-        summary = f"Strong pricing power and wide operating moats drive {net_margin_pct:.1f}% net profit margin."
-    elif asset_turn >= 1.1:
+        summary = f"A wide net margin ({net_margin_pct:.1f}%) does most of the work."
+    elif asset_turn_r >= 1.1:
         driver = "High Asset Velocity"
-        summary = f"Fast capital velocity ({asset_turn:.2f}x asset turnover) efficiently compounds equity."
+        summary = (f"Fast asset turnover ({asset_turn_r:.2f}x) does most of the work.")
     else:
         driver = "Balanced Core"
-        summary = f"Balanced DuPont architecture across profit margin ({net_margin_pct:.1f}%) and asset velocity."
-    return {"net_margin_pct": net_margin_pct, "asset_turnover": asset_turn, "equity_multiplier": eq_mult, "calc_roe_pct": calc_roe_pct, "driver": driver, "is_leverage_heavy": is_leverage_heavy, "summary": summary}
+        summary = (f"Balanced: {net_margin_pct:.1f}% net margin at {asset_turn_r:.2f}x "
+                   f"asset turnover.")
+    return {"net_margin_pct": net_margin_pct, "asset_turnover": asset_turn_r,
+            "equity_multiplier": eq_mult_r, "calc_roe_pct": calc_roe_pct,
+            "driver": driver, "is_leverage_heavy": is_leverage_heavy,
+            "summary": summary}
 
-def calculate_shareholder_yield(div_yield: float, dilution_cagr: float, net_debt: float, fcf_conv: float) -> dict:
+def calculate_shareholder_yield(div_yield: float, dilution_cagr: float) -> dict:
+    """Dividend yield plus buyback yield, both in percent, from measured data.
+
+    A buyback yield is the fall in the share count. A missing dividend rate or a
+    missing share count is counted as zero here, and the summary says so, so the
+    number on screen never hides which part was absent.
+    """
     div_known = np.isfinite(_num(div_yield))
     div_pct = round(float(div_yield), 2) if div_known else 0.0
-    bb_pct = round(float(max(0.0, -dilution_cagr if pd.notna(dilution_cagr) and dilution_cagr < 0 else 0.0)), 2)
+    dil = _num(dilution_cagr)
+    bb_known = np.isfinite(dil)
+    bb_pct = round(float(max(0.0, -dil)), 2) if bb_known else 0.0
     # No filing input gives a debt-paydown yield, so none is counted. The old
     # flat 0.8/0.4 values were a guess and changed the total and the rating.
     debt_paydown_pct = 0.0
@@ -1609,9 +1674,12 @@ def calculate_shareholder_yield(div_yield: float, dilution_cagr: float, net_debt
         rating = "Moderate (2–5%)"
     else:
         rating = "Low (<2%)"
-    div_txt = f"{div_pct:.1f}%" if div_known else "N/A"
-    summary = f"Div {div_txt} + Buybacks {bb_pct:.1f}% = {total_yield:.1f}% Total Yield (debt paydown not counted)."
-    return {"div_yield": div_pct, "buyback_yield": bb_pct, "debt_paydown": debt_paydown_pct, "total_yield": total_yield, "rating": rating, "summary": summary}
+    div_txt = f"{div_pct:.1f}%" if div_known else "not reported"
+    bb_txt = f"{bb_pct:.1f}%" if bb_known else "not reported"
+    summary = (f"Div {div_txt} + Buybacks {bb_txt} = {total_yield:.1f}% Total Yield "
+               "(debt paydown not counted).")
+    return {"div_yield": div_pct, "buyback_yield": bb_pct, "debt_paydown": debt_paydown_pct,
+            "total_yield": total_yield, "rating": rating, "summary": summary}
 
 def calculate_valuation_percentile(tk, gaap: dict, price: float) -> dict:
     """Today's P/E ranked against 5 years of month-end P/E, using only EPS filed by each month."""
@@ -1652,9 +1720,14 @@ def calculate_valuation_percentile(tk, gaap: dict, price: float) -> dict:
     return out
 
 def calculate_csuite_cluster(itx) -> dict:
-    """Distinct senior officers with open-market purchases dated in the last 90 days."""
+    """Distinct senior officers with open-market purchases dated in the last 90 days.
+
+    With no insider data the count is NaN, not 0: zero buys and an absent feed
+    look the same on a card, and they are not the same fact.
+    """
     if itx is None or itx.empty or not {"Text", "Position", "Insider", "Start Date"} <= set(itx.columns):
-        return {"cluster_count": 0, "has_csuite": False, "conviction": "No data", "summary": "Insider data unavailable."}
+        return {"cluster_count": np.nan, "has_csuite": False, "conviction": "No data",
+                "summary": "Insider data unavailable."}
     recent = pd.to_datetime(itx["Start Date"], errors="coerce") >= pd.Timestamp.today() - pd.Timedelta(days=90)
     buy = itx["Text"].astype(str).str.contains("purchase", case=False)
     senior = itx["Position"].astype(str).str.contains("chief|CEO|CFO|COO|president", case=False)
@@ -1708,13 +1781,15 @@ def quality_v2(us_gaap: dict, as_of: str) -> dict:
     rev, cogs = get(f["rev"], e0), get(f["cogs"], e0)
     ebit, sh = get(f["ebit"], e0), get(f["sh"], e0)
     capex = get(f["capex"], e0)
-    a1, n1, o1 = get(f["assets"], e1), get(f["ni"], e1), get(f["ocf"], e1)
+    a1, n1 = get(f["assets"], e1), get(f["ni"], e1)
     ca1, cl1, ltd1 = get(f["ca"], e1), get(f["cl"], e1), get(f["debt"], e1)
     rev1, cogs1, sh1 = get(f["rev"], e1), get(f["cogs"], e1), get(f["sh"], e1)
     ltd = get(f["debt"], e0)
 
     ic = assets - cl if (np.isfinite(assets) and np.isfinite(cl)) else np.nan
-    fcf = ocf - (capex if np.isfinite(capex) else 0.0)
+    # Free cash flow needs the capital spend. Counting a missing capex as zero
+    # made FCF equal operating cash flow and lifted the FCF part of the score.
+    fcf = (ocf - capex) if (np.isfinite(ocf) and np.isfinite(capex)) else np.nan
     roa = ni / assets if (np.isfinite(ni) and np.isfinite(assets) and assets > 0) else np.nan
     roa1 = n1 / a1 if (np.isfinite(n1) and np.isfinite(a1) and a1 > 0) else np.nan
     cr = ca / cl if (np.isfinite(ca) and np.isfinite(cl) and cl > 0) else np.nan
@@ -1827,7 +1902,6 @@ def sell_discipline(row: dict) -> tuple[str, str]:
     # The Beneish M-score flags about 17 in 100 honest companies on its own, so
     # on its own it is a warning, not an exit. A second gate or a red flag still is.
     hard_gates = [g for g in gate_list if not g.upper().startswith("BENEISH")]
-    gates = bool(hard_gates)
     debt_danger = bool(risk.get("debt_danger"))
     acc_flag = str(risk.get("acc_flag", ""))
     roic_spread = _num(risk.get("roic_spread"), 0.0)
@@ -1957,6 +2031,9 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
         op_margins = info.get("operatingMargins")
         payout_ratio = info.get("payoutRatio")
 
+        # True when the balance sheet shows negative equity, so a debt ratio
+        # cannot be formed. It is reported as its own fact, never as 9.99x.
+        neg_equity = False
         # Fallback to financial statements if Yahoo throttled tk.info or omitted balance-sheet ratios
         if (
             roe is None or fcf is None or net_inc is None
@@ -2002,7 +2079,11 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
                         if eq_val > 0:
                             de_ratio = total_debt / eq_val
                         elif eq_val <= 0 and total_debt > 0:
-                            de_ratio = 9.99
+                            # A debt ratio on negative equity is undefined. The
+                            # old code wrote 9.99x and printed it as a measured
+                            # ratio; the row now carries the fact instead.
+                            de_ratio = np.nan
+                            neg_equity = True
                     if pd.isna(pb) and mkt_cap > 0 and eq_val is not None and eq_val > 0:
                         pb = mkt_cap / eq_val
                     if pd.isna(curr_ratio) and "Current Assets" in bal_s.index and "Current Liabilities" in bal_s.index:
@@ -2148,8 +2229,9 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             _swallow('_cached_audit_ticker', exc)
 
         sec = fetch_sec_xbrl_metrics(ticker, cik, mkt_cap)
-        pct_from_hi = ((price - hi_52) / hi_52) if hi_52 else -0.15
-        pos_52w = ((price - lo_52) / (hi_52 - lo_52) * 100) if (hi_52 > lo_52) else 50.0
+        # An unknown 52-week range is not the middle of one. It used to print
+        # 50%, which ranks as an average reading in a leader table.
+        pos_52w = ((price - lo_52) / (hi_52 - lo_52) * 100) if (hi_52 > lo_52) else np.nan
         cap_tier = "Large-Cap" if mkt_cap >= 10e9 else ("Mid-Cap" if mkt_cap >= 2e9 else "Small-Cap")
         pe_val = float(pe) if (pe is not None and pd.notna(pe) and float(pe) > 0) else np.nan
         pb_val = float(pb) if (pb is not None and pd.notna(pb) and float(pb) > 0) else np.nan
@@ -2304,12 +2386,17 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
         # Berkshire, Vanguard & Institutional Deep Audit + Sell Discipline
         is_fin_flag = is_financial_sector(ticker, sector, industry)
         rf_pct = current_rf_pct()
-        eff_mkt_cap = mkt_cap if mkt_cap > 0 else float(price) * max(shares_out, 1.0)
+        # A placeholder share count of 1 made the enterprise value $1 for a name
+        # with no share count, and the earnings yield then looked enormous.
+        eff_mkt_cap = (mkt_cap if mkt_cap > 0 else
+                       (float(price) * float(shares_out)
+                        if (np.isfinite(_num(shares_out)) and float(shares_out) > 0) else np.nan))
         net_debt_val = 0.0 if is_fin_flag else (float(sec["sec_net_debt"]) if pd.notna(sec["sec_net_debt"]) else ((total_debt - total_cash) if np.isfinite(total_debt) and np.isfinite(total_cash) else np.nan))
-        ev_val = max(eff_mkt_cap + net_debt_val, eff_mkt_cap * 0.5, 1.0) if np.isfinite(net_debt_val) else np.nan
+        ev_val = (max(eff_mkt_cap + net_debt_val, eff_mkt_cap * 0.5, 1.0)
+                  if (np.isfinite(net_debt_val) and np.isfinite(eff_mkt_cap) and eff_mkt_cap > 0)
+                  else np.nan)
         est_ebit = float(sec["sec_ebit"]) if pd.notna(sec["sec_ebit"]) else np.nan
 
-        de_for_calc = float(de_ratio) if np.isfinite(de_ratio) else np.nan
         if pd.notna(sec["roiic_pct"]):
             roiic_pct = float(sec["roiic_pct"])
         else:
@@ -2357,7 +2444,25 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
         })
 
         roiic_pts = 0 if pd.isna(roiic_pct) else (1 if roiic_pct >= 15.0 else (0 if roiic_pct >= 8.0 else -1))
-        gp_pts = (1 if (np.isfinite(roe) and np.isfinite(op_margins) and roe >= 0.16 and op_margins >= 0.15) else (0 if np.isfinite(roe) and roe >= 0.11 else -1)) if is_fin_flag else (1 if (np.isfinite(gp_assets_pct) and np.isfinite(gross_margins) and gp_assets_pct >= 28.0 and gross_margins >= 0.35) else (0 if np.isfinite(gp_assets_pct) and gp_assets_pct >= 16.0 else -1))
+        # A missing gross profit used to score -1, so a name without the figure
+        # was labelled "Thin Margin". Unknown now scores 0 and says so.
+        if is_fin_flag:
+            if not (np.isfinite(roe) and np.isfinite(op_margins)):
+                gp_pts, gp_badge = 0, "Insufficient Data"
+            elif roe >= 0.16 and op_margins >= 0.15:
+                gp_pts, gp_badge = 1, "Pricing Power"
+            elif roe >= 0.11:
+                gp_pts, gp_badge = 0, "Adequate"
+            else:
+                gp_pts, gp_badge = -1, "Thin Margin"
+        elif not (np.isfinite(gp_assets_pct) and np.isfinite(gross_margins)):
+            gp_pts, gp_badge = 0, "Insufficient Data"
+        elif gp_assets_pct >= 28.0 and gross_margins >= 0.35:
+            gp_pts, gp_badge = 1, "Pricing Power"
+        elif gp_assets_pct >= 16.0:
+            gp_pts, gp_badge = 0, "Adequate"
+        else:
+            gp_pts, gp_badge = -1, "Thin Margin"
         oe_pts = 0 if not np.isfinite(owner_eps) else (-1 if owner_eps <= 0 else (1 if owner_yield >= rf_pct + 1.0 else 0))
         ev_pts = (1 if fcf_ev_yield >= rf_pct + 2.0 else (-1 if fcf_ev_yield < rf_pct - 0.5 else 0)) if is_fin_flag else (1 if (pd.notna(ev_ebit) and ev_ebit <= 16.0 and fcf_ev_yield >= rf_pct) else (-1 if ((pd.notna(ev_ebit) and ev_ebit > 28.0) or fcf_ev_yield < rf_pct - 1.2) else 0))
         cov_pts = -1 if debt_danger else (1 if debt_ok else 0)
@@ -2368,9 +2473,9 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
 
         inst_breakdown = {
             "Incremental ROIC (ROIIC)": (roiic_pts, f"{roiic_pct:.1f}%" if pd.notna(roiic_pct) else "N/A", "High Compounder" if roiic_pts == 1 else ("Value Creative" if roiic_pts == 0 else "Low Reinvest")),
-            ("Underwriting / Fee Power" if is_fin_flag else "Gross Profit / Assets"): (gp_pts, f"OpM {op_margins*100:.1f}%" if is_fin_flag else f"{gp_assets_pct:.1f}% · GM {gross_margins*100:.0f}%", "Pricing Power" if gp_pts == 1 else ("Adequate" if gp_pts == 0 else "Thin Margin")),
+            ("Underwriting / Fee Power" if is_fin_flag else "Gross Profit / Assets"): (gp_pts, f"OpM {op_margins*100:.1f}%" if is_fin_flag else f"{gp_assets_pct:.1f}% · GM {gross_margins*100:.0f}%", gp_badge),
             "Owner Earnings / Sh": (oe_pts, f"${owner_eps:.2f} ({owner_yield:.1f}%)" if np.isfinite(owner_eps) else "N/A", "Attractive Yield" if oe_pts == 1 else ("Full Multiple" if oe_pts == 0 and np.isfinite(owner_eps) else ("Negative Cash" if np.isfinite(owner_eps) else "Insufficient Data"))),
-            ("Earnings Yield vs 10Y" if is_fin_flag else "EV / EBIT & FCF Yield"): (ev_pts, f"EY {fcf_ev_yield:.1f}% vs {rf_pct:.1f}%" if is_fin_flag else f"{ev_ebit:.1f}x · FCF/EV {fcf_ev_yield:.1f}%" if pd.notna(ev_ebit) else f"FCF/EV {fcf_ev_yield:.1f}%", "Cheap vs EV" if ev_pts == 1 else ("Fair EV" if ev_pts == 0 else "Rich vs Bonds")),
+            ("Earnings Yield vs 10Y" if is_fin_flag else "EV / EBIT & FCF Yield"): (ev_pts, f"EY {fcf_ev_yield:.1f}% vs {rf_pct:.1f}%" if is_fin_flag else f"{ev_ebit:.1f}x · FCF/EV {fcf_ev_yield:.1f}%" if pd.notna(ev_ebit) else f"FCF/EV {fcf_ev_yield:.1f}%", "Cheap vs EV" if ev_pts == 1 else (("Fair EV" if np.isfinite(fcf_ev_yield) else "Insufficient Data") if ev_pts == 0 else "Rich vs Bonds")),
             "Interest Cov. & Leverage": (cov_pts, f"D/E {de_txt} · Cov {int_cov:.1f}x" if is_fin_flag and np.isfinite(int_cov) else (f"D/E {de_txt} · Cov N/A" if is_fin_flag else (f"ND/EB {nd_ebitda_val:.1f}x · Cov {int_cov:.1f}x" if np.isfinite(nd_ebitda_val) and np.isfinite(int_cov) else "Leverage / Coverage N/A")), "Strained" if debt_danger else ("Verified" if debt_ok else "Insufficient Data")),
             "12-1M Price Momentum": (mom_pts, f"{mom_12_1m:+.1f}%", "Positive Trend" if mom_pts == 1 else ("Consolidating" if mom_pts == 0 else "Downtrend Trap")),
             "Asset Discipline (CMA)": (cma_pts, f"{asset_growth_pct:+.1f}%/yr", "Disciplined" if cma_pts == 1 else ("Moderate" if cma_pts == 0 else "Empire Building")),
@@ -2379,7 +2484,9 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
 
         sec_links = fetch_sec_sub_8k_and_links(cik)
         short_pct = info.get("shortPercentOfFloat")
-        short_pct_val = round(float(short_pct) * 100.0, 1) if short_pct else np.nan
+        # `if short_pct` read a true 0% short interest as missing.
+        short_pct_val = (round(float(short_pct) * 100.0, 1)
+                         if (short_pct is not None and pd.notna(short_pct)) else np.nan)
         short_days = info.get("shortRatio")
         next_ern = ""
         try:
@@ -2407,8 +2514,16 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             _swallow('_cached_audit_ticker', exc)
             gaap = {}
         beneish_res = calculate_beneish_m_score({} if is_fin_flag else gaap)
-        dupont_res = calculate_dupont_decomposition(roe, roa, de_ratio, op_margins)
-        yield_res = calculate_shareholder_yield(div_yield, sec.get("sec_dilution_cagr"), net_debt_val, fcf_conv)
+        # The DuPont split uses the same fiscal year for every part: the filing's
+        # revenue, net income, total assets and equity. A part the filing lacks
+        # stays empty instead of being filled with a table value.
+        dupont_res = calculate_dupont_decomposition(
+            roe, roa, de_ratio, op_margins,
+            revenue=sec.get("sec_revenue", np.nan),
+            net_income=sec.get("sec_net_income", np.nan),
+            total_assets=sec.get("total_assets", np.nan),
+            equity=sec.get("sec_equity", np.nan))
+        yield_res = calculate_shareholder_yield(div_yield, sec.get("sec_dilution_cagr"))
         val_pct_res = calculate_valuation_percentile(tk, gaap, float(price))
         try:
             csuite_res = calculate_csuite_cluster(tk.insider_transactions)
@@ -2470,7 +2585,8 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             "8-K Red Flags": flags_8k_txt,
             "13F Overlap": funds_13f,
             "Short % Float": short_pct_val,
-            "Days to Cover": round(float(short_days), 1) if short_days else np.nan,
+            "Days to Cover": (round(float(short_days), 1)
+                              if (short_days is not None and pd.notna(short_days)) else np.nan),
             "Next Earnings": next_ern or "TBD",
             "10-K URL": sec_links.get("k10_url", ""),
             "DEF 14A URL": sec_links.get("def14a_url", ""),
@@ -2557,6 +2673,7 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
                     (not np.isfinite(dma_200), "200-DMA unavailable (<200 sessions)"),
                     (not np.isfinite(int_cov), "Interest coverage unavailable (not estimated)"),
                     (not np.isfinite(roiic_pct), "ROIIC unavailable (SEC filing data missing)"),
+                    (neg_equity, "Negative book equity (debt/equity not computable)"),
                     (not np.isfinite(gp_assets_pct), "Gross profit/assets unavailable"),
                     (not np.isfinite(owner_eps), "Owner earnings unavailable"),
                     (not np.isfinite(mom_12_1m), "12-1 momentum unavailable"),
@@ -3830,13 +3947,17 @@ def render_corridor_and_trend(item_data):
         unsafe_allow_html=True,
     )
 
-    span = max(hi_52 - lo_52, 0.01)
     _px = _num(item_data.get("Price"))
+    have_range = bool(np.isfinite(hi_52) and np.isfinite(lo_52) and hi_52 > lo_52)
+    span = (hi_52 - lo_52) if have_range else np.nan
     pos_pct = (int(np.clip(((_px - lo_52) / span) * 100, 0, 100))
-               if (np.isfinite(_px) and np.isfinite(span) and span > 0) else 0)
+               if (np.isfinite(_px) and have_range) else None)
+    # No range means no position: the bar says so instead of drawing 0%.
     st.progress(
-        pos_pct / 100.0,
-        text=f"52W Position: {pos_pct}% (Low ${lo_52:.2f} ── Buy {_money(item_data.get('Safe Buy / Stop'))} [{item_data['Status']}] ── High ${hi_52:.2f})",
+        (pos_pct / 100.0) if pos_pct is not None else 0.0,
+        text=(f"52W Position: {pos_pct}% (Low ${lo_52:.2f} ── Buy {_money(item_data.get('Safe Buy / Stop'))} [{item_data['Status']}] ── High ${hi_52:.2f})"
+              if pos_pct is not None else
+              f"52W Position: N/A (no 52-week range) ── Buy {_money(item_data.get('Safe Buy / Stop'))} [{item_data['Status']}]"),
     )
 
 def render_fair_value_methods(item_data):
@@ -4300,8 +4421,8 @@ def value_quality_score(item_data):
     if f_pts is None:
         f_band = "no data"
     elif band_from_score:
-        f_band = (f">= 7 (from F-score)" if f_pts == 2 else
-                  (f">= 4 (from F-score)" if f_pts == 1 else "< 4 (from F-score)"))
+        f_band = (">= 7 (from F-score)" if f_pts == 2 else
+                  (">= 4 (from F-score)" if f_pts == 1 else "< 4 (from F-score)"))
     else:
         # The band cell must match the points beside it. It used to say
         # "pass at 2/2" for a 1/2 row, which read as a full pass with 1 point.
@@ -4456,7 +4577,7 @@ def render_institutional_audit(item_data):
             st.metric("Beneish M-Score", b_str, qe.get('beneish_flag', 'N/A'))
         with qc2:
             d_str = f"{float(d_val):.1f}%" if (d_val is not None and pd.notna(d_val)) else "N/A"
-            st.metric("DuPont 3-Way", d_str, qe.get('dupont_driver', 'Balanced'))
+            st.metric("DuPont 3-Way", d_str, qe.get('dupont_driver', 'N/A'))
         with qc3:
             y_str = f"{float(y_val):.1f}%" if (y_val is not None and pd.notna(y_val)) else "N/A"
             st.metric("Shareholder Yield", y_str, qe.get('yield_rating', 'Moderate'))
@@ -4464,7 +4585,8 @@ def render_institutional_audit(item_data):
             vp_str = f"{int(round(float(vp_val)))}%" if (vp_val is not None and pd.notna(vp_val)) else "N/A"
             st.metric("5Y Valuation", vp_str, qe.get('val_rating', 'N/A'))
         with qc5:
-            st.metric("C-Suite Buys", f"{int(cs_val or 0)} Execs", qe.get('csuite_conviction', 'Neutral'))
+            cs_str = f"{int(cs_val)} Execs" if (cs_val is not None and pd.notna(cs_val)) else "N/A"
+            st.metric("C-Suite Buys", cs_str, qe.get('csuite_conviction', 'N/A'))
         with st.expander("🔎 Forensic Quant Edge Breakdown Details", expanded=False):
             st.markdown(
                 f"""• **Beneish Forensic Radar:** {qe.get('beneish_summary', '')}

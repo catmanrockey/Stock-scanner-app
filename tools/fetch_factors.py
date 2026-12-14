@@ -15,6 +15,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from source_inventory import save_csv  # writes through .part, then renames
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "factors.csv"
 BASE = "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/"
@@ -65,7 +67,7 @@ def main() -> None:
     if len(out) < 1100:
         print(f"refusing to save: only {len(out)} months (expected 1100+)")
         return
-    out.to_csv(OUT, index=False)
+    save_csv(out, OUT, index=False)
     print(f"saved {len(out)} months, {out.yyyymm.min()} to {out.yyyymm.max()} -> {OUT}")
     print(out.tail(3).to_string(index=False))
 

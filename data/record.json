@@ -147,24 +147,24 @@
   ],
   "checks": [
     {
-      "name": "Bootstrap of the yearly spread, 2,000 draws",
+      "name": "Bootstrap of the yearly spread (search winner), 2,000 draws",
       "result": "fail",
-      "detail": "93% of resamples keep the winner above zero, and the range is -0.4 to +5.3 points a year."
+      "detail": "94% of resamples keep the winner above zero, and the range is -0.3 to +5.3 points a year."
     },
     {
       "name": "Walk-forward, weights frozen on old years",
       "result": "fail",
-      "detail": "passed in 0 of 2 windows. With pooled ranks (2017-2020 +0.8 points, 2/4 years; 2021-2025 +3.8 points, 2/5 years). Ranking each year on its own gives 0 of 2 (2017-2020 -1.5 points, 2/4 years; 2021-2025 -4.0 points, 3/5 years). One of the two windows fails either way, so the out-of-sample test is not passed."
+      "detail": "passed in 0 of 2 windows. With pooled ranks (2017-2020 +0.8 points, 2/4 years; 2021-2025 +3.8 points, 2/5 years). Ranking each year on its own gives 0 of 2 (2017-2020 -1.5 points, 2/4 years; 2021-2025 -0.7 points, 2/5 years). One of the two windows fails either way, so the out-of-sample test is not passed."
     },
     {
-      "name": "Deflated Sharpe, after every method tried",
+      "name": "Deflated Sharpe of the search winner, after every method tried",
       "result": "fail",
-      "detail": "With 3,325 methods counted, the bar is a Sharpe of 0.71. The winner reaches 0.38, so the deflated score is 13%, below the 95% bar."
+      "detail": "With 3,325 methods counted, the bar is a Sharpe of 0.71. The winner reaches 0.39, so the deflated score is 13%, below the 95% bar."
     },
     {
       "name": "Sector-neutral ranking",
       "result": "pass",
-      "detail": "the sector rank scored +0.98 points a year against +0.26 for the whole-index rank (11/16 against 9/16 years beaten), so ranking inside sectors won by 0.72 points. The app ranks across the whole index, which this test does not ask it to change."
+      "detail": "the sector rank scored +0.99 points a year against +0.33 for the whole-index rank (11/16 against 9/16 years beaten), so ranking inside sectors won by 0.66 points. The app ranks across the whole index, which this test does not ask it to change."
     },
     {
       "name": "Survivorship: the names that left the index",
@@ -174,33 +174,33 @@
   ],
   "failed_tests": [
     {
-      "name": "Low volatility (Baker-Bradley-Wurgler)",
-      "large_cap": -2.8,
-      "mid_cap": -2.3,
+      "name": "Piotroski F-score value",
+      "large_cap": -1.4,
+      "mid_cap": -4.8,
       "note": "fails in both universes"
     },
     {
       "name": "App six-signal mix",
-      "large_cap": 0.1,
-      "mid_cap": -2.7,
+      "large_cap": 0.2,
+      "mid_cap": -4.3,
       "note": "flat in at least one universe, so no edge"
+    },
+    {
+      "name": "Magic Formula (Greenblatt): EBIT/EV + ROC",
+      "large_cap": -0.3,
+      "mid_cap": -3.1,
+      "note": "flat in at least one universe, so no edge"
+    },
+    {
+      "name": "Low volatility (Baker-Bradley-Wurgler)",
+      "large_cap": -2.8,
+      "mid_cap": -2.4,
+      "note": "fails in both universes"
     },
     {
       "name": "52-week high momentum (George-Hwang)",
       "large_cap": -2.7,
       "mid_cap": -2.6,
-      "note": "fails in both universes"
-    },
-    {
-      "name": "Magic Formula (Greenblatt): EBIT/EV + ROC",
-      "large_cap": -0.3,
-      "mid_cap": -2.6,
-      "note": "flat in at least one universe, so no edge"
-    },
-    {
-      "name": "Piotroski F-score value",
-      "large_cap": -1.4,
-      "mid_cap": -2.2,
       "note": "fails in both universes"
     },
     {
@@ -210,34 +210,40 @@
       "note": "flat in at least one universe, so no edge"
     },
     {
+      "name": "Quality minus Junk (AQR): profit, safety",
+      "large_cap": 0.6,
+      "mid_cap": -1.2,
+      "note": "works in large caps only"
+    },
+    {
       "name": "Fama-French profitability (RMW)",
       "large_cap": -1.1,
-      "mid_cap": 0.6,
+      "mid_cap": 0.7,
       "note": "works in mid-caps only"
     },
     {
-      "name": "Quality minus Junk (AQR): profit, safety",
-      "large_cap": 0.6,
-      "mid_cap": -1.0,
-      "note": "works in large caps only"
+      "name": "Barra-style value (B/P, E/P, S/Y)",
+      "large_cap": 0.4,
+      "mid_cap": -0.5,
+      "note": "flat in at least one universe, so no edge"
     },
     {
       "name": "Quality (ROA + gross profit)",
       "large_cap": 0.7,
+      "mid_cap": -0.2,
+      "note": "works in large caps only"
+    },
+    {
+      "name": "Graham value (B/M + E/P)",
+      "large_cap": 0.8,
       "mid_cap": -0.1,
       "note": "works in large caps only"
     },
     {
       "name": "Fama-French value (B/M)",
       "large_cap": 0.2,
-      "mid_cap": 0.6,
-      "note": "works in mid-caps only"
-    },
-    {
-      "name": "Barra-style value (B/P, E/P, S/Y)",
-      "large_cap": 0.4,
-      "mid_cap": 0.9,
-      "note": "works in mid-caps only"
+      "mid_cap": -0.0,
+      "note": "flat in at least one universe, so no edge"
     }
   ],
   "frozen": {
@@ -245,9 +251,9 @@
     "parts": "book/market + gross profit/assets + accruals + Ohlson O, equal weight",
     "date": "2026-12-13",
     "large_cap": 2.5,
-    "mid_cap": 0.2,
+    "mid_cap": -1.2,
     "years_beaten": "8/16",
-    "p_after_six": 0.482,
+    "p_after_six": 0.543,
     "rule": "chosen from a list written down before it was tested, and it needs only numbers the app already computes"
   },
   "forward": {
@@ -266,7 +272,7 @@
   "missing_sources": [],
   "panel_rows": 6880,
   "methods_tried": 3325,
-  "generated": "2026-12-14T00:39:58Z",
+  "generated": "2026-12-14T02:04:55Z",
   "source_files": [
     "factor_lab.csv",
     "factor_lab_mid.csv",

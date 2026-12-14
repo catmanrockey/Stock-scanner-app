@@ -2,8 +2,10 @@
 """Test every signal alone, every pair, every triple, and the published
 configurations that large investment firms use.
 
-The panel holds 23 signals over about 4,700 company-years (518 names, 2010-2025,
-delisted names included). The exact count is printed in the report header. This tool holds the best fifth for one year, equal
+The panel holds 23 signals over one row per company-year, 2010-2025, delisted
+names included. The exact counts are printed in the report header, never typed
+here: the panel is rebuilt and a typed count goes stale. This tool holds the
+best fifth for one year, equal
 weight, and pays 10 basis points a side on the names that change.
 
 For each test it reports the spread over the equal-weight universe, the years
@@ -30,7 +32,6 @@ ROOT = Path(__file__).resolve().parent.parent
 REPORT = ROOT / "reports" / "factor_lab.md"
 
 DECISIONS = ROOT / "reports" / "decisions.md"
-FORCED = False
 
 
 def freeze_guard(force: bool) -> bool:
@@ -221,8 +222,6 @@ def main() -> None:
     args = ap.parse_args()
     if args.check:
         sys.exit(_check())
-    global FORCED
-    FORCED = bool(args.force)
     if freeze_guard(args.force):
         sys.exit(2)
     ms = load_method_search()

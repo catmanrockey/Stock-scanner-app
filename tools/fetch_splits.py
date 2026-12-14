@@ -33,6 +33,8 @@ import numpy as np
 import pandas as pd
 import requests
 
+from source_inventory import save_bytes, save_parquet  # atomic writes
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "cache" / "split_factors.parquet"
 RAW_DIR = Path("/tmp/corp")
@@ -56,7 +58,12 @@ def download(force: bool = False) -> dict[str, Path]:
             continue
         r = requests.get(BASE + path, timeout=120)
         r.raise_for_status()
-        local.write_bytes(r.content)
+        # A short download must not look like a finished parquet file: it would
+        # raise on every later read, and the file name says it is ready.
+        if not r.content.startswith(b"PAR1") or len(r.content) < 1000:
+            raise RuntimeError(f"{name}: the reply is not a parquet file "
+                               f"({len(r.content)} bytes)")
+        save_bytes(r.content, local)
         out[name] = local
         print(f"downloaded {name}: {len(r.content) / 1e6:.2f} MB")
     return out
@@ -104,7 +111,7 @@ def build(raw: dict[str, Path]) -> pd.DataFrame:
     # Two tickers that share a CIK (a rename) get the same spans. That is
     # correct: the split factor belongs to the company, not the symbol.
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    out.to_parquet(OUT, index=False)
+    save_parquet(out, OUT, index=False)
     return out
 
 

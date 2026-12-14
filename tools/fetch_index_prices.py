@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 import fetch_midcap as fm  # noqa: E402
+from source_inventory import save_csv  # noqa: E402  writes through .part
 
 CACHE = ROOT / "cache"
 
@@ -43,7 +44,7 @@ def main() -> int:
             continue
         out = df.copy()
         out["date"] = out["date"].dt.strftime("%Y-%m-%d")
-        out.to_csv(CACHE / f"daily_{t}.csv", index=False)
+        save_csv(out, CACHE / f"daily_{t}.csv", index=False)
         saved += 1
         print(f"{t:6s} saved {len(df)} days", flush=True)
         time.sleep(1.0)  # one request a second keeps Yahoo from blocking us

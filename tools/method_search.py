@@ -11,6 +11,11 @@ names that joined. Each side pays 10 basis points (a large-cap spread). A name
 that stays in the basket pays nothing, so the charge is the turnover times 20
 basis points. The report shows the spread before and after that charge.
 
+The shuffle test now permutes the returns INSIDE each year. The first version
+permuted the whole column, which also moved a 2015 return into 2010 and made
+the null too narrow. reports/method_search.json still holds a p from the old
+null: the search is frozen, so it was not re-run on 2026-12-14.
+
 Usage:
     python3 tools/method_search.py                 # quick pass, about a minute
     python3 tools/method_search.py --loops 40      # keep searching, write often
@@ -184,12 +189,29 @@ def evaluate(d: pd.DataFrame, weights: dict, min_holdings: int = MIN_HOLDINGS):
     return stats(rows, skipped)
 
 
+def _shuffle_within_year(base: pd.DataFrame, orig: np.ndarray, groups: list, rng) -> None:
+    """Put each year's returns in a new order, inside that year only.
+
+    The first version shuffled the whole column at once. That also moved a 2015
+    return into 2010, so the null had no year effect at all and its spread was
+    too narrow: the test statistic keeps both legs inside one year, so the null
+    must keep the year means as well. Shuffling inside the year is the standard
+    reading of "the ranking tells you nothing".
+    """
+    out = np.empty(len(base))
+    for idx in groups:
+        out[idx] = rng.permutation(orig[idx])
+    base["fwd"] = out
+
+
 def permutation_null(d: pd.DataFrame, weights: dict, runs: int, rng) -> np.ndarray:
-    """Shuffle next-year returns, keep the ranking. How big is the net spread by luck?"""
+    """Shuffle next-year returns inside each year, keep the ranking."""
     spread = np.zeros(runs)
     base = d.copy()
+    orig = base["fwd"].to_numpy()
+    groups = [g.index.to_numpy() for _, g in base.groupby("year")]
     for i in range(runs):
-        base["fwd"] = rng.permutation(base["fwd"].values)
+        _shuffle_within_year(base, orig, groups, rng)
         rows, skipped = yearly(base, score_frame(base, weights))
         s = stats(rows, skipped)
         spread[i] = s["net_spread"] if s else 0.0
@@ -237,8 +259,6 @@ def _check() -> int:
 
     No file, no network, no grid. Run with --check.
     """
-    import math
-
     fails: list[str] = []
 
     def same(name: str, got, want, tol: float = 1e-9) -> None:
@@ -290,6 +310,20 @@ def _check() -> int:
 
     # A shuffle test can never show p = 0.
     same("p floor", (0 + 1) / (200 + 1), 1 / 201)
+
+    # The null keeps each year's mean. The first version shuffled the whole
+    # column and moved a 2015 return into 2010, which flattened the year effect
+    # the spread is measured against.
+    two_years = pd.DataFrame({"year": [2010] * 4 + [2011] * 4,
+                              "ticker": list("ABCDEFGH"),
+                              "fwd": [0.01, 0.02, 0.03, 0.04, 0.50, 0.60, 0.70, 0.80]})
+    orig = two_years["fwd"].to_numpy()
+    groups = [g.index.to_numpy() for _, g in two_years.groupby("year")]
+    _shuffle_within_year(two_years, orig, groups, np.random.default_rng(5))
+    kept = all(abs(two_years["fwd"].to_numpy()[idx].mean() - orig[idx].mean()) < 1e-12
+               for idx in groups)
+    same("null keeps the year mean", kept, True)
+    same("null keeps every value", sorted(two_years["fwd"].tolist()) == sorted(orig.tolist()), True)
 
     # A zero-weight signal is ignored: it cannot remove a name.
     thin = pd.DataFrame({"year": [2010] * 10, "ticker": [f"T{i}" for i in range(10)],
@@ -397,7 +431,8 @@ def main() -> None:
                  f"{best['trades']} names replaced over {best['years']} years, "
                  f"{best['beat_net']} of {best['years']} years beaten.\n\n"
                  + guard_note +
-                 f"Shuffle test over {runs} runs: the same ranking on scrambled returns reached "
+                 f"Shuffle test over {runs} runs: the same ranking on returns scrambled inside "
+                 f"each year reached "
                  f"{best['net_spread']:+.1f} points or better in {hits} of {runs} runs, so "
                  f"p = {p_value:.3f}. "
                  f"Lower is better; under 5% means the edge is unlikely to be chance. This p is "

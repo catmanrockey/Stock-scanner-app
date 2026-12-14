@@ -22,6 +22,8 @@ from pathlib import Path
 import pandas as pd
 import requests
 
+from source_inventory import save_csv  # writes through .part, then renames
+
 ROOT = Path(__file__).resolve().parent.parent
 FILES = [ROOT / "sp500_membership.csv", ROOT / "sp500_membership_since2019.csv"]
 WIKI = "https://en.wikipedia.org/wiki/List_of_S%26P_500_companies"
@@ -106,7 +108,9 @@ def update(path: Path, page: pd.DataFrame, ciks: dict, today: str) -> str:
     # spell, once as today's open row. Keep the last, which is the open one,
     # or the company looks delisted and drops out of the scan.
     out = out.drop_duplicates(["ticker", "start_date"], keep="last").sort_values(["ticker", "start_date"])
-    out.to_csv(path, index=False)
+    # The membership file is the spine of every panel row, so a half write here
+    # would quietly drop names from the whole build.
+    save_csv(out, path, index=False)
     return (f"{path.name}: +{len(came)} -{len(gone)} "
             f"(now {int((out['end_date'] == OPEN).sum())} live, {len(out)} rows)")
 

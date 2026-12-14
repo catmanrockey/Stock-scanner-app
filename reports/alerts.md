@@ -1,6 +1,6 @@
 # Alert scorecard
 
-Run 2026-12-13 13:47. Sources: 619 scored rows on 2 day(s) (2026-12-12 to 2026-12-13), 61 buy alerts, 2 sell alerts.
+Run 2026-12-14 00:58. Sources: 619 scored rows on 2 day(s) (2026-12-12 to 2026-12-13), 61 buy alerts, 2 sell alerts.
 
 A buy alert is `IN BUY ZONE` in `Core Quality`. The spread is the alert's return minus the equal-weight average of every name scored that day, so a rising market does not flatter it. A sell alert is good when the spread is negative.
 

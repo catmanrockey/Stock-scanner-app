@@ -9,8 +9,9 @@ Each method holds the best fifth for one year, equal weight, and pays 10 basis
 points a side on the names that change. The report gives two after-cost
 measures, because they answer two questions: the mean of the yearly spreads
 (each year weighted the same) and the compounded spread over all years (the
-one every other report uses). They differ by about half a point here, so both
-are printed and the column names say which is which. It also gives the years
+one every other report uses). They differ by a few tenths of a point, so both
+are printed, the column names say which is which, and the gap is measured in
+the report. It also gives the years
 beaten, a t statistic over the yearly spreads and a p value adjusted for the
 six tests.
 
@@ -121,7 +122,11 @@ def main() -> None:
             "t": t,
             "p": p,
             "p_t": p_t,
-            "p_adj": min(1.0, p * len(PRESETS)),
+            # Correct the exact-t p, not the normal one. The report tells a
+            # reader to trust the exact column, so the corrected figure has to
+            # come from the same number. The normal p is smaller, so this is the
+            # conservative choice and it changes no verdict.
+            "p_adj": min(1.0, (p_t if np.isfinite(p_t) else p) * len(PRESETS)),
         })
 
     df = pd.DataFrame(out).sort_values("t", ascending=False)
@@ -136,7 +141,7 @@ def main() -> None:
         "exact t value is shown beside it.",
         "",
         "| Method | Mean yearly spread after costs | Compounded, all years | Years beaten | "
-        "Turnover | t | p (normal) | p exact t | p after 6 tests |",
+        "Turnover | t | p (normal) | p exact t | p after 6 tests (exact t) |",
         "|---|---|---|---|---|---|---|---|---|",
     ]
     for _, r in df.iterrows():
@@ -155,11 +160,12 @@ def main() -> None:
         f"{best.net_spread:+.1f} points of mean yearly spread after costs "
         f"({best.all_years:+.1f} compounded), t {best.t:+.2f}, "
         f"p {best.p:.3f} by the normal curve and {best.p_t:.3f} by exact t, which becomes "
-        f"{best.p_adj:.3f} after six tests.",
+                    f"{best.p_adj:.3f} after six tests (the exact-t figure corrected).",
         "",
         (f"The widest compounded spread is the same method, **{widest.method}** at "
          f"{widest.all_years:+.1f} points: on this short list the steadiest row and the "
-         f"widest row are the same row." if widest.method == best.method else
+         f"widest row are the same row. Its mean year and its compounded figure differ by "
+         f"{best.net_spread - best.all_years:.1f} points." if widest.method == best.method else
          f"Highest t is not the same as the widest spread: the best t is **{best.method}** "
          f"at {best.all_years:+.1f} points compounded, while the widest is "
          f"**{widest.method}** at {widest.all_years:+.1f}."),

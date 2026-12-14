@@ -15,12 +15,15 @@ Usage:
 The site asks for a browser user agent and it is a public page, so the script
 waits one second between calls and stops on the first block.
 """
+import re
 import sys
 import time
 from pathlib import Path
 
 import pandas as pd
 import requests
+
+from source_inventory import save_csv  # writes through .part, then renames
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "cache"
@@ -29,6 +32,7 @@ OPEN = "9999-12-31"
 UA = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/120.0 Safari/537.36")
 MIN_ROWS = 60
+TICKER = re.compile(r"^[A-Z][A-Z0-9]{0,5}([.\-][A-Z])?$")
 
 
 def members() -> list[str]:
@@ -38,8 +42,12 @@ def members() -> list[str]:
 
 
 def bad() -> set[str]:
+    """Tickers the site returned nothing for. A killed append can leave a part
+    word (`AB` from `ABC`), so only a ticker-shaped line counts."""
     path = CACHE / "nasdaq_bad.txt"
-    return set(path.read_text().split()) if path.exists() else set()
+    if not path.exists():
+        return set()
+    return {w for w in path.read_text().split() if TICKER.fullmatch(w)}
 
 
 def mark_bad(ticker: str) -> None:
@@ -118,7 +126,9 @@ def main() -> None:
             print(f"no usable rows {ticker}", flush=True)
             mark_bad(ticker)
         else:
-            d.to_csv(CACHE / f"nasdaq_{ticker}.csv", index=False)
+            # A kill between the first byte and the last must not leave a short
+            # CSV that every later run reads as a finished history.
+            save_csv(d, CACHE / f"nasdaq_{ticker}.csv", index=False)
             saved += 1
             if saved % 25 == 0:
                 print(f"saved {saved}: {ticker} ({len(d)} rows)", flush=True)

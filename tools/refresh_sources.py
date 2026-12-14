@@ -129,6 +129,13 @@ def prune(days: int = 30) -> None:
         if old:
             p.unlink()
             gone += 1
+            # The sidecar stamp says when the file was fetched. Left behind it is
+            # a date with no data, which a reader cannot tell from a real cache.
+            stamp = Path(str(p) + ".date")
+            try:
+                stamp.unlink()
+            except OSError:
+                pass
     # *.part is a half-written file from a killed fetch: never data, always safe
     # to remove.
     for pat in ("tavily_*.json", "*.tmp", "*.part"):

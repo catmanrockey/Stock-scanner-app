@@ -34,6 +34,7 @@ import pyarrow.parquet as pq
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 from build_panel import DURATION, INSTANT, SHARES_TAG  # noqa: E402  same tag lists
+from source_inventory import save_parquet  # noqa: E402  writes through .part
 
 OUT_SLIM = ROOT / "cache" / "hf_slim.parquet"
 OUT_WIDE = ROOT / "cache" / "hf_wide.parquet"
@@ -102,7 +103,15 @@ def slim(src: Path, out: Path) -> None:
     allrows["version"] = allrows.groupby(key, dropna=False).cumcount() + 1
     allrows["versions"] = allrows.groupby(key, dropna=False)["version"].transform("max")
     out.parent.mkdir(parents=True, exist_ok=True)
-    allrows.to_parquet(out, index=False)
+    # The extract is a full rebuild, so a partial source folder would replace a
+    # good file with a smaller one and every later read would quietly lose
+    # names. Refuse to shrink; delete the file by hand to force it.
+    if out.exists():
+        old_rows = pq.ParquetFile(out).metadata.num_rows
+        if len(allrows) < old_rows:
+            raise SystemExit(f"refusing to save: {len(allrows):,} rows against "
+                             f"{old_rows:,} already saved. Remove {out.name} to rebuild it.")
+    save_parquet(allrows, out, index=False)
     size = out.stat().st_size / 1e6
     print(f"rows read {rows_read:,}; kept {len(allrows):,}; CIKs covered "
           f"{allrows['cik'].nunique():,} of {len(ciks):,}; {size:.1f} MB; "
@@ -139,7 +148,12 @@ def wide(src: Path, out: Path) -> None:
     d["version"] = d.groupby(key, dropna=False).cumcount() + 1
     d["versions"] = d.groupby(key, dropna=False)["version"].transform("max")
     out.parent.mkdir(parents=True, exist_ok=True)
-    d.to_parquet(out, index=False)
+    if out.exists():
+        old_rows = pq.ParquetFile(out).metadata.num_rows
+        if len(d) < old_rows:
+            raise SystemExit(f"refusing to save: {len(d):,} rows against {old_rows:,} "
+                             f"already saved. Remove {out.name} to rebuild it.")
+    save_parquet(d, out, index=False)
     print(f"annual statements kept: {len(d):,}; CIKs {d['cik'].nunique():,} of {len(ciks):,}; "
           f"{out.stat().st_size / 1e6:.1f} MB; years {int(d['fiscal_year'].min())}-"
           f"{int(d['fiscal_year'].max())}", flush=True)

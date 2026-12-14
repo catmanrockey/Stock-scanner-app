@@ -1,7 +1,8 @@
 """Is the panel a fair slice of the index?
 
-The panel held 518 of 801 S&P 500 names. Some of the names it did not hold are
-long members: KO, XOM, PFE, BAC. A ranking test on a panel like that can be
+The panel holds a subset of the S&P 500 names: the count is printed in the
+report, and it was 669 of 881 on 2026-12-14. Some of the names it does not hold
+are long members: KO, XOM, PFE, BAC. A ranking test on a panel like that can be
 right about the panel and wrong about the index.
 
 This tool measures the gap with prices only, which cost nothing and need no
@@ -37,10 +38,18 @@ def at(s: pd.Series, day: pd.Timestamp) -> float:
 
 def main() -> None:
     panel = pd.read_csv(ROOT / "data" / "panel.csv")
-    mid_panel = pd.read_csv(ROOT / "data" / "panel_mid.csv")
-    sets = [("S&P 500", ROOT / "sp500_membership.csv", panel, ROOT / "data" / "panel.csv"),
-            ("S&P 400", ROOT / "data" / "sp400_membership.csv", mid_panel,
-             ROOT / "data" / "panel_mid.csv")]
+    # The mid-cap panel may not exist yet. Say so and measure the S&P 500 alone,
+    # instead of stopping on a traceback three lines down.
+    mid_path = ROOT / "data" / "panel_mid.csv"
+    if mid_path.exists():
+        mid_panel = pd.read_csv(mid_path)
+    else:
+        print(f"{mid_path.name} is not on disk: the S&P 400 section is skipped")
+        mid_panel = pd.DataFrame(columns=["ticker"])
+    sets = [("S&P 500", ROOT / "sp500_membership.csv", panel, ROOT / "data" / "panel.csv")]
+    if len(mid_panel) and (ROOT / "data" / "sp400_membership.csv").exists():
+        sets.append(("S&P 400", ROOT / "data" / "sp400_membership.csv", mid_panel,
+                     ROOT / "data" / "panel_mid.csv"))
 
     lines = ["# Is the panel a fair slice of the index?", "",
              "Prices only, 12-month return from 1 July to 1 July, no costs.",

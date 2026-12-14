@@ -35,7 +35,9 @@ jobs:
 
       - name: Rebuild the panels and every report
         run: |
-          python tools/build_panel.py
+          # --facts hf is the adopted panel. The default is auto, which rebuilds
+          # the panel from a different source and would replace the record.
+          python tools/build_panel.py --facts hf
           python tools/build_panel_mid.py
           python tools/survivorship.py
           python tools/factor_lab.py --force
@@ -66,7 +68,9 @@ jobs:
         run: |
           git config user.name "data bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/ reports/ sp400_membership.csv sp500_membership.csv
+          # The MidCap list lives in data/, so naming it at the root made git add
+          # die after the two-hour rebuild and the job never saved.
+          git add data/ reports/ sp500_membership.csv
           if git diff --staged --quiet; then
             echo "Nothing new to save."
             exit 0

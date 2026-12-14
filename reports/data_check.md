@@ -1,20 +1,20 @@
 # Data check
 
-Run 2026-12-14 00:45. 50 pass, 4 warn, 0 fail.
+Run 2026-12-14 02:05. 50 pass, 4 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
-| prices | PASS | 1947 files read, 0 with duplicate dates |
+| prices | PASS | 1951 files read, 0 with duplicate dates |
 | prices | PASS | 0 files hold a zero or negative price |
 | prices | WARN | 19 files jump 60% or more on five days or more: yahoo:ASTH(15), yahoo:CHRD(7), yahoo:CLSK(6), yahoo:CYN(6), yahoo:IVT(6), yahoo:MARA(10); 1 of them are in the research panel (GME), so check a jump against the news before trusting that row |
 | prices | PASS | 7 files move more than 10x in one day, which is a split or a reused ticker, not a return: yahoo:ASTH 18x on 2013-11-07, yahoo:CHRD 257x on 2020-11-20, yahoo:SPWR 42x on 2026-11-18, tiingo:CHK 26x on 2024-10-04; none of them is in the research panel |
 | prices | PASS | 5 files where the adjusted close is a clean reverse split (CHK 200x, MI 4000x, NBR 50x, STI 50x, WIN 200x); the ratio ends at 1.0 in each, so the adjustment is right |
 | prices | PASS | no file has a split factor that is not a clean step |
 | prices | PASS | 0 live names have no price for 45+ days |
-| prices x2 | PASS | 179 of 181 doubled names compared year by year; 172 agree within 5 points every year; one year apart: DHR 63 pts, XEC 48 pts, WPX 36 pts, XRX 27 pts |
+| prices x2 | PASS | 183 of 185 doubled names compared year by year; 176 agree within 5 points every year; one year apart: DHR 63 pts, XEC 48 pts, WPX 36 pts, XRX 27 pts |
 | prices x2 | PASS | largest total gap DHR +576.7 pts over 203 months, but its worst single year is 62.7 pts: the gap builds from dividends or a spin-off, not from one broken year |
-| prices x2 | PASS | monthly returns match on 179 names: worst correlation 0.992; 3 month(s) skipped on 3 name(s) for a one-day gap over 20%, which is a spin-off or a special dividend: DELL, DHR, XRX |
-| prices x3 | PASS | Nasdaq close against Tiingo adjusted close: 152 names; HON is the only one under 0.99 (0.880) and the gap is one month, 2026-06 43 pts, its spin-off; the other 149 agree at 0.99 or better |
+| prices x2 | PASS | monthly returns match on 183 names: worst correlation 0.992; 3 month(s) skipped on 3 name(s) for a one-day gap over 20%, which is a spin-off or a special dividend: DELL, DHR, XRX |
+| prices x3 | PASS | Nasdaq close against Tiingo adjusted close: 157 names; HON is the only one under 0.99 (0.880) and the gap is one month, 2026-06 43 pts, its spin-off; the other 154 agree at 0.99 or better |
 | short | PASS | 1,839,379 reports, 0 duplicate (ticker, date) rows, 29613 tickers |
 | short | PASS | reports per year: 2017:1, 2018:22, 2019:24, 2020:24, 2021:22, 2022:23, 2023:24, 2024:22, 2025:24, 2026:21 (the first year, 2017, holds one report because the test starts in Dec 2017) |
 | short | PASS | 324,180 rows hold 999.99, FINRA's no-volume placeholder; the one report that ranks days to cover drops them first, so the real range is 1.00 to 998.98 |
@@ -51,10 +51,10 @@ Run 2026-12-14 00:45. 50 pass, 4 warn, 0 fail.
 | math | PASS | backtest: selftest: 11/11 pass |
 | math | PASS | robustness: robustness_check: PASS (0 failed) |
 | math | PASS | sell rules: sell_rules_check: PASS (7 cases) |
-| math | PASS | panel: panel_check: PASS (18 of 18) |
-| math | PASS | mid panel: panel_mid_check: PASS (16 of 16) |
+| math | PASS | panel: panel_check: PASS (19 of 19) |
+| math | PASS | mid panel: panel_mid_check: PASS (18 of 18) |
 | math | PASS | search: method_search_check: PASS (0 failed) |
 | math | PASS | factor lab: factor_lab_check: PASS |
 | page | PASS | cold page and a saved scan both draw; 441 draws, 11 tabs |
-| figures | PASS | 40 headline numbers match their sources, from 11 files |
+| figures | PASS | 40 headline numbers match their sources, from 11 files (figure file rebuilt, hashes refreshed) |
 | figures doc | PASS | 40 keys in both the JSON and figures.md |

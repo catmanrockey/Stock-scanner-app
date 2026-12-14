@@ -25,6 +25,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from source_inventory import save_csv  # writes through .part, then renames
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "short_interest.csv.gz"
 BASE = "https://cdn.finra.org/equity/otcmarket/biweekly/shrt{stamp}.csv"
@@ -140,7 +142,8 @@ def main() -> None:
         OUT.parent.mkdir(parents=True, exist_ok=True)
         allrows = pd.concat(parts, ignore_index=True).drop_duplicates(["ticker", "settlement"])
         allrows, fixed = fix_change(allrows)
-        allrows.sort_values(["settlement", "ticker"]).to_csv(OUT, index=False, compression="gzip")
+        save_csv(allrows.sort_values(["settlement", "ticker"]), OUT, index=False,
+                 compression="gzip")
         print(f"{stamp}: {len(d)} rows", flush=True)
         if fixed["rebuilt"] or fixed["blanked"]:
             print(f"  change_pct rebuilt on {fixed['rebuilt']} rows, set empty on "

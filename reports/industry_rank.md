@@ -1,6 +1,6 @@
 # Industry percentiles
 
-Run 2026-12-13. `tools/industry_rank.py` puts each number in its place inside the name's own industry, so the app can say *better than 82% of Semiconductors* instead of a bare 18%.
+Run 2026-12-14. `tools/industry_rank.py` puts each number in its place inside the name's own industry, so the app can say *better than 82% of Semiconductors* instead of a bare 18%.
 
 ## How it works
 

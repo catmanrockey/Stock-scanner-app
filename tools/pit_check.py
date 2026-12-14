@@ -190,7 +190,7 @@ def main() -> None:
               "The base is company-years with at least two filings of the same tag and a "
               "value of $1m or more. A year with one filing has nothing to compare, and a "
               "value under $1m moves a rounding step.", "",
-              f"| Measure | Company-years | Share |", "|---|---|---|",
+              "| Measure | Company-years | Share |", "|---|---|---|",
               f"| Checked | {total:,} | 100% |",
               f"| Changed at all (more than 0.5%) | {any_change:,} | {any_change / total:.1%} |",
               f"| Changed by more than 5% | {over5:,} | {over5 / total:.1%} |",

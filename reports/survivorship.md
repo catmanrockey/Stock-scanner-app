@@ -27,8 +27,7 @@ that spread as a fact until the rows are filled. A name is counted in one holdin
 year only: the year it left.
 
 The gap over the index fund is not affected the same way, because the index return
-comes from the published factor file, not from our panel. That gap (about +5.7 points
-a year for the four-signal mix) is still an upper bound: the basket can only hold
+comes from the published factor file, not from our panel. That gap (+3.6 points a year for the four-signal mix, from reports/factor_lab.md) is still an upper bound: the basket can only hold
 names that have a price file, so a name that failed and vanished is never bought.
 
 The -30% case is probably too harsh for the whole set. The membership list does

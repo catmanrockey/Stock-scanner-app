@@ -63,8 +63,11 @@ def market_cap(d: pd.DataFrame, bp) -> pd.Series:
         if s is None or pd.isna(shares):
             out.append(np.nan)
             continue
-        window = s.loc[day:day + pd.Timedelta(days=10)]
-        out.append(float(window.iloc[0]) * float(shares) if len(window) else np.nan)
+        # The last close on or before the cut date, which is the price the panel
+        # itself uses. This read the first close on or AFTER it, so a name could
+        # be sized on a price up to ten days later: a small look-ahead.
+        window = s.loc[day - pd.Timedelta(days=10):day]
+        out.append(float(window.iloc[-1]) * float(shares) if len(window) else np.nan)
     return pd.Series(out, index=d.index)
 
 
@@ -103,6 +106,43 @@ def delisting_bounds(rows, panel: pd.DataFrame, members: pd.DataFrame) -> list[d
     return out
 
 
+def _check() -> int:
+    """Hand-worked cases for the price basis and the delisting arithmetic.
+
+    No panel and no files: a fake price source stands in for build_panel.
+    """
+    fails: list[str] = []
+
+    class FakeBP:
+        @staticmethod
+        def price_series(t):
+            # No close on the cut date, one three days later. A market cap read
+            # from the later price is a look-ahead, so the answer must be NaN.
+            return pd.Series([10.0], index=[pd.Timestamp("2019-07-04")])
+
+    d = pd.DataFrame({"ticker": ["X"], "date": ["2019-07-01"], "shares_as_filed": [2.0]})
+    got = float(market_cap(d, FakeBP).iloc[0])
+    if not np.isnan(got):
+        fails.append(f"market cap used a price after the cut date: {got}")
+
+    # One name in the panel, one that left with no row. At a 0% year the
+    # benchmark becomes the mean of 10% and 0%, so the gap is 5.0 points.
+    rows = [(2010, 0.10, 0.10, 10, 0.0)]
+    panel = pd.DataFrame({"ticker": ["X"], "year": [2010]})
+    members = pd.DataFrame({"ticker": ["X", "Y"],
+                            "end": [pd.Timestamp("2026-01-01"), pd.Timestamp("2010-09-01")]})
+    bounds = {b["where"]: b["spread"] for b in delisting_bounds(rows, panel, members)}
+    want = {"0% (average year)": 5.0, "-30% (bad exit)": 20.0}
+    for label, w in want.items():
+        if abs(bounds.get(label, np.nan) - w) > 1e-9:
+            fails.append(f"delisting bound {label}: got {bounds.get(label)}, want {w}")
+
+    for f in fails:
+        print("FAIL", f)
+    print(f"sensitivity_check: {'PASS' if not fails else 'FAIL'} ({len(fails)} failed)")
+    return 0 if not fails else 1
+
+
 def main() -> int:
     ms = load("method_search")
     signals = load("signals")
@@ -130,17 +170,18 @@ def main() -> int:
               "which sits between the two.", ""]
 
     lines += ["## 2. Size floor", "",
-              "Market cap at the cut date: the price then times the split-adjusted "
-              "share count. Dollar volume cannot be tested: the Yahoo price files hold "
-              "no volume column, and the Tiingo files hold volume only for the names "
-              "that have one.", "",
+              "Market cap at the cut date: the close then times the split-adjusted share "
+              "count. Every row below pays **10 bp a side, the same charge as the record**, "
+              "so the floor rows are comparable with the ladder above. Dollar volume cannot "
+              "be tested: the Yahoo price files hold no volume column, and the Tiingo files "
+              "hold volume only for the names that have one.", "",
               "| Floor | Rows | Names | Spread a year | Years beaten |",
               "|---|---|---|---|---|"]
     cap = market_cap(d, bp)
     size_rows = []
     for label, floor in FLOORS:
         sub = d if floor == 0 else d[cap >= floor]
-        r = run(ms, signals, sub, 20.0)
+        r = run(ms, signals, sub, 10.0)
         if not r:
             continue
         size_rows.append({"floor": label, "rows": len(sub), "names": sub["ticker"].nunique(),
@@ -151,30 +192,52 @@ def main() -> int:
     lines += ["", f"{unknown:,} rows have no market cap (no price at the cut date), so a "
               "floor drops them as well.", ""]
 
+    members = bp.read_membership(ROOT / "sp500_membership.csv")
+    # Count the delisted members with no row, instead of typing "150" into the
+    # sentence: the panel is rebuilt and the typed number goes stale.
+    gone_members = sorted(set(members.loc[members["end"].dt.year < 9000, "ticker"].str.upper())
+                          - set(d["ticker"].str.upper()))
     lines += ["## 3. Delisting bound", "",
-              "150 members have no row. A name with no price cannot be picked, so the "
-              "pick side does not change. The equal-weight member average is missing "
-              "them, and that average is the benchmark, so the gap is too kind if the "
-              "missing names did badly. This puts each one back at two rates:", "",
+              f"{len(gone_members)} members have no row. A name with no price cannot be "
+              "picked, so the pick side does not change. The equal-weight member average "
+              "is missing them, and that average is the benchmark, so the gap is too kind "
+              "if the missing names did badly. This puts each one back at two rates:", "",
               "| Missing name's year | Spread a year, 10 bp |",
               "|---|---|"]
-    members = bp.read_membership(ROOT / "sp500_membership.csv")
     bounds = delisting_bounds(base["rows"], d, members)
     for b in bounds:
         lines.append(f"| {b['where']} | {b['spread']:+.1f} pts |")
     lines += ["", f"As measured, with the missing names left out: **{base['spread']:+.1f} pts**, "
               f"{base['beat']}/{base['years']} years.", ""]
 
+    # Build the three verdict lines from the tables. The old text said "half the
+    # edge is gone by 60 bp" while 81% of it was still there, and called two
+    # equal floor rows "not in order".
+    zero = next((r for r in ladder if r["cost_bps"] == COSTS[0]), None)
+    top = ladder[-1] if ladder else None
+    cost_line = "- Cost: the ladder did not run."
+    if zero and top and zero["spread"]:
+        cost_line = (f"- Cost: at {top['cost_bps']:.0f} bp a side the gap is {top['spread']:+.1f} "
+                     f"points, {top['spread'] / zero['spread'] * 100:.0f}% of the "
+                     f"{zero['spread']:+.1f} it shows with no cost, and it stays positive.")
+    floors = {r["floor"]: r["spread"] for r in size_rows}
+    small, big = floors.get("$500m or more"), floors.get("$2bn or more")
+    if small is None or big is None:
+        size_line = "- Size: a floor row did not run."
+    elif round(big, 1) > round(small, 1):
+        size_line = (f"- Size: the $2bn floor scores {big:+.1f} against {small:+.1f} at $500m, "
+                     "so the wider floor raises the gap. That is what a thinner sample does, "
+                     "and it is a warning, not a result.")
+    else:
+        size_line = (f"- Size: the $2bn floor gives the same gap as the $500m one "
+                     f"({big:+.1f} against {small:+.1f}), so the result is not built on the "
+                     "smaller names.")
     lines += ["## What the three tests say", "",
-              "- Cost: half the edge is gone by 60 bp a side, and it stays positive. "
-              "At AQR's measured large-cap rate the result barely moves.",
-              "- Size: a $500m floor and a $2bn floor both keep about the same gap, so "
-              "the result is not built on names too small to trade. The two floor rows "
-              "are not in order, which is a warning about how thin the sample gets.",
-              "- Delisting: if the 150 missing names had bad years, the published gap "
-              "is too low, not too high. The bound shows by how much. This is the "
-              "widest uncertainty in the project and a paid archive is the only way "
-              "to close it.", ""]
+              cost_line, size_line,
+              f"- Delisting: if the {len(gone_members)} missing names had bad years, the "
+              "published gap is too low, not too high. The bound shows by how much. This is "
+              "the widest uncertainty in the project and a paid archive is the only way to "
+              "close it.", ""]
 
     REPORT.write_text("\n".join(lines) + "\n")
     pd.DataFrame(ladder).to_csv(CSV, index=False)
@@ -183,4 +246,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    if "--check" in sys.argv:
+        raise SystemExit(_check())
     raise SystemExit(main())

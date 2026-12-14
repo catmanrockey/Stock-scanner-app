@@ -288,21 +288,19 @@ def main() -> None:
                              "p90": [diff.quantile(0.9)],
                              "moved": [float((diff > 0.02).mean())]})
 
-    def table(title: str, pairs: list[tuple[str, str]]) -> None:
+    def table(title: str, pair: tuple[str, str]) -> None:
+        """One comparison per row. `pair` names the two columns on each side."""
         lines.extend([f"## {title}", "",
                       "| Signal | Rows | Median gap | 90th percentile | Share moved more than 0.02 |",
                       "|---|---|---|---|---|"])
         for col in SIGNALS_:
-            q, w = pairs[0], pairs[1]
-            x, y = cmp(f"{q[0]}_{col}", f"{q[1]}_{col}"), cmp(f"{w[0]}_{col}", f"{w[1]}_{col}")
+            x = cmp(f"{pair[0]}_{col}", f"{pair[1]}_{col}")
             lines.append(f"| {LABEL[col]} | {int(x['n'][0]):,} | {x['median'][0]:.3f} | "
                          f"{x['p90'][0]:.3f} | {x['moved'][0]:.0%} |")
         lines.append("")
 
-    table("First filing against latest filing (look-ahead only)",
-          [("pit", "latest"), ("pit", "latest")])
-    table("First filing against the panel (look-ahead plus fiscal pairing)",
-          [("pit", "panel"), ("pit", "panel")])
+    table("First filing against latest filing (look-ahead only)", ("pit", "latest"))
+    table("First filing against the panel (look-ahead plus fiscal pairing)", ("pit", "panel"))
 
     # The frozen mix on the rows all three sets share: signal set, then spread.
     common = d.dropna(subset=[f"{m}_{c}" for m in ("pit", "latest", "panel") for c in SIGNALS_])

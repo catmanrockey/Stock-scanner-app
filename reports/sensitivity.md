@@ -17,19 +17,19 @@ AQR's live momentum cost 6.4 bp a side for US large cap and 18.3 bp for small ca
 
 ## 2. Size floor
 
-Market cap at the cut date: the price then times the split-adjusted share count. Dollar volume cannot be tested: the Yahoo price files hold no volume column, and the Tiingo files hold volume only for the names that have one.
+Market cap at the cut date: the close then times the split-adjusted share count. Every row below pays **10 bp a side, the same charge as the record**, so the floor rows are comparable with the ladder above. Dollar volume cannot be tested: the Yahoo price files hold no volume column, and the Tiingo files hold volume only for the names that have one.
 
 | Floor | Rows | Names | Spread a year | Years beaten |
 |---|---|---|---|---|
-| all names | 6,880 | 669 | +2.4 pts | 8/16 |
-| $500m or more | 6,803 | 664 | +2.3 pts | 8/16 |
-| $2bn or more | 6,698 | 660 | +2.3 pts | 8/16 |
+| all names | 6,880 | 669 | +2.5 pts | 8/16 |
+| $500m or more | 6,803 | 664 | +2.4 pts | 8/16 |
+| $2bn or more | 6,699 | 660 | +2.4 pts | 8/16 |
 
 0 rows have no market cap (no price at the cut date), so a floor drops them as well.
 
 ## 3. Delisting bound
 
-150 members have no row. A name with no price cannot be picked, so the pick side does not change. The equal-weight member average is missing them, and that average is the benchmark, so the gap is too kind if the missing names did badly. This puts each one back at two rates:
+212 members have no row. A name with no price cannot be picked, so the pick side does not change. The equal-weight member average is missing them, and that average is the benchmark, so the gap is too kind if the missing names did badly. This puts each one back at two rates:
 
 | Missing name's year | Spread a year, 10 bp |
 |---|---|
@@ -40,7 +40,7 @@ As measured, with the missing names left out: **+2.5 pts**, 8/16 years.
 
 ## What the three tests say
 
-- Cost: half the edge is gone by 60 bp a side, and it stays positive. At AQR's measured large-cap rate the result barely moves.
-- Size: a $500m floor and a $2bn floor both keep about the same gap, so the result is not built on names too small to trade. The two floor rows are not in order, which is a warning about how thin the sample gets.
-- Delisting: if the 150 missing names had bad years, the published gap is too low, not too high. The bound shows by how much. This is the widest uncertainty in the project and a paid archive is the only way to close it.
+- Cost: at 60 bp a side the gap is +2.1 points, 80% of the +2.6 it shows with no cost, and it stays positive.
+- Size: the $2bn floor gives the same gap as the $500m one (+2.4 against +2.4), so the result is not built on the smaller names.
+- Delisting: if the 212 missing names had bad years, the published gap is too low, not too high. The bound shows by how much. This is the widest uncertainty in the project and a paid archive is the only way to close it.
 

@@ -23,6 +23,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from source_inventory import save_csv  # writes through .part, then renames
+
 ROOT = Path(__file__).resolve().parent.parent
 RAW = Path("/tmp/spidx")
 OUT_CSV = ROOT / "data" / "membership_changes.csv"
@@ -167,7 +169,7 @@ def main() -> None:
         events = events.drop_duplicates(["index", "date", "ticker", "action"])
         events = events.sort_values(["index", "date", "ticker"])
         OUT_CSV.parent.mkdir(parents=True, exist_ok=True)
-        events.to_csv(OUT_CSV, index=False)
+        save_csv(events, OUT_CSV, index=False)
         print(f"wrote {OUT_CSV.relative_to(ROOT)}: {len(events):,} events")
         print(events.groupby(["index", "action"]).size().to_string())
         print(events.groupby("index")["date"].agg(["min", "max"]).to_string())

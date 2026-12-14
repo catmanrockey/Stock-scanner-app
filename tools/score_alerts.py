@@ -33,7 +33,10 @@ REPORT = ROOT / "reports" / "alerts.md"
 TABLE = ROOT / "reports" / "alerts.csv"
 HORIZONS = (3, 6, 12)
 MIN_SIGNALS = 10
-FILES = ("daily_{t}.csv", "tiingo2_{t}.csv", "nasdaq_{t}.csv", "td_{t}.csv")
+# The same order the panel reads. wiki_ is last: it is frozen at 2018-03-27, so a
+# file from another source covers more of the window.
+FILES = ("daily_{t}.csv", "tiingo2_{t}.csv", "nasdaq_{t}.csv", "td_{t}.csv",
+         "wiki_{t}.csv")
 TODAY = pd.Timestamp(datetime.date.today())
 
 # Fixed on 2026-12-13, before any horizon finished. Do not change it later.
@@ -48,7 +51,7 @@ _WARNED: set[str] = set()
 
 
 def price_series(ticker: str) -> pd.Series | None:
-    """The best saved price file for a ticker: Yahoo, then Tiingo, Nasdaq, Twelve."""
+    """The best saved price file for a ticker: Yahoo, Tiingo, Nasdaq, Twelve, WIKI."""
     for pattern in FILES:
         path = CACHE / pattern.format(t=ticker)
         if not path.exists():

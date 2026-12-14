@@ -149,9 +149,12 @@ def checks() -> list[dict]:
     out: list[dict] = []
 
     rob = _text(REPORTS / "robustness.md")
+    # The first two checks test the winner of the search, which is not the frozen
+    # mix: on 2026-12-14 the winner was a five-signal random mix. The name says
+    # so, because a reader took "the winner" to mean the frozen method above.
     boot = re.search(r"Bootstrap: \*\*(passes|fails)\*\*\. (.+)", rob)
     if boot:
-        out.append({"name": "Bootstrap of the yearly spread, 2,000 draws",
+        out.append({"name": "Bootstrap of the yearly spread (search winner), 2,000 draws",
                     "result": "pass" if boot.group(1) == "passes" else "fail",
                     "detail": boot.group(2).strip()})
     # Read to the end of the line. Stopping at the first full stop cut the
@@ -167,7 +170,7 @@ def checks() -> list[dict]:
                               else f"passed in {got} of {total} windows"})
     dfl = re.search(r"Deflated Sharpe: \*\*(passes|fails)\*\*\. (.+)", rob)
     if dfl:
-        out.append({"name": "Deflated Sharpe, after every method tried",
+        out.append({"name": "Deflated Sharpe of the search winner, after every method tried",
                     "result": "pass" if dfl.group(1) == "passes" else "fail",
                     "detail": dfl.group(2).strip()})
 
@@ -360,10 +363,30 @@ def record() -> dict:
 
 
 # -------------------------------------------------------------------- report
+def _intro_checks(rec: dict) -> str:
+    """The two check results the opening paragraph quotes, read from the table.
+
+    The paragraph used to hard-code "the deflated Sharpe fails, the walk-forward
+    test passed in 1 of 2 windows". On 2026-12-14 the table under it said 0 of 2,
+    so the page contradicted itself in its first sentence.
+    """
+    walk = next((c for c in rec["checks"] if c["name"].startswith("Walk-forward")), None)
+    dfl = next((c for c in rec["checks"] if c["name"].startswith("Deflated")), None)
+    parts = []
+    if dfl:
+        parts.append("the deflated Sharpe " + ("passes" if dfl["result"] == "pass" else "fails"))
+    if walk:
+        m = re.search(r"passed in (\d+) of (\d+) windows", str(walk["detail"]))
+        if m:
+            parts.append(f"the walk-forward test passed in {m.group(1)} of {m.group(2)} windows")
+    return ", ".join(parts) if parts else "the checks below say what held"
+
+
 def write_report(rec: dict) -> None:
     f = rec["frozen"]
     good = [c for c in rec["checks"] if c["result"] == "pass"]
     weak = [c for c in rec["checks"] if c["result"] != "pass"]
+    intro = _intro_checks(rec)
     # The alpha is measured by tools/factor_check.py, which runs before this
     # tool. Read its number instead of asserting a sign that a later panel or a
     # corrected mix can flip (it was -1.1% and is now +3.0%).
@@ -386,8 +409,8 @@ def write_report(rec: dict) -> None:
         f"We tested {rec['methods_tried']:,} ways to rank stocks on "
         f"{rec['panel_rows']:,} company-years. One method is frozen for "
         "the forward record: the four-signal mix. After costs it beat the average member of the "
-        "index by a few points a year. It is not a proven edge. The deflated Sharpe fails, the "
-        "walk-forward test passed in 1 of 2 windows, and " + alpha_txt + ". The point of this "
+        "index by a few points a year. It is not a proven edge. " + intro[:1].upper() + intro[1:]
+        + ", and " + alpha_txt + ". The point of this "
         "page is that you can see all of that, not just the good part.",
         "",
         "## The frozen method, year by year",
@@ -414,6 +437,10 @@ def write_report(rec: dict) -> None:
         "compounds the yearly returns, which is why it is smaller than the average row.",
         "",
         "## The checks",
+        "",
+        "The first two rows test the winner of the search, which is not always the frozen"
+        " mix; the row name says so. The walk-forward rows refit the four signals, so"
+        " they test a refit, not the frozen mix.",
         "",
         "| Check | Result | What it found |",
         "|---|---|---|",

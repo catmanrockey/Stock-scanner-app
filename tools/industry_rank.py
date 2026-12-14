@@ -213,7 +213,6 @@ def _self_test() -> list[tuple[str, bool, str]]:
                 ok, f"{pct.get((cheap['Ticker'], 'P/E'))} > {pct.get((dear['Ticker'], 'P/E'))}"))
 
     # 2. A thin industry returns nothing for that field.
-    tiny = set(d[d["Industry"] == "Tiny Industry"]["Ticker"])
     tiny_rows = industry_percentiles(d[d["Industry"] == "Tiny Industry"],
                                      group_col="Industry")
     ok2 = tiny_rows.empty
@@ -257,7 +256,6 @@ def main() -> None:
     failed = [c for c in checks if not c[1]]
 
     d = _demo_frame()
-    rows = industry_percentiles(d)
     demo_ticker = d[d["Industry"] == "Semiconductors"].nsmallest(1, "P/E").iloc[0]["Ticker"]
     example = one_name(d, str(demo_ticker))
 

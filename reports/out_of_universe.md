@@ -1,5 +1,12 @@
 # Test on a universe we did not use to find the method
 
+> **Snapshot, written 2026-12-13.** Every number below comes from the panels of
+> that day: the S&P 500 frames panel (518 names) and a MidCap 400 build of 2,572
+> rows and 428 names. Both panels have since been rebuilt, and the mid-cap
+> market cap was wrong by the split factor until 2026-12-14, so read the table
+> as the first cross-universe test, not as the current one. Current three-universe
+> numbers, on today's panels: `reports/cross_universe.md`.
+
 The S&P 500 panel is the one the methods were found on. A method found there can
 be a coincidence of those names. So we built a second panel from the S&P MidCap
 400, rebuilt from the dated change log on Wikipedia (2012-2025, 2,572 rows,

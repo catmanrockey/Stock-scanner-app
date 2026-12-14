@@ -19,7 +19,7 @@ is still the method that was frozen on 2026-12-13.
 | `gp_margin` empty | 38.3% | **36.2%** |
 | Rows with a mixed-period field | not labelled | **17.6%** |
 | App four-signal mix, after costs | +4.30 pts a year, 11 of 16 years | **+2.5 pts, 8 of 16** |
-| Mid-cap four-signal mix | not measured | +0.2 pts |
+| Mid-cap four-signal mix | not measured | -1.2 pts |
 
 Two later passes on 2026-12-13 moved these numbers.
 

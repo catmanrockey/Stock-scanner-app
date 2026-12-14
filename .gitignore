@@ -42,3 +42,13 @@ __pycache__/
 # SEC data set ZIPs are large and can be fetched again
 cache/dera/
 cache/dera_annual.csv
+
+# The SEC public CIK list is 39 MB and one request rebuilds it. It is still in
+# the index today, so this line only stops a new copy from being added; run
+# `git rm --cached cache/cik-lookup-data.txt` to stop shipping it.
+cache/cik-lookup-data.txt
+
+# A filer's submissions file is refetched after 7 days, so a clone does not need
+# 729 of them. Also still in the index: same one-line command to drop them.
+cache/sub_*.json
+cache/CIK*-submissions-*.json
