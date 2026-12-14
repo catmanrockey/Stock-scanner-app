@@ -53,7 +53,7 @@ point-in-time fundamentals and prices for companies that have left the index.
 
 | Source | Result |
 |---|---|
-| SEC companyfacts API and bulk ZIPs | Used. 268 files pulled this round; 57 CIKs answer 404 |
+| SEC companyfacts API and bulk ZIPs | Used. 2,320 companyfacts JSON files are cached; the CIKs that answer 404 are listed in `reports/free_source_tests.md` (4 in its table) |
 | SEC frames API | Works, not needed now: the facts layer covers these tags |
 | Hugging Face ZipLime facts | Used, as the first source for every field |
 | `github.com/Johnbrick123/sp500-data` | Used. 719 tickers compared over 2.8M days; one ticker disagrees on more than 1% of days |

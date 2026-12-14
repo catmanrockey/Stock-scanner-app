@@ -9,7 +9,7 @@ rechecked on 2026-12-14. Prices are USD.
 |---|---|---|
 | S&P 500 names with no price file | 38 with no row (37 after the KFT to MDLZ rename), 47 of the 881 with no file | A delisted-inclusive US price archive |
 | S&P 600 history with no CIK | 1,056 of 1,685 spells | Free SEC name matching, not a purchase |
-| Point-in-time fundamentals for the whole market | 2,077 filings | A vendor with as-reported vintages |
+| Point-in-time fundamentals for the whole market | 6,776 of 8,244 member-years have a row (82%) | A vendor with as-reported vintages |
 | Delisting returns | 212 members have no panel row (131 of them could have one) | CRSP-style field; not sold to retail |
 | Membership history for the 400 and 600 | free archive | Already free |
 
