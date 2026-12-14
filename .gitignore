@@ -51,3 +51,4 @@ cache/dera_annual.csv
 
 # A per-run list of the Tiingo calls made. The caps are counted in cache/tiingo_calls_*.json.
 cache/tiingo_requests_*.txt
+data/wide_prices.parquet
