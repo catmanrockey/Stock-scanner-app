@@ -68,16 +68,35 @@ def main(argv: list[str] | None = None) -> int:
     count = Counter(r[4] for r in rows)
     no_price = count.get("no price file", 0)
     usable = sum(1 for r in rows if r[5])
+    # How many members have no row in total, and how many of those this page
+    # explains. The old headline said 131 members have no row, but 212 do: the
+    # other 81 get no reason from the builder, and the page said nothing.
+    spans_end = {t: v[1] for t, v in spans.items()}
+    all_members = set(m["ticker"].str.upper())
+    total_no_row = len(all_members - have)
+    unexplained = (all_members - have) - set(why_of)
+    today = pd.Timestamp.today().normalize()
+    early = sum(1 for t in unexplained
+                if pd.notna(spans_end.get(t)) and spans_end[t] < FIRST_WINDOW)
+    live = sum(1 for t in unexplained
+               if pd.notna(spans_end.get(t)) and spans_end[t] >= today)
+    middle = len(unexplained) - early - live
     lines = [
         "# S&P 500 members with no panel row",
         "",
         f"Measured {pd.Timestamp.today():%Y-%m-%d} from `sp500_membership.csv`, "
-        f"`cache/` and `data/panel.csv`. **{len(rows)}** members have no row; "
-        f"**{no_price}** of them have no price file at all.",
+        f"`cache/` and `data/panel.csv`. **{total_no_row}** members have no row. "
+        f"This page explains **{len(rows)}** of them, one reason each; "
+        f"**{no_price}** of the {len(rows)} have no price file at all.",
         "",
-        f"{usable} could hold a row." + (f" {len(rows) - usable} left before "
-                                          f"{FIRST_WINDOW:%B %Y}, so no row is possible "
-                                          "for them." if usable != len(rows) else ""),
+        f"The other **{len(unexplained)}** get no reason from the builder: "
+        f"{early} left before the first 12-month window starts, in "
+        f"{FIRST_WINDOW:%B %Y}; {live} are members today and their first full year "
+        f"cannot be built yet; {middle} have a short spell in between.",
+        "",
+        f"{usable} of the {len(rows)} could hold a row." + (f" {len(rows) - usable} left "
+                                          f"before {FIRST_WINDOW:%B %Y}, so no row is "
+                                          "possible for them." if usable != len(rows) else ""),
         "",
         "A renamed company is not listed when its price history is under the new",
         "symbol; `data/ticker_changes.csv` records each change.",

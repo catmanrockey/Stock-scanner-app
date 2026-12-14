@@ -1,8 +1,10 @@
 # S&P 500 members with no panel row
 
-Measured 2026-12-14 from `sp500_membership.csv`, `cache/` and `data/panel.csv`. **131** members have no row; **20** of them have no price file at all.
+Measured 2026-12-14 from `sp500_membership.csv`, `cache/` and `data/panel.csv`. **212** members have no row. This page explains **131** of them, one reason each; **20** of the 131 have no price file at all.
 
-131 could hold a row.
+The other **81** get no reason from the builder: 39 left before the first 12-month window starts, in July 2010; 33 are members today and their first full year cannot be built yet; 9 have a short spell in between.
+
+131 of the 131 could hold a row.
 
 A renamed company is not listed when its price history is under the new
 symbol; `data/ticker_changes.csv` records each change.
