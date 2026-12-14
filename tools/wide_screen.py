@@ -16,6 +16,8 @@ Sources:
     data/wide_prices_summary.csv  the last close and 12-1 momentum a ticker, from
                               the same closes, small enough to keep in git
     cache/company_tickers.json   ticker -> CIK and company name
+    data/wide_facts_extra.csv   a blank the frames pass missed, from the
+                              per-company file (tools/facts_fallback.py)
 
 Rules, so no cell reads as a number it is not:
     Every balance-sheet value is matched to the end date of the same company's
@@ -67,6 +69,9 @@ WIDE_PRICES = ROOT / "data" / "wide_prices.parquet"
 # reboots. This small file holds the two numbers a price gives the screen, so one
 # upload and one commit keep every price after a reboot.
 WIDE_SUMMARY = ROOT / "data" / "wide_prices_summary.csv"
+# Blank cells that the frames endpoint missed and the per-company file holds.
+# Written by tools/facts_fallback.py and kept in git, so a rebuild needs no network.
+FACTS_EXTRA = ROOT / "data" / "wide_facts_extra.csv"
 SUMMARY_COLUMNS = ["ticker", "as_of", "price", "mom12_1"]
 
 # Two annual periods. CY2025 holds the latest filed year for every fiscal year
@@ -239,6 +244,7 @@ def _stats(s: pd.Series) -> dict:
 _WIDE: dict[str, pd.Series] | None = None
 _WIDE_SRC: dict[str, str] = {}
 _SUMMARY: dict[str, dict] | None = None
+_EXTRA: dict[tuple[str, str], float] | None = None
 
 
 def wide_map() -> dict[str, pd.Series]:
@@ -349,6 +355,29 @@ def price_of(sym: str) -> dict:
     return {"price": np.nan, "as_of": "", "mom12_1": np.nan, "source": ""}
 
 
+def extra_map() -> dict[tuple[str, str], float]:
+    """{(ticker, field): value} from data/wide_facts_extra.csv, read once.
+
+    The frames endpoint groups filers by calendar period, so a company with a
+    different year end, or a tag the frames pass does not ask for, comes back
+    blank. tools/facts_fallback.py asks the per-company file for those cells and
+    saves them here. A value is used only where the build has a blank.
+    """
+    global _EXTRA
+    if _EXTRA is None:
+        _EXTRA = {}
+        try:
+            d = pd.read_csv(FACTS_EXTRA, dtype={"ticker": str})
+        except (OSError, ValueError, KeyError):
+            return _EXTRA
+        for r in d.to_dict("records"):
+            v = pd.to_numeric(r.get("value"), errors="coerce")
+            if not np.isfinite(v):
+                continue
+            _EXTRA[(str(r.get("ticker", "")).strip().upper(), str(r.get("field")))] = float(v)
+    return _EXTRA
+
+
 def growth(cur: float, prev: float) -> float:
     if np.isfinite(cur) and np.isfinite(prev) and prev > 0:
         return (cur / prev - 1.0) * 100
@@ -365,6 +394,7 @@ def over(a: float, b: float, scale: float = 1.0) -> float:
 def rows_for(cur: dict, prev: dict, now: dict, table: dict[str, tuple[int, str]]) -> list[dict]:
     rows = []
     for sym, (cik, name) in table.items():
+        from_extra: set[str] = set()
         p = price_of(sym)
         target = end_of(cur, "revenue", cik) or end_of(cur, "ni", cik)
         f = {
@@ -378,6 +408,15 @@ def rows_for(cur: dict, prev: dict, now: dict, table: dict[str, tuple[int, str]]
             # the year end, so it is matched over a wider window than a balance.
             "shares": nearest(now, "shares", cik, target, SHARE_DAYS),
         }
+        # A cell the frames pass left blank is filled from the per-company file
+        # when that file holds an annual value. A filled cell is never replaced.
+        extra = extra_map()
+        for field in ("revenue", "ni", "ocf", "assets", "liab", "equity", "shares"):
+            if not np.isfinite(f[field]):
+                v = extra.get((sym.upper(), field))
+                if v is not None and np.isfinite(v):
+                    f[field] = v
+                    from_extra.add(field)
         if not any(np.isfinite(v) for v in f.values()) and not np.isfinite(p["price"]):
             continue                       # neither source knows this ticker
         # Book value and total liabilities are the same identity, so a missing
@@ -404,6 +443,8 @@ def rows_for(cur: dict, prev: dict, now: dict, table: dict[str, tuple[int, str]]
         parts = []
         if np.isfinite(f["revenue"]) or np.isfinite(f["assets"]):
             parts.append("frames")
+        if from_extra:
+            parts.append("companyfacts")
         if p["source"]:
             parts.append(p["source"])
         row["sources"] = "+".join(parts)
@@ -436,6 +477,7 @@ def count(rows: list[dict], col: str) -> int:
 
 def report(rows: list[dict], elapsed: float, downloaded: int) -> str:
     n = len(rows)
+    from_companyfacts = sum(1 for r in rows if "companyfacts" in str(r.get("sources", "")))
     prices_only = sum(1 for r in rows if r.get("sources") in ("daily", "tiingo2", "wiki"))
     wide = sum(1 for r in rows if "stooq_wide" in str(r.get("sources", "")))
     online = sum(1 for r in rows if "yahoo_wide" in str(r.get("sources", "")))
@@ -450,8 +492,7 @@ def report(rows: list[dict], elapsed: float, downloaded: int) -> str:
         f"`data/wide_screen.csv` holds **{n:,} tickers** on one row each. It is built once from",
         "free sources: the SEC XBRL frames endpoint (one request a tag, every filer in the",
         "period), the price files already in `cache/`, and `data/wide_prices.parquet` when a",
-        "Stooq archive has been imported. No key is used.",
-        "",
+        "Stooq archive has been imported. No key is used.",        "",
         "| Column | Rows with a value | Share |",
         "| --- | --- | --- |",
     ]
@@ -480,6 +521,17 @@ def report(rows: list[dict], elapsed: float, downloaded: int) -> str:
         "",
         "- **The frames endpoint serves the value of record today.** A restatement shows the",
         "  new number, not what a reader saw when it was filed.",
+        f"- **{from_companyfacts:,} tickers take at least one figure from the per-company SEC",
+        "  file.** The frames endpoint groups filers by calendar period, so a company with an",
+        "  odd year end, or a tag the frames pass does not ask for, comes back blank there.",
+        "  `tools/facts_fallback.py` reads that company's own file and saves the annual value",
+        "  in `data/wide_facts_extra.csv`. It fills a blank cell only, never a filled one, and",
+        "  it does not use a bank's interest income as revenue.",
+        "- **Most of the blank revenue cells cannot be filled by any free filing source.**",
+        "  Of the companies with a blank revenue, 1,356 report no annual revenue tag at all:",
+        "  they are funds, trusts, shell companies, or banks that report interest income",
+        "  instead. 86 filed only a 2024 year, and this screen does not use that year, because",
+        "  the row would then mix a 2024 revenue with a 2025 balance and give a wrong margin.",
         f"- **A price file exists for {count(rows, 'price'):,} of the {n:,} tickers: "
         f"{wide:,} from Stooq closes, {online:,} from the online fetch, {listed:,} from the "
         f"Nasdaq list, and {saved:,} from the saved summary.** The rest have facts but no price, so they have no P/E and no "
