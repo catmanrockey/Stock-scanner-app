@@ -6346,6 +6346,16 @@ if st.button("🚀 Run Full Market Discovery Scan", type="primary"):
         st.session_state["sector_pe_table"] = pe_table
 
         log_scan(df)
+        # Save without a button press. The log keeps one row a name and day; the
+        # archive keeps every number the screen saw, so a later check can read it.
+        auto = {"log": SCAN_LOG.name, "file": "", "names": len(df)}
+        try:
+            archive = _helper("scan_archive")
+            if archive is not None:
+                auto["file"] = archive.save_scan(df, slot="scan").name
+        except Exception as exc:
+            _swallow("auto_save_scan", exc)
+        st.session_state["auto_saved"] = auto
         top10 = build_top10_portfolio(df, budget)
         st.session_state["scan_df"] = df
         st.session_state["top10_df"] = top10
@@ -6734,6 +6744,21 @@ if "scan_df" in st.session_state:
                 st.caption("A blank field is a gap in the saved data, not a zero. Every saved "
                            "source and its fill rate is in reports/sources.md.")
         render_scan_changes()
+        auto = st.session_state.get("auto_saved") or {}
+        if auto:
+            st.success(f"Scan saved automatically: {auto.get('names', 'the')} rows in "
+                       f"{auto.get('log', 'scan_log.csv')}"
+                       + (f", and the full run as {auto['file']}" if auto.get("file") else "")
+                       + ". No button press was needed.")
+            try:
+                st.download_button("⬇️ Keep a copy of the scan log",
+                                   data=SCAN_LOG.read_bytes(),
+                                   file_name=f"scan_log_{datetime.date.today().isoformat()}.csv",
+                                   mime="text/csv")
+            except OSError as exc:
+                _swallow("scan_log_download", exc)
+            st.caption("Streamlit Cloud clears the app's disk when the app reboots. Download this "
+                       "file to keep the record, or copy it to your own storage.")
         st.caption("Compare past scan buy/sell prices against current market data to verify valuation accuracy.")
         c_save, c_ref = st.columns([1, 1])
         with c_save:
