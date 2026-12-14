@@ -37,7 +37,8 @@ two from 2026-12-14.
   registration shell, so the SEC had no facts for them and no name of the 24 had
   a panel row at all. `tools/build_panel.py` now reads
   `data/holding_cik_map.csv` and points each of those rows at the operating CIK.
-  19 of the 24 names now build (5 still fail: CBE, DISCA, JNY, SLE, TYC). That
+  19 of the 24 names built at that pass; today 18 build (6 still fail: CBE,
+  DISCA, DISCK, JNY, SLE, TYC). That
   pass read 6,880 rows, 669 names and +2.5 pts, 8 of 16.
 - **The share count behind market cap (2026-12-14).** A cover share count is
   dated at the cover date, about two months after the fiscal year end. When no

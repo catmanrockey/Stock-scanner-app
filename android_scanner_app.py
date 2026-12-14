@@ -668,13 +668,18 @@ def evaluate_scan_log(log: pd.DataFrame, min_days: int = 30) -> pd.DataFrame:
         after = h[h.index > pd.Timestamp(date)]  # first close after the scan day
         return (h.iloc[-1] / after.iloc[0] - 1) * 100 if len(after) else np.nan
 
+    def _pct(x) -> float:
+        # Every price missing gives NaN, and "nan" is not a return. Blank is.
+        v = _num(x)
+        return round(float(v), 1) if np.isfinite(v) else np.nan
+
     rows = []
     for (date, ver), g in old.groupby(["Date", "Version"]):
         r = pd.Series([since(t, date) for t in g.sort_values("Rank")["Ticker"]], dtype=float)
         rows.append({"Scan": date, "Version": ver, "Stocks": len(g), "Missing prices": int(r.isna().sum()),
-                     "Top 10 %": round(r.head(10).mean(), 1), "All scanned %": round(r.mean(), 1),
-                     "SPY %": round(since("SPY", date), 1),
-                     "Top 10 minus all %": round(r.head(10).mean() - r.mean(), 1)})
+                     "Top 10 %": _pct(r.head(10).mean()), "All scanned %": _pct(r.mean()),
+                     "SPY %": _pct(since("SPY", date)),
+                     "Top 10 minus all %": _pct(r.head(10).mean() - r.mean())})
     return pd.DataFrame(rows)
 
 # ==============================================================================
@@ -4819,7 +4824,11 @@ def evaluate_user_holdings_list(holdings: list[dict], cik_map: dict, macro: dict
         stopped = stop_at > 0 and pl_pct <= -stop_at
         if stopped:
             action, reason = "Stop-Loss Hit", f"Down {abs(pl_pct):.0f}% from your average cost (limit {stop_at:.0f}%)."
-        tac_stop = bool(res and res["Bucket"] != "Core Quality" and avg_cost > 0 and cur_p <= avg_cost * 0.925)
+        # A name with too little data to score is not a "tactical" holding: it
+        # takes the Core Quality label only when there is no score to give it.
+        scored = bool(res) and np.isfinite(_num(res.get("Composite Score")))
+        tac_stop = bool(scored and res["Bucket"] != "Core Quality"
+                        and avg_cost > 0 and cur_p <= avg_cost * 0.925)
         if tac_stop and not stopped:
             action, reason = "Tactical Stop Hit", f"Down {abs(pl_pct):.1f}% from your average cost (limit 7.5%)."
         is_sell = stopped or tac_stop or action in ("Review / Exit Risk", "Trim / Overvalued")
@@ -5174,7 +5183,9 @@ def pit_financial_inputs(gaap: dict, as_of: str, splits: pd.Series):
     old = ends[-4] if len(ends) >= 4 else ends[0]
     before = ni[old] / shares(old)
     years = (pd.Timestamp(end) - pd.Timestamp(old)).days / 365.25
-    growth = (eps / before) ** (1 / years) - 1 if years >= 1 and before > 0 and eps > 0 else 0.0
+    # No growth is not 0% growth: a 0.0 here moved the fair value of every bank
+    # whose EPS history was too short or too negative (2.6% lower, measured).
+    growth = (eps / before) ** (1 / years) - 1 if years >= 1 and before > 0 and eps > 0 else np.nan
     return eps, eq[end] / n, ni[end] / eq[end], growth
 
 def buy_zone_rows(window_start, names, facts, raw, rets, last_full, as_of, kinds, targets) -> list:
@@ -6111,7 +6122,9 @@ if st.button("🚀 Run Full Market Discovery Scan", type="primary"):
         ).reset_index(drop=True)
         df.insert(0, "Rank", df.index + 1)
         # A single NaN score must not throw away a long scan at the last step.
-        df["Percentile"] = (df["Composite Score"].rank(pct=True) * 100).round(0).fillna(-1).astype(int)
+        # It stays blank: -1 was a sentinel that the Excel export printed as a
+        # percentile of minus one.
+        df["Percentile"] = (df["Composite Score"].rank(pct=True) * 100).round(0)
         df, pe_table = apply_live_sector_pe(df)
         df = apply_quality_status(df)
         st.session_state["sector_pe_table"] = pe_table

@@ -262,7 +262,8 @@ def main() -> None:
     lines = [
         "# Industry percentiles",
         "",
-        f"Run {datetime.date.today().isoformat()}. `tools/industry_rank.py` puts each number "
+        f"Run {datetime.datetime.now(datetime.timezone.utc):%Y-%m-%d %H:%M} UTC. "
+        "`tools/industry_rank.py` puts each number "
         "in its place inside the name's own industry, so the app can say "
         "*better than 82% of Semiconductors* instead of a bare 18%.",
         "",

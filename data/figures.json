@@ -62,11 +62,11 @@
     },
     {
       "file": "survivorship.md",
-      "mtime": "2026-12-14T04:41:57"
+      "mtime": "2026-12-14T04:55:04"
     },
     {
       "file": "factor_check.md",
-      "mtime": "2026-12-14T04:42:07"
+      "mtime": "2026-12-14T04:54:59"
     },
     {
       "file": "point_in_time.md",
@@ -74,7 +74,7 @@
     },
     {
       "file": "preset_methods.md",
-      "mtime": "2026-12-14T04:42:02"
+      "mtime": "2026-12-14T04:54:57"
     },
     {
       "file": "data/panel.csv",
@@ -86,5 +86,5 @@
     }
   ],
   "missing": [],
-  "generated_utc": "2026-12-14T04:51:18Z"
+  "generated_utc": "2026-12-14T04:59:04Z"
 }

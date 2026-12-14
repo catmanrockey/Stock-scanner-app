@@ -20,7 +20,9 @@ import pandas as pd
 # ==============================================================================
 # THE SCORE ENGINE — one source of truth for the score
 # ==============================================================================
-SCORING_VERSION = "16T-2026.5"
+# Bump this with every change to the score logic. Scans saved under different
+# rules must not be grouped as one method in the track record.
+SCORING_VERSION = "16T-2026.6"
 
 TEST_NAMES = [
     # strategy half (first 6, max 12 points)
