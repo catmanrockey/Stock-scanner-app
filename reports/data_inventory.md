@@ -1,6 +1,6 @@
 # What we hold, and who wrote it
 
-Written 2026-12-14 04:17 UTC by `tools/source_inventory.py`. Offline: it reads the folders and downloads nothing.
+Written 2026-12-14 06:12 UTC by `tools/source_inventory.py`. Offline: it reads the folders and downloads nothing.
 
 `cache/` holds 8,119 files, 6.7 GB. `data/` holds 22 files, 33.8 MB.
 
@@ -45,7 +45,7 @@ A group is named by a file pattern, so a new file lands in a known place. "Stale
 
 ## What each source holds
 
-- **companyfacts** (`^facts_\d+\.json(\.date)?$`): Every XBRL fact the SEC holds for one company, one file per CIK. Written by tools/fetch_companyfacts.py (through sec_get).
+- **companyfacts** (`^facts_\d+\.json(\.date)?$`): Every XBRL fact the SEC holds for one company: one JSON per CIK, plus a .date sidecar that records when it was fetched. The count is files, so it is about twice the number of companies. Written by tools/fetch_companyfacts.py (through sec_get).
 - **sec submissions** (`^(CIK\d+-submissions-\d+|sub(_sic)?_\d+)\.json(\.date)?$`): The SEC submissions history for one filer: every form, its date and accession. `sub_sic_<cik>` is the same file with the SIC code list in it. Written by tools/filing_events.py, fix_shell_ciks.py, match_sp600_ciks.py (through sec_get).
 - **yahoo prices** (`^daily_.+\.csv$`): Daily split- and dividend-adjusted close for one ticker, from Yahoo. Written by tools/fetch_prices.py, fetch_delisted.py, fetch_index_prices.py, fetch_midcap.py, fetch_sp500data.py.
 - **nasdaq prices** (`^nasdaq_.+\.csv$`): Daily split-adjusted close with no dividend adjustment, from Nasdaq. Written by tools/fetch_nasdaq.py.

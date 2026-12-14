@@ -98,7 +98,9 @@ SOURCES: list[tuple[str, str, str, str, int | None]] = [
      "meets a split-adjusted price.",
      "tools/fetch_splits.py", None),
     ("companyfacts", r"^facts_\d+\.json(\.date)?$",
-     "Every XBRL fact the SEC holds for one company, one file per CIK.",
+     "Every XBRL fact the SEC holds for one company: one JSON per CIK, plus a "
+     ".date sidecar that records when it was fetched. The count is files, so it "
+     "is about twice the number of companies.",
      "tools/fetch_companyfacts.py (through sec_get)", 7),
     ("hugging face facts", r"^hf_(slim|wide)\.parquet$",
      "Raw facts and annual statements with filed dates, from the ZipLime dataset.",
