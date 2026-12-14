@@ -69,6 +69,9 @@ from scoring import *  # noqa: F401,F403
 from scoring import (  # noqa: F401  (private helpers the page still calls)
     _fv_dcf_value, _fv_median, _money, _num, _pct, _revenue_cagr, _sp,
 )
+# The segment and country reading rules live in tools/segment_parse.py, so they
+# can be tested on a small made-up 10-K without a browser or a download.
+from segment_parse import read_segment_split, SEGMENT_REASONS  # noqa: F401
 
 # ==============================================================================
 # THE SEC FILINGS CACHE
@@ -4587,6 +4590,138 @@ def deep_history(cik: str, years: int = 15) -> dict:
     return {"history": pd.DataFrame(rows), "debt": debt_df, "debt_asof": debt_asof}
 
 
+# ------------------------------------------------------------------------------
+# SEGMENTS AND COUNTRIES
+# ------------------------------------------------------------------------------
+# The reading rules live in tools/segment_parse.py, so they can be tested on a
+# small made-up document. This part fetches the filing, keeps a small summary
+# and draws it. Nothing here is estimated: a row the filing does not tag is not
+# in the table, and a split that does not reconcile with revenue is left out.
+SEGMENT_CACHE_DAYS = 30
+
+
+def _ten_k_instance(cik: str) -> tuple[str, str]:
+    """(url of the latest 10-K data file, its filing date) or ("", "")."""
+    sub = sec_get(f"https://data.sec.gov/submissions/CIK{str(cik).zfill(10)}.json", timeout=20)
+    if sub is None or sub.status_code != 200:
+        return "", ""
+    try:
+        recent = sub.json().get("filings", {}).get("recent", {})
+        for i, form in enumerate(recent.get("form", [])):
+            if form != "10-K":          # an amendment can be partial, so skip 10-K/A
+                continue
+            acc = str(recent["accessionNumber"][i]).replace("-", "")
+            primary = str(recent["primaryDocument"][i])
+            stem = re.sub(r"\.html?$", "", primary)
+            base = f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{acc}"
+            return f"{base}/{stem}_htm.xml", str(recent.get("filingDate", [""])[i])
+    except (KeyError, IndexError, TypeError, ValueError):
+        return "", ""
+    return "", ""
+
+
+@st.cache_data(ttl=86400, show_spinner=False)
+def segment_breakdown(cik: str) -> dict:
+    """Revenue by business segment and by country, from the latest 10-K file.
+
+    Returns a dict with a "reason" key when nothing can be shown, and the reason
+    is the one the code met: no CIK, no 10-K in the recent filings, a download
+    that failed, a file that would not read, or a filing that tags no split.
+
+    A kept file in cache/segments_<CIK>.json avoids reading a 4 MB document on
+    every visit. It expires after 30 days, and it holds the filing date it came
+    from, so the caption can name that filing and not claim to be newer.
+    """
+    cik = str(cik or "").strip()
+    if not cik.isdigit():
+        return {"reason": "no_cik"}
+    kept = CACHE_DIR / f"segments_{cik.zfill(10)}.json"
+    try:
+        cached = json.loads(kept.read_text())
+        rows = cached.get("rows") if isinstance(cached, dict) else None
+        saved = pd.Timestamp(str(cached.get("saved", ""))) if isinstance(cached, dict) else None
+        if isinstance(rows, dict) and saved is not None:
+            if (pd.Timestamp.today().normalize() - saved).days < SEGMENT_CACHE_DAYS:
+                return rows
+    except (OSError, ValueError, TypeError):
+        pass      # no kept copy, a damaged one, or a bad date: read the filing again
+
+    url, filed = _ten_k_instance(cik)
+    if not url:
+        return {"reason": "no_10k"}
+    r = sec_get(url, timeout=45)
+    if r is None or r.status_code != 200:
+        return {"reason": "fetch_failed"}
+    try:
+        out = read_segment_split(r.content)
+    except Exception as exc:                  # a damaged document must not stop the page
+        _swallow("segment_breakdown", exc)
+        return {"reason": "unread"}
+    out["filed"] = filed
+    out["source"] = url
+    if out.get("reason") or not (out.get("business") or out.get("geo") or out.get("dropped")):
+        return out
+    try:
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = kept.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps({"saved": str(pd.Timestamp.today().date()), "rows": out}))
+        os.replace(tmp, kept)
+    except OSError:
+        pass                                  # read-only deploy: the session cache still holds it
+    return out
+
+
+def render_segments(item_data):
+    """The revenue split by segment and by country, from the last 10-K."""
+    st.markdown("**🌍 Segments and countries — from the last 10-K**")
+    try:
+        seg = segment_breakdown(str(item_data.get("CIK") or "")) or {}
+    except Exception as exc:
+        _swallow("render_segments", exc)
+        seg = {"reason": "unread"}
+    if seg.get("reason"):
+        st.caption(SEGMENT_REASONS.get(seg["reason"], SEGMENT_REASONS["unread"]))
+        return
+    shown = 0
+    for key, title in (("business", "Business segments"), ("geo", "Countries and regions")):
+        block = seg.get(key) or []
+        if not block:
+            continue
+        shown += 1
+        st.markdown(f"*{title}*")
+        st.dataframe(pd.DataFrame(block), width="stretch", hide_index=True)
+    if seg.get("dropped"):
+        st.caption("Not shown: " + "; and ".join(seg["dropped"]) +
+                   ". A split that does not reconcile with revenue would be a wrong picture, "
+                   "so it is left out rather than shown as if it were right.")
+    if not shown:
+        # A table left out above is not the same as a filing with no split, and the
+        # sentence must not claim the second when the first happened.
+        st.caption("No table can be shown from this filing, for the reason above."
+                   if seg.get("dropped") else SEGMENT_REASONS["none"])
+        return
+    total = _num(seg.get("total_m"))
+    note = (f"Tagged in the 10-K filed {seg.get('filed') or 'on an unknown date'} for the year "
+            f"ended {seg.get('period', 'unknown')}. ")
+    if np.isfinite(total):
+        note += f"Whole-company revenue in that filing: ${total:,.1f} m. "
+    bits = []
+    for key, label in (("business_sum_m", "segment"), ("geo_sum_m", "country")):
+        s = _num(seg.get(key))
+        if np.isfinite(s):
+            share = (f" ({s / total * 100:.1f}% of revenue)"
+                     if np.isfinite(total) and total else "")
+            bits.append(f"the {label} rows add to ${s:,.1f} m{share}")
+    if bits:
+        note += "Against that revenue, " + "; ".join(bits) + ". "
+    if seg.get("overlap"):
+        note += ("The rows overlap: a country that sits inside a region is tagged as well, "
+                 "so the shares add to more than 100%. ")
+    note += ("Corporate items and sales between segments are usually not tagged, so a table "
+             "can add to less than revenue.")
+    st.caption(note)
+
+
 def render_deep_history(item_data):
     """Fifteen years of statements, the debt due, and a DCF the reader sets.
 
@@ -5782,9 +5917,11 @@ with st.container(border=True):
     with col_t1:
         lookup_ticker = st.text_input(
             "Enter any stock ticker",
-            placeholder="e.g., SEIC, TEL, JKHY, AAPL, TSM",
+            placeholder="e.g., SEIC, or paste a list: AAPL, MSFT, KO",
             label_visibility="collapsed",
         )
+        st.caption("One ticker opens the full audit. Two or more, separated by commas or spaces, "
+                   "are audited and ranked in a table (up to 12 at a time).")
     with col_t2:
         run_lookup = st.button("Audit Ticker", type="primary")
 
@@ -5793,7 +5930,10 @@ with st.container(border=True):
     # in the app; research runs automatically on ticker audits when configured.
     tavily_api_key = get_secret_default("TAVILY_API_KEY", "").strip()
 
-    if run_lookup and lookup_ticker.strip():
+    pasted = [t for t in re.split(r"[,\s]+", lookup_ticker.strip().upper()) if t]
+    if run_lookup and len(pasted) > 1:
+        render_ticker_list(pasted)
+    elif run_lookup and lookup_ticker.strip():
         with st.spinner(f"Auditing {lookup_ticker.upper()} across SEC EDGAR & Yahoo Finance..."):
             cik_map = load_sec_cik_map()
             res = analyze_single_ticker(lookup_ticker, cik_map)
@@ -5822,6 +5962,7 @@ with st.container(border=True):
             render_fair_value_methods(res)
             render_key_numbers(res)
             render_deep_history(res)
+            render_segments(res)
             render_analyst_view(res)
             render_value_verdict(res)
             render_peers(res)
