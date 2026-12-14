@@ -2,7 +2,7 @@
 
 This page is written so it can be copied into an AI chat, a forum or an email.
 It says what the project holds, what it still needs, and what would count as an
-answer. Every number was measured on 2026-12-13 from the files named beside it.
+answer. Every number was measured on 2026-12-14 from the files named beside it.
 
 ## The project in one line
 
@@ -11,9 +11,10 @@ point-in-time fundamentals and prices for companies that have left the index.
 
 ## What we have
 
-- **Fundamentals.** 1,524 cached SEC companyfacts files, a 5.0M-row facts extract
-  from the public ZipLime dataset, and an annual statements table. Every fact
-  carries the date it was filed, and a row uses only facts filed by its cut date.
+- **Fundamentals.** 3,920 cached SEC companyfacts files (`reports/data_inventory.md`),
+  a 5.0M-row facts extract from the public ZipLime dataset, and an annual
+  statements table. Every fact carries the date it was filed, and a row uses
+  only facts filed by its cut date.
 - **Panel.** 6,776 company-years for 669 S&P 500 names, 2010-2025, in
   `data/panel.csv`. Each row records which source supplied each field. A second
   panel holds 2,571 rows for 427 S&P 400 names.
@@ -25,13 +26,15 @@ point-in-time fundamentals and prices for companies that have left the index.
 
 ## What we still need, in order of value
 
-1. **Daily prices for the 31 S&P 500 names with no price file at all.** 212 of
-   the 881 members have no panel row in total, and a full price window would let
-   many of them hold one; `reports/missing_prices.md` gives each one with its
-   reason. Any free source, any format.
-2. **A correct SEC CIK for 57 membership rows that point at a number the SEC does
-   not know.** A name match is needed, not a ticker match, because a ticker can
-   be reused. `cache/cik_fill_new.csv` shows the 13 that were solved this way.
+1. **Daily prices for the 31 S&P 500 names with no price file that also have no
+   row.** 47 of the 881 members have no price file at all, and 212 members have
+   no panel row in total (131 of those could hold one).
+   `reports/missing_prices.md` gives each one with its reason. Any free source,
+   any format.
+2. **A correct SEC CIK for 50 membership rows.** 40 point at a CIK the SEC holds
+   no file for, and 10 carry no CIK at all. A name match is needed, not a ticker
+   match, because a ticker can be reused. `cache/cik_fill_new.csv` lists the 10
+   that were solved by hand.
 3. **Price and fundamental history for S&P 600 names that left before 2013.**
    The change log gives the dates; the prices are the gap.
 4. **A free, legal, survivorship-free daily price archive older than 2007.** We

@@ -25,7 +25,8 @@ Why this one:
 > short-list run, on the frames panel of 4,700 rows. It is kept as the record of
 > why a method was frozen, not as a current result. Today's numbers: the frozen
 > mix is +3.2 points a year, 10 of 16 years, on 6,776 rows and 669 names
-> (`reports/record.md`). The walk-forward test now passes 0 of 2 windows, not 1.
+> (`reports/record.md`). The walk-forward test passes 1 of 2 windows on pooled
+> ranks and 0 of 2 when each year is ranked on its own, so it is not passed.
 
 | Test | Result | Read |
 |---|---|---|

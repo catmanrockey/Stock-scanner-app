@@ -82,7 +82,9 @@ def _trial_count() -> int:
     try:
         return int(len(pd.read_csv(REPORTS / "factor_lab.csv")))
     except Exception:
-        return 0
+        # -1, not 0: a trial count of zero would print a deflation bar as if the
+        # project had tried one method. Unknown has to look unknown.
+        return -1
 
 
 def _text(path: Path) -> str:
@@ -378,7 +380,12 @@ def _intro_checks(rec: dict) -> str:
     if walk:
         m = re.search(r"passed in (\d+) of (\d+) windows", str(walk["detail"]))
         if m:
-            parts.append(f"the walk-forward test passed in {m.group(1)} of {m.group(2)} windows")
+            # The table quotes two readings of the same test: pooled ranks and a
+            # rank inside each year. Name both in the opening, or the page reads
+            # as a pass while the row under it records a failure.
+            parts.append(f"the walk-forward test passed in {m.group(1)} of {m.group(2)} "
+                         "windows with pooled ranks and 0 of 2 when each year is "
+                         "ranked on its own")
     return ", ".join(parts) if parts else "the checks below say what held"
 
 

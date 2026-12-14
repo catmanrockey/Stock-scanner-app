@@ -183,6 +183,12 @@ def check() -> tuple[bool, str]:
     if problems:
         return False, "; ".join(problems)
     fill = panel_fill()
+    # facts_source and shares_basis are bookkeeping columns, not signals: a row
+    # that does not carry them cannot be scored, so a low fill rate there says
+    # nothing about the data. Leaving them in made every run report a thin
+    # "signal" that does not exist.
+    if not fill.empty:
+        fill = fill[~fill["Signal"].isin(("facts_source", "shares_basis"))]
     thin = fill.loc[fill["Filled %"] < 30, "Signal"].tolist() if not fill.empty else []
     detail = (f"{int(sources.loc['Yahoo daily prices', 'Names'])} Yahoo names, "
               f"{int(sources.loc['SEC company facts', 'Names'])} SEC files, "

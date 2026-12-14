@@ -54,7 +54,9 @@ I compared the tool against the SEC `companyfacts` file for 30 companies in
 2011q4 (the facts file is the same company's own submission, so it is a fair
 check):
 
-- 57 values compared, **45 exact (79%)**.
+- 57 values compared, **45 exact (79%)**. Read this with the later section, which
+  measures the same reader against the first 10-K and finds 44 of 46 exact: the
+  79% understates it, because the value of record includes later restatements.
 - Failures fall into three kinds: a segment picked instead of the total
   (CIK 866706: revenue 693.7 M against 450.8 M in the facts file), a sign flipped
   by a segment with a larger absolute value (CIK 40570: net income -358,000

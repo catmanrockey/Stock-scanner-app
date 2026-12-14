@@ -2222,7 +2222,10 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
                 up_dn_vol_ratio = np.nan   # no down-volume day: the ratio is undefined
 
         # Analyst EPS revisions & Insider Form 4 cluster lookup
-        eps_rev_net = 0
+        # A 0 here would read as "revisions are flat" when the feed never
+        # answered. NaN compares false in every test below, so the signal
+        # stays silent instead of claiming a fact.
+        eps_rev_net = np.nan
         try:
             rev_df = tk.eps_revisions
             if rev_df is not None and not rev_df.empty:
@@ -2234,9 +2237,11 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
 
         insider_buys_cnt = 0
         insider_net_buys = 0
+        insider_seen = False      # did the insider feed answer at all?
         try:
             itx = tk.insider_transactions
             if itx is not None and not itx.empty and "Text" in itx.columns:
+                insider_seen = True
                 recent_itx = itx[pd.to_datetime(itx["Start Date"], errors="coerce") >= pd.Timestamp.today() - pd.Timedelta(days=90)]
                 txt_col = recent_itx["Text"].astype(str).str.lower()
                 buys_n = int(txt_col.str.contains("purchase|buy").sum())
@@ -2250,7 +2255,10 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
         # An unknown 52-week range is not the middle of one. It used to print
         # 50%, which ranks as an average reading in a leader table.
         pos_52w = ((price - lo_52) / (hi_52 - lo_52) * 100) if (hi_52 > lo_52) else np.nan
-        cap_tier = "Large-Cap" if mkt_cap >= 10e9 else ("Mid-Cap" if mkt_cap >= 2e9 else "Small-Cap")
+        # A missing market cap used to fall through to "Small-Cap", which is a
+        # size claim made from nothing (and the Altman bar then differed).
+        cap_tier = (("Large-Cap" if mkt_cap >= 10e9 else ("Mid-Cap" if mkt_cap >= 2e9 else "Small-Cap"))
+                    if np.isfinite(mkt_cap) else "Unknown")
         pe_val = float(pe) if (pe is not None and pd.notna(pe) and float(pe) > 0) else np.nan
         pb_val = float(pb) if (pb is not None and pd.notna(pb) and float(pb) > 0) else np.nan
 
@@ -2346,7 +2354,9 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
         elif is_adr:
             f_ins_pts, f_ins_txt = 0, "ADR (20-F Filer)"
         else:
-            f_ins_pts, f_ins_txt = 0, "No Cluster"
+            # "No Cluster" claims a fact about insiders. With no feed at all the
+            # card says so, because a missing feed is not a quiet quarter.
+            f_ins_pts, f_ins_txt = 0, ("No Cluster" if insider_seen else "No insider data")
 
         if _s.is_financial:
             if roe >= 0.14 and payout_ratio <= 0.65 and vol_3y <= 32.0:

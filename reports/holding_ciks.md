@@ -4,7 +4,9 @@ A row whose CIK belongs to a shell created for an acquisition can never
 get a fundamental. This page lists the rows that were repaired, and the
 ones that were left, with the reason.
 
-Rows repaired: **0**. Rows left: **40**.
+Rows repaired by the fixer: **0**. Rows it left: **40**. Since then **24** of
+the 40 have a verified replacement in `data/holding_cik_map.csv`, and 19 of
+those 24 names now build a panel row.
 
 
 ## Left alone

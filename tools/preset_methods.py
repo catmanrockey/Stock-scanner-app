@@ -67,12 +67,17 @@ def t_stat(series: list[float]) -> tuple[float, float]:
 
 
 def searched_methods() -> int:
-    """How many methods the search tried, read from its own table."""
+    """How many methods the search tried, read from its own table.
+
+    -1 means the table is missing or empty, and the caller must then say that
+    the correction could not be made. It used to return 0, which reads as "no
+    methods were tried" and leaves every p untouched by the correction.
+    """
     path = ROOT / "reports" / "factor_lab.csv"
     try:
         return len(pd.read_csv(path))
     except Exception:
-        return 0
+        return -1
 
 
 def _frozen_line(df: pd.DataFrame) -> str:
@@ -171,8 +176,11 @@ def main() -> None:
          f"**{widest.method}** at {widest.all_years:+.1f}."),
         "",
         "A p after correction above 0.05 means the result could be luck even on this "
-        f"short list. Six tests is a far lower bar than the {searched:,}-method grid, but the "
-        "bar still has to be cleared, not assumed. Read the exact t column before you call "
+        + (f"short list. Six tests is a far lower bar than the {searched:,}-method grid, but the "
+           if searched > 0 else
+           "short list. The search table could not be read, so the size of the full grid is "
+           "not known here. ")
+        + "bar still has to be cleared, not assumed. Read the exact t column before you call "
         "any row significant: " + _frozen_line(df) + ".",
     ]
     REPORT.parent.mkdir(parents=True, exist_ok=True)

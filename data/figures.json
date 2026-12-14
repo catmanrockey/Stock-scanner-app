@@ -66,15 +66,15 @@
     },
     {
       "file": "factor_check.md",
-      "mtime": "2026-12-14T03:40:45"
+      "mtime": "2026-12-14T04:08:33"
     },
     {
       "file": "point_in_time.md",
-      "mtime": "2026-12-14T03:40:48"
+      "mtime": "2026-12-14T04:08:36"
     },
     {
       "file": "preset_methods.md",
-      "mtime": "2026-12-14T03:34:02"
+      "mtime": "2026-12-14T04:13:31"
     },
     {
       "file": "data/panel.csv",
@@ -86,5 +86,5 @@
     }
   ],
   "missing": [],
-  "generated_utc": "2026-12-14T04:05:19Z"
+  "generated_utc": "2026-12-14T04:15:18Z"
 }

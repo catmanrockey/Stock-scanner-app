@@ -6,7 +6,7 @@ Checked 2026-12-13 against each vendor's own page. Prices are USD.
 
 | Gap | Size today | What closes it |
 |---|---|---|
-| S&P 500 names with no price file | 31 | A delisted-inclusive US price archive |
+| S&P 500 names with no price file | 31 with no row, 47 of the 881 with no file | A delisted-inclusive US price archive |
 | S&P 600 history with no CIK | 1,056 of 1,685 spells | Free SEC name matching, not a purchase |
 | Point-in-time fundamentals for the whole market | 2,077 filings | A vendor with as-reported vintages |
 | Delisting returns | 212 members have no panel row (131 of them could have one) | CRSP-style field; not sold to retail |

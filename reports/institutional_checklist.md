@@ -1,15 +1,18 @@
 # What is left to do, and how it compares with a large institution
 
-Measured 2026-12-13. The comparison uses what the firms publish: AQR papers,
-WorldQuant's 101 formulaic alphas, the QuantConnect LEAN documents, Zipline's
-documents, and Man Group's and Point72's open-source code. Firms do not publish
-their research code, so this is a comparison of method, not of private systems.
+Measured 2026-12-13, numbers refreshed 2026-12-14 from `data/panel.csv`,
+`sp500_membership.csv`, `reports/missing_prices.md`, `reports/sensitivity.md`
+and `reports/data_check.md`. The comparison uses what the firms publish: AQR
+papers, WorldQuant's 101 formulaic alphas, the QuantConnect LEAN documents,
+Zipline's documents, and Man Group's and Point72's open-source code. Firms do
+not publish their research code, so this is a comparison of method, not of
+private systems.
 
 ## Part 1: what is left
 
 | # | Item | Size | Why it matters |
 |---|---|---|---|
-| 1 | Names with no price file | 31 | Their rows are missing from the panel, which flatters delisted names |
+| 1 | Members with no row because they have no price file | 31 (47 of the 881 members have no price file at all) | Their rows are missing from the panel, which flatters delisted names |
 | 2 | Members with no panel row, any reason | 212 | 42 are still on the list today; 42 more have a price series that stops early; 27 have no annual assets, net income and shares in the filing |
 | 3 | Undated membership ends | 18 rows carry the build-day date | The list keeps one company twice and counts 524 members in 2019 |
 | 4 | Second membership spells | AA, ALK, AIV and others | The file holds the first spell only, so a name that rejoined looks gone |
@@ -46,11 +49,11 @@ archive supplies the real delisting returns.
 | **Delisting treatment** | Terminal return applied, not a dropped row | Row is dropped when the price window stops short | **Under par** |
 | **Overfitting control** | Disclose every trial, deflate the Sharpe, test out of sample | Ledger of 3,325 trials, deflated Sharpe with the count, walk-forward, bootstrap | **At par**: AQR asks for exactly this, and we publish the failed windows (0 of 2) |
 | **Multiple testing** | Harvey-Liu-Zhu t > 3 rule | p after correction is reported for every signal and is 1.000 for the winner | **At par in reporting**; the honest result is that the edge is not proven |
-| **Costs** | Calibrated from own fills, size dependent | Fixed 20 bp a side, disclosed | **Under par**, and it is the conservative side |
+| **Costs** | Calibrated from own fills, size dependent | Fixed 10 bp a side, disclosed | **Under par**, and it is the conservative side |
 | **Liquidity and capacity** | Dollar-volume floor, participation limit, stress case | None | **Under par** |
 | **Shorting** | Dated borrow, fees, quantity | Not modelled, long-only | **Not applicable yet** |
-| **Code and tests** | Production pipelines, CI, monitoring | One `data_check` with 50 pass, 4 warn and 0 fail; the app draws headless in it; every panel row records its sources | **At par for a small shop**: a check that cannot pass blind, and a build that stops on a bad balance sheet |
-| **Data scale** | Millions of securities, decades, many fields | 3,920 cached filings, 1,951 price files, 6,776 rows | **Far under par**, by cost, not by choice |
+| **Code and tests** | Production pipelines, CI, monitoring | One `data_check` with 51 pass, 4 warn and 0 fail; the app draws headless in it; every panel row records its sources | **At par for a small shop**: a check that cannot pass blind, and a build that stops on a bad balance sheet |
+| **Data scale** | Millions of securities, decades, many fields | 3,920 cached filings, 2,619 price files, 6,776 rows | **Far under par**, by cost, not by choice |
 
 ## Part 3: the verdict
 

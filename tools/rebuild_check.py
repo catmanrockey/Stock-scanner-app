@@ -41,6 +41,14 @@ def prep(d: pd.DataFrame) -> pd.DataFrame:
     return d
 
 
+def _label(path: Path) -> str:
+    """A path under the repo as a short relative name, so the report is portable."""
+    try:
+        return str(Path(path).resolve().relative_to(ROOT))
+    except (ValueError, OSError):
+        return str(path)
+
+
 def frozen_spread(d: pd.DataFrame, floor: int | None = None) -> dict | None:
     """The frozen spread, with the record's 8-name floor unless one is given."""
     p = prep(d)
@@ -69,7 +77,8 @@ def main() -> None:
     lines = ["# Rebuild check: merged facts layer against the saved panel", "",
              f"Old panel: `{OLD.relative_to(ROOT)}`, {len(old):,} rows, "
              f"{old['ticker'].nunique()} names.",
-             f"New panel: `{new_path}`, {len(new):,} rows, {new['ticker'].nunique()} names.",
+             f"Other panel: `{_label(new_path)}`, {len(new):,} rows, "
+             f"{new['ticker'].nunique()} names.",
              f"Rows both hold: {len(both):,}.", ""]
 
     if len(both) == 0:

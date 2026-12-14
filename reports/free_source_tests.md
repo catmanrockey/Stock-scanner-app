@@ -7,7 +7,7 @@ what it returned, not on what its page promises.
 
 | Source | Test | Result |
 |---|---|---|
-| Stooq bulk CSV | `stooq.com/q/d/l/?s=aapl.us&i=d`, `celg.us`, `chk.us` | **Blocked.** Each answer was a browser check ("This site requires JavaScript to verify your browser"), 796 bytes. The saved `^dji_d.csv` from the same site holds `| No data |`, so the site returned nothing for the Dow either |
+| Stooq bulk CSV | `stooq.com/q/d/l/?s=aapl.us&i=d`, `celg.us`, `chk.us` | **Blocked.** Each answer was a browser check ("This site requires JavaScript to verify your browser"), 796 bytes. The saved file for the Dow from the same site holds a "No data" row, so the site returned nothing for the Dow either |
 | Stooq bulk archive, saved by a browser | `d_us_txt.zip`, 631,549,972 bytes, 13,521 files | **Holds live symbols only.** Every one of 300 sampled files ends in 2026. Of our 47 missing names, 2 are present: PCL starts in 2025 (a reused ticker, the member left in 2016) and SATS holds 38 rows. EK, ABK and CFC are absent. So the archive cannot fill the 47 |
 | Tiingo free plan | worker asked for all 47 missing names | **404 for all 47.** They are listed in `cache/tiingo_bad.txt`. The free plan does not serve delisted symbols, so the hourly job cannot close this gap |
 | Massive (Polygon) free key | `v2/aggs` for 2023-01, 2024-01, 2026-12 | **Recent dates only.** 2023 and 2024 return 403 "Your plan doesn't include this data timeframe"; 2026-12 returns data. The plan holds about two years, so it cannot fill 2010-2025 |

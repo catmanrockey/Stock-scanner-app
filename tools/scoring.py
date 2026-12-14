@@ -384,32 +384,45 @@ def compute_pe_pb_fair_value(price, eps, bvps, roe, eps_growth, subsector, analy
                     if np.isfinite(_num(eps_growth)) else 0.0)
     target_pe = float(np.clip(bench["base_pe"] + roe_bonus + growth_bonus,
                               bench["min_pe"], bench["max_pe"]))
-    pe_fair = (norm_eps * target_pe) if norm_eps > 0 else price
+    # A missing or negative EPS used to set the P/E model's fair value to
+    # today's price. That reads as "fairly valued" and puts a number nobody
+    # estimated into the median. Unknown stays unknown; the P/B model can stand
+    # on its own, and fair_value_methods drops a NaN part from the median.
+    pe_fair = (norm_eps * target_pe) if norm_eps > 0 else np.nan
     roe_spread = eff_roe - COST_OF_EQUITY if roe_known else np.nan
     growth_for_pb = max(eps_growth - 0.04, 0.0) if np.isfinite(_num(eps_growth)) else 0.0
     justified_pb = (float(np.clip(1.0 + max(roe_spread, -0.04) * 10.5 + growth_for_pb * 3.5, 0.85, 3.25))
                     if roe_known else np.nan)
     pb_fair = (bvps * justified_pb) if (bvps > 0 and np.isfinite(justified_pb)) else np.nan
-    if bvps > 0 and np.isfinite(pb_fair) and pe_fair > pb_fair * bench["cap_vs_pb"]:
+    if bvps > 0 and np.isfinite(pb_fair) and np.isfinite(pe_fair) \
+            and pe_fair > pb_fair * bench["cap_vs_pb"]:
         pe_fair = pb_fair * bench["cap_vs_pb"]
     if analyst_target and analyst_target > 0:
         cap = analyst_target * 1.12
-        pe_fair = min(pe_fair, cap)
-        pb_fair = min(pb_fair, cap)
-        if np.isfinite(pb_fair):
-            fair_val = (bench["pe_w"] * pe_fair + bench["pb_w"] * pb_fair
-                        + bench["analyst_w"] * analyst_target)
-        else:
-            fair_val = 0.80 * pe_fair + 0.20 * analyst_target
+        pe_fair = min(pe_fair, cap) if np.isfinite(pe_fair) else pe_fair
+        pb_fair = min(pb_fair, cap) if np.isfinite(pb_fair) else pb_fair
+
+    def blend(parts: list[tuple[float, float]]) -> float:
+        """Weighted mean over the parts that are known, or NaN when none is.
+
+        A part that is unknown is left out and the weights are renormalised,
+        so a name with no EPS gets the P/B value alone instead of a mix with
+        the price, and a name with neither gets no fair value at all.
+        """
+        known = [(w, v) for w, v in parts if np.isfinite(_num(v))]
+        w_sum = sum(w for w, _ in known)
+        if w_sum <= 0:
+            return np.nan
+        return sum(w * v for w, v in known) / w_sum
+
+    if analyst_target and analyst_target > 0:
+        fair_val = blend([(bench["pe_w"], pe_fair), (bench["pb_w"], pb_fair),
+                          (bench["analyst_w"], analyst_target)])
     else:
-        if np.isfinite(pb_fair):
-            w_sum = bench["pe_w"] + bench["pb_w"]
-            fair_val = (bench["pe_w"] / w_sum) * pe_fair + (bench["pb_w"] / w_sum) * pb_fair
-        else:
-            fair_val = pe_fair
-    return {"target_pe": round(target_pe, 2), "justified_pb": round(justified_pb, 2),
-            "pe_fair": round(pe_fair, 2), "pb_fair": round(pb_fair, 2),
-            "fair_val": round(fair_val, 2)}
+        fair_val = blend([(bench["pe_w"], pe_fair), (bench["pb_w"], pb_fair)])
+    return {"target_pe": round(target_pe, 2), "justified_pb": round(_num(justified_pb), 2),
+            "pe_fair": round(_num(pe_fair), 2), "pb_fair": round(_num(pb_fair), 2),
+            "fair_val": round(_num(fair_val), 2)}
 
 
 def _financial_eps(f: Fundamentals):
@@ -577,10 +590,14 @@ def fair_value_methods(f: Fundamentals, sector_pe=None) -> dict:
         "count": len(used),
         "spread_pct": spread,
         "growth": growth_in,
+        # A row with no value must not say it entered the median. Before this,
+        # a bank with no EPS showed "P/E model | nan | Yes".
         "rows": [{"Method": m,
                   "Value": (round(float(v), 2)
                             if np.isfinite(_num(v)) and _num(v) > 0 else np.nan),
-                  "In median": "Yes" if use else "No (reference only)"}
+                  "In median": (("Yes" if use else "No (reference only)")
+                                if (np.isfinite(_num(v)) and _num(v) > 0)
+                                else "No value")}
                  for m, v, use, _ in rows],
     }
 
@@ -736,7 +753,9 @@ def _balance_sheet_test(f: Fundamentals, ctx: dict):
     altman = _num(f.altman_z)
     # Altman's safe zone starts at 2.99. Small caps get a higher bar (3.5)
     # because the same Z is noisier for them.
-    z_req = 3.5 if f.cap_tier == "Small-Cap" else 3.0
+    # An unknown market cap gets the small-cap bar: a missing size must not buy
+    # a company an easier solvency test.
+    z_req = 3.5 if f.cap_tier in ("Small-Cap", "Unknown") else 3.0
     if nd <= 0.5 and (not np.isfinite(altman) or altman >= z_req):
         return 2
     if nd <= 2.0:

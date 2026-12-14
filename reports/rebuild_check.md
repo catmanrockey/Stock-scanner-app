@@ -1,7 +1,7 @@
 # Rebuild check: merged facts layer against the saved panel
 
 Old panel: `data/panel.csv`, 6,776 rows, 669 names.
-New panel: `/workspace/chats/80c8917edef6a33d1b7bbb56/data/panel_frames.csv`, 4,700 rows, 518 names.
+Other panel: `data/panel_frames.csv`, 4,700 rows, 518 names.
 Rows both hold: 4,621.
 
 ## The four frozen signals on the shared rows
