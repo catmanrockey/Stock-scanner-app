@@ -177,7 +177,12 @@ def propose(row: pd.Series, lookup, tickers) -> dict:
     return base
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    # argparse, so `--help` prints the usage instead of running the match.
+    ap = argparse.ArgumentParser(
+        description="Propose a CIK for each S&P 500 row that has none.",
+        epilog="Writes the proposal file in cache/; the membership file is not changed.")
+    ap.parse_args(argv)
     members = pd.read_csv(ROOT / "sp500_membership.csv", dtype=str).fillna("")
     names = pd.read_csv(ROOT / "data" / "index_names.csv", dtype=str).fillna("")
     # The change log carries a company name for the names the index page lost.

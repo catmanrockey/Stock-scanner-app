@@ -18,7 +18,7 @@ their research code, so this is a comparison of method, not of private systems.
 | 7 | Liquidity filter | none | No market-cap, dollar-volume or price floor before a name enters the fifth |
 | 8 | Cost model | fixed 20 bp a side | AQR's live momentum cost 6.4 bp for US large cap and 18.3 bp for US small cap; costs also grow with order size |
 | 9 | Short side and borrow | none | The app is long-only, so borrow fees and recalls do not apply yet |
-| 10 | S&P 600 panel | built, thin (2,668 rows, 304 names) | The mix loses 0.6 pts there, so the S&P 500 edge does not carry over. Only 348 of 1,685 spells have a CIK |
+| 10 | S&P 600 panel | built, thin (3,265 rows, 414 names) | The mix loses 0.9 pts there, so the S&P 500 edge does not carry over. 629 of 1,685 spells have a CIK |
 | 11 | Live scan | 1 old saved scan | The frozen method is scored on one file with no Accruals column |
 
 Items 1, 2 and 3 are data. Items 5 to 9 are method choices that change the
@@ -27,13 +27,13 @@ record, or the panel reasons.
 
 Three of them are measured now, in `reports/sensitivity.md`:
 
-- **Cost (item 8).** The gap runs from +2.8 pts at no cost to +2.2 pts at 60 bp
+- **Cost (item 8).** The gap runs from +2.6 pts at no cost to +2.1 pts at 60 bp
 a side. It stays positive. At AQR's measured large-cap rate it barely moves.
-- **Size (item 7, partly).** A $500m floor keeps +2.2 pts, a $2bn floor keeps
-+2.4 pts against +2.7 for all names. The result is not built on small names.
+- **Size (item 7, partly).** A $500m floor keeps +2.4 pts, a $2bn floor keeps
++2.4 pts against +2.5 for all names. The result is not built on small names.
 A dollar-volume floor cannot be tested: the Yahoo files hold no volume.
 - **Delisting (item 5).** Put the names that left back into the member average at
-0% and the gap is +3.2 pts; at -30% it is +4.5 pts. So the published +2.7 pts is
+0% and the gap is +3.1 pts; at -30% it is +4.3 pts. So the published +2.5 pts is
 the low end, not the high end. The range is the honest answer until a paid
 archive supplies the real delisting returns.
 
@@ -56,7 +56,7 @@ archive supplies the real delisting returns.
 
 - **Superior to most public backtests** in one way: it says what it cannot
   measure. The trial count, the failed walk-forward windows, the empty gross
-  margin and the 150 missing members are all in print.
+  margin and the 212 missing members are all in print.
 - **At par with a small professional research shop** on research hygiene:
   point-in-time joins, dated universe, cost sensitivity, deflated statistics.
 - **Under par on the things that cost money**: delisting returns, restatement
@@ -67,4 +67,4 @@ archive supplies the real delisting returns.
 The standard to hold is not "look like a hedge fund". It is: make every
 timestamp, universe decision, delisting choice, trial and cost assumption
 visible, then show how much the answer moves when they get worse. Items 5, 7 and
-8 are the next three tests to run, because each moves the +2.7 points figure.
+8 are the next three tests to run, because each moves the +2.5 points figure.

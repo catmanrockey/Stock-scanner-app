@@ -22,6 +22,7 @@ Usage:
 """
 from __future__ import annotations
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -55,7 +56,15 @@ def spells(events: pd.DataFrame) -> list[dict]:
     return rows
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    # argparse, so `--help` prints the usage instead of replaying the change log
+    # and rewriting the dated list.
+    ap = argparse.ArgumentParser(
+        description="Rebuild the dated S&P 600 list from the change log.",
+        epilog="Without --write the dated list is not changed.")
+    ap.add_argument("--write", action="store_true",
+                    help="write data/sp600_membership_pit.csv")
+    args = ap.parse_args(argv)
     changes = pd.read_csv(ROOT / "data" / "membership_changes.csv", dtype=str).fillna("")
     six = changes[changes["index"].str.upper().str.contains("600")].copy()
     six["date"] = pd.to_datetime(six["date"], errors="coerce")
@@ -81,6 +90,10 @@ def main() -> int:
     made["source"] = "membership_changes.csv replayed"
     out = made.sort_values(["start_date", "ticker"])[
         ["ticker", "start_date", "end_date", "name", "cik", "sector", "industry", "source"]]
+    if not args.write:
+        print(f"{len(out)} spells for {out['ticker'].nunique()} tickers; dry run, "
+              f"{OUT.name} not changed (pass --write to save)")
+        return 0
     out.to_csv(OUT, index=False)
 
     open_rows = out[out["end_date"] == "9999-12-31"]

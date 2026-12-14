@@ -252,6 +252,10 @@ def main() -> None:
                 # Both bases are written, as in build_panel.py, so a reader can
                 # see which one a market value used.
                 "shares_as_filed": float(sh), "shares_basis": basis,
+                # This builder reads the SEC frames endpoint only, so every row
+                # has one source. The column exists because the S&P 500 panel has
+                # it: without it a mid-cap row could not be audited from the file.
+                "facts_source": "frames",
             })
             made += 1
         print(f"{year}: {made} rows from {len(live)} members", flush=True)

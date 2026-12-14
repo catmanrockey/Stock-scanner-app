@@ -15,8 +15,8 @@ Usage:
     python3 tools/fetch_sp500data.py /path/to/prices.parquet
     python3 tools/fetch_sp500data.py https://github.com/.../prices.parquet
 """
+import argparse
 import io
-import sys
 from pathlib import Path
 
 import pandas as pd
@@ -43,10 +43,15 @@ def load(path_or_url: str) -> pd.DataFrame:
     return pd.read_parquet(path_or_url, columns=["date", "ticker", "close", "adj_close"])
 
 
-def main() -> None:
-    if len(sys.argv) < 2:
-        raise SystemExit(__doc__)
-    prices = load(sys.argv[1])
+def main(argv: list[str] | None = None) -> None:
+    # argparse, so `--help` prints the usage instead of trying to read a parquet
+    # file named "--help".
+    ap = argparse.ArgumentParser(
+        description="Write a price file for each delisted S&P 500 member from a "
+                    "saved sp500-data parquet file.")
+    ap.add_argument("prices", help="path to the saved parquet file")
+    args = ap.parse_args(argv)
+    prices = load(args.prices)
 
     m = pd.read_csv(MEMBERSHIP, dtype=str).fillna("")
     m = m[m["end_date"].str.slice(0, 4).astype(int) < 2100].copy()

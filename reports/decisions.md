@@ -21,6 +21,12 @@ Why this one:
 
 ## What it measured
 
+> **Decision log of 2026-12-13.** Every number in this file is from that day's
+> short-list run, on the frames panel of 4,700 rows. It is kept as the record of
+> why a method was frozen, not as a current result. Today's numbers: the frozen
+> mix is +2.5 points a year, 8 of 16 years, on 6,880 rows and 669 names
+> (`reports/record.md`). The walk-forward test now passes 0 of 2 windows, not 1.
+
 | Test | Result | Read |
 |---|---|---|
 | Spread over the average member, after 10 bp a side | **+4.3 points a year**, 11 of 16 years (2010-25) | real in the sample, small |

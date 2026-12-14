@@ -47,7 +47,10 @@ does to a thin edge.
 Part of the drop is the price of the two rules, and part is the wider universe:
 the frames panel paired a balance sheet with the nearest calendar-year income
 statement for 31% of its rows, and it used the value of record rather than the
-value filed by the cut date. The adopted panel does neither. This page does not
+value filed by the cut date. The adopted panel fixes the pairing. It still reads
+the frames endpoint last, for a field that the filed sources miss, so 4,249 rows
+take at least one field that way, and that field is the value of record (see
+`reports/rebuild_check.md`, section 4). This page does not
 separate the two causes; `reports/lookahead.md` measured the pairing gap at 1.54
 points a year before the change, which is an upper bound on that part.
 

@@ -11,9 +11,11 @@ Guards: the script writes nothing when the web page looks wrong (fewer than
 page from wiping good history.
 
 Usage:
-    python3 tools/fetch_membership.py
-    python3 tools/fetch_membership.py --dry-run
+    python3 tools/fetch_membership.py                # dry run: prints the change
+    python3 tools/fetch_membership.py --write        # save the new lists
+    python3 tools/fetch_membership.py --write --max 3
 """
+import argparse
 import io
 import sys
 from datetime import date
@@ -33,8 +35,11 @@ SEC_UA = "stock-scanner research rockeysmith90@gmail.com"
 MIN_NAMES = 480
 MAX_CHANGES = 25          # normal weekly churn is 0 to 3 names
 OPEN = "9999-12-31"
-DRY = "--dry-run" in sys.argv
-MAX = next((int(a.split("=")[1]) for a in sys.argv if a.startswith("--max=")), MAX_CHANGES)
+# Both are set from the command line in main(). A module-level read of
+# sys.argv ran at import time, so `--help` reached the network and wrote the
+# membership file: it has no argument parser at all.
+DRY = False
+MAX = MAX_CHANGES
 
 
 def clean(series: pd.Series) -> pd.Series:
@@ -115,7 +120,22 @@ def update(path: Path, page: pd.DataFrame, ciks: dict, today: str) -> str:
             f"(now {int((out['end_date'] == OPEN).sum())} live, {len(out)} rows)")
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
+    global DRY, MAX
+    # A run with no flag reports the change and writes nothing. The weekly job
+    # passes --write through tools/refresh_sources.py, so an accidental run can
+    # no longer rewrite the spine of every panel row.
+    ap = argparse.ArgumentParser(
+        description="Refresh the S&P 500 lists from Wikipedia and the SEC.",
+        epilog="Without --write this is a dry run: it prints the change and "
+               "leaves sp500_membership.csv alone.")
+    ap.add_argument("--write", action="store_true", help="save the new lists")
+    ap.add_argument("--dry-run", action="store_true",
+                    help="say so on purpose; this is the default")
+    ap.add_argument("--max", type=int, default=MAX_CHANGES,
+                    help=f"refuse a change bigger than N names (default {MAX_CHANGES})")
+    args = ap.parse_args(argv)
+    DRY, MAX = (not args.write) or args.dry_run, args.max
     page = current_members()
     ciks = cik_map()
     print(f"{len(page)} names on the page, {len(ciks)} CIKs from the SEC", flush=True)

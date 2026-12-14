@@ -15,10 +15,10 @@ and never copies a number out of an article.
 """
 from __future__ import annotations
 
+import argparse
 import datetime
 import json
 import re
-import sys
 import urllib.parse
 import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
@@ -210,24 +210,21 @@ def recent(ticker: str, months: int = DEFAULT_MONTHS, limit: int = DEFAULT_LIMIT
     return miss
 
 
-def main() -> None:
-    args = sys.argv[1:]
-    if not args:
-        print("usage: python tools/news_links.py TICKER [--months N] [--limit N]")
-        raise SystemExit(2)
-    ticker = args[0]
-    months = DEFAULT_MONTHS
-    limit = DEFAULT_LIMIT
-    if "--months" in args:
-        months = int(args[args.index("--months") + 1])
-    if "--limit" in args:
-        limit = int(args[args.index("--limit") + 1])
-    got = recent(ticker, months=months, limit=limit)
+def main(argv: list[str] | None = None) -> None:
+    # argparse, so `--help` prints the usage instead of reading "--help" as a ticker.
+    ap = argparse.ArgumentParser(description="Recent news links for one ticker.")
+    ap.add_argument("ticker", help="stock symbol")
+    ap.add_argument("--months", type=int, default=DEFAULT_MONTHS,
+                    help=f"how far back to look (default {DEFAULT_MONTHS})")
+    ap.add_argument("--limit", type=int, default=DEFAULT_LIMIT,
+                    help=f"most items to return (default {DEFAULT_LIMIT})")
+    args = ap.parse_args(argv)
+    got = recent(args.ticker, months=args.months, limit=args.limit)
     if not got["ok"]:
         print("FAIL", got["message"])
         raise SystemExit(1)
     print(f"{len(got['items'])} items from {got['source']} (cached={got['cached']}), "
-          f"last {months} months")
+          f"last {args.months} months")
     for item in got["items"]:
         print(f"- {item['date'] or 'no date'} | {item['source']} | {item['title']}")
         print(f"  {item['link']}")

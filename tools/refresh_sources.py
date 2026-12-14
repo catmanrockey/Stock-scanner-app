@@ -109,7 +109,8 @@ def prices() -> None:
 
 
 def membership() -> None:
-    ok, detail = run("fetch_membership.py", [])
+    # --write is required: with no flag the refresher only reports the change.
+    ok, detail = run("fetch_membership.py", ["--write"])
     log("S&P 500 list", "OK" if ok else "FAIL", detail)
 
 

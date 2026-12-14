@@ -1,24 +1,24 @@
 # Look-ahead test on the frozen mix
 
-Run 2026-12-14 01:23. Read 650 cached filing files (0 unreadable). No network.
+Run 2026-12-14 02:08. Read 650 cached filing files (0 unreadable). No network.
 
 ## First filing against latest filing (look-ahead only)
 
 | Signal | Rows | Median gap | 90th percentile | Share moved more than 0.02 |
 |---|---|---|---|---|
-| book/market | 5,973 | 0.000 | 0.000 | 2% |
+| book/market | 5,989 | 0.000 | 0.000 | 2% |
 | gross profit/assets | 2,389 | 0.000 | 0.008 | 6% |
-| accruals | 6,540 | 0.000 | 0.002 | 2% |
-| Ohlson O | 3,187 | 0.000 | 0.055 | 16% |
+| accruals | 6,556 | 0.000 | 0.002 | 2% |
+| Ohlson O | 3,203 | 0.000 | 0.055 | 16% |
 
 ## First filing against the panel (look-ahead plus fiscal pairing)
 
 | Signal | Rows | Median gap | 90th percentile | Share moved more than 0.02 |
 |---|---|---|---|---|
-| book/market | 5,898 | 0.003 | 0.264 | 28% |
+| book/market | 5,914 | 0.003 | 0.263 | 28% |
 | gross profit/assets | 2,389 | 0.000 | 0.000 | 2% |
-| accruals | 6,541 | 0.000 | 0.004 | 2% |
-| Ohlson O | 3,188 | 0.000 | 0.045 | 16% |
+| accruals | 6,557 | 0.000 | 0.004 | 2% |
+| Ohlson O | 3,204 | 0.000 | 0.045 | 16% |
 
 ## The frozen mix on the same rows
 
@@ -40,14 +40,14 @@ Against the panel as saved, the first-filing rebuild differs by 4.20 points. Tha
 
 ## Check: December filers only
 
-4,902 rows end on 31 December, so the frame date and the filing date are the same period. The panel and the latest-filing rebuild should agree here.
+4,918 rows end on 31 December, so the frame date and the filing date are the same period. The panel and the latest-filing rebuild should agree here.
 
 | Signal | Rows | Median gap | 90th percentile |
 |---|---|---|---|
-| book/market | 4,401 | 0.003 | 0.284 |
+| book/market | 4,417 | 0.003 | 0.282 |
 | gross profit/assets | 1,408 | 0.000 | 0.009 |
-| accruals | 4,899 | 0.000 | 0.008 |
-| Ohlson O | 2,280 | 0.001 | 0.045 |
+| accruals | 4,915 | 0.000 | 0.008 |
+| Ohlson O | 2,296 | 0.001 | 0.045 |
 
 The median gap is zero and the 90th percentile stays at or below 0.28, so the extraction reads the same value the panel holds wherever the two periods line up. The gap against the panel above therefore comes from the non-December filers, not from a reading error.
 

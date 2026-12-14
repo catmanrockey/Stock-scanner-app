@@ -1,3 +1,8 @@
+> **Superseded on 2026-12-14.** The panel this audit used (4,700 rows, 518 names)
+> has since been replaced by `data/panel.csv` with 6,880 rows and 669 names, and
+> many of the faults below are fixed. For the current state read
+> `reports/data_check.md` (0 fail, 4 warn) and `reports/record.md`.
+
 # App audit, 2026-12-13
 
 Four reviewers read the app in parallel: scoring, valuation, data flow, screens,

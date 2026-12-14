@@ -16,8 +16,8 @@ The app calls save_scan() after a scheduled scan and after a manual save.
 """
 from __future__ import annotations
 
+import argparse
 import datetime
-import sys
 from pathlib import Path
 
 import pandas as pd
@@ -176,8 +176,14 @@ def check(folder: Path | None = None) -> tuple[bool, str]:
     return True, f"{len(index)} {noun}, all readable, row counts match"
 
 
-def main() -> None:
-    if "--check" in sys.argv:
+def main(argv: list[str] | None = None) -> None:
+    # argparse, so `--help` prints the usage instead of rewriting the archive report.
+    ap = argparse.ArgumentParser(
+        description="List the saved scans, or check that every saved file reads.")
+    ap.add_argument("--check", action="store_true",
+                    help="verify every saved scan; exit 1 on a bad file")
+    args = ap.parse_args(argv)
+    if args.check:
         ok, message = check()
         print(("PASS " if ok else "FAIL ") + message)
         raise SystemExit(0 if ok else 1)

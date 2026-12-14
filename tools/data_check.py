@@ -517,6 +517,90 @@ def check_fscore() -> None:
         add("fscore", "WARN", f"the F-score check did not run: {type(exc).__name__}: {exc}")
 
 
+def check_fscore_agree() -> None:
+    """One company-year must get the same F-score from the app and the record.
+
+    Two Piotroski functions exist: `build_panel.f_score` (the backtest, frozen)
+    and `android_scanner_app.compute_piotroski_f` (the live screen). They read
+    the same nine rules from different places, and nothing compared them, so a
+    wrong rule could live in one and never show a failure.
+
+    The pair is read offline. The record's value comes from the cached facts
+    through `facts_sources`; the app's comes from the same companyfacts file,
+    trimmed so its last two years are the two the panel row used. One point of
+    slack is allowed, and the reason is a known one: the two paths read
+    different share tags (the cover count against the balance-sheet count, with
+    diluted weighted shares as a fallback), and the app reads the latest
+    restatement while the panel reads the filing that was available at the cut.
+    A wrong rule moves two points or more; a share count a tenth of a percent
+    apart does not. The three cases below agree exactly today, so a drift of one
+    point shows up here before any screen does.
+    """
+    import importlib.util
+    import json
+
+    import build_panel as bp       # the record's rules
+    import facts_sources as fs     # the record's values
+
+    cases = [(320193, "AAPL", 2023), (789019, "MSFT", 2023), (34088, "XOM", 2023)]
+
+    def record_score(cik: int, year: int):
+        day = pd.Timestamp(year=year, month=7, day=1)
+        cur, src = fs.annual_facts(cik, year - 1, day)
+        prev, _ = fs.annual_facts(cik, year - 2, day)
+        cur = {k: {cik: v} for k, v in cur.items() if np.isfinite(v)}
+        prev = {k: {cik: v} for k, v in prev.items() if np.isfinite(v)}
+        return bp.f_score(cur, prev, cik), src.get("_period_end")
+
+    def app_score(app, cik: int, end: str) -> float:
+        """The app's score for the same two years: every fact filed by `end`."""
+        u = json.loads((CACHE / f"facts_{cik:010d}.json").read_text())
+        u = u.get("facts", {}).get("us-gaap", {})
+        trimmed = {}
+        for tag, node in u.items():
+            units = {}
+            for unit, rows in (node.get("units") or {}).items():
+                keep = [r for r in rows if r.get("end") and str(r["end"]) <= end]
+                if keep:
+                    units[unit] = keep
+            if units:
+                trimmed[tag] = {"units": units}
+        return float(app.compute_piotroski_f(trimmed))
+
+    try:
+        spec = importlib.util.spec_from_file_location("scan_app_agree",
+                                                      ROOT / "android_scanner_app.py")
+        app = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(app)
+        bad, seen = [], []
+        for cik, ticker, year in cases:
+            if not (CACHE / f"facts_{cik:010d}.json").exists():
+                bad.append(f"{ticker} {year}: no facts file, so the check did not run")
+                continue
+            got, end = record_score(cik, year)
+            if not end:
+                bad.append(f"{ticker} {year}: the record has no year end, so the check did not run")
+                continue
+            theirs = app_score(app, cik, end)
+            seen.append((ticker, year, got, theirs))
+            if not (np.isfinite(got) and np.isfinite(theirs)):
+                # One side refuses and the other scores: that is a disagreement.
+                bad.append(f"{ticker} {year}: record {got} against app {theirs}")
+            elif abs(got - theirs) > 1:
+                bad.append(f"{ticker} {year}: record {got} against app {theirs}")
+        if bad:
+            add("fscore x2", "FAIL", "; ".join(bad))
+        else:
+            spread = max(abs(g - a) for _, _, g, a in seen)
+            add("fscore x2", "PASS",
+                f"{len(seen)} company-years scored both ways: "
+                + ", ".join(f"{t} {y} {g:.0f}/{a:.0f}" for t, y, g, a in seen)
+                + f"; largest gap {spread:.1f} point")
+    except Exception as exc:
+        add("fscore x2", "FAIL",
+            f"the agreement check did not run: {type(exc).__name__}: {exc}")
+
+
 def check_math() -> None:
     """The two engines carry their own hand-worked cases. Run them here."""
     import subprocess
@@ -1173,6 +1257,7 @@ def main() -> None:
 
     # ------------------------------------------------- maths carry hand-worked cases
     check_fscore()
+    check_fscore_agree()
     check_math()
 
     # --------------------------------------------------------- every tab draws

@@ -16,6 +16,7 @@ so a broken price feed or a look-ahead mistake shows up as a red run.
 Usage:
     python3 tools/replay_scan.py
 """
+import argparse
 import sys
 from pathlib import Path
 
@@ -56,7 +57,12 @@ def last_price(path: Path, col: str, day: pd.Timestamp) -> tuple[float, pd.Times
     return float(s.iloc[-1]), s.index[-1]
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
+    # argparse, so `--help` prints the usage instead of replaying the last scan.
+    ap = argparse.ArgumentParser(
+        description="Check the saved scan prices against the price files.",
+        epilog="Writes reports/replay.md and exits 1 when too many prices disagree.")
+    ap.parse_args(argv)
     if not SCAN_LOG.exists():
         sys.exit("No cache/scan_log.csv to replay.")
     log = pd.read_csv(SCAN_LOG, dtype={"Date": str})

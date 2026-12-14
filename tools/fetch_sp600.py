@@ -8,6 +8,7 @@ an open end date. That is enough to widen the scan.
 Usage:
     python3 tools/fetch_sp600.py
 """
+import argparse
 from pathlib import Path
 
 import pandas as pd
@@ -20,7 +21,13 @@ URL = "https://en.wikipedia.org/wiki/List_of_S%26P_600_companies"
 HEADERS = {"User-Agent": "Mozilla/5.0 (stock-scanner research; rockeysmith90@gmail.com)"}
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
+    # argparse, so `--help` prints the usage instead of fetching the page and
+    # rewriting data/sp600_membership.csv.
+    ap = argparse.ArgumentParser(description="Refresh today's S&P 600 list from Wikipedia.",
+                                 epilog="Without --write the file is not changed.")
+    ap.add_argument("--write", action="store_true", help="write data/sp600_membership.csv")
+    args = ap.parse_args(argv)
     tables = pd.read_html(URL, storage_options={"User-Agent": HEADERS["User-Agent"]})
     cur = tables[0]
     rows = []
@@ -39,6 +46,10 @@ def main() -> None:
             "industry": str(r.get("GICS Sub-Industry", "")).strip(),
         })
     df = pd.DataFrame(rows).drop_duplicates(subset="ticker")
+    if not args.write:
+        print(f"{len(df)} members, {df.cik.ne('').sum()} with a CIK; dry run, "
+              f"{OUT.name} not changed (pass --write to save)")
+        return
     OUT.parent.mkdir(parents=True, exist_ok=True)
     save_csv(df, OUT, index=False)
     print(f"wrote {OUT.relative_to(ROOT)}: {len(df)} members, {df.cik.ne('').sum()} with a CIK")

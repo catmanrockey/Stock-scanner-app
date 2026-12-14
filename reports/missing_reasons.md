@@ -1,5 +1,11 @@
 # Why a member has no panel row
 
+> **This run is from 2026-12-13 and its counts are old.** It lists 801 names of
+> the file as it stood then; today's panel holds 669 names of 881. Run
+> `python tools/build_panel.py --reasons` to regenerate it against the current
+> panel. Until then, read the 212 names with no row from
+> `reports/missing_prices.md` (measured 2026-12-14).
+
 ## S&P 500 (data/panel.csv)
 
 Run 2026-12-13 17:43. Sources: `sp500_membership.csv` and `panel.csv`. No network.

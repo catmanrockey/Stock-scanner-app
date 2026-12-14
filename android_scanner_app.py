@@ -1000,7 +1000,12 @@ def compute_piotroski_f(us_gaap: dict) -> float:
     cfo = A(["NetCashProvidedByUsedInOperatingActivities",
              "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"])
     ca, cl = A(["AssetsCurrent"]), A(["LiabilitiesCurrent"])
-    ltd = A(["LongTermDebtNoncurrent", "LongTermDebt"])
+    # The same four tags, in the same order, as the record's `debt` list in
+    # tools/build_panel.py. Two of them were missing here, so a company that
+    # reports its long-term debt as debt plus capital leases got a different
+    # leverage signal in the app than in the backtest.
+    ltd = A(["LongTermDebtNoncurrent", "LongTermDebt",
+             "DebtAndCapitalLeaseObligations", "LongTermDebtAndCapitalLeaseObligations"])
     sh = A(["CommonStockSharesOutstanding",
             "WeightedAverageNumberOfDilutedSharesOutstanding"])
     rev = A(["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax",
@@ -1065,7 +1070,10 @@ def compute_piotroski_f(us_gaap: dict) -> float:
     cr_p = safe(lambda: g(ca, p) / g(cl, p))
     check(None if (cr_t is None or cr_p is None) else cr_t > cr_p)       # 6 Δcurrent ratio
     s_t, s_p = safe(lambda: g(sh, t)), safe(lambda: g(sh, p))
-    check(None if (s_t is None or s_p is None) else s_t <= s_p * 1.001)  # 7 no issuance
+    # No tolerance here: Piotroski's test is "no new equity issued", and the
+    # record applies the same strict rule (tools/build_panel.py:f_score, check 7).
+    # A 0.1% slack let a real issue of shares pass in the app only.
+    check(None if (s_t is None or s_p is None) else s_t <= s_p)        # 7 no issuance
     gm_t, gm_p = safe(lambda: gm(t)), safe(lambda: gm(p))
     check(None if (gm_t is None or gm_p is None) else gm_t > gm_p)       # 8 Δgross margin
     to_t = safe(lambda: g(rev, t) / g(ta, t))
@@ -1677,7 +1685,10 @@ def calculate_shareholder_yield(div_yield: float, dilution_cagr: float) -> dict:
     div_txt = f"{div_pct:.1f}%" if div_known else "not reported"
     bb_txt = f"{bb_pct:.1f}%" if bb_known else "not reported"
     summary = (f"Div {div_txt} + Buybacks {bb_txt} = {total_yield:.1f}% Total Yield "
-               "(debt paydown not counted).")
+               "(debt paydown not counted). This card adds the dividend rate to the "
+               "fall in the share count. The backtest's shareholder yield adds filed "
+               "buybacks to filed dividends and divides by market cap, so the two "
+               "numbers for one company can differ.")
     return {"div_yield": div_pct, "buyback_yield": bb_pct, "debt_paydown": debt_paydown_pct,
             "total_yield": total_yield, "rating": rating, "summary": summary}
 

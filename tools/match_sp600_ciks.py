@@ -17,6 +17,7 @@ Rules, so a reused ticker or a similar name cannot slip in:
 - Every match is written to cache/sp600_cik_candidates.csv with its score, so a
   person can look before the panel uses it.
 """
+import argparse
 import json
 import re
 import sys
@@ -89,9 +90,21 @@ def verify(rows: list[dict]) -> list[dict]:
     return out
 
 
-def main() -> int:
-    apply = "--apply" in sys.argv
-    check = "--verify" in sys.argv or apply
+def main(argv: list[str] | None = None) -> int:
+    # argparse, so `--help` prints the usage and stops. Before this, `--help`
+    # fell through and ran the whole match: that is how an audit rewrote the
+    # dated list without asking for it.
+    ap = argparse.ArgumentParser(
+        description="Match the empty CIK spells in the S&P 600 list by name.",
+        epilog="A dry run still writes the candidate list, so a person can look "
+               "before --apply puts a CIK into the dated list.")
+    ap.add_argument("--apply", action="store_true",
+                    help="write the verified CIKs into data/sp600_membership_pit.csv")
+    ap.add_argument("--verify", action="store_true",
+                    help="check every match against the SEC submissions file")
+    args = ap.parse_args(argv)
+    apply = args.apply
+    check = args.verify or apply
     m = pd.read_csv(MEMBERS, dtype=str).fillna("")
     sec = pd.DataFrame(list(json.loads(SEC.read_text()).values()))
     sec["cik"] = sec["cik_str"].astype(int).astype(str)

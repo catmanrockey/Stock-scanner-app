@@ -668,11 +668,35 @@ def annual_facts(cik: int, fiscal_year: int, asof: pd.Timestamp) -> tuple[dict, 
         chosen = np.nan
         chosen_src = ""
         chosen_mixed = False      # did the value kept so far come from another period?
+        stale_shares = False      # the share count is not this fiscal year's
         # Earlier tag in the list wins, as in build_panel.merged().
         for tag in reversed(tags):
             rows = tag_rows(tag, taxonomy, is_duration=is_duration, want_end=end)
             if not rows:
                 continue
+            if field == "shares":
+                # A cover share count is dated at the cover date, about two
+                # months after the fiscal year end, so it never matches `end`.
+                # Without this bound the latest cover count before the cut
+                # answered for every fiscal year: HD 2015 and 2014 both read
+                # 1,244,007,307 shares filed 2016-05-24, so year-over-year
+                # share change was exactly 0 in 2,994 panel rows, and the
+                # low-issuance signal sat at zero for 44% of the sample.
+                window = [r for r in rows if -45 <= (r["end"] - end).days <= 300]
+                if window:
+                    # The count to use is the one filed with this year's 10-K:
+                    # the first cover date after the year end. A later cover
+                    # (a 10-Q six months on) is already a different count.
+                    # rows[-1] is the row the loop keeps, so put the best last.
+                    window.sort(key=lambda r: (0 if r["end"] >= end else 1,
+                                               abs((r["end"] - end).days)), reverse=True)
+                    rows = window
+                else:
+                    # No cover count for this fiscal year. Keep the nearest one
+                    # before the cut, because a market cap still needs a count,
+                    # and label the row mixed: the count is not this year's, so
+                    # its year-over-year change is not an issue of new shares.
+                    stale_shares = True
             if end is not None:
                 exact = [r for r in rows if r["end"] == end]
                 near = [r for r in rows if abs((r["end"] - end).days) <= TOL_DAYS]
@@ -687,7 +711,20 @@ def annual_facts(cik: int, fiscal_year: int, asof: pd.Timestamp) -> tuple[dict, 
                     # Keep the row, but say that its period is not the year end.
                     # Shares are dated at the cover date by rule, so they are
                     # never a mixed period: they do not enter the ratio.
-                    same, mixed = rows[-1:], field != "shares"
+                    #
+                    # The row must still belong to this year. Without a bound,
+                    # a 2010 row took the newest balance sheet for a field the
+                    # year never filed: AAL 2016 carried a current-debt figure
+                    # from 2013-09-30, and 52 rows got asset growth of exactly
+                    # 0 because the "previous" year resolved to the same one.
+                    # A share count is cover-dated, so it may sit up to about
+                    # ten months after the year end; a balance sheet may not.
+                    upper = 300 if field == "shares" else 30
+                    near_year = [r for r in rows if -400 <= (r["end"] - end).days <= upper]
+                    if not near_year:
+                        continue
+                    same = near_year[-1:]
+                    mixed = field != "shares" or stale_shares
             else:
                 same = rows[-1:]
                 mixed = False

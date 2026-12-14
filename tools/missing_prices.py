@@ -10,6 +10,7 @@ which members have no row and why, then prints one line per name.
 A name is listed only when it has no panel row. The reason comes from
 build_panel.classify_missing, so the report and the panel cannot disagree.
 """
+import argparse
 import sys
 from collections import Counter
 from pathlib import Path
@@ -31,7 +32,12 @@ OUT = ROOT / "reports" / "missing_prices.md"
 FIRST_WINDOW = pd.Timestamp("2010-07-01")
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    # argparse, so `--help` prints the usage instead of rebuilding the report.
+    ap = argparse.ArgumentParser(
+        description="List the S&P 500 members that have no panel row, and why.",
+        epilog="Writes reports/missing_prices.md.")
+    ap.parse_args(argv)
     reasons, covered = bp.classify_missing(MEMBERS, PANEL)
     have = set(pd.read_csv(PANEL, usecols=["ticker"], dtype=str)["ticker"].str.upper())
     m = pd.read_csv(MEMBERS, dtype=str).fillna("")

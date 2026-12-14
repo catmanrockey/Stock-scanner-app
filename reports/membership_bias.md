@@ -8,16 +8,14 @@ A name with no cached price file is left out of both columns.
 
 | Year | Live members | In panel | Return, in panel | Return, not in panel | Gap |
 |---|---|---|---|---|---|
-| 2010 | 497 | 386 | +39.1% | +36.3% | +2.9 pts |
-| 2011 | 502 | 411 | -0.5% | -1.6% | +1.1 pts |
-| 2016 | 520 | 467 | +18.3% | +4.4% | +13.8 pts |
-| 2017 | 519 | 476 | +12.8% | +14.6% | -1.8 pts |
-| 2018 | 521 | 483 | +9.1% | +1.8% | +7.2 pts |
-| 2022 | 519 | 488 | +14.0% | -0.9% | +14.8 pts |
-| 2023 | 519 | 491 | +12.3% | +0.2% | +12.1 pts |
-| 2025 | 520 | 493 | +20.9% | +9.5% | +11.4 pts |
+| 2010 | 497 | 387 | +39.2% | +35.8% | +3.4 pts |
+| 2011 | 502 | 412 | -0.4% | -3.2% | +2.8 pts |
+| 2016 | 520 | 467 | +18.2% | +5.6% | +12.6 pts |
+| 2017 | 519 | 476 | +12.8% | +14.1% | -1.3 pts |
+| 2018 | 521 | 483 | +9.0% | +2.4% | +6.6 pts |
+| 2022 | 519 | 489 | +14.0% | -2.3% | +16.3 pts |
 
-Average gap over 8 years: +7.7 points a year. A positive number means the panel holds the better-returning members.
+Average gap over 6 years: +6.7 points a year. A positive number means the panel holds the better-returning members.
 
 ## S&P 400
 
@@ -42,7 +40,7 @@ Average gap over 14 years: -1.1 points a year. A positive number means the panel
 
 ## Reading
 
-- S&P 500: the panel's names returned +7.7 points a year more than the members it left out, over 8 years. The ranking record describes the names the panel kept, not the whole index.
+- S&P 500: the panel's names returned +6.7 points a year more than the members it left out, over 6 years. The ranking record describes the names the panel kept, not the whole index.
 - S&P 400: the panel's names returned -1.1 points a year more than the members it left out, over 14 years. The ranking record describes the names the panel kept, not the whole index.
 
 This test cannot say which way a *signal* is biased, because it has no

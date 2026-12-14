@@ -25,6 +25,7 @@ Method for each shell:
 """
 from __future__ import annotations
 
+import argparse
 import re
 import sys
 from pathlib import Path
@@ -137,8 +138,15 @@ def filing_years(cik: str) -> list[int]:
     return sorted(set(years))
 
 
-def main() -> int:
-    write = "--write" in sys.argv
+def main(argv: list[str] | None = None) -> int:
+    # argparse, so `--help` prints the usage instead of running the 40 lookups.
+    ap = argparse.ArgumentParser(
+        description="Find the operating CIK behind a registration shell.",
+        epilog="Without --write the map and the report are not changed.")
+    ap.add_argument("--write", action="store_true",
+                    help="write data/holding_cik_map.csv and reports/holding_ciks.md")
+    args = ap.parse_args(argv)
+    write = args.write
     members = pd.read_csv(MEMBERSHIP, dtype=str).fillna("")
     members["start"] = pd.to_datetime(members["start_date"], errors="coerce")
     members["end"] = pd.to_datetime(members["end_date"].replace("9999-12-31", "2100-01-01"),

@@ -339,8 +339,10 @@ if __name__ == "__main__":
     import sys
 
     # This tool has no self-test. Say so instead of quietly running the whole
-    # job and rewriting its report when a reader types --check.
+    # job and rewriting its report when a reader types --check, and exit 1: a
+    # flag that proves nothing must not read as a pass in a workflow log.
     if "--check" in sys.argv:
-        print("no self-test in this tool: nothing ran and no report was written")
-        raise SystemExit(0)
+        print("no self-test in this tool: nothing ran and no report was written. "
+              "Exit 1, because --check proves nothing here.")
+        raise SystemExit(1)
     main()

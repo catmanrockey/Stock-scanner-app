@@ -10,6 +10,7 @@ the same day twice, and it stops cleanly at each cap.
 Run it in the background:
     nohup python3 tools/tiingo_worker.py >/tmp/tiingo_worker.log 2>&1 &
 """
+import argparse
 import json
 import os
 import subprocess
@@ -297,20 +298,27 @@ def publish() -> None:
         log(f"publish failed: {exc}")
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
+    # argparse, so `--help` prints the usage instead of spending the hour's API
+    # calls: the old code read sys.argv by hand and started the worker.
+    ap = argparse.ArgumentParser(
+        description="Fetch delisted prices from Tiingo inside the free limits.",
+        epilog="No flag runs until the pass limit; --once takes one batch and stops.")
+    ap.add_argument("--once", action="store_true",
+                    help="one batch, then stop (the hourly GitHub job uses this)")
+    args = ap.parse_args(argv)
     key = os.environ.get("TIINGO_API_KEY", "").strip()
     if not key:
         sys.exit("TIINGO_API_KEY is not set")
-    # --once takes a single batch and stops. The hourly GitHub job uses it, so the
-    # work runs where a push credential already exists.
-    once = "--once" in sys.argv[1:]
+    once = args.once
     CACHE.mkdir(parents=True, exist_ok=True)
     total = len(delisted_names()) + len(live_names())
     for pass_no in range(1, (1 if once else MAX_PASSES) + 1):
         left = todo()
-        left_delisted = len(delisted_names())
+        # One read of the delisted list, used for the count in the log line.
+        delisted = set(delisted_names())
         log(f"pass {pass_no}: {len(left)} names left"
-            f" ({len([t for t in left if t in set(delisted_names())])} delisted)")
+            f" ({len([t for t in left if t in delisted])} delisted)")
         if not left:
             log("all done")
             return

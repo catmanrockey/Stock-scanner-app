@@ -14,9 +14,8 @@ Usage:
     python3 tools/fetch_midcap.py prices          # download missing price files
     python3 tools/fetch_midcap.py prices 50       # stop after 50 saves
 """
+import argparse
 import datetime as dt
-import json
-import sys
 import time
 from pathlib import Path
 
@@ -95,7 +94,7 @@ def cik_map() -> dict[str, str]:
     return {str(v["ticker"]).upper(): str(v["cik_str"]) for v in data.values()}
 
 
-def build_membership() -> None:
+def build_membership(write: bool = False) -> None:
     current_tbl, changes = wiki_tables()
     current = {str(t).strip().upper() for t in current_tbl["Symbol"].dropna()}
     found = spells(changes, current)
@@ -145,11 +144,15 @@ def build_membership() -> None:
             merged.append({"ticker": ticker, "start_date": start, "end_date": end, "cik": cik})
     df = (pd.DataFrame(merged).sort_values(["ticker", "start_date"])
           .reset_index(drop=True))
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    df.to_csv(OUT, index=False)
     no_cik = int((df["cik"] == "").sum())
-    print(f"wrote {OUT.relative_to(ROOT)}: {len(df)} rows, {df.ticker.nunique()} tickers, "
-          f"{no_cik} rows with no CIK")
+    if not write:
+        print(f"dry run: {len(df)} rows, {df.ticker.nunique()} tickers, {no_cik} rows "
+              f"with no CIK; {OUT.name} not changed (pass --write to save)")
+    else:
+        OUT.parent.mkdir(parents=True, exist_ok=True)
+        df.to_csv(OUT, index=False)
+        print(f"wrote {OUT.relative_to(ROOT)}: {len(df)} rows, {df.ticker.nunique()} "
+              f"tickers, {no_cik} rows with no CIK")
     live = df[df["end_date"] == "9999-12-31"]["ticker"].nunique()
     days = pd.to_datetime(changes["Date"], errors="coerce").dropna()
     print(f"{live} of today's members found; changes log "
@@ -210,15 +213,26 @@ def fetch_prices(limit: int, max_requests: int = 900) -> None:
     print(f"\n{saved} saved, {miss} with no data, {len(todo) - saved - miss} not tried")
 
 
-def main() -> None:
-    cmd = sys.argv[1] if len(sys.argv) > 1 else "membership"
-    if cmd == "membership":
-        build_membership()
-    elif cmd == "prices":
-        limit = int(sys.argv[2]) if len(sys.argv) > 2 else 10 ** 6
-        fetch_prices(limit)
+def main(argv: list[str] | None = None) -> None:
+    # argparse, so `--help` prints the usage instead of rebuilding the MidCap
+    # list, which is what a bare `python tools/fetch_midcap.py` used to do.
+    ap = argparse.ArgumentParser(
+        description="Build the MidCap 400 list backwards, or fetch its prices.",
+        epilog="Nothing is done without a command. `membership` writes only with --write.")
+    sub = ap.add_subparsers(dest="cmd")
+    mem = sub.add_parser("membership", help="rebuild data/sp400_membership.csv")
+    mem.add_argument("--write", action="store_true",
+                     help="save the list; without it nothing is written")
+    price = sub.add_parser("prices", help="fetch price files for the members")
+    price.add_argument("limit", nargs="?", type=int, default=10 ** 6,
+                       help="stop after N names")
+    args = ap.parse_args(argv)
+    if args.cmd == "membership":
+        build_membership(write=args.write)
+    elif args.cmd == "prices":
+        fetch_prices(args.limit)
     else:
-        print(__doc__)
+        ap.print_help()
 
 
 if __name__ == "__main__":

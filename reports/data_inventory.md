@@ -1,8 +1,8 @@
 # What we hold, and who wrote it
 
-Written 2026-12-14 01:19 UTC by `tools/source_inventory.py`. Offline: it reads the folders and downloads nothing.
+Written 2026-12-14 02:07 UTC by `tools/source_inventory.py`. Offline: it reads the folders and downloads nothing.
 
-`cache/` holds 8,119 files, 6.7 GB. `data/` holds 22 files, 33.7 MB.
+`cache/` holds 8,119 files, 6.7 GB. `data/` holds 22 files, 33.8 MB.
 
 A group is named by a file pattern, so a new file lands in a known place. "Stale after" is the age at which the tool that reads it asks for a fresh copy; `never` means the file is a finished history that cannot change.
 
@@ -19,7 +19,7 @@ A group is named by a file pattern, so a new file lands in a known place. "Stale
 | sec data sets | 8 | 421.5 MB | 2026-12-13 | 2026-12-14 | never |
 | fetch state | 6 | 1.1 KB | 2026-12-13 | 2026-12-14 | never |
 | sec cik list | 4 | 42.0 MB | 2026-12-13 | 2026-12-13 | 1 day(s) |
-| cik candidates | 4 | 13.4 KB | 2026-12-13 | 2026-12-14 | never |
+| cik candidates | 4 | 48.9 KB | 2026-12-13 | 2026-12-14 | never |
 | scan logs | 3 | 72.4 KB | 2026-12-13 | 2026-12-13 | never |
 | news links | 3 | 5.0 KB | 2026-12-13 | 2026-12-14 | 1 day(s) |
 | hugging face facts | 2 | 47.4 MB | 2026-12-13 | 2026-12-13 | never |
@@ -31,9 +31,9 @@ A group is named by a file pattern, so a new file lands in a known place. "Stale
 
 | Source | Files | Size | Oldest file | Newest file | Stale after |
 |---|---|---|---|---|---|
-| data: membership | 6 | 680.4 KB | 2026-12-13 | 2026-12-14 | 1 day(s) |
-| data: record | 3 | 10.1 KB | 2026-12-14 | 2026-12-14 | never |
-| data: panel | 3 | 6.0 MB | 2026-12-13 | 2026-12-14 | never |
+| data: membership | 6 | 682.8 KB | 2026-12-13 | 2026-12-14 | 1 day(s) |
+| data: record | 3 | 10.3 KB | 2026-12-14 | 2026-12-14 | never |
+| data: panel | 3 | 6.1 MB | 2026-12-13 | 2026-12-14 | never |
 | data: state | 2 | 588 B | 2026-12-12 | 2026-12-12 | never |
 | data: factors | 2 | 60.9 KB | 2026-12-12 | 2026-12-14 | never |
 | data: index names | 1 | 8.9 KB | 2026-12-13 | 2026-12-13 | never |

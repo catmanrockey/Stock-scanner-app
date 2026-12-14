@@ -111,9 +111,11 @@ fail.
 ## 8. What this is not
 
 - It is not a proven edge. The deflated Sharpe fails and 2 of 5 checks pass.
-- The S&P 400 panel and the S&P 600 list were not rebuilt.
-- The frames source was not exercised: the cache is empty, and the build never
-  touched the network.
+- The S&P 400 and the S&P 600 have their own panels (`data/panel_mid.csv`,
+  `data/panel_sp600.csv`). This page compares only the S&P 500.
+- The frames source is **not** empty on this machine: 769 tag files are cached,
+  and section 4 counts the rows that take a field from them. That is a mild
+  look-ahead, and section 4 says what it costs to close.
 
 ## 9. Data pulled in this round
 
