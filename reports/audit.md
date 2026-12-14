@@ -1,3 +1,5 @@
+> **Historical record.** This file describes the audit of 2026-12-13 and the numbers of that run (a 4,700 company-year panel). The panel was rebuilt to 6,880 company-years on 2026-12-14, so the spreads here are older. The current numbers are in reports/record.md and reports/data_check.md.
+
 # App audit, 2026-12-13
 
 Four reviewers read the app in parallel: scoring, valuation, data flow, screens,

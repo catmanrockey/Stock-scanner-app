@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-14 05:00. 47 pass, 6 warn, 1 fail.
+Run 2026-12-14 17:46. 51 pass, 4 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -40,10 +40,10 @@ Run 2026-12-14 05:00. 47 pass, 6 warn, 1 fail.
 | panel | PASS | every signal is filled on at least half the rows |
 | panel | PASS | dates 2010-07-01 to 2025-07-01, 0 unreadable or in the future |
 | panel | PASS | 80 sampled forward returns recomputed from the price files, 0 differ |
-| sec | WARN | no cached companyfacts file, so the filings were not checked |
-| app | WARN | only 0 cached filing, so the metrics cannot be cross-checked |
+| sec | PASS | 788 cached filings, 3 of the first 5 parsed a balance sheet |
+| app | PASS | filing metrics on 3 cached names: altman_z 3/3, ohlson_o 3/3, gp_assets_pct 3/3 |
 | weights | PASS | 14 signals, and one frozen four-signal mix the same in 3 files |
-| sources | FAIL | SEC company facts: 0, expected at least 50 |
+| sources | PASS | 1472 Yahoo names, 788 SEC files, 6880 panel rows; thin signals: facts_source, shares_basis |
 | scans | PASS | 1 scan, all readable, row counts match |
 | scan cols | WARN | 2026-12-13_041311_manual.csv.gz has no Accruals %; the frozen method cannot be scored from it. A new scan will carry the column. |
 | fscore | PASS | 3 hand-worked companies: all nine passes each rule, and the ROA and gross-margin traps each cost one point |
@@ -55,6 +55,7 @@ Run 2026-12-14 05:00. 47 pass, 6 warn, 1 fail.
 | math | PASS | mid panel: panel_mid_check: PASS (16 of 16) |
 | math | PASS | search: method_search_check: PASS (0 failed) |
 | math | PASS | factor lab: factor_lab_check: PASS |
-| page | PASS | cold page and a saved scan both draw; 441 draws, 11 tabs |
-| figures | PASS | 40 headline numbers match their sources, from 11 files (figure file rebuilt, hashes refreshed) |
+| page | PASS | cold page and a saved scan both draw; 443 draws, 11 tabs |
+| segments | PASS | 13 rules hold on a document built to trap them (double tag, subtotal, bookkeeping member, country code) |
+| figures | PASS | 40 headline numbers match their sources, from 11 files |
 | figures doc | PASS | 40 keys in both the JSON and figures.md |

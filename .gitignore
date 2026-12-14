@@ -1,14 +1,20 @@
 # SEC filings cache: large, and rebuilt on demand
+# tools/warm_cache.py --fill refills it, and the app does the same at startup.
 cache/facts_*.json
 cache/facts_*.json.date
+# The manifest is small (about 43 KB) and says what the cache holds, so it is
+# kept in git even though the files it describes are not.
+!cache/facts_manifest.json
 cache/*.xlsx
 
 # Python
 __pycache__/
 *.pyc
+.venv/
 
 # Headline links are read per symbol and rebuilt in a day, so they stay out of git.
 cache/news_*.json
+cache/segments_*.json
 
 # A fetch that is killed mid-write leaves a .part file. It is not data, and it
 # must never be committed by the cache/ add in a workflow.
@@ -42,3 +48,6 @@ __pycache__/
 # SEC data set ZIPs are large and can be fetched again
 cache/dera/
 cache/dera_annual.csv
+
+# A per-run list of the Tiingo calls made. The caps are counted in cache/tiingo_calls_*.json.
+cache/tiingo_requests_*.txt

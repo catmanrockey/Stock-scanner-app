@@ -125,6 +125,95 @@ def file_hash(path: Path) -> str:
     return hashlib.sha1(path.read_bytes()).hexdigest()
 
 
+def check_segments() -> None:
+    """The rules for reading a 10-K segment note, on documents built to trap them.
+
+    The split by segment and by country is read from the filing itself, so a bad
+    rule shows a wrong number instead of an error. These made-up documents hold
+    each trap once: a segment tagged twice (its revenue and the lines inside it),
+    a subtotal member, a bookkeeping member, a two-letter segment name, a country
+    code, and a table that does not reconcile with revenue.
+
+    Nothing here touches the network or the saved filings.
+    """
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("segment_parse", ROOT / "tools" / "segment_parse.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    def doc(facts: str, extra_ctx: str = "") -> bytes:
+        head = ('<xbrli:xbrl xmlns:xbrli="http://www.xbrl.org/2003/instance" '
+                'xmlns:xbrldi="http://xbrl.org/2006/xbrldi" xmlns:us-gaap="u">')
+        return (head + extra_ctx + facts + "</xbrli:xbrl>").encode()
+
+    def ctx(cid: str, dims: tuple = (), start: str = "2025-01-01",
+            end: str = "2025-12-31") -> str:
+        members = "".join(
+            f'<xbrli:scenario><xbrldi:explicitMember dimension="{a}">{m}</xbrldi:explicitMember>'
+            f'</xbrli:scenario>' for a, m in dims)
+        return (f'<xbrli:context id="{cid}"><xbrli:entity><xbrli:identifier scheme="s">1'
+                f'</xbrli:identifier></xbrli:entity><xbrli:period><xbrli:startDate>{start}'
+                f'</xbrli:startDate><xbrli:endDate>{end}</xbrli:endDate></xbrli:period>'
+                f'{members}</xbrli:context>')
+
+    def fact(cid: str, value: float) -> str:
+        return (f'<us-gaap:Revenues contextRef="{cid}" unitRef="usd">{value}'
+                f'</us-gaap:Revenues>')
+
+    segment_axis = "us-gaap:StatementBusinessSegmentsAxis"
+    geo_axis = "srt:StatementGeographicalAxis"
+    contexts = "".join([
+        ctx("total"),
+        ctx("wmtus", ((segment_axis, "us-gaap:WalmartUSMember"),)),
+        ctx("sams", ((segment_axis, "us-gaap:SamsClubUSMember"),)),
+        ctx("subtotal", ((segment_axis, "us-gaap:TotalMarketsMember"),)),
+        ctx("elim", ((segment_axis, "us-gaap:IntersegmentEliminationsMember"),)),
+        ctx("us", ((geo_axis, "country:US"),)),
+        ctx("ca", ((geo_axis, "country:CA"),)),
+    ])
+    # Values are dollars, so one billion is $1,000 m in the table.
+    facts = "".join([
+        fact("total", 1_000_000_000),
+        fact("wmtus", 600_000_000), fact("wmtus", 100_000_000),  # the segment, then a line in it
+        fact("sams", 400_000_000),
+        fact("subtotal", 1_000_000_000),            # 600 + 400, so not a row
+        fact("elim", -50_000_000),                  # bookkeeping, so not a row
+        fact("us", 700_000_000), fact("ca", 300_000_000),
+    ])
+    out = mod.read_segment_split(doc(facts, contexts))
+
+    name = lambda rows: [r["Name"] for r in rows]  # noqa: E731
+    checks = [
+        ("whole-company revenue", out.get("total_m"), 1000.0),
+        ("segment rows", name(out.get("business") or []), ["Walmart US", "Sams Club US"]),
+        ("segment revenue (the larger tag)", [r["Revenue, $m"] for r in out.get("business") or []],
+         [600.0, 400.0]),
+        ("segment share", [r["Share, %"] for r in out.get("business") or []], [60.0, 40.0]),
+        ("country names", name(out.get("geo") or []), ["United States", "Canada"]),
+        ("segment rows add", out.get("business_sum_m"), 1000.0),
+        ("no overlap flag", out.get("overlap"), False),
+        ("two-letter segment stays a code", mod.segment_label("IT"), "IT"),
+        ("two-letter country becomes a name", mod.segment_label("IT", geo=True), "Italy"),
+        ("unread document", mod.read_segment_split(b"not xml").get("reason"), "unparsed"),
+        ("no revenue fact", mod.read_segment_split(doc(ctx("total"))).get("reason"), "no_annual"),
+        ("total only", mod.read_segment_split(doc(ctx("total") + fact("total", 1_000_000_000)))
+         .get("reason"), "none"),
+    ]
+    # A split that adds to 10% of revenue is not a split: it must be left out and said so.
+    small = mod.read_segment_split(doc(ctx("total") + ctx("a", ((segment_axis, "us-gaap:WaterMember"),))
+                                       + fact("total", 1_000_000_000) + fact("a", 100_000_000)))
+    checks.append(("a split that does not reconcile is left out",
+                   (bool(small.get("dropped")), bool(small.get("business"))), (True, False)))
+
+    bad = [(what, got, want) for what, got, want in checks if got != want]
+    if bad:
+        what, got, want = bad[0]
+        add("segments", "FAIL", f"{what}: got {got!r}, expected {want!r}")
+        return
+    add("segments", "PASS", f"{len(checks)} rules hold on a document built to trap them "
+                             "(double tag, subtotal, bookkeeping member, country code)")
+
+
 def check_figures() -> None:
     """data/figures.json must exist, be fresh, be complete, and match its CSVs.
 
@@ -1179,6 +1268,7 @@ def main() -> None:
     check_page()
 
     # ------------------------------------------------------------ one figure file
+    check_segments()
     check_figures()
     check_figures_doc()
 

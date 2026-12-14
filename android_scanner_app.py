@@ -7,6 +7,8 @@ import importlib
 import sys
 import json
 import zipfile
+import subprocess
+import threading
 import time
 import smtplib
 import datetime
@@ -67,6 +69,73 @@ from scoring import *  # noqa: F401,F403
 from scoring import (  # noqa: F401  (private helpers the page still calls)
     _fv_dcf_value, _fv_median, _money, _num, _pct, _revenue_cagr, _sp,
 )
+# The segment and country reading rules live in tools/segment_parse.py, so they
+# can be tested on a small made-up 10-K without a browser or a download.
+from segment_parse import read_segment_split, SEGMENT_REASONS  # noqa: F401
+
+# ==============================================================================
+# THE SEC FILINGS CACHE
+# ==============================================================================
+# cache/facts_<CIK>.json is not in git: one file per company, about 3 MB each,
+# and the SEC answers the same request again for free. That means a fresh clone
+# or a restarted host starts empty, and every filing has to be fetched before the
+# page can score a name. Two things keep that from being a rebuild chore:
+#   * the background fill below, so a cold start warms itself;
+#   * tools/warm_cache.py --check, which says how warm the cache is.
+# The page never waits for the fill: it starts a thread and draws.
+CACHE_MIN_FILES = 600     # below this the cache counts as cold
+CACHE_FILL_PER_RUN = 120  # names one background run may fetch, so it cannot run for hours
+_CACHE_FILL_STATE = {"started": False, "finished": False, "failed": False}
+
+
+def facts_cache_count() -> int:
+    """How many saved SEC filing files the page can read right now."""
+    try:
+        return sum(1 for _ in Path(CACHE_DIR).glob("facts_*.json"))
+    except OSError:
+        return 0
+
+
+def keep_sec_cache_warm() -> str:
+    """Start one background fill when the cache is cold, and say what it found.
+
+    Called on every rerun, so the guard flag stops a second thread in the same
+    process. A second process (a second page visit) is safe too: warm_cache
+    writes each file to a unique .part name and renames it into place.
+    """
+    saved = facts_cache_count()
+    if saved >= CACHE_MIN_FILES:
+        return f"{saved:,} SEC filings saved"
+    if not _CACHE_FILL_STATE["started"]:
+        _CACHE_FILL_STATE["started"] = True
+        script = Path(__file__).resolve().parent / "tools" / "warm_cache.py"
+
+        def _fill() -> None:
+            try:
+                proc = subprocess.run(
+                    [sys.executable, str(script), "--fill",
+                     "--limit", str(CACHE_FILL_PER_RUN)],
+                    timeout=1800, check=False,
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                )
+                _CACHE_FILL_STATE["failed"] = proc.returncode != 0
+            except (OSError, subprocess.SubprocessError) as exc:
+                # A read-only or offline deploy cannot fill the cache. That is
+                # not a page error: say so in the log and draw with what we have.
+                _CACHE_FILL_STATE["failed"] = True
+                print(f"note: SEC cache fill stopped: {type(exc).__name__}", flush=True)
+            finally:
+                _CACHE_FILL_STATE["finished"] = True
+
+        threading.Thread(target=_fill, daemon=True).start()
+    # Say what actually happened. The old line promised a background fill even
+    # on a host that cannot write a file or reach the SEC.
+    if _CACHE_FILL_STATE["finished"] and _CACHE_FILL_STATE["failed"]:
+        return (f"{saved:,} SEC filings saved; the refill did not finish (offline or "
+                "read-only disk), so some names have no filings on this host")
+    if _CACHE_FILL_STATE["finished"]:
+        return f"{saved:,} SEC filings saved; a refill run has finished"
+    return f"{saved:,} SEC filings saved, filling the rest in the background"
 
 
 # Errors this session that the page handled and went past. A handled error must
@@ -834,7 +903,7 @@ def fetch_macro_regime() -> dict:
     elif dangers == 1 or pts <= -1:
         regime, guidance = "Late-Cycle Caution", "Favor discounted Core Quality stocks inside their Safe Buy Zone with clean volume support."
     elif pts >= 2:
-        regime, guidance = "Risk-On / Favorable", "Macro tailwind supports high-ROIC compounders that pass at least 9 of the 16 tests."
+        regime, guidance = "Risk-On / Favorable", "Macro tailwind supports high-ROIC compounders that have data for at least 9 of the 16 tests, which is the minimum for a comparable score."
     else:
         regime, guidance = "Balanced / Selective", "Stay disciplined on Safe Buy Targets and accruals quality."
 
@@ -1108,6 +1177,10 @@ def fetch_sec_xbrl_metrics(ticker: str, cik: str, mkt_cap: float = np.nan) -> di
     }
     if not cik:
         return out
+    # The SEC names a facts file by ten digits and pads with zeros. An unpadded
+    # CIK (":320193") answers no file, so it returned an empty dict with no
+    # error and the page looked like the company had no filings.
+    cik = str(cik).strip().zfill(10)
     try:
         url = f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
         r = sec_get(url, cache_name=f"facts_{cik}.json", timeout=15)
@@ -1227,7 +1300,9 @@ def fetch_sec_xbrl_metrics(ticker: str, cik: str, mkt_cap: float = np.nan) -> di
 
         int_s = latest_annual_series(["InterestExpense", "InterestExpenseDebt"], 1)
         if np.isfinite(z_ebit) and z_ebit > 0 and int_s and int_s[-1] > 0:
-            out["interest_cov"] = round(min(abs(z_ebit) / int_s[-1], 99.0), 1)
+            # No cap: a company that covers its interest 400 times is a real
+            # reading, and printing "99.0x" for it would be a made-up number.
+            out["interest_cov"] = round(abs(z_ebit) / int_s[-1], 1)
 
         if len(assets_s) >= 2 and assets_s[-2] > 0:
             out["asset_growth_pct"] = round(((assets_s[-1] - assets_s[-2]) / assets_s[-2]) * 100.0, 1)
@@ -1568,30 +1643,41 @@ def calculate_beneish_m_score(gaap: dict) -> dict:
             "summary": "Statistical screen from filed data; not proof of manipulation."}
 
 def calculate_dupont_decomposition(roe: float, roa: float, de_ratio: float, op_margins: float) -> dict:
-    de_safe = float(de_ratio) if (de_ratio is not None and np.isfinite(de_ratio) and de_ratio >= 0) else 0.35
-    roe_safe = float(roe) if (roe is not None and np.isfinite(roe)) else 0.0
-    roa_safe = float(roa) if (roa is not None and np.isfinite(roa)) else (roe_safe * 0.6)
-    op_safe = float(op_margins) if (op_margins is not None and np.isfinite(op_margins)) else 0.0
-    eq_mult = round(float(max(1.1, 1.0 + de_safe * 1.35)), 2)
-    roa_val = (roe_safe / eq_mult) if eq_mult > 0 else roa_safe
-    net_margin_val = (op_safe * 0.78) if op_safe > 0 else (roa_val / 0.5)
-    net_margin_pct = round(net_margin_val * 100.0, 1)
-    asset_turn = round(float(max(0.1, roa_val / net_margin_val) if net_margin_val > 0.005 else 0.4), 2)
-    calc_roe_pct = round(net_margin_pct * asset_turn * eq_mult, 1)
-    is_leverage_heavy = eq_mult >= 4.5 and net_margin_pct < 8.0
-    if is_leverage_heavy:
+    """DuPont parts, computed only from numbers the filings gave.
+
+    ROE = net margin x asset turnover x equity multiplier. This call is handed
+    a return, a leverage ratio and an operating margin, and no revenue, so the
+    margin and the turnover cannot be separated. The old code filled those two
+    with 0.78 x operating margin and a 0.4 turnover, and used 0.35 debt and a
+    1.35 leverage fudge when the inputs were missing, so it printed a complete
+    decomposition of numbers that were never filed. What is shown now is the
+    multiplier (1 + debt/equity) and the filed ROE; the split stays N/A.
+    """
+    de_ok = de_ratio is not None and np.isfinite(de_ratio) and de_ratio >= 0
+    roe_ok = roe is not None and np.isfinite(roe)
+    roa_ok = roa is not None and np.isfinite(roa)
+    eq_mult = round(float(1.0 + de_ratio), 2) if de_ok else np.nan
+    calc_roe_pct = round(float(roe) * 100.0, 1) if roe_ok else np.nan
+    is_leverage_heavy = bool(de_ok and roe_ok and eq_mult >= 4.5 and roe < 0.08)
+    tail = "The margin and turnover split needs revenue, which this check does not read."
+    if not (de_ok and roe_ok):
+        driver = "Not available"
+        summary = ("DuPont needs a filed return on equity and a debt/equity ratio. "
+                   "One of them is missing, so no split is shown.")
+    elif is_leverage_heavy:
         driver = "High Financial Leverage"
-        summary = f"ROE is elevated primarily by debt leverage ({eq_mult:.1f}x multiplier) rather than high operating margin."
-    elif net_margin_pct >= 18.0:
-        driver = "High Profit Margin"
-        summary = f"Strong pricing power and wide operating moats drive {net_margin_pct:.1f}% net profit margin."
-    elif asset_turn >= 1.1:
-        driver = "High Asset Velocity"
-        summary = f"Fast capital velocity ({asset_turn:.2f}x asset turnover) efficiently compounds equity."
+        summary = (f"Debt adds {eq_mult:.1f} assets per unit of equity, and the return still sits "
+                   f"below 8%, so leverage is the main driver. {tail}")
+    elif roa_ok and roa >= 0.08:
+        driver = "High Return on Assets"
+        summary = (f"Assets earn {roa * 100:.1f}% before financing, with {eq_mult:.1f} assets per "
+                   f"unit of equity. {tail}")
     else:
         driver = "Balanced Core"
-        summary = f"Balanced DuPont architecture across profit margin ({net_margin_pct:.1f}%) and asset velocity."
-    return {"net_margin_pct": net_margin_pct, "asset_turnover": asset_turn, "equity_multiplier": eq_mult, "calc_roe_pct": calc_roe_pct, "driver": driver, "is_leverage_heavy": is_leverage_heavy, "summary": summary}
+        summary = f"{eq_mult:.1f} assets per unit of equity. {tail}"
+    return {"net_margin_pct": np.nan, "asset_turnover": np.nan,
+            "equity_multiplier": eq_mult, "calc_roe_pct": calc_roe_pct,
+            "driver": driver, "is_leverage_heavy": is_leverage_heavy, "summary": summary}
 
 def calculate_shareholder_yield(div_yield: float, dilution_cagr: float, net_debt: float, fcf_conv: float) -> dict:
     div_known = np.isfinite(_num(div_yield))
@@ -1888,7 +1974,9 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
         price = info.get("currentPrice") or info.get("regularMarketPrice")
         hi_52 = info.get("fiftyTwoWeekHigh")
         lo_52 = info.get("fiftyTwoWeekLow")
-        mkt_cap = info.get("marketCap") or 0.0
+        # Unknown stays unknown: a 0 here became a "Small-Cap" label and the
+        # wider margin of safety that goes with it, from no data at all.
+        mkt_cap = info.get("marketCap") or np.nan
         shares_out = info.get("sharesOutstanding") or 0.0
 
         try:
@@ -1899,7 +1987,7 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
                 hi_52 = float(fi.year_high)
             if not lo_52 and getattr(fi, "year_low", None):
                 lo_52 = float(fi.year_low)
-            if not mkt_cap and getattr(fi, "market_cap", None):
+            if not np.isfinite(_num(mkt_cap)) and getattr(fi, "market_cap", None):
                 mkt_cap = float(fi.market_cap)
             if not shares_out and getattr(fi, "shares", None):
                 shares_out = float(fi.shares)
@@ -2148,9 +2236,18 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             _swallow('_cached_audit_ticker', exc)
 
         sec = fetch_sec_xbrl_metrics(ticker, cik, mkt_cap)
-        pct_from_hi = ((price - hi_52) / hi_52) if hi_52 else -0.15
-        pos_52w = ((price - lo_52) / (hi_52 - lo_52) * 100) if (hi_52 > lo_52) else 50.0
-        cap_tier = "Large-Cap" if mkt_cap >= 10e9 else ("Mid-Cap" if mkt_cap >= 2e9 else "Small-Cap")
+        # A missing 52-week range is not "in the middle of its range". 50.0 here
+        # was an invented number on the screen and in a leader rank.
+        pos_52w = ((price - lo_52) / (hi_52 - lo_52) * 100.0
+                   if (np.isfinite(_num(hi_52)) and np.isfinite(_num(lo_52))
+                       and np.isfinite(_num(price)) and hi_52 > lo_52)
+                   else np.nan)
+        if not np.isfinite(_num(mkt_cap)):
+            # No cap means no size class. Unknown takes the tighter bar, never
+            # the small-cap discount.
+            cap_tier = "Unknown"
+        else:
+            cap_tier = "Large-Cap" if mkt_cap >= 10e9 else ("Mid-Cap" if mkt_cap >= 2e9 else "Small-Cap")
         pe_val = float(pe) if (pe is not None and pd.notna(pe) and float(pe) > 0) else np.nan
         pb_val = float(pb) if (pb is not None and pd.notna(pb) and float(pb) > 0) else np.nan
 
@@ -2325,7 +2422,9 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             owner_eps = np.nan
         owner_yield = round((owner_eps / max(float(price), 0.01)) * 100.0, 2) if np.isfinite(owner_eps) else np.nan
 
-        ev_ebit = np.nan if is_fin_flag else (round(float(np.clip(ev_val / est_ebit, 4.0, 99.0)), 1) if np.isfinite(ev_val) and np.isfinite(est_ebit) and est_ebit > 0 else np.nan)
+        # No cap either way: a tiny EBIT can give a real 300x multiple, and a 99x
+        # cap would print 99.0x as if that were the measurement.
+        ev_ebit = np.nan if is_fin_flag else (round(float(ev_val / est_ebit), 1) if np.isfinite(ev_val) and np.isfinite(est_ebit) and est_ebit > 0 else np.nan)
         fcf_ev_yield = round((1.0 / pe_val) * 100.0, 2) if (is_fin_flag and pe_val < 99 and pe_val > 0) else round((fcf / ev_val) * 100.0, 2)
 
         int_cov = float(sec["interest_cov"]) if pd.notna(sec["interest_cov"]) else np.nan
@@ -2473,6 +2572,10 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             "Days to Cover": round(float(short_days), 1) if short_days else np.nan,
             "Next Earnings": next_ern or "TBD",
             "10-K URL": sec_links.get("k10_url", ""),
+            # The deep-history block reads these two: the filing, and the share
+            # count that turns a dollar amount into a per-share value.
+            "CIK": cik,
+            "Shares Out": shares_out,
             "DEF 14A URL": sec_links.get("def14a_url", ""),
             "Strat Pts (/12)": strat_pts,
             "Inst Pts (/20)": inst_pts,
@@ -2955,8 +3058,9 @@ LEADER_TESTS: list = [
     # drift away from the evidence.
     {"name": "Value + quality trio", "tested": "Piotroski + shareholder yield + low PEG",
      "note": "Piotroski's checks, cash paid to owners, and a low price against earnings. "
-             "One of the strongest results in the search (+4.4 large caps), but weak in "
-             "mid-caps (+1.6). PEG is not computed in this app, so P/E stands in for it.",
+             "One of the strongest results in the search in large caps, but weak in "
+             "mid-caps; the measured spread is on the proof line below, read from "
+             "reports/factor_lab.csv. PEG is not computed in this app, so P/E stands in.",
      "parts": [("_pio", True, "Piotroski"), ("Shareholder Yield %", True, "Shareholder yield %"),
                ("P/E", False, "P/E")]},
     {"name": "Fama-French value", "tested": "book/market",
@@ -3042,8 +3146,9 @@ def app_figures() -> dict:
     """The one headline file: data/figures.json, written by tools/build_figures.py.
 
     Every number the page quotes comes from here, so a caption and a report
-    cannot disagree. An empty dict means the file is missing or stale; the
-    data check fails on that, and the page then says so instead of guessing.
+    cannot disagree. An empty dict means the file is missing or unreadable, and
+    the page then says so instead of guessing. A file that is present but out of
+    date is caught by tools/data_check.py (its figure hashes), not here.
     """
     path = Path(__file__).resolve().parent / "data" / "figures.json"
     try:
@@ -3313,13 +3418,19 @@ def render_whole_record() -> None:
 
     frozen = rec.get("frozen", {})
     if frozen:
+        # A missing number must print as missing. With a 0 default the page said
+        # "+0.0 points a year" as if that had been measured.
+        big, mid = _num(frozen.get("large_cap")), _num(frozen.get("mid_cap"))
+        big_txt = f"{big:+.1f}" if np.isfinite(big) else "—"
+        mid_txt = f"{mid:+.1f}" if np.isfinite(mid) else "—"
         st.markdown(f"#### The frozen method: {frozen.get('method', 'unknown')}")
         st.caption(f"{frozen.get('parts', '')}. Frozen on {frozen.get('date', 'unknown')}. "
-                   f"It adds {frozen.get('large_cap', 0):+.1f} points a year in large caps and "
-                   f"{frozen.get('mid_cap', 0):+.1f} on mid-caps, and beats the average member in "
-                   f"{frozen.get('years_beaten', '?')} years. That is the compounded figure; the "
-                   f"yearly rows below average higher. After six tests the chance it is luck "
-                   f"is p {frozen.get('p_after_six', float('nan')):.2f}.")
+                   f"It adds {big_txt} points a year in large caps and "
+                   f"{mid_txt} on mid-caps, and beats the average member in "
+                   f"{frozen.get('years_beaten', '?')} years. The figure is the gap between the "
+                   f"two compounded yearly returns, so it is smaller than the average of the "
+                   f"yearly rows; each row is a spread, and spreads do not compound. After six "
+                   f"tests the chance it is luck is p {frozen.get('p_after_six', float('nan')):.2f}.")
 
     years = pd.DataFrame(rec.get("years", []))
     if not years.empty:
@@ -3364,9 +3475,9 @@ def render_whole_record() -> None:
     fwd = rec.get("forward", {})
     if fwd:
         st.markdown("#### The forward record")
-        st.caption(f"{fwd.get('buy_alerts', 0)} buy alerts and {fwd.get('sell_alerts', 0)} sell "
-                   f"alerts over {fwd.get('days', 0)} scan day(s). "
-                   f"Finished at 12 months: {fwd.get('finished_12m', 0)}. "
+        st.caption(f"{fwd.get('buy_alerts', '—')} buy alerts and {fwd.get('sell_alerts', '—')} "
+                   f"sell alerts over {fwd.get('days', '—')} scan day(s). "
+                   f"Finished at 12 months: {fwd.get('finished_12m', '—')}. "
                    f"Verdict: {fwd.get('verdict', 'too early')}. The bar was fixed in advance.")
 
     st.markdown("#### What would change our mind")
@@ -3884,6 +3995,9 @@ KEY_NUMBER_FIELDS = [
     ("12-1 momentum", "12-1M Mom %", "%"),
     ("Asset growth", "Asset Gr %", "%"),
     ("Cash conversion", "Cash Conv %", "%"),
+    # Same numerator as the score's accruals test, but divided by the year-end
+    # assets that the panel signal uses, so the label says which one it is.
+    ("Accruals % (year-end assets)", "Accruals %", "%"),
     ("Altman Z", "Altman Z", ""),
     ("Stock pay / operating cash", "SEC SBC %", "%"),
     ("3-year revenue growth", "3Y Revenue Growth %", "%"),
@@ -4374,6 +4488,305 @@ def render_value_verdict(item_data):
                "proven edge.")
 
 
+# ==============================================================================
+# DEEP HISTORY: many years of statements, the debt that is due, and a DCF you set
+# ==============================================================================
+# Everything here reads the saved SEC filing for one company. No value is
+# estimated: a line the filing does not tag stays blank, and a missing year is
+# an empty cell, not a zero.
+DEBT_DUE_TAGS = [
+    ("Next 12 months", ["LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths",
+                        "LongTermDebtMaturitiesRepaymentsOfPrincipalInRemainderOfFiscalYear"]),
+    ("Year 2", ["LongTermDebtMaturitiesRepaymentsOfPrincipalInYearTwo"]),
+    ("Year 3", ["LongTermDebtMaturitiesRepaymentsOfPrincipalInYearThree"]),
+    ("Year 4", ["LongTermDebtMaturitiesRepaymentsOfPrincipalInYearFour"]),
+    ("Year 5", ["LongTermDebtMaturitiesRepaymentsOfPrincipalInYearFive"]),
+    ("After year 5", ["LongTermDebtMaturitiesRepaymentsOfPrincipalAfterYearFive",
+                      "LongTermDebtMaturitiesRepaymentsOfPrincipalInRollingAfterYearFive"]),
+]
+
+
+def _pick_end(values: dict, end: str, days: int = 20) -> float:
+    """The value filed at `end`, or at the closest period end within `days`.
+
+    Revenue and the balance sheet can be tagged a few days apart (a 52/53-week
+    year). Anything further apart is a different period, and stays missing.
+    """
+    if not values:
+        return np.nan
+    if end in values:
+        return float(values[end])
+    try:
+        near = min(values, key=lambda e: abs((pd.Timestamp(e) - pd.Timestamp(end)).days))
+        if abs((pd.Timestamp(near) - pd.Timestamp(end)).days) <= days:
+            return float(values[near])
+    except (TypeError, ValueError):
+        return np.nan
+    return np.nan
+
+
+def _millions(x) -> float:
+    v = _num(x)
+    return round(v / 1e6, 1) if np.isfinite(v) else np.nan
+
+
+@st.cache_data(ttl=86400, show_spinner=False)
+def deep_history(cik: str, years: int = 15) -> dict:
+    """Annual statement lines and the debt-due schedule from one saved 10-K set.
+
+    Returns {} when the company has no cached filing. The history holds one row
+    per fiscal year end, in millions. The debt table holds what the latest 10-K
+    says is due in each of the next five years and after.
+    """
+    us = fetch_gaap_facts(str(cik).zfill(10)) if cik else {}
+    if not us:
+        return {}
+    rev = annual_facts(us, ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax",
+                            "SalesRevenueNet", "RevenueFromContractWithCustomerIncludingAssessedTax"])
+    ni = annual_facts(us, ["NetIncomeLoss", "ProfitLoss"])
+    cfo = annual_facts(us, ["NetCashProvidedByUsedInOperatingActivities"])
+    capex = annual_facts(us, ["PaymentsToAcquirePropertyPlantAndEquipment"])
+    assets = annual_facts(us, ["Assets"])
+    equity = annual_facts(us, ["StockholdersEquity",
+                               "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"])
+    # Several filers put their bonds under the capital-lease tag instead of
+    # LongTermDebtNoncurrent, so the tag list covers both spellings.
+    debt = annual_facts(us, ["LongTermDebtNoncurrent", "LongTermDebt",
+                             "LongTermDebtAndCapitalLeaseObligations",
+                             "LongTermDebtNoncurrentAndCapitalLeaseObligations"])
+    ends = sorted(assets)[-years:]
+    if not ends:
+        return {}
+    rows = []
+    for end in ends:
+        cfo_v, capex_v = _pick_end(cfo, end), _pick_end(capex, end)
+        fcf = (cfo_v - abs(capex_v)) if (np.isfinite(cfo_v) and np.isfinite(capex_v)) else np.nan
+        rows.append({
+            "Fiscal year end": end,
+            "Revenue, $m": _millions(_pick_end(rev, end)),
+            "Net income, $m": _millions(_pick_end(ni, end)),
+            "Operating cash flow, $m": _millions(cfo_v),
+            "Capital spending, $m": _millions(abs(capex_v)) if np.isfinite(capex_v) else np.nan,
+            "Free cash flow, $m": _millions(fcf),
+            "Total assets, $m": _millions(_pick_end(assets, end)),
+            "Equity, $m": _millions(_pick_end(equity, end)),
+            "Long-term debt, $m": _millions(_pick_end(debt, end)),
+        })
+    debt_rows, debt_ends = [], []
+    for label, tags in DEBT_DUE_TAGS:
+        got = annual_facts(us, tags)
+        if not got:
+            continue
+        end = max(got)
+        debt_ends.append(end)
+        debt_rows.append({"Due in": label, "Fiscal year": end,
+                          "Amount, $m": round(float(got[end]) / 1e6, 1)})
+    # One schedule, one filing: keep only the rows from the newest period end.
+    debt_df = pd.DataFrame(debt_rows)
+    debt_asof = ""
+    if not debt_df.empty:
+        debt_asof = max(debt_ends)
+        debt_df = debt_df[debt_df["Fiscal year"] == debt_asof].reset_index(drop=True)
+    return {"history": pd.DataFrame(rows), "debt": debt_df, "debt_asof": debt_asof}
+
+
+# ------------------------------------------------------------------------------
+# SEGMENTS AND COUNTRIES
+# ------------------------------------------------------------------------------
+# The reading rules live in tools/segment_parse.py, so they can be tested on a
+# small made-up document. This part fetches the filing, keeps a small summary
+# and draws it. Nothing here is estimated: a row the filing does not tag is not
+# in the table, and a split that does not reconcile with revenue is left out.
+SEGMENT_CACHE_DAYS = 30
+
+
+def _ten_k_instance(cik: str) -> tuple[str, str]:
+    """(url of the latest 10-K data file, its filing date) or ("", "")."""
+    sub = sec_get(f"https://data.sec.gov/submissions/CIK{str(cik).zfill(10)}.json", timeout=20)
+    if sub is None or sub.status_code != 200:
+        return "", ""
+    try:
+        recent = sub.json().get("filings", {}).get("recent", {})
+        for i, form in enumerate(recent.get("form", [])):
+            if form != "10-K":          # an amendment can be partial, so skip 10-K/A
+                continue
+            acc = str(recent["accessionNumber"][i]).replace("-", "")
+            primary = str(recent["primaryDocument"][i])
+            stem = re.sub(r"\.html?$", "", primary)
+            base = f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{acc}"
+            return f"{base}/{stem}_htm.xml", str(recent.get("filingDate", [""])[i])
+    except (KeyError, IndexError, TypeError, ValueError):
+        return "", ""
+    return "", ""
+
+
+@st.cache_data(ttl=86400, show_spinner=False)
+def segment_breakdown(cik: str) -> dict:
+    """Revenue by business segment and by country, from the latest 10-K file.
+
+    Returns a dict with a "reason" key when nothing can be shown, and the reason
+    is the one the code met: no CIK, no 10-K in the recent filings, a download
+    that failed, a file that would not read, or a filing that tags no split.
+
+    A kept file in cache/segments_<CIK>.json avoids reading a 4 MB document on
+    every visit. It expires after 30 days, and it holds the filing date it came
+    from, so the caption can name that filing and not claim to be newer.
+    """
+    cik = str(cik or "").strip()
+    if not cik.isdigit():
+        return {"reason": "no_cik"}
+    kept = CACHE_DIR / f"segments_{cik.zfill(10)}.json"
+    try:
+        cached = json.loads(kept.read_text())
+        rows = cached.get("rows") if isinstance(cached, dict) else None
+        saved = pd.Timestamp(str(cached.get("saved", ""))) if isinstance(cached, dict) else None
+        if isinstance(rows, dict) and saved is not None:
+            if (pd.Timestamp.today().normalize() - saved).days < SEGMENT_CACHE_DAYS:
+                return rows
+    except (OSError, ValueError, TypeError):
+        pass      # no kept copy, a damaged one, or a bad date: read the filing again
+
+    url, filed = _ten_k_instance(cik)
+    if not url:
+        return {"reason": "no_10k"}
+    r = sec_get(url, timeout=45)
+    if r is None or r.status_code != 200:
+        return {"reason": "fetch_failed"}
+    try:
+        out = read_segment_split(r.content)
+    except Exception as exc:                  # a damaged document must not stop the page
+        _swallow("segment_breakdown", exc)
+        return {"reason": "unread"}
+    out["filed"] = filed
+    out["source"] = url
+    if out.get("reason") or not (out.get("business") or out.get("geo") or out.get("dropped")):
+        return out
+    try:
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = kept.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps({"saved": str(pd.Timestamp.today().date()), "rows": out}))
+        os.replace(tmp, kept)
+    except OSError:
+        pass                                  # read-only deploy: the session cache still holds it
+    return out
+
+
+def render_segments(item_data):
+    """The revenue split by segment and by country, from the last 10-K."""
+    st.markdown("**🌍 Segments and countries — from the last 10-K**")
+    try:
+        seg = segment_breakdown(str(item_data.get("CIK") or "")) or {}
+    except Exception as exc:
+        _swallow("render_segments", exc)
+        seg = {"reason": "unread"}
+    if seg.get("reason"):
+        st.caption(SEGMENT_REASONS.get(seg["reason"], SEGMENT_REASONS["unread"]))
+        return
+    shown = 0
+    for key, title in (("business", "Business segments"), ("geo", "Countries and regions")):
+        block = seg.get(key) or []
+        if not block:
+            continue
+        shown += 1
+        st.markdown(f"*{title}*")
+        st.dataframe(pd.DataFrame(block), width="stretch", hide_index=True)
+    if seg.get("dropped"):
+        st.caption("Not shown: " + "; and ".join(seg["dropped"]) +
+                   ". A split that does not reconcile with revenue would be a wrong picture, "
+                   "so it is left out rather than shown as if it were right.")
+    if not shown:
+        # A table left out above is not the same as a filing with no split, and the
+        # sentence must not claim the second when the first happened.
+        st.caption("No table can be shown from this filing, for the reason above."
+                   if seg.get("dropped") else SEGMENT_REASONS["none"])
+        return
+    total = _num(seg.get("total_m"))
+    note = (f"Tagged in the 10-K filed {seg.get('filed') or 'on an unknown date'} for the year "
+            f"ended {seg.get('period', 'unknown')}. ")
+    if np.isfinite(total):
+        note += f"Whole-company revenue in that filing: ${total:,.1f} m. "
+    bits = []
+    for key, label in (("business_sum_m", "segment"), ("geo_sum_m", "country")):
+        s = _num(seg.get(key))
+        if np.isfinite(s):
+            share = (f" ({s / total * 100:.1f}% of revenue)"
+                     if np.isfinite(total) and total else "")
+            bits.append(f"the {label} rows add to ${s:,.1f} m{share}")
+    if bits:
+        note += "Against that revenue, " + "; ".join(bits) + ". "
+    if seg.get("overlap"):
+        note += ("The rows overlap: a country that sits inside a region is tagged as well, "
+                 "so the shares add to more than 100%. ")
+    note += ("Corporate items and sales between segments are usually not tagged, so a table "
+             "can add to less than revenue.")
+    st.caption(note)
+
+
+def render_deep_history(item_data):
+    """Fifteen years of statements, the debt due, and a DCF the reader sets.
+
+    The history and the debt table are filed facts. The DCF is a scenario: it
+    says so on the screen, and it never feeds the score or an alert.
+    """
+    st.markdown("**🌳 Deep history — from the saved 10-K filings**")
+    cik = str(item_data.get("CIK") or "")
+    deep = deep_history(cik) if cik else {}
+    if not deep:
+        st.caption("No saved filing for this company, so no history is shown. A missing "
+                   "filing is fetched once and kept.")
+        return
+    st.caption("One row per fiscal year, in millions of dollars, read from the company's own "
+               "10-K filings. A line the filing does not tag stays blank; no value is filled in.")
+    st.dataframe(deep["history"], width="stretch", hide_index=True)
+
+    debt_df = deep.get("debt")
+    st.markdown("**🏦 Debt due — from the latest 10-K**")
+    if isinstance(debt_df, pd.DataFrame) and not debt_df.empty:
+        st.dataframe(debt_df.drop(columns=["Fiscal year"]), width="stretch", hide_index=True)
+        st.caption(f"Long-term debt maturities as tagged in the 10-K for the period ending "
+                   f"{deep['debt_asof']}. Short-term borrowing is not in this note, so it is "
+                   "not in this table. A year the filing does not tag is left out, not shown "
+                   "as zero.")
+    else:
+        st.caption("This company's filing has no tagged debt maturity note, so no schedule is shown.")
+
+    last = deep["history"].iloc[-1]
+    fcf_m = _num(last.get("Free cash flow, $m"))
+    shares = _num(item_data.get("Shares Out"))
+    price = _num(item_data.get("Price"))
+    with st.expander("🧮 DCF scenario — set your own assumptions", expanded=False):
+        if not (np.isfinite(fcf_m) and np.isfinite(shares) and shares > 0):
+            st.caption("No DCF here: the latest filing has no free cash flow, or the share "
+                       "count is unknown. A model built on a missing number would be a guess.")
+            return
+        fcf_ps = fcf_m * 1e6 / shares
+        st.caption(f"Starting free cash flow per share: ${fcf_ps:,.2f}. That is operating cash "
+                   f"flow minus capital spending for the year ended {last['Fiscal year end']}, "
+                   "divided by the shares outstanding.")
+        c1, c2, c3 = st.columns(3)
+        g = c1.slider("Cash flow growth, years 1-5", -5.0, 20.0, 6.0, 0.5, key="dcf_g") / 100.0
+        r = c2.slider("Discount rate", 5.0, 16.0, 9.5, 0.5, key="dcf_r") / 100.0
+        t = c3.slider("Growth after year 5", 0.0, 5.0, 2.5, 0.25, key="dcf_t") / 100.0
+        if r <= t + 0.005:
+            st.caption("The discount rate must be above the growth after year 5, or the "
+                       "perpetuity has no finite value. Raise the discount rate.")
+            return
+        pv, cf = 0.0, fcf_ps
+        for yr in range(1, 6):
+            cf *= 1.0 + g
+            pv += cf / (1.0 + r) ** yr
+        pv += (cf * (1.0 + t) / (r - t)) / (1.0 + r) ** 5
+        out = [("Free cash flow per share today", f"${fcf_ps:,.2f}"),
+               ("Value per share in this scenario", f"${pv:,.2f}")]
+        if np.isfinite(price) and price > 0:
+            out.append(("Price now", f"${price:,.2f}"))
+            out.append(("Gap to the scenario value", f"{(pv / price - 1) * 100:+.1f}%"))
+        st.dataframe(pd.DataFrame(out, columns=["Item", "Value"]), width="stretch", hide_index=True)
+        st.caption("This is your scenario, not a forecast, and it does not touch the score, the "
+                   "buy zone or any alert. The score's own fair value is the median of the "
+                   "methods in the table above.")
+
+
 def render_key_numbers(item_data):
     """Every number the audit measured, with N/A where it is missing."""
     rows = [{"Metric": label, "Value": _fmt_value(item_data.get(key), unit)}
@@ -4456,7 +4869,7 @@ def render_institutional_audit(item_data):
             st.metric("Beneish M-Score", b_str, qe.get('beneish_flag', 'N/A'))
         with qc2:
             d_str = f"{float(d_val):.1f}%" if (d_val is not None and pd.notna(d_val)) else "N/A"
-            st.metric("DuPont 3-Way", d_str, qe.get('dupont_driver', 'Balanced'))
+            st.metric("ROE (DuPont)", d_str, qe.get('dupont_driver', 'N/A'))
         with qc3:
             y_str = f"{float(y_val):.1f}%" if (y_val is not None and pd.notna(y_val)) else "N/A"
             st.metric("Shareholder Yield", y_str, qe.get('yield_rating', 'Moderate'))
@@ -5277,6 +5690,10 @@ def render_test_inspector(subset_df: pd.DataFrame, key_prefix: str):
 # ==============================================================================
 def run_scheduled_headless():
     print(f"[{datetime.datetime.now(datetime.timezone.utc).isoformat()}] Starting scheduled discovery scan...")
+    # A scheduled run is the cheapest place to warm the filing cache: it is not
+    # a page visit, so it can spend the time, and the next page visit finds the
+    # files already saved.
+    print(f"SEC filings: {keep_sec_cache_warm()}.")
     cik_map = load_sec_cik_map()
     candidates, meta_map = discover_market_candidates(max_candidates=1600)
     # The weekday job runs three times a day. Each run takes one third of the
@@ -5396,7 +5813,7 @@ def run_scheduled_headless():
         top_core = df[df["Bucket"] == "Core Quality"].head(3)
         subject_parts.append(f"Stock Genie Daily Digest ({datetime.date.today()})")
         core_lines = [
-            f"• {r['Ticker']}: ${r['Price']:.2f} | Buy Target {_money(r.get('Safe Buy / Stop'))} ({r['Status']}) | Score {r['Composite Score']}"
+            f"• {r['Ticker']}: {_money(r['Price'])} | Buy Target {_money(r.get('Safe Buy / Stop'))} ({r['Status']}) | Score {r['Composite Score']}"
             for _, r in top_core.iterrows()
         ]
         sections.append(
@@ -5500,9 +5917,11 @@ with st.container(border=True):
     with col_t1:
         lookup_ticker = st.text_input(
             "Enter any stock ticker",
-            placeholder="e.g., SEIC, TEL, JKHY, AAPL, TSM",
+            placeholder="e.g., SEIC, or paste a list: AAPL, MSFT, KO",
             label_visibility="collapsed",
         )
+        st.caption("One ticker opens the full audit. Two or more, separated by commas or spaces, "
+                   "are audited and ranked in a table (up to 12 at a time).")
     with col_t2:
         run_lookup = st.button("Audit Ticker", type="primary")
 
@@ -5511,7 +5930,10 @@ with st.container(border=True):
     # in the app; research runs automatically on ticker audits when configured.
     tavily_api_key = get_secret_default("TAVILY_API_KEY", "").strip()
 
-    if run_lookup and lookup_ticker.strip():
+    pasted = [t for t in re.split(r"[,\s]+", lookup_ticker.strip().upper()) if t]
+    if run_lookup and len(pasted) > 1:
+        render_ticker_list(pasted)
+    elif run_lookup and lookup_ticker.strip():
         with st.spinner(f"Auditing {lookup_ticker.upper()} across SEC EDGAR & Yahoo Finance..."):
             cik_map = load_sec_cik_map()
             res = analyze_single_ticker(lookup_ticker, cik_map)
@@ -5539,6 +5961,8 @@ with st.container(border=True):
             st.caption(f"**Sector P/E used:** {res.get('Sector P/E')}")
             render_fair_value_methods(res)
             render_key_numbers(res)
+            render_deep_history(res)
+            render_segments(res)
             render_analyst_view(res)
             render_value_verdict(res)
             render_peers(res)
@@ -5709,7 +6133,8 @@ with st.expander("💼 My Real Holdings & Sell-Alert Monitor", expanded=False):
                 st.dataframe(h_df.drop(columns=["_cash_pct"]), width="stretch", hide_index=True)
             if h_sells:
                 nl_h = chr(10)
-                s_body = nl_h.join(f"• {s['Ticker']} (${s['Price']:.2f}) -> {s['Action']}: {s['Reason']}" for s in h_sells)
+                # A missing price must read "N/A" in the email, not "nan".
+                s_body = nl_h.join(f"• {s['Ticker']} ({_money(s['Price'])}) -> {s['Action']}: {s['Reason']}" for s in h_sells)
                 for msg in dispatch_alerts(
                     subject=f"SELL ALERT: {', '.join(s['Ticker'] for s in h_sells)}",
                     body_text=s_body,
@@ -5933,7 +6358,7 @@ if st.button("🚀 Run Full Market Discovery Scan", type="primary"):
         if not buy_hits.empty:
             nl = chr(10)
             lines = [
-                f"{r['Ticker']} (${r['Price']} <= Buy ${r['Safe Buy / Stop']}, Score {r['Composite Score']}/100, {r['Test Record']})"
+                f"{r['Ticker']} ({_money(r['Price'])} <= Buy {_money(r['Safe Buy / Stop'])}, Score {r['Composite Score']}/100, {r['Test Record']})"
                 for _, r in buy_hits.iterrows()
             ]
             sms_txt = "BUY ZONE: " + "; ".join(lines)
@@ -6068,6 +6493,8 @@ if "scan_df" in st.session_state:
     if data_line:
         st.caption(f"**Saved data in the repo** — {data_line}. The daily update refreshes "
                    "these files.")
+    st.caption(f"**SEC filings on disk** — {keep_sec_cache_warm()}. "
+               "The page reads these files; a missing one is fetched once, then kept.")
 
     tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8, tab9, tab10, tab11 = st.tabs([
         "🏆 Top 10",

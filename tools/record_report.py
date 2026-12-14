@@ -145,15 +145,36 @@ def check_against_csv(net_spread: float, beat_net: int) -> tuple[float, int]:
 
 
 # ---------------------------------------------------------------- the checks
-def checks() -> list[dict]:
+def frozen_bootstrap(years: list[dict]) -> dict | None:
+    """The interval of the frozen mix's OWN yearly spread, 2,000 draws.
+
+    tools/robustness.py measures its three checks on the winner of the frozen
+    473-row table, which is a different method. This page used to quote that
+    interval beside the frozen mix, so the number described a portfolio the
+    page does not show. Same seed, same resampling code, so the two stay
+    comparable and the result is reproducible.
+    """
+    if not years:
+        return None
+    rob = _module("robustness", ROOT / "tools" / "robustness.py")
+    x = pd.Series([float(r["spread"]) for r in years], dtype=float)
+    lo, hi, above = rob.bootstrap(x, rob.SEED)
+    return {"lo": lo, "hi": hi, "above": above, "runs": rob.N_BOOT}
+
+
+def checks(years: list[dict] | None = None) -> list[dict]:
     out: list[dict] = []
 
-    rob = _text(REPORTS / "robustness.md")
-    boot = re.search(r"Bootstrap: \*\*(passes|fails)\*\*\. (.+)", rob)
+    boot = frozen_bootstrap(years or [])
     if boot:
         out.append({"name": "Bootstrap of the yearly spread, 2,000 draws",
-                    "result": "pass" if boot.group(1) == "passes" else "fail",
-                    "detail": boot.group(2).strip()})
+                    "result": "pass" if boot["above"] >= 0.95 else "fail",
+                    "detail": f"{boot['above'] * 100:.0f}% of resamples keep the frozen mix "
+                              f"above zero, and the range is {boot['lo']:+.1f} to "
+                              f"{boot['hi']:+.1f} points a year."})
+    # The walk-forward and the deflated Sharpe are still read from the report:
+    # both describe the frozen table's winner, and the row says so.
+    rob = _text(REPORTS / "robustness.md")
     # Read to the end of the line. Stopping at the first full stop cut the
     # detail in the middle of a number such as -5.0.
     walk = re.search(r"Walk-forward: \*\*passes in (\d+) of (\d+) windows\*\*([^\n]*)", rob)
@@ -335,7 +356,7 @@ def record() -> dict:
     mid = mid_row.loc[mid_row["label"] == FROZEN_LABEL, "spread"]
     out = {
         "years": years,
-        "checks": checks(),
+        "checks": checks(years),
         "failed_tests": failed_tests(),
         "frozen": frozen_block(csv_spread, float(mid.iloc[0]) if len(mid) else float("nan"),
                                csv_beat, st["years"]),
@@ -360,6 +381,24 @@ def record() -> dict:
 
 
 # -------------------------------------------------------------------- report
+def _check_sentence(checks: list[dict], prefix: str, label: str) -> str:
+    """One sentence about a check, read from that check's own result.
+
+    Typing the result into the prose let it drift: this page said the
+    walk-forward passed in 1 of 2 windows after it had fallen to 0 of 2.
+    """
+    for c in checks:
+        if str(c.get("name", "")).startswith(prefix):
+            detail = str(c.get("detail", "")).strip()
+            if prefix == "Walk-forward":
+                first = detail.split(".")[0]
+                return f"{label} {first}" if first else label
+            verb = {"pass": "passes", "fail": "fails",
+                    "partial": "partly passes"}.get(c.get("result"), c.get("result"))
+            return f"{label} {verb}"
+    return f"{label} was not measured"
+
+
 def write_report(rec: dict) -> None:
     f = rec["frozen"]
     good = [c for c in rec["checks"] if c["result"] == "pass"]
@@ -386,8 +425,13 @@ def write_report(rec: dict) -> None:
         f"We tested {rec['methods_tried']:,} ways to rank stocks on "
         f"{rec['panel_rows']:,} company-years. One method is frozen for "
         "the forward record: the four-signal mix. After costs it beat the average member of the "
-        "index by a few points a year. It is not a proven edge. The deflated Sharpe fails, the "
-        "walk-forward test passed in 1 of 2 windows, and " + alpha_txt + ". The point of this "
+        "index by a few points a year. It is not a proven edge. "
+        # Both sentences are read from the checks below, never typed in: the
+        # walk-forward result changed from 1 of 2 to 0 of 2 and this line kept
+        # the old number.
+        + _check_sentence(rec["checks"], "Deflated", "The deflated Sharpe")
+        + ", " + _check_sentence(rec["checks"], "Walk-forward", "the walk-forward test")
+        + ", and " + alpha_txt + ". The point of this "
         "page is that you can see all of that, not just the good part.",
         "",
         "## The frozen method, year by year",
@@ -422,6 +466,12 @@ def write_report(rec: dict) -> None:
         mark = {"pass": "pass", "fail": "fail", "partial": "partly"}.get(c["result"], c["result"])
         lines.append(f"| {c['name']} | {mark} | {c['detail']} |")
     lines += [
+        "",
+        "Which portfolio each check is measured on: the bootstrap resamples the frozen mix's "
+        "own yearly spread, and the walk-forward freezes the frozen mix's own weights. The "
+        "deflated Sharpe covers the whole search that chose the method, so its bar is the "
+        "bar for the search, not for one row; this page does not report a Sharpe for the "
+        "frozen mix alone.",
         "",
         f"{len(good)} of {len(rec['checks'])} checks pass. That is why this is sold as a "
         "research tool with a visible record, not as a signal service.",

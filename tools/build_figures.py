@@ -115,7 +115,20 @@ def _robustness() -> dict:
     if m:
         out["walk_forward_windows_passed"] = int(m.group(1))
         out["walk_forward_windows_total"] = int(m.group(2))
+    # The bootstrap interval must describe the same portfolio as the rest of the
+    # record. reports/robustness.md holds the interval for the winner of the
+    # frozen table, a different method, so the range is read from the record's
+    # own bootstrap check instead. The report text is the fallback.
     m = re.search(r"and the range is ([+-][\d.]+) to ([+-][\d.]+) points a year", text)
+    try:
+        rec = json.loads((DATA / "record.json").read_text())
+        boot = next(c for c in rec.get("checks", [])
+                    if str(c.get("name", "")).startswith("Bootstrap"))
+        bm = re.search(r"([+-][\d.]+) to ([+-][\d.]+)", str(boot.get("detail", "")))
+        if bm:
+            m = bm
+    except (OSError, ValueError, StopIteration):
+        pass  # no record yet: the report text above is the only source left
     if m:
         out["bootstrap_low"] = round(float(m.group(1)), 1)
         out["bootstrap_high"] = round(float(m.group(2)), 1)

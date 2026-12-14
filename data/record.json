@@ -149,7 +149,7 @@
     {
       "name": "Bootstrap of the yearly spread, 2,000 draws",
       "result": "fail",
-      "detail": "93% of resamples keep the winner above zero, and the range is -0.4 to +5.3 points a year."
+      "detail": "93% of resamples keep the frozen mix above zero, and the range is -0.5 to +6.2 points a year."
     },
     {
       "name": "Walk-forward, weights frozen on old years",
@@ -266,7 +266,7 @@
   "missing_sources": [],
   "panel_rows": 6880,
   "methods_tried": 3325,
-  "generated": "2026-12-14T00:39:58Z",
+  "generated": "2026-12-14T16:50:26Z",
   "source_files": [
     "factor_lab.csv",
     "factor_lab_mid.csv",

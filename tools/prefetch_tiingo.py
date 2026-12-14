@@ -137,6 +137,19 @@ def main() -> None:
             print(f"skip {ticker}: reply is not JSON")
             time.sleep(2)
             continue
+        # An error comes back as a JSON object ({"detail": ...}), not a list of
+        # rows. Reading that as a frame raised ValueError and killed the run, so
+        # every name after the first bad reply was lost. Treat it as a skip.
+        if not isinstance(payload, list):
+            detail = str(payload)
+            print(f"skip {ticker}: {detail[:160]}")
+            # A monthly symbol cap is not a fault of one name: every later name
+            # fails the same way, so stop instead of spending calls on it.
+            if "symbol look up" in detail or "monthly" in detail.lower():
+                stop = "Tiingo monthly symbol limit reached"
+                break
+            time.sleep(2)
+            continue
         rows = pd.DataFrame(payload)
         if rows.empty or not set(COLUMNS) <= set(rows.columns):
             print(f"skip {ticker}: no price rows")
