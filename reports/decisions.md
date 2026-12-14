@@ -5,6 +5,10 @@ we will stop doing.
 
 ## The frozen method
 
+> **Read the next two sections as the 2026-12-13 record.** Their spreads (+4.6,
+> +4.4, +1.4) are from that day's frames panel. Today's values are in the dated
+> blockquote under "What it measured" and in `reports/record.md`.
+
 **App four-signal mix:** book/market + gross profit/assets + accruals + Ohlson O.
 Equal weight. Hold the best fifth of the scan for one year. Rebalance in June.
 

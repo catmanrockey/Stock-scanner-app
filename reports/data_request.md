@@ -27,9 +27,10 @@ point-in-time fundamentals and prices for companies that have left the index.
 
 ## What we still need, in order of value
 
-1. **Daily prices for the 31 S&P 500 names with no price file that also have no
-   row.** 47 of the 881 members have no price file at all, and 212 members have
-   no panel row in total (131 of those could hold one).
+1. **Daily prices for the 38 S&P 500 names with no price file that also have no
+   row (37 after the KFT to MDLZ rename).** 47 of the 881 members have no price
+   file at all, and 212 members have no panel row in total (131 of those could
+   hold one).
    `reports/missing_prices.md` gives each one with its reason. Any free source,
    any format.
 2. **A correct SEC CIK for 50 membership rows.** 40 point at a CIK the SEC holds

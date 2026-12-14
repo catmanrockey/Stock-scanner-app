@@ -98,9 +98,13 @@ def main() -> None:
             lines.append(f"- {label}: the gap is small ({m * 100:+.1f} points over {n} years), "
                          "so the panel is a fair sample of returns in these years.")
         else:
-            lines.append(f"- {label}: the panel's names returned {m * 100:+.1f} points a year "
-                         f"more than the members it left out, over {n} years. The ranking "
-                         "record describes the names the panel kept, not the whole index.")
+            # The word follows the sign. A -1.1 gap used to read "more", which is
+            # the opposite of what the table measured.
+            word = "more" if m > 0 else "less"
+            lines.append(f"- {label}: the panel's names returned {abs(m) * 100:.1f} points a "
+                         f"year {word} than the members it left out, over {n} years. The "
+                         "ranking record describes the names the panel kept, not the "
+                         "whole index.")
     lines += ["",
               "This test cannot say which way a *signal* is biased, because it has no",
               "fundamentals for the missing names. It says only that the panel and the",

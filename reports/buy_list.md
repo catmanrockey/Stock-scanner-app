@@ -1,12 +1,13 @@
 # What to buy, what it costs, and how long the copy takes
 
-Checked 2026-12-13 against each vendor's own page. Prices are USD.
+Checked 2026-12-13 against each vendor's own page; the missing-name count was
+rechecked on 2026-12-14. Prices are USD.
 
 ## 1. What we are missing
 
 | Gap | Size today | What closes it |
 |---|---|---|
-| S&P 500 names with no price file | 31 with no row, 47 of the 881 with no file | A delisted-inclusive US price archive |
+| S&P 500 names with no price file | 38 with no row (37 after the KFT to MDLZ rename), 47 of the 881 with no file | A delisted-inclusive US price archive |
 | S&P 600 history with no CIK | 1,056 of 1,685 spells | Free SEC name matching, not a purchase |
 | Point-in-time fundamentals for the whole market | 2,077 filings | A vendor with as-reported vintages |
 | Delisting returns | 212 members have no panel row (131 of them could have one) | CRSP-style field; not sold to retail |
@@ -42,7 +43,7 @@ Two traps in that table:
 |---|---|---|
 | **MarketParquet $79 + Sharadar Fundamentals $399** | **$478** | All US prices with delisted names to 2007-2012, plus as-reported fundamentals |
 | **Sharadar Bundle, annual, full history** | **$499** | The same, one vendor, one licence, prices back to 1997 |
-| MarketParquet alone | $79 | Prices only: closes the 31 missing names, not the fundamentals gap |
+| MarketParquet alone | $79 | Prices only: closes the 38 missing names (37 after the rename), not the fundamentals gap |
 
 **Buy the $499 annual bundle, or the $478 pair if the fundamentals gap matters more
 than pre-2007 prices.** One year, one payment, then cancel. Both allow a retained
@@ -89,7 +90,8 @@ outside the checkpointed folder. Import only the tickers the panel uses, as now.
 4. Rebuild the panel and the whole report chain (about 25 minutes).
 5. Cancel and delete nothing. The annual plan allows the copy.
 
-Total: half a day of work, one payment, and the 31 missing names plus the
+Total: half a day of work, one payment, and the 38 missing names (37 after the
+rename) plus the
 fundamentals vintage gap close together.
 
 ## 7. What money does not fix
