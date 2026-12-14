@@ -34,6 +34,9 @@ logs/
 # line stops the old build from adding the copy back.
 data/panel_hf.csv
 
+# A price import killed mid-write leaves a .part file in data/. It is not data.
+data/*.part
+
 # Local secrets
 .env
 

@@ -18,6 +18,11 @@ The wide screen needs a price for every ticker the SEC list holds, not only for
 the index members. Ten thousand small files would be a heavier download than the
 archive itself, so the wide path keeps one parquet file: the last year of closes
 for every ticker the archive and the SEC list share (`data/wide_prices.parquet`).
+That file is large and stays out of git, so the import also writes a small
+summary beside it (`data/wide_prices_summary.csv`): the last close and the 12-1
+momentum of each ticker. Add the summary to the repo once, and every later build
+reads the prices without a new upload, because a hosted app clears its own disk
+when it reboots.
 
 Usage:
     python3 tools/import_stooq_bulk.py /path/to/d_us_txt.zip --dry-run
@@ -31,6 +36,7 @@ import glob
 import io
 import json
 import os
+import sys
 import zipfile
 from pathlib import Path
 
@@ -146,7 +152,10 @@ def import_wide(source, path: Path = WIDE_PRICES, dry_run: bool = False) -> dict
         d = read_one(data, sym)
         if d is None or len(d) < MIN_ROWS:
             continue
-        frames.append(d.tail(WIDE_ROWS).assign(ticker=sym))
+        # The parquet uses the column name of the per-ticker cache, so the wide
+        # reader finds 'adjClose' and not 'close'.
+        frames.append(d.tail(WIDE_ROWS).rename(columns={"close": "adjClose"})
+                      .assign(ticker=sym))
     got = {"files": seen, "tickers": len(frames),
            "rows": int(sum(len(f) for f in frames)), "path": str(path), "written": False}
     if frames and not dry_run:
@@ -155,6 +164,16 @@ def import_wide(source, path: Path = WIDE_PRICES, dry_run: bool = False) -> dict
         pd.concat(frames, ignore_index=True).to_parquet(tmp, index=False)
         os.replace(tmp, path)
         got["written"] = True
+        # The parquet is too big for git and the app disk is cleared on a reboot.
+        # The small summary beside it is the file that keeps the prices.
+        try:
+            if str(ROOT / "tools") not in sys.path:
+                sys.path.insert(0, str(ROOT / "tools"))
+            import wide_screen
+            got["summary"] = wide_screen.save_summary()
+        except Exception as exc:              # the closes are written; report the rest
+            got["summary"] = {"tickers": 0, "written": False,
+                              "error": f"{type(exc).__name__}: {exc}"}
     return got
 
 
@@ -166,6 +185,14 @@ def wide_report(got: dict, src: str) -> None:
              f"Tickers kept: **{got['tickers']:,}**. Closes written: **{got['rows']:,}**.",
              f"File: `{Path(got['path']).relative_to(ROOT)}` (last {WIDE_ROWS} sessions a "
              "ticker).", ""]
+    saved = got.get("summary") or {}
+    if saved.get("written"):
+        lines += [f"Saved prices: **{saved['tickers']:,}** tickers in "
+                  f"`{Path(saved['path']).relative_to(ROOT)}`. Add this small file to the "
+                  "repo, and a later build reads the prices after a reboot without a "
+                  "new upload."]
+    elif saved:
+        lines += [f"The small summary file was not written: {saved.get('error', 'no closes to save')}"]
     if not got["tickers"]:
         lines.append("No ticker in the archive is in the SEC list. Check that the file is "
                      "`d_us_txt.zip` and not the UK or world archive.")
@@ -185,6 +212,11 @@ def main() -> int:
         wide_report(got, src.name)
         print(f"read {got['files']:,} files, kept {got['tickers']:,} tickers, "
               f"{got['rows']:,} closes; written: {got['written']}")
+        summary = got.get("summary") or {}
+        if summary.get("written"):
+            print(f"saved {summary['tickers']:,} prices in {summary['path']}")
+        elif summary:
+            print(f"no saved prices: {summary.get('error', 'no closes to save')}")
         return 0
     todo = wanted()
     m = pd.read_csv(MEMBERSHIP, dtype=str).fillna("")

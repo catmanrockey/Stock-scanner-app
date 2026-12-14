@@ -25,13 +25,14 @@ Stooq archive has been imported. No key is used.
 - 0 frames were downloaded this run; an empty cache needs 36. Every reply
   is kept in `/tmp/wide_frames`, so a rebuild reads the disk.
 - The last price date in the file is 2026-12-11, and the newest annual period is CY2025.
-- The build took 11 seconds.
+- The build took 9 seconds.
 
 ## The limits, in plain words
 
 - **The frames endpoint serves the value of record today.** A restatement shows the
   new number, not what a reader saw when it was filed.
-- **A price file exists for 1,561 of the 6,597 tickers, and 0 of those prices come from `data/wide_prices.parquet`.** The rest have facts but no price, so they have no P/E and no momentum. The free Stooq archive holds one ZIP of the whole US market, but it blocks a server download: a person must save `d_us_txt.zip` in a browser. Then either run `tools/import_stooq_bulk.py <zip> --wide` in a terminal, or upload the same file in the app's Wide Screen block, which runs the same import and rebuilds this file.
+- **A price file exists for 1,561 of the 6,597 tickers: 0 from `data/wide_prices.parquet` and 0 from `data/wide_prices_summary.csv`.** The rest have facts but no price, so they have no P/E and no momentum. The free Stooq archive holds one ZIP of the whole US market, but it blocks a server download: a person must save `d_us_txt.zip` in a browser. Then either run `tools/import_stooq_bulk.py <zip> --wide` in a terminal, or upload the same file in the app's Wide Screen block, which runs the same import and rebuilds this file.
+- **The small summary file keeps the prices, because the parquet does not.** The import writes both files. The parquet holds every close and stays out of git: it is large, and the disk of a hosted app is cleared when the app reboots. The summary holds the last close and the 12-1 momentum of each ticker, and it is in git. Add it to the repo once, and every later build reads the prices without a new upload.
 - **A ratio is blank, never zero, when an input is missing or a denominator is
   negative.** A negative equity leaves return on equity blank, because the sign of the
   ratio would then say the opposite of the filing.

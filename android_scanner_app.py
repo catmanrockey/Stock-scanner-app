@@ -2776,6 +2776,15 @@ def render_ticker_list(tickers: list[str], limit: int = 12) -> None:
 
 
 WIDE_SCREEN_PATH = Path(__file__).with_name("data") / "wide_screen.csv"
+WIDE_SUMMARY_PATH = Path(__file__).with_name("data") / "wide_prices_summary.csv"
+
+
+def wide_summary_bytes() -> bytes | None:
+    """The small saved-price file, or None before the first import."""
+    try:
+        return WIDE_SUMMARY_PATH.read_bytes()
+    except OSError:
+        return None
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -2843,8 +2852,20 @@ def render_wide_screen() -> None:
                        "download from a server, so a person must save it: open "
                        "stooq.com/db/h/ in a browser and save `d_us_txt.zip`. Upload that "
                        "file here. The app keeps the last year of closes for every ticker in "
-                       "the SEC list, then rebuilds this screen. An added price lasts until "
-                       "the app reboots, because the app's own disk is cleared then.")
+                       "the SEC list, writes a small summary beside it, then rebuilds this "
+                       "screen. The app's own disk is cleared when it reboots. The small "
+                       "summary is the file that keeps the prices: download it below and "
+                       "add it to the repo at `data/wide_prices_summary.csv` (GitHub, Add "
+                       "file, Upload files). Then a reboot keeps every price, and the ZIP "
+                       "is not needed again.")
+            saved = wide_summary_bytes()
+            if saved is not None:
+                st.download_button("⬇️ Download the saved prices (small CSV)", data=saved,
+                                   file_name="wide_prices_summary.csv", mime="text/csv",
+                                   key="ws_summary_dl")
+                st.caption("This file holds the last close, its date and the 12-1 momentum "
+                           "of every ticker the app kept. It is small because it holds two "
+                           "numbers a ticker, not every close.")
             upload = st.file_uploader("The saved d_us_txt.zip", type=["zip"], key="ws_zip")
             if upload is not None and st.button("Read the ZIP and rebuild the screen",
                                                 key="ws_zip_go"):
@@ -2869,6 +2890,15 @@ def render_wide_screen() -> None:
                             st.success(f"Read {got['files']:,} text files. Kept "
                                        f"{got['tickers']:,} tickers and {got['rows']:,} closes "
                                        f"in data/wide_prices.parquet.")
+                            made = got.get("summary") or {}
+                            if made.get("written"):
+                                st.info(f"Saved {made['tickers']:,} prices in "
+                                        "data/wide_prices_summary.csv. Download that small "
+                                        "file and add it to the repo: then a reboot keeps the "
+                                        "prices.")
+                            elif made:
+                                st.warning(f"The small summary file was not written: "
+                                           f"{made.get('error', 'no closes to save')}")
                             with st.spinner("Rebuilding the screen with the new prices..."):
                                 try:
                                     screener.build()
