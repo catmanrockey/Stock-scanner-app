@@ -155,10 +155,12 @@ def main() -> int:
         n_built = int(mp["ticker"].isin(built).sum())
         left = set(mp["ticker"])
         still = [t for t in sorted({k[0] for k in kept}) if t not in left]
+        no_row = [t for t in sorted(mp["ticker"]) if t not in built]
         lines += [f"Since this pass, **{n_map}** of the {len(kept)} left rows have a verified "
                   f"replacement in `data/holding_cik_map.csv`, and **{n_built}** of those "
-                  f"{n_map} names now build a panel row. Names still without a match: "
-                  f"{', '.join(still) if still else 'none'}.", ""]
+                  f"{n_map} names now build a panel row. The {len(no_row)} that still do "
+                  f"not: {', '.join(no_row) if no_row else 'none'}. Names with no match "
+                  f"at all: {', '.join(still) if still else 'none'}.", ""]
     if done:
         lines += ["| Ticker | Old CIK | Old name | New CIK | New name | Facts | Index years |",
                   "|---|---|---|---|---|---|---|"]
