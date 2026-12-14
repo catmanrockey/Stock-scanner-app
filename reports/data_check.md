@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-14 17:11. 50 pass, 4 warn, 0 fail.
+Run 2026-12-14 17:23. 50 pass, 4 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -40,10 +40,10 @@ Run 2026-12-14 17:11. 50 pass, 4 warn, 0 fail.
 | panel | PASS | every signal is filled on at least half the rows |
 | panel | PASS | dates 2010-07-01 to 2025-07-01, 0 unreadable or in the future |
 | panel | PASS | 80 sampled forward returns recomputed from the price files, 0 differ |
-| sec | PASS | 786 cached filings, 3 of the first 5 parsed a balance sheet |
+| sec | PASS | 788 cached filings, 3 of the first 5 parsed a balance sheet |
 | app | PASS | filing metrics on 3 cached names: altman_z 3/3, ohlson_o 3/3, gp_assets_pct 3/3 |
 | weights | PASS | 14 signals, and one frozen four-signal mix the same in 3 files |
-| sources | PASS | 1472 Yahoo names, 786 SEC files, 6880 panel rows; thin signals: facts_source, shares_basis |
+| sources | PASS | 1472 Yahoo names, 788 SEC files, 6880 panel rows; thin signals: facts_source, shares_basis |
 | scans | PASS | 1 scan, all readable, row counts match |
 | scan cols | WARN | 2026-12-13_041311_manual.csv.gz has no Accruals %; the frozen method cannot be scored from it. A new scan will carry the column. |
 | fscore | PASS | 3 hand-worked companies: all nine passes each rule, and the ROA and gross-margin traps each cost one point |

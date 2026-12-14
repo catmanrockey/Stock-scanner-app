@@ -2569,6 +2569,10 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             "Days to Cover": round(float(short_days), 1) if short_days else np.nan,
             "Next Earnings": next_ern or "TBD",
             "10-K URL": sec_links.get("k10_url", ""),
+            # The deep-history block reads these two: the filing, and the share
+            # count that turns a dollar amount into a per-share value.
+            "CIK": cik,
+            "Shares Out": shares_out,
             "DEF 14A URL": sec_links.get("def14a_url", ""),
             "Strat Pts (/12)": strat_pts,
             "Inst Pts (/20)": inst_pts,
@@ -4481,6 +4485,173 @@ def render_value_verdict(item_data):
                "proven edge.")
 
 
+# ==============================================================================
+# DEEP HISTORY: many years of statements, the debt that is due, and a DCF you set
+# ==============================================================================
+# Everything here reads the saved SEC filing for one company. No value is
+# estimated: a line the filing does not tag stays blank, and a missing year is
+# an empty cell, not a zero.
+DEBT_DUE_TAGS = [
+    ("Next 12 months", ["LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths",
+                        "LongTermDebtMaturitiesRepaymentsOfPrincipalInRemainderOfFiscalYear"]),
+    ("Year 2", ["LongTermDebtMaturitiesRepaymentsOfPrincipalInYearTwo"]),
+    ("Year 3", ["LongTermDebtMaturitiesRepaymentsOfPrincipalInYearThree"]),
+    ("Year 4", ["LongTermDebtMaturitiesRepaymentsOfPrincipalInYearFour"]),
+    ("Year 5", ["LongTermDebtMaturitiesRepaymentsOfPrincipalInYearFive"]),
+    ("After year 5", ["LongTermDebtMaturitiesRepaymentsOfPrincipalAfterYearFive",
+                      "LongTermDebtMaturitiesRepaymentsOfPrincipalInRollingAfterYearFive"]),
+]
+
+
+def _pick_end(values: dict, end: str, days: int = 20) -> float:
+    """The value filed at `end`, or at the closest period end within `days`.
+
+    Revenue and the balance sheet can be tagged a few days apart (a 52/53-week
+    year). Anything further apart is a different period, and stays missing.
+    """
+    if not values:
+        return np.nan
+    if end in values:
+        return float(values[end])
+    try:
+        near = min(values, key=lambda e: abs((pd.Timestamp(e) - pd.Timestamp(end)).days))
+        if abs((pd.Timestamp(near) - pd.Timestamp(end)).days) <= days:
+            return float(values[near])
+    except (TypeError, ValueError):
+        return np.nan
+    return np.nan
+
+
+def _millions(x) -> float:
+    v = _num(x)
+    return round(v / 1e6, 1) if np.isfinite(v) else np.nan
+
+
+@st.cache_data(ttl=86400, show_spinner=False)
+def deep_history(cik: str, years: int = 15) -> dict:
+    """Annual statement lines and the debt-due schedule from one saved 10-K set.
+
+    Returns {} when the company has no cached filing. The history holds one row
+    per fiscal year end, in millions. The debt table holds what the latest 10-K
+    says is due in each of the next five years and after.
+    """
+    us = fetch_gaap_facts(str(cik).zfill(10)) if cik else {}
+    if not us:
+        return {}
+    rev = annual_facts(us, ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax",
+                            "SalesRevenueNet", "RevenueFromContractWithCustomerIncludingAssessedTax"])
+    ni = annual_facts(us, ["NetIncomeLoss", "ProfitLoss"])
+    cfo = annual_facts(us, ["NetCashProvidedByUsedInOperatingActivities"])
+    capex = annual_facts(us, ["PaymentsToAcquirePropertyPlantAndEquipment"])
+    assets = annual_facts(us, ["Assets"])
+    equity = annual_facts(us, ["StockholdersEquity",
+                               "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"])
+    # Several filers put their bonds under the capital-lease tag instead of
+    # LongTermDebtNoncurrent, so the tag list covers both spellings.
+    debt = annual_facts(us, ["LongTermDebtNoncurrent", "LongTermDebt",
+                             "LongTermDebtAndCapitalLeaseObligations",
+                             "LongTermDebtNoncurrentAndCapitalLeaseObligations"])
+    ends = sorted(assets)[-years:]
+    if not ends:
+        return {}
+    rows = []
+    for end in ends:
+        cfo_v, capex_v = _pick_end(cfo, end), _pick_end(capex, end)
+        fcf = (cfo_v - abs(capex_v)) if (np.isfinite(cfo_v) and np.isfinite(capex_v)) else np.nan
+        rows.append({
+            "Fiscal year end": end,
+            "Revenue, $m": _millions(_pick_end(rev, end)),
+            "Net income, $m": _millions(_pick_end(ni, end)),
+            "Operating cash flow, $m": _millions(cfo_v),
+            "Capital spending, $m": _millions(abs(capex_v)) if np.isfinite(capex_v) else np.nan,
+            "Free cash flow, $m": _millions(fcf),
+            "Total assets, $m": _millions(_pick_end(assets, end)),
+            "Equity, $m": _millions(_pick_end(equity, end)),
+            "Long-term debt, $m": _millions(_pick_end(debt, end)),
+        })
+    debt_rows, debt_ends = [], []
+    for label, tags in DEBT_DUE_TAGS:
+        got = annual_facts(us, tags)
+        if not got:
+            continue
+        end = max(got)
+        debt_ends.append(end)
+        debt_rows.append({"Due in": label, "Fiscal year": end,
+                          "Amount, $m": round(float(got[end]) / 1e6, 1)})
+    # One schedule, one filing: keep only the rows from the newest period end.
+    debt_df = pd.DataFrame(debt_rows)
+    debt_asof = ""
+    if not debt_df.empty:
+        debt_asof = max(debt_ends)
+        debt_df = debt_df[debt_df["Fiscal year"] == debt_asof].reset_index(drop=True)
+    return {"history": pd.DataFrame(rows), "debt": debt_df, "debt_asof": debt_asof}
+
+
+def render_deep_history(item_data):
+    """Fifteen years of statements, the debt due, and a DCF the reader sets.
+
+    The history and the debt table are filed facts. The DCF is a scenario: it
+    says so on the screen, and it never feeds the score or an alert.
+    """
+    st.markdown("**🌳 Deep history — from the saved 10-K filings**")
+    cik = str(item_data.get("CIK") or "")
+    deep = deep_history(cik) if cik else {}
+    if not deep:
+        st.caption("No saved filing for this company, so no history is shown. A missing "
+                   "filing is fetched once and kept.")
+        return
+    st.caption("One row per fiscal year, in millions of dollars, read from the company's own "
+               "10-K filings. A line the filing does not tag stays blank; no value is filled in.")
+    st.dataframe(deep["history"], width="stretch", hide_index=True)
+
+    debt_df = deep.get("debt")
+    st.markdown("**🏦 Debt due — from the latest 10-K**")
+    if isinstance(debt_df, pd.DataFrame) and not debt_df.empty:
+        st.dataframe(debt_df.drop(columns=["Fiscal year"]), width="stretch", hide_index=True)
+        st.caption(f"Long-term debt maturities as tagged in the 10-K for the period ending "
+                   f"{deep['debt_asof']}. Short-term borrowing is not in this note, so it is "
+                   "not in this table. A year the filing does not tag is left out, not shown "
+                   "as zero.")
+    else:
+        st.caption("This company's filing has no tagged debt maturity note, so no schedule is shown.")
+
+    last = deep["history"].iloc[-1]
+    fcf_m = _num(last.get("Free cash flow, $m"))
+    shares = _num(item_data.get("Shares Out"))
+    price = _num(item_data.get("Price"))
+    with st.expander("🧮 DCF scenario — set your own assumptions", expanded=False):
+        if not (np.isfinite(fcf_m) and np.isfinite(shares) and shares > 0):
+            st.caption("No DCF here: the latest filing has no free cash flow, or the share "
+                       "count is unknown. A model built on a missing number would be a guess.")
+            return
+        fcf_ps = fcf_m * 1e6 / shares
+        st.caption(f"Starting free cash flow per share: ${fcf_ps:,.2f}. That is operating cash "
+                   f"flow minus capital spending for the year ended {last['Fiscal year end']}, "
+                   "divided by the shares outstanding.")
+        c1, c2, c3 = st.columns(3)
+        g = c1.slider("Cash flow growth, years 1-5", -5.0, 20.0, 6.0, 0.5, key="dcf_g") / 100.0
+        r = c2.slider("Discount rate", 5.0, 16.0, 9.5, 0.5, key="dcf_r") / 100.0
+        t = c3.slider("Growth after year 5", 0.0, 5.0, 2.5, 0.25, key="dcf_t") / 100.0
+        if r <= t + 0.005:
+            st.caption("The discount rate must be above the growth after year 5, or the "
+                       "perpetuity has no finite value. Raise the discount rate.")
+            return
+        pv, cf = 0.0, fcf_ps
+        for yr in range(1, 6):
+            cf *= 1.0 + g
+            pv += cf / (1.0 + r) ** yr
+        pv += (cf * (1.0 + t) / (r - t)) / (1.0 + r) ** 5
+        out = [("Free cash flow per share today", f"${fcf_ps:,.2f}"),
+               ("Value per share in this scenario", f"${pv:,.2f}")]
+        if np.isfinite(price) and price > 0:
+            out.append(("Price now", f"${price:,.2f}"))
+            out.append(("Gap to the scenario value", f"{(pv / price - 1) * 100:+.1f}%"))
+        st.dataframe(pd.DataFrame(out, columns=["Item", "Value"]), width="stretch", hide_index=True)
+        st.caption("This is your scenario, not a forecast, and it does not touch the score, the "
+                   "buy zone or any alert. The score's own fair value is the median of the "
+                   "methods in the table above.")
+
+
 def render_key_numbers(item_data):
     """Every number the audit measured, with N/A where it is missing."""
     rows = [{"Metric": label, "Value": _fmt_value(item_data.get(key), unit)}
@@ -5650,6 +5821,7 @@ with st.container(border=True):
             st.caption(f"**Sector P/E used:** {res.get('Sector P/E')}")
             render_fair_value_methods(res)
             render_key_numbers(res)
+            render_deep_history(res)
             render_analyst_view(res)
             render_value_verdict(res)
             render_peers(res)
