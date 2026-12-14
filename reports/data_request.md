@@ -11,7 +11,8 @@ point-in-time fundamentals and prices for companies that have left the index.
 
 ## What we have
 
-- **Fundamentals.** 3,920 cached SEC companyfacts files (`reports/data_inventory.md`),
+- **Fundamentals.** 2,320 cached SEC companyfacts files - 3,920 files when the
+  `.date` sidecars are counted (`reports/data_inventory.md`),
   a 5.0M-row facts extract from the public ZipLime dataset, and an annual
   statements table. Every fact carries the date it was filed, and a row uses
   only facts filed by its cut date.

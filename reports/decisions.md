@@ -27,6 +27,8 @@ Why this one:
 > mix is +3.2 points a year, 10 of 16 years, on 6,776 rows and 669 names
 > (`reports/record.md`). The walk-forward test passes 1 of 2 windows on pooled
 > ranks and 0 of 2 when each year is ranked on its own, so it is not passed.
+> The deflated Sharpe in the table below is that day's 0.63 against a bar of
+> 0.90; on today's panel it is 0.39 against 0.77, so 3% (`reports/robustness.md`).
 
 | Test | Result | Read |
 |---|---|---|
