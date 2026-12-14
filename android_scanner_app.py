@@ -6751,14 +6751,15 @@ if "scan_df" in st.session_state:
                        + (f", and the full run as {auto['file']}" if auto.get("file") else "")
                        + ". No button press was needed.")
             try:
-                st.download_button("⬇️ Keep a copy of the scan log",
+                st.download_button("⬇️ Download this scan (CSV)",
                                    data=SCAN_LOG.read_bytes(),
                                    file_name=f"scan_log_{datetime.date.today().isoformat()}.csv",
                                    mime="text/csv")
             except OSError as exc:
                 _swallow("scan_log_download", exc)
-            st.caption("Streamlit Cloud clears the app's disk when the app reboots. Download this "
-                       "file to keep the record, or copy it to your own storage.")
+            st.caption("Streamlit Cloud clears the app's disk when the app reboots. Press the button "
+                       "to keep the record on your computer. The full Excel workbook is under the "
+                       "table at the foot of the page.")
         st.caption("Compare past scan buy/sell prices against current market data to verify valuation accuracy.")
         c_save, c_ref = st.columns([1, 1])
         with c_save:
