@@ -1,6 +1,6 @@
 # S&P 500 members with no panel row
 
-Measured 2026-12-14 from `sp500_membership.csv`, `cache/` and `data/panel.csv`. **131** members have no row; **31** of them have no price file at all.
+Measured 2026-12-14 from `sp500_membership.csv`, `cache/` and `data/panel.csv`. **131** members have no row; **20** of them have no price file at all.
 
 131 could hold a row.
 
@@ -10,12 +10,13 @@ symbol; `data/ticker_changes.csv` records each change.
 | Reason | Names |
 |---|---|
 | price window ends early | 42 |
-| no price file | 31 |
-| filing has no annual assets, net income and shares | 28 |
+| filing has no annual assets, net income and shares | 27 |
+| no price file | 20 |
 | other: price and filing look usable | 14 |
+| price file exists but is unusable | 11 |
 | no CIK | 6 |
+| no cached filing to test | 6 |
 | filing has fewer than 3 usable years | 5 |
-| no cached filing to test | 5 |
 
 | Ticker | In the index | Reason | Renamed to | Can hold a row |
 |---|---|---|---|---|
@@ -36,21 +37,20 @@ symbol; `data/ticker_changes.csv` records each change.
 | JEC | 2007-10-26 to 2026-12-12 | filing has no annual assets, net income and shares |  | yes |
 | LEN | 2005-10-04 to 2026-12-14 | filing has no annual assets, net income and shares |  | yes |
 | MIL | 1988-07-14 to 2010-07-14 | filing has no annual assets, net income and shares |  | yes |
-| MKC | 2003-03-20 to 2026-12-14 | filing has no annual assets, net income and shares |  | yes |
+| MKC | 2003-03-21 to 2026-12-14 | filing has no annual assets, net income and shares |  | yes |
 | MNK | 2014-08-19 to 2017-07-26 | filing has no annual assets, net income and shares |  | yes |
 | MTCH | 2021-09-20 to 2026-03-23 | filing has no annual assets, net income and shares |  | yes |
-| NWS | 2015-09-18 to 2026-12-14 | filing has no annual assets, net income and shares |  | yes |
-| NWSA | 2013-08-01 to 2026-12-14 | filing has no annual assets, net income and shares |  | yes |
+| NWS | 2015-09-21 to 2026-12-14 | filing has no annual assets, net income and shares |  | yes |
+| NWSA | 2013-07-01 to 2026-12-14 | filing has no annual assets, net income and shares |  | yes |
 | NYT | 1984-11-23 to 2010-12-17 | filing has no annual assets, net income and shares |  | yes |
 | POOL | 2020-10-07 to 2026-06-22 | filing has no annual assets, net income and shares |  | yes |
 | SEDG | 2021-12-20 to 2023-12-18 | filing has no annual assets, net income and shares |  | yes |
 | SEE | 1998-04-01 to 2023-12-18 | filing has no annual assets, net income and shares |  | yes |
 | SKYD | 1994-09-30 to 2026-12-14 | filing has no annual assets, net income and shares |  | yes |
-| SPG | 2002-06-26 to 2026-12-14 | filing has no annual assets, net income and shares |  | yes |
-| STZ | 2005-07-01 to 2026-12-14 | filing has no annual assets, net income and shares |  | yes |
+| STZ | 2005-07-05 to 2026-12-14 | filing has no annual assets, net income and shares |  | yes |
 | SUN | 1970-01-02 to 2012-10-10 | filing has no annual assets, net income and shares |  | yes |
 | TAP | 1976-07-01 to 2026-09-21 | filing has no annual assets, net income and shares |  | yes |
-| TSN | 2005-08-10 to 2026-12-14 | filing has no annual assets, net income and shares |  | yes |
+| TSN | 2005-08-11 to 2026-12-14 | filing has no annual assets, net income and shares |  | yes |
 | UA | 2016-04-08 to 2022-06-21 | filing has no annual assets, net income and shares | UAA | yes |
 | CVC | 2010-12-20 to 2016-06-22 | no CIK |  | yes |
 | DWDP | 2017-09-01 to 2019-06-03 | no CIK |  | yes |
@@ -58,24 +58,17 @@ symbol; `data/ticker_changes.csv` records each change.
 | HAR | 2006-02-01 to 2017-03-16 | no CIK |  | yes |
 | TFCF | 2000-01-01 to 2019-03-20 | no CIK |  | yes |
 | TFCFA | 2000-01-01 to 2019-03-20 | no CIK |  | yes |
+| DISCK | 2014-08-07 to 2022-04-11 | no cached filing to test |  | yes |
 | ESV | 2012-07-31 to 2016-03-30 | no cached filing to test |  | yes |
 | FRC | 2019-01-02 to 2023-05-04 | no cached filing to test |  | yes |
 | HRS | 2008-09-16 to 2026-12-12 | no cached filing to test |  | yes |
 | JNS | 2000-07-13 to 2011-11-18 | no cached filing to test |  | yes |
 | LO | 2008-06-11 to 2015-06-11 | no cached filing to test |  | yes |
 | ACE | 2000-01-01 to 2016-01-19 | no price file |  | yes |
-| ANSS | 2017-06-19 to 2025-07-18 | no price file |  | yes |
 | BMC | 1998-10-01 to 2013-09-10 | no price file |  | yes |
-| BRCM | 2000-07-03 to 2016-02-01 | no price file |  | yes |
 | CBE | 2011-11-23 to 2012-12-03 | no price file |  | yes |
-| CDAY | 2021-09-20 to 2026-12-12 | no price file |  | yes |
 | CEPH | 2008-11-17 to 2011-10-14 | no price file |  | yes |
-| CHK | 2006-03-03 to 2018-03-19 | no price file |  | yes |
-| CPWR | 1999-01-04 to 2011-12-31 | no price file |  | yes |
-| DF | 2006-04-03 to 2013-05-23 | no price file |  | yes |
-| DISCA | 2000-01-01 to 2022-04-11 | no price file |  | yes |
 | EK | 2000-01-01 to 2010-12-17 | no price file |  | yes |
-| FSR | 1998-12-11 to 2026-12-12 | no price file |  | yes |
 | GR | 1970-01-02 to 2012-07-31 | no price file |  | yes |
 | IGT | 2001-09-04 to 2014-06-20 | no price file |  | yes |
 | JOYG | 2011-02-25 to 2026-12-12 | no price file |  | yes |
@@ -85,10 +78,7 @@ symbol; `data/ticker_changes.csv` records each change.
 | NOVL | 1991-11-01 to 2011-04-27 | no price file |  | yes |
 | NYX | 2007-10-25 to 2013-11-13 | no price file |  | yes |
 | PCL | 2002-01-17 to 2016-02-22 | no price file |  | yes |
-| PCP | 2007-06-01 to 2016-02-01 | no price file |  | yes |
-| POM | 2007-11-09 to 2016-03-30 | no price file |  | yes |
 | PTV | 1999-11-05 to 2010-11-17 | no price file |  | yes |
-| SIVB | 2018-03-19 to 2023-03-15 | no price file |  | yes |
 | SLE | 2000-01-01 to 2012-06-29 | no price file |  | yes |
 | TLAB | 1995-07-03 to 2011-12-20 | no price file |  | yes |
 | TYC | 2010-08-26 to 2016-09-06 | no price file |  | yes |
@@ -108,6 +98,17 @@ symbol; `data/ticker_changes.csv` records each change.
 | ODP | 1999-06-24 to 2010-12-17 | other: price and filing look usable |  | yes |
 | PCLN | 2009-11-03 to 2026-12-12 | other: price and filing look usable |  | yes |
 | RSH | 2000-01-01 to 2011-06-30 | other: price and filing look usable |  | yes |
+| ANSS | 2017-06-19 to 2025-07-18 | price file exists but is unusable |  | yes |
+| BRCM | 2000-07-03 to 2016-02-01 | price file exists but is unusable |  | yes |
+| CDAY | 2021-09-20 to 2026-12-12 | price file exists but is unusable |  | yes |
+| CHK | 2006-03-03 to 2018-03-19 | price file exists but is unusable |  | yes |
+| CPWR | 1999-01-04 to 2011-12-31 | price file exists but is unusable |  | yes |
+| DF | 2006-04-03 to 2013-05-23 | price file exists but is unusable |  | yes |
+| DISCA | 2000-01-01 to 2022-04-11 | price file exists but is unusable |  | yes |
+| FSR | 1998-12-11 to 2026-12-12 | price file exists but is unusable |  | yes |
+| PCP | 2007-06-01 to 2016-02-01 | price file exists but is unusable |  | yes |
+| POM | 2007-11-09 to 2016-03-30 | price file exists but is unusable |  | yes |
+| SIVB | 2018-03-19 to 2023-03-15 | price file exists but is unusable |  | yes |
 | ADT | 2012-10-01 to 2016-05-03 | price window ends early |  | yes |
 | ALTR | 2000-04-18 to 2015-12-29 | price window ends early |  | yes |
 | APC | 1997-07-28 to 2019-08-09 | price window ends early |  | yes |

@@ -12,8 +12,8 @@ private systems.
 
 | # | Item | Size | Why it matters |
 |---|---|---|---|
-| 1 | Members with no row because they have no price file | 31 (47 of the 881 members have no price file at all) | Their rows are missing from the panel, which flatters delisted names |
-| 2 | Members with no panel row, any reason | 212 | 42 are still on the list today. `reports/missing_prices.md` gives the reason for 131 of the 212: 42 price window ends early, 31 no price file, 28 no annual assets/net income/shares, 14 usable-looking, 6 no CIK, 5 under 3 years, 5 no cached filing. The two pages count different sets, so the table does not add to 212. |
+| 1 | Members with no row because they have no price file | 20 in `reports/missing_prices.md`; 38 across all 212 members with no row (37 after the KFT to MDLZ rename); 47 of the 881 members have no price file at all | Their rows are missing from the panel, which flatters delisted names |
+| 2 | Members with no panel row, any reason | 212 | 42 are still on the list today. `reports/missing_prices.md` gives the reason for 131 of the 212: 42 price window ends early, 27 no annual assets/net income/shares, 20 no price file, 14 usable-looking, 11 a price file that exists but is unusable, 6 no CIK, 6 no cached filing, 5 under 3 years. The two pages count different sets, so the table does not add to 212. |
 | 3 | Undated membership ends | 18 rows carry the build-day date | The list keeps one company twice and counts 524 members in 2019 |
 | 4 | Second membership spells | AA, ALK, AIV and others | The file holds the first spell only, so a name that rejoined looks gone |
 | 5 | Delisting returns | all 212 | A row is dropped instead of charged a delisting loss. CRSP work uses -30% (NYSE/Amex) and -55% (Nasdaq) when the true return is missing |

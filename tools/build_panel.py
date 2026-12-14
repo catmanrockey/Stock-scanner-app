@@ -518,6 +518,7 @@ def repair_panel_windows(path: Path) -> int:
 REASONS = [
     "no CIK",
     "no price file",
+    "price file exists but is unusable",
     "price window ends early",
     "no cached filing to test",
     "filing cache unreadable",
@@ -640,7 +641,14 @@ def classify_missing(membership: Path, panel: Path) -> tuple[dict[str, list[str]
             prices[ticker] = price_series(ticker)
         s = prices[ticker]
         if s is None:
-            buckets["no price file"].append(ticker)
+            # The file can exist and still be unusable (one row, or a broken
+            # series). Calling that "no price file" sent a reader looking for a
+            # file that is already there.
+            names = [ticker] + ([resolve(ticker)] if resolve(ticker) else [])
+            have_file = any((CACHE / f"{p}_{n}.csv").exists()
+                            for n in names for p in ("daily", "tiingo2", "wiki"))
+            buckets["price file exists but is unusable" if have_file
+                    else "no price file"].append(ticker)
             continue
         ok = []
         for y in years:
