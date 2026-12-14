@@ -1,8 +1,8 @@
 # S&P 500 members with no panel row
 
-Measured 2026-12-13 from `sp500_membership.csv`, `cache/` and `data/panel.csv`. **150** members have no row; **31** of them have no price file at all.
+Measured 2026-12-14 from `sp500_membership.csv`, `cache/` and `data/panel.csv`. **131** members have no row; **31** of them have no price file at all.
 
-150 could hold a row.
+131 could hold a row.
 
 A renamed company is not listed when its price history is under the new
 symbol; `data/ticker_changes.csv` records each change.
@@ -11,8 +11,8 @@ symbol; `data/ticker_changes.csv` records each change.
 |---|---|
 | price window ends early | 42 |
 | no price file | 31 |
-| filing has no annual assets, net income and shares | 28 |
-| no cached filing to test | 24 |
+| filing has no annual assets, net income and shares | 18 |
+| no cached filing to test | 15 |
 | other: price and filing look usable | 14 |
 | no CIK | 6 |
 | filing has fewer than 3 usable years | 5 |
@@ -24,33 +24,23 @@ symbol; `data/ticker_changes.csv` records each change.
 | KFT | 2007-03-30 to 2012-10-02 | filing has fewer than 3 usable years | MDLZ | yes |
 | NSM | 1976-12-09 to 2011-09-23 | filing has fewer than 3 usable years |  | yes |
 | NVLS | 2000-06-19 to 2012-06-05 | filing has fewer than 3 usable years |  | yes |
-| ANF | 2007-03-29 to 2013-12-23 | filing has no annual assets, net income and shares |  | yes |
 | ANR | 2011-06-01 to 2012-10-02 | filing has no annual assets, net income and shares |  | yes |
-| BUD | 1976-07-01 to 2026-12-12 | filing has no annual assets, net income and shares |  | yes |
 | BXLT | 2015-07-01 to 2016-06-03 | filing has no annual assets, net income and shares |  | yes |
-| CCR | 1997-06-17 to 2026-12-12 | filing has no annual assets, net income and shares |  | yes |
-| DELL | 2024-09-23 to 2026-12-13 | filing has no annual assets, net income and shares |  | yes |
-| EP | 1999-10-26 to 2012-05-17 | filing has no annual assets, net income and shares |  | yes |
-| ERIE | 2024-09-23 to 2026-12-13 | filing has no annual assets, net income and shares |  | yes |
+| DELL | 2024-09-23 to 2026-12-14 | filing has no annual assets, net income and shares |  | yes |
+| ERIE | 2024-09-23 to 2026-12-14 | filing has no annual assets, net income and shares |  | yes |
 | EVHC | 2016-12-02 to 2018-10-11 | filing has no annual assets, net income and shares |  | yes |
-| JEC | 2007-10-26 to 2026-12-12 | filing has no annual assets, net income and shares |  | yes |
-| LEN | 2005-10-04 to 2026-12-13 | filing has no annual assets, net income and shares |  | yes |
-| MIL | 1988-07-14 to 2010-07-14 | filing has no annual assets, net income and shares |  | yes |
-| MKC | 2003-03-21 to 2026-12-13 | filing has no annual assets, net income and shares |  | yes |
-| MNK | 2014-08-19 to 2017-07-26 | filing has no annual assets, net income and shares |  | yes |
+| LEN | 2005-10-04 to 2026-12-14 | filing has no annual assets, net income and shares |  | yes |
+| MKC | 2003-03-21 to 2026-12-14 | filing has no annual assets, net income and shares |  | yes |
 | MTCH | 2021-09-20 to 2026-03-23 | filing has no annual assets, net income and shares |  | yes |
-| NWS | 2015-09-21 to 2026-12-13 | filing has no annual assets, net income and shares |  | yes |
-| NWSA | 2013-07-01 to 2026-12-13 | filing has no annual assets, net income and shares |  | yes |
+| NWS | 2015-09-21 to 2026-12-14 | filing has no annual assets, net income and shares |  | yes |
+| NWSA | 2013-07-01 to 2026-12-14 | filing has no annual assets, net income and shares |  | yes |
 | NYT | 1984-11-23 to 2010-12-17 | filing has no annual assets, net income and shares |  | yes |
-| POOL | 2020-10-07 to 2026-06-22 | filing has no annual assets, net income and shares |  | yes |
 | SEDG | 2021-12-20 to 2023-12-18 | filing has no annual assets, net income and shares |  | yes |
-| SEE | 1998-04-01 to 2023-12-18 | filing has no annual assets, net income and shares |  | yes |
-| SKYD | 1994-09-30 to 2026-12-13 | filing has no annual assets, net income and shares |  | yes |
-| SPG | 2002-06-26 to 2026-12-13 | filing has no annual assets, net income and shares |  | yes |
-| STZ | 2005-07-05 to 2026-12-13 | filing has no annual assets, net income and shares |  | yes |
-| SUN | 1970-01-02 to 2012-10-10 | filing has no annual assets, net income and shares |  | yes |
+| SKYD | 1994-09-30 to 2026-12-14 | filing has no annual assets, net income and shares |  | yes |
+| SPG | 2002-06-26 to 2026-12-14 | filing has no annual assets, net income and shares |  | yes |
+| STZ | 2005-07-05 to 2026-12-14 | filing has no annual assets, net income and shares |  | yes |
 | TAP | 1976-07-01 to 2026-09-21 | filing has no annual assets, net income and shares |  | yes |
-| TSN | 2005-08-11 to 2026-12-13 | filing has no annual assets, net income and shares |  | yes |
+| TSN | 2005-08-11 to 2026-12-14 | filing has no annual assets, net income and shares |  | yes |
 | UA | 2016-04-08 to 2022-06-21 | filing has no annual assets, net income and shares | UAA | yes |
 | CVC | 2010-12-20 to 2016-06-22 | no CIK |  | yes |
 | DWDP | 2017-09-01 to 2019-06-03 | no CIK |  | yes |
@@ -58,30 +48,21 @@ symbol; `data/ticker_changes.csv` records each change.
 | HAR | 2006-02-01 to 2017-03-16 | no CIK |  | yes |
 | TFCF | 2000-01-01 to 2019-03-20 | no CIK |  | yes |
 | TFCFA | 2000-01-01 to 2019-03-20 | no CIK |  | yes |
-| AET | 1976-07-01 to 2018-12-03 | no cached filing to test |  | yes |
-| AKS | 2008-07-01 to 2011-12-16 | no cached filing to test |  | yes |
-| COV | 2011-03-01 to 2015-01-27 | no cached filing to test |  | yes |
-| CXO | 2016-02-22 to 2021-01-21 | no cached filing to test |  | yes |
-| DAY | 2021-09-20 to 2026-02-09 | no cached filing to test |  | yes |
-| DISCK | 2014-08-07 to 2022-04-11 | no cached filing to test |  | yes |
+| ANF | 2007-03-29 to 2013-12-23 | no cached filing to test |  | yes |
+| BUD | 1976-07-01 to 2026-12-12 | no cached filing to test |  | yes |
+| CCR | 1997-06-17 to 2026-12-12 | no cached filing to test |  | yes |
+| EP | 1999-10-26 to 2012-05-17 | no cached filing to test |  | yes |
 | ESV | 2012-07-31 to 2016-03-30 | no cached filing to test |  | yes |
-| FDO | 2001-08-06 to 2015-07-08 | no cached filing to test |  | yes |
 | FRC | 2019-01-02 to 2023-05-04 | no cached filing to test |  | yes |
-| FRX | 2000-11-22 to 2014-07-01 | no cached filing to test |  | yes |
-| GGP | 2013-12-10 to 2018-08-28 | no cached filing to test |  | yes |
-| GPS | 2000-01-01 to 2022-02-03 | no cached filing to test | GAP | yes |
 | HRS | 2008-09-16 to 2026-12-12 | no cached filing to test |  | yes |
-| JDSU | 2000-07-27 to 2013-12-23 | no cached filing to test |  | yes |
+| JEC | 2007-10-26 to 2026-12-12 | no cached filing to test |  | yes |
 | JNS | 2000-07-13 to 2011-11-18 | no cached filing to test |  | yes |
 | LO | 2008-06-11 to 2015-06-11 | no cached filing to test |  | yes |
-| MJN | 2009-12-21 to 2017-06-19 | no cached filing to test |  | yes |
-| MRO | 1970-01-02 to 2024-11-26 | no cached filing to test |  | yes |
-| NAVI | 2014-05-01 to 2018-06-05 | no cached filing to test |  | yes |
-| NLSN | 2013-07-09 to 2022-10-12 | no cached filing to test |  | yes |
-| RTN | 1970-01-02 to 2020-04-06 | no cached filing to test |  | yes |
-| TWX | 1999-01-04 to 2018-06-20 | no cached filing to test |  | yes |
-| WBA | 1979-10-11 to 2025-08-28 | no cached filing to test |  | yes |
-| WFM | 2006-01-03 to 2017-08-29 | no cached filing to test |  | yes |
+| MIL | 1988-07-14 to 2010-07-14 | no cached filing to test |  | yes |
+| MNK | 2014-08-19 to 2017-07-26 | no cached filing to test |  | yes |
+| POOL | 2020-10-07 to 2026-06-22 | no cached filing to test |  | yes |
+| SEE | 1998-04-01 to 2023-12-18 | no cached filing to test |  | yes |
+| SUN | 1970-01-02 to 2012-10-10 | no cached filing to test |  | yes |
 | ACE | 2000-01-01 to 2016-01-19 | no price file |  | yes |
 | ANSS | 2017-06-19 to 2025-07-18 | no price file |  | yes |
 | BMC | 1998-10-01 to 2013-09-10 | no price file |  | yes |

@@ -1,6 +1,6 @@
 # Headline figures
 
-Written by `tools/build_figures.py` at 2026-12-14T00:39 UTC (UTC, not local time). The app reads this file instead of keeping its own copy.
+Written by `tools/build_figures.py` at 2026-12-14T16:55 UTC (UTC, not local time). The app reads this file instead of keeping its own copy.
 
 | Key | Value |
 |---|---|
@@ -31,8 +31,8 @@ Written by `tools/build_figures.py` at 2026-12-14T00:39 UTC (UTC, not local time
 | `methods_tried` | 3325 |
 | `walk_forward_windows_passed` | 0 |
 | `walk_forward_windows_total` | 2 |
-| `bootstrap_low` | -0.4 |
-| `bootstrap_high` | 5.3 |
+| `bootstrap_low` | -0.5 |
+| `bootstrap_high` | 6.2 |
 | `four_signal_mean` | 3.1 |
 | `four_signal_mean_years` | 8/16 |
 | `four_signal_p_adj6` | 0.48 |
@@ -47,16 +47,16 @@ Written by `tools/build_figures.py` at 2026-12-14T00:39 UTC (UTC, not local time
 
 | Source file | Last changed |
 |---|---|
-| factor_lab.csv | 2026-12-14T00:35:11 |
-| factor_lab_mid.csv | 2026-12-13T13:16:52 |
-| robustness.md | 2026-12-14T00:39:27 |
-| alerts.md | 2026-12-13T13:47:04 |
-| factor_lab.md | 2026-12-14T00:35:11 |
-| survivorship.md | 2026-12-14T00:39:57 |
-| factor_check.md | 2026-12-14T00:39:30 |
-| point_in_time.md | 2026-12-14T00:39:48 |
-| preset_methods.md | 2026-12-14T00:39:42 |
-| data/panel.csv | 2026-12-14T00:32:51 |
-| data/panel_mid.csv | 2026-12-13T21:29:56 |
+| factor_lab.csv | 2026-12-14T15:41:55 |
+| factor_lab_mid.csv | 2026-12-14T15:41:55 |
+| robustness.md | 2026-12-14T15:41:55 |
+| alerts.md | 2026-12-14T15:41:55 |
+| factor_lab.md | 2026-12-14T15:41:55 |
+| survivorship.md | 2026-12-14T16:40:46 |
+| factor_check.md | 2026-12-14T15:41:55 |
+| point_in_time.md | 2026-12-14T15:41:55 |
+| preset_methods.md | 2026-12-14T16:41:10 |
+| data/panel.csv | 2026-12-14T15:41:55 |
+| data/panel_mid.csv | 2026-12-14T15:41:55 |
 
 A stale file is dangerous: the app would quote an old result as today's. `tools/data_check.py` fails the check named "figures" when this file is older than any source above, when a required number is empty, or when a spread here does not match the CSV it came from.

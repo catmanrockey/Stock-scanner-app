@@ -100,6 +100,17 @@ def filings() -> None:
         log(name, "OK" if ok else "FAIL", detail)
 
 
+def cache_files() -> None:
+    """Top up the SEC companyfacts cache and refresh its manifest.
+
+    cache/facts_*.json is not in git, so a fresh clone starts empty. This step
+    fetches the missing member names, with a cap, so the nightly job keeps the
+    cache warm instead of a person rebuilding it.
+    """
+    ok, detail = run("warm_cache.py", ["--fill", "--limit", "120"], timeout=1500)
+    log("SEC filing cache", "OK" if ok else "FAIL", detail)
+
+
 def prices() -> None:
     ok, detail = run("fetch_prices.py", ["refresh"], timeout=2400)
     if not ok and "yfinance" in detail.lower():
@@ -157,8 +168,8 @@ def stamp() -> None:
 
 def main() -> None:
     what = sys.argv[1] if len(sys.argv) > 1 else "all"
-    steps = {"filings": filings, "prices": prices, "membership": membership,
-             "prune": prune, "stamp": stamp}
+    steps = {"filings": filings, "cache": cache_files, "prices": prices,
+             "membership": membership, "prune": prune, "stamp": stamp}
     if what == "all":
         for fn in (filings, prices, membership, prune, stamp):
             fn()

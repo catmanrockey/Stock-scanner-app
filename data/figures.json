@@ -26,8 +26,8 @@
   "methods_tried": 3325,
   "walk_forward_windows_passed": 0,
   "walk_forward_windows_total": 2,
-  "bootstrap_low": -0.4,
-  "bootstrap_high": 5.3,
+  "bootstrap_low": -0.5,
+  "bootstrap_high": 6.2,
   "four_signal_mean": 3.1,
   "four_signal_mean_years": "8/16",
   "four_signal_p_adj6": 0.48,
@@ -42,49 +42,49 @@
   "source_files": [
     {
       "file": "factor_lab.csv",
-      "mtime": "2026-12-14T00:35:11"
+      "mtime": "2026-12-14T15:41:55"
     },
     {
       "file": "factor_lab_mid.csv",
-      "mtime": "2026-12-13T13:16:52"
+      "mtime": "2026-12-14T15:41:55"
     },
     {
       "file": "robustness.md",
-      "mtime": "2026-12-14T00:39:27"
+      "mtime": "2026-12-14T15:41:55"
     },
     {
       "file": "alerts.md",
-      "mtime": "2026-12-13T13:47:04"
+      "mtime": "2026-12-14T15:41:55"
     },
     {
       "file": "factor_lab.md",
-      "mtime": "2026-12-14T00:35:11"
+      "mtime": "2026-12-14T15:41:55"
     },
     {
       "file": "survivorship.md",
-      "mtime": "2026-12-14T00:39:57"
+      "mtime": "2026-12-14T16:40:46"
     },
     {
       "file": "factor_check.md",
-      "mtime": "2026-12-14T00:39:30"
+      "mtime": "2026-12-14T15:41:55"
     },
     {
       "file": "point_in_time.md",
-      "mtime": "2026-12-14T00:39:48"
+      "mtime": "2026-12-14T15:41:55"
     },
     {
       "file": "preset_methods.md",
-      "mtime": "2026-12-14T00:39:42"
+      "mtime": "2026-12-14T16:41:10"
     },
     {
       "file": "data/panel.csv",
-      "mtime": "2026-12-14T00:32:51"
+      "mtime": "2026-12-14T15:41:55"
     },
     {
       "file": "data/panel_mid.csv",
-      "mtime": "2026-12-13T21:29:56"
+      "mtime": "2026-12-14T15:41:55"
     }
   ],
   "missing": [],
-  "generated_utc": "2026-12-14T00:39:58Z"
+  "generated_utc": "2026-12-14T16:55:41Z"
 }

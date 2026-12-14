@@ -7,6 +7,8 @@ import importlib
 import sys
 import json
 import zipfile
+import subprocess
+import threading
 import time
 import smtplib
 import datetime
@@ -67,6 +69,70 @@ from scoring import *  # noqa: F401,F403
 from scoring import (  # noqa: F401  (private helpers the page still calls)
     _fv_dcf_value, _fv_median, _money, _num, _pct, _revenue_cagr, _sp,
 )
+
+# ==============================================================================
+# THE SEC FILINGS CACHE
+# ==============================================================================
+# cache/facts_<CIK>.json is not in git: one file per company, about 3 MB each,
+# and the SEC answers the same request again for free. That means a fresh clone
+# or a restarted host starts empty, and every filing has to be fetched before the
+# page can score a name. Two things keep that from being a rebuild chore:
+#   * the background fill below, so a cold start warms itself;
+#   * tools/warm_cache.py --check, which says how warm the cache is.
+# The page never waits for the fill: it starts a thread and draws.
+CACHE_MIN_FILES = 600     # below this the cache counts as cold
+CACHE_FILL_PER_RUN = 120  # names one background run may fetch, so it cannot run for hours
+_CACHE_FILL_STATE = {"started": False, "finished": False, "failed": False}
+
+
+def facts_cache_count() -> int:
+    """How many saved SEC filing files the page can read right now."""
+    try:
+        return sum(1 for _ in Path(CACHE_DIR).glob("facts_*.json"))
+    except OSError:
+        return 0
+
+
+def keep_sec_cache_warm() -> str:
+    """Start one background fill when the cache is cold, and say what it found.
+
+    Called on every rerun, so the guard flag stops a second thread in the same
+    process. A second process (a second page visit) is safe too: warm_cache
+    writes each file to a unique .part name and renames it into place.
+    """
+    saved = facts_cache_count()
+    if saved >= CACHE_MIN_FILES:
+        return f"{saved:,} SEC filings saved"
+    if not _CACHE_FILL_STATE["started"]:
+        _CACHE_FILL_STATE["started"] = True
+        script = Path(__file__).resolve().parent / "tools" / "warm_cache.py"
+
+        def _fill() -> None:
+            try:
+                proc = subprocess.run(
+                    [sys.executable, str(script), "--fill",
+                     "--limit", str(CACHE_FILL_PER_RUN)],
+                    timeout=1800, check=False,
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                )
+                _CACHE_FILL_STATE["failed"] = proc.returncode != 0
+            except (OSError, subprocess.SubprocessError) as exc:
+                # A read-only or offline deploy cannot fill the cache. That is
+                # not a page error: say so in the log and draw with what we have.
+                _CACHE_FILL_STATE["failed"] = True
+                print(f"note: SEC cache fill stopped: {type(exc).__name__}", flush=True)
+            finally:
+                _CACHE_FILL_STATE["finished"] = True
+
+        threading.Thread(target=_fill, daemon=True).start()
+    # Say what actually happened. The old line promised a background fill even
+    # on a host that cannot write a file or reach the SEC.
+    if _CACHE_FILL_STATE["finished"] and _CACHE_FILL_STATE["failed"]:
+        return (f"{saved:,} SEC filings saved; the refill did not finish (offline or "
+                "read-only disk), so some names have no filings on this host")
+    if _CACHE_FILL_STATE["finished"]:
+        return f"{saved:,} SEC filings saved; a refill run has finished"
+    return f"{saved:,} SEC filings saved, filling the rest in the background"
 
 
 # Errors this session that the page handled and went past. A handled error must
@@ -834,7 +900,7 @@ def fetch_macro_regime() -> dict:
     elif dangers == 1 or pts <= -1:
         regime, guidance = "Late-Cycle Caution", "Favor discounted Core Quality stocks inside their Safe Buy Zone with clean volume support."
     elif pts >= 2:
-        regime, guidance = "Risk-On / Favorable", "Macro tailwind supports high-ROIC compounders that pass at least 9 of the 16 tests."
+        regime, guidance = "Risk-On / Favorable", "Macro tailwind supports high-ROIC compounders that have data for at least 9 of the 16 tests, which is the minimum for a comparable score."
     else:
         regime, guidance = "Balanced / Selective", "Stay disciplined on Safe Buy Targets and accruals quality."
 
@@ -1108,6 +1174,10 @@ def fetch_sec_xbrl_metrics(ticker: str, cik: str, mkt_cap: float = np.nan) -> di
     }
     if not cik:
         return out
+    # The SEC names a facts file by ten digits and pads with zeros. An unpadded
+    # CIK (":320193") answers no file, so it returned an empty dict with no
+    # error and the page looked like the company had no filings.
+    cik = str(cik).strip().zfill(10)
     try:
         url = f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
         r = sec_get(url, cache_name=f"facts_{cik}.json", timeout=15)
@@ -1227,7 +1297,9 @@ def fetch_sec_xbrl_metrics(ticker: str, cik: str, mkt_cap: float = np.nan) -> di
 
         int_s = latest_annual_series(["InterestExpense", "InterestExpenseDebt"], 1)
         if np.isfinite(z_ebit) and z_ebit > 0 and int_s and int_s[-1] > 0:
-            out["interest_cov"] = round(min(abs(z_ebit) / int_s[-1], 99.0), 1)
+            # No cap: a company that covers its interest 400 times is a real
+            # reading, and printing "99.0x" for it would be a made-up number.
+            out["interest_cov"] = round(abs(z_ebit) / int_s[-1], 1)
 
         if len(assets_s) >= 2 and assets_s[-2] > 0:
             out["asset_growth_pct"] = round(((assets_s[-1] - assets_s[-2]) / assets_s[-2]) * 100.0, 1)
@@ -1568,30 +1640,41 @@ def calculate_beneish_m_score(gaap: dict) -> dict:
             "summary": "Statistical screen from filed data; not proof of manipulation."}
 
 def calculate_dupont_decomposition(roe: float, roa: float, de_ratio: float, op_margins: float) -> dict:
-    de_safe = float(de_ratio) if (de_ratio is not None and np.isfinite(de_ratio) and de_ratio >= 0) else 0.35
-    roe_safe = float(roe) if (roe is not None and np.isfinite(roe)) else 0.0
-    roa_safe = float(roa) if (roa is not None and np.isfinite(roa)) else (roe_safe * 0.6)
-    op_safe = float(op_margins) if (op_margins is not None and np.isfinite(op_margins)) else 0.0
-    eq_mult = round(float(max(1.1, 1.0 + de_safe * 1.35)), 2)
-    roa_val = (roe_safe / eq_mult) if eq_mult > 0 else roa_safe
-    net_margin_val = (op_safe * 0.78) if op_safe > 0 else (roa_val / 0.5)
-    net_margin_pct = round(net_margin_val * 100.0, 1)
-    asset_turn = round(float(max(0.1, roa_val / net_margin_val) if net_margin_val > 0.005 else 0.4), 2)
-    calc_roe_pct = round(net_margin_pct * asset_turn * eq_mult, 1)
-    is_leverage_heavy = eq_mult >= 4.5 and net_margin_pct < 8.0
-    if is_leverage_heavy:
+    """DuPont parts, computed only from numbers the filings gave.
+
+    ROE = net margin x asset turnover x equity multiplier. This call is handed
+    a return, a leverage ratio and an operating margin, and no revenue, so the
+    margin and the turnover cannot be separated. The old code filled those two
+    with 0.78 x operating margin and a 0.4 turnover, and used 0.35 debt and a
+    1.35 leverage fudge when the inputs were missing, so it printed a complete
+    decomposition of numbers that were never filed. What is shown now is the
+    multiplier (1 + debt/equity) and the filed ROE; the split stays N/A.
+    """
+    de_ok = de_ratio is not None and np.isfinite(de_ratio) and de_ratio >= 0
+    roe_ok = roe is not None and np.isfinite(roe)
+    roa_ok = roa is not None and np.isfinite(roa)
+    eq_mult = round(float(1.0 + de_ratio), 2) if de_ok else np.nan
+    calc_roe_pct = round(float(roe) * 100.0, 1) if roe_ok else np.nan
+    is_leverage_heavy = bool(de_ok and roe_ok and eq_mult >= 4.5 and roe < 0.08)
+    tail = "The margin and turnover split needs revenue, which this check does not read."
+    if not (de_ok and roe_ok):
+        driver = "Not available"
+        summary = ("DuPont needs a filed return on equity and a debt/equity ratio. "
+                   "One of them is missing, so no split is shown.")
+    elif is_leverage_heavy:
         driver = "High Financial Leverage"
-        summary = f"ROE is elevated primarily by debt leverage ({eq_mult:.1f}x multiplier) rather than high operating margin."
-    elif net_margin_pct >= 18.0:
-        driver = "High Profit Margin"
-        summary = f"Strong pricing power and wide operating moats drive {net_margin_pct:.1f}% net profit margin."
-    elif asset_turn >= 1.1:
-        driver = "High Asset Velocity"
-        summary = f"Fast capital velocity ({asset_turn:.2f}x asset turnover) efficiently compounds equity."
+        summary = (f"Debt adds {eq_mult:.1f} assets per unit of equity, and the return still sits "
+                   f"below 8%, so leverage is the main driver. {tail}")
+    elif roa_ok and roa >= 0.08:
+        driver = "High Return on Assets"
+        summary = (f"Assets earn {roa * 100:.1f}% before financing, with {eq_mult:.1f} assets per "
+                   f"unit of equity. {tail}")
     else:
         driver = "Balanced Core"
-        summary = f"Balanced DuPont architecture across profit margin ({net_margin_pct:.1f}%) and asset velocity."
-    return {"net_margin_pct": net_margin_pct, "asset_turnover": asset_turn, "equity_multiplier": eq_mult, "calc_roe_pct": calc_roe_pct, "driver": driver, "is_leverage_heavy": is_leverage_heavy, "summary": summary}
+        summary = f"{eq_mult:.1f} assets per unit of equity. {tail}"
+    return {"net_margin_pct": np.nan, "asset_turnover": np.nan,
+            "equity_multiplier": eq_mult, "calc_roe_pct": calc_roe_pct,
+            "driver": driver, "is_leverage_heavy": is_leverage_heavy, "summary": summary}
 
 def calculate_shareholder_yield(div_yield: float, dilution_cagr: float, net_debt: float, fcf_conv: float) -> dict:
     div_known = np.isfinite(_num(div_yield))
@@ -1888,7 +1971,9 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
         price = info.get("currentPrice") or info.get("regularMarketPrice")
         hi_52 = info.get("fiftyTwoWeekHigh")
         lo_52 = info.get("fiftyTwoWeekLow")
-        mkt_cap = info.get("marketCap") or 0.0
+        # Unknown stays unknown: a 0 here became a "Small-Cap" label and the
+        # wider margin of safety that goes with it, from no data at all.
+        mkt_cap = info.get("marketCap") or np.nan
         shares_out = info.get("sharesOutstanding") or 0.0
 
         try:
@@ -1899,7 +1984,7 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
                 hi_52 = float(fi.year_high)
             if not lo_52 and getattr(fi, "year_low", None):
                 lo_52 = float(fi.year_low)
-            if not mkt_cap and getattr(fi, "market_cap", None):
+            if not np.isfinite(_num(mkt_cap)) and getattr(fi, "market_cap", None):
                 mkt_cap = float(fi.market_cap)
             if not shares_out and getattr(fi, "shares", None):
                 shares_out = float(fi.shares)
@@ -2148,9 +2233,18 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             _swallow('_cached_audit_ticker', exc)
 
         sec = fetch_sec_xbrl_metrics(ticker, cik, mkt_cap)
-        pct_from_hi = ((price - hi_52) / hi_52) if hi_52 else -0.15
-        pos_52w = ((price - lo_52) / (hi_52 - lo_52) * 100) if (hi_52 > lo_52) else 50.0
-        cap_tier = "Large-Cap" if mkt_cap >= 10e9 else ("Mid-Cap" if mkt_cap >= 2e9 else "Small-Cap")
+        # A missing 52-week range is not "in the middle of its range". 50.0 here
+        # was an invented number on the screen and in a leader rank.
+        pos_52w = ((price - lo_52) / (hi_52 - lo_52) * 100.0
+                   if (np.isfinite(_num(hi_52)) and np.isfinite(_num(lo_52))
+                       and np.isfinite(_num(price)) and hi_52 > lo_52)
+                   else np.nan)
+        if not np.isfinite(_num(mkt_cap)):
+            # No cap means no size class. Unknown takes the tighter bar, never
+            # the small-cap discount.
+            cap_tier = "Unknown"
+        else:
+            cap_tier = "Large-Cap" if mkt_cap >= 10e9 else ("Mid-Cap" if mkt_cap >= 2e9 else "Small-Cap")
         pe_val = float(pe) if (pe is not None and pd.notna(pe) and float(pe) > 0) else np.nan
         pb_val = float(pb) if (pb is not None and pd.notna(pb) and float(pb) > 0) else np.nan
 
@@ -2325,7 +2419,9 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             owner_eps = np.nan
         owner_yield = round((owner_eps / max(float(price), 0.01)) * 100.0, 2) if np.isfinite(owner_eps) else np.nan
 
-        ev_ebit = np.nan if is_fin_flag else (round(float(np.clip(ev_val / est_ebit, 4.0, 99.0)), 1) if np.isfinite(ev_val) and np.isfinite(est_ebit) and est_ebit > 0 else np.nan)
+        # No cap either way: a tiny EBIT can give a real 300x multiple, and a 99x
+        # cap would print 99.0x as if that were the measurement.
+        ev_ebit = np.nan if is_fin_flag else (round(float(ev_val / est_ebit), 1) if np.isfinite(ev_val) and np.isfinite(est_ebit) and est_ebit > 0 else np.nan)
         fcf_ev_yield = round((1.0 / pe_val) * 100.0, 2) if (is_fin_flag and pe_val < 99 and pe_val > 0) else round((fcf / ev_val) * 100.0, 2)
 
         int_cov = float(sec["interest_cov"]) if pd.notna(sec["interest_cov"]) else np.nan
@@ -2955,8 +3051,9 @@ LEADER_TESTS: list = [
     # drift away from the evidence.
     {"name": "Value + quality trio", "tested": "Piotroski + shareholder yield + low PEG",
      "note": "Piotroski's checks, cash paid to owners, and a low price against earnings. "
-             "One of the strongest results in the search (+4.4 large caps), but weak in "
-             "mid-caps (+1.6). PEG is not computed in this app, so P/E stands in for it.",
+             "One of the strongest results in the search in large caps, but weak in "
+             "mid-caps; the measured spread is on the proof line below, read from "
+             "reports/factor_lab.csv. PEG is not computed in this app, so P/E stands in.",
      "parts": [("_pio", True, "Piotroski"), ("Shareholder Yield %", True, "Shareholder yield %"),
                ("P/E", False, "P/E")]},
     {"name": "Fama-French value", "tested": "book/market",
@@ -3042,8 +3139,9 @@ def app_figures() -> dict:
     """The one headline file: data/figures.json, written by tools/build_figures.py.
 
     Every number the page quotes comes from here, so a caption and a report
-    cannot disagree. An empty dict means the file is missing or stale; the
-    data check fails on that, and the page then says so instead of guessing.
+    cannot disagree. An empty dict means the file is missing or unreadable, and
+    the page then says so instead of guessing. A file that is present but out of
+    date is caught by tools/data_check.py (its figure hashes), not here.
     """
     path = Path(__file__).resolve().parent / "data" / "figures.json"
     try:
@@ -3313,13 +3411,19 @@ def render_whole_record() -> None:
 
     frozen = rec.get("frozen", {})
     if frozen:
+        # A missing number must print as missing. With a 0 default the page said
+        # "+0.0 points a year" as if that had been measured.
+        big, mid = _num(frozen.get("large_cap")), _num(frozen.get("mid_cap"))
+        big_txt = f"{big:+.1f}" if np.isfinite(big) else "—"
+        mid_txt = f"{mid:+.1f}" if np.isfinite(mid) else "—"
         st.markdown(f"#### The frozen method: {frozen.get('method', 'unknown')}")
         st.caption(f"{frozen.get('parts', '')}. Frozen on {frozen.get('date', 'unknown')}. "
-                   f"It adds {frozen.get('large_cap', 0):+.1f} points a year in large caps and "
-                   f"{frozen.get('mid_cap', 0):+.1f} on mid-caps, and beats the average member in "
-                   f"{frozen.get('years_beaten', '?')} years. That is the compounded figure; the "
-                   f"yearly rows below average higher. After six tests the chance it is luck "
-                   f"is p {frozen.get('p_after_six', float('nan')):.2f}.")
+                   f"It adds {big_txt} points a year in large caps and "
+                   f"{mid_txt} on mid-caps, and beats the average member in "
+                   f"{frozen.get('years_beaten', '?')} years. The figure is the gap between the "
+                   f"two compounded yearly returns, so it is smaller than the average of the "
+                   f"yearly rows; each row is a spread, and spreads do not compound. After six "
+                   f"tests the chance it is luck is p {frozen.get('p_after_six', float('nan')):.2f}.")
 
     years = pd.DataFrame(rec.get("years", []))
     if not years.empty:
@@ -3364,9 +3468,9 @@ def render_whole_record() -> None:
     fwd = rec.get("forward", {})
     if fwd:
         st.markdown("#### The forward record")
-        st.caption(f"{fwd.get('buy_alerts', 0)} buy alerts and {fwd.get('sell_alerts', 0)} sell "
-                   f"alerts over {fwd.get('days', 0)} scan day(s). "
-                   f"Finished at 12 months: {fwd.get('finished_12m', 0)}. "
+        st.caption(f"{fwd.get('buy_alerts', '—')} buy alerts and {fwd.get('sell_alerts', '—')} "
+                   f"sell alerts over {fwd.get('days', '—')} scan day(s). "
+                   f"Finished at 12 months: {fwd.get('finished_12m', '—')}. "
                    f"Verdict: {fwd.get('verdict', 'too early')}. The bar was fixed in advance.")
 
     st.markdown("#### What would change our mind")
@@ -3884,6 +3988,9 @@ KEY_NUMBER_FIELDS = [
     ("12-1 momentum", "12-1M Mom %", "%"),
     ("Asset growth", "Asset Gr %", "%"),
     ("Cash conversion", "Cash Conv %", "%"),
+    # Same numerator as the score's accruals test, but divided by the year-end
+    # assets that the panel signal uses, so the label says which one it is.
+    ("Accruals % (year-end assets)", "Accruals %", "%"),
     ("Altman Z", "Altman Z", ""),
     ("Stock pay / operating cash", "SEC SBC %", "%"),
     ("3-year revenue growth", "3Y Revenue Growth %", "%"),
@@ -4456,7 +4563,7 @@ def render_institutional_audit(item_data):
             st.metric("Beneish M-Score", b_str, qe.get('beneish_flag', 'N/A'))
         with qc2:
             d_str = f"{float(d_val):.1f}%" if (d_val is not None and pd.notna(d_val)) else "N/A"
-            st.metric("DuPont 3-Way", d_str, qe.get('dupont_driver', 'Balanced'))
+            st.metric("ROE (DuPont)", d_str, qe.get('dupont_driver', 'N/A'))
         with qc3:
             y_str = f"{float(y_val):.1f}%" if (y_val is not None and pd.notna(y_val)) else "N/A"
             st.metric("Shareholder Yield", y_str, qe.get('yield_rating', 'Moderate'))
@@ -5277,6 +5384,10 @@ def render_test_inspector(subset_df: pd.DataFrame, key_prefix: str):
 # ==============================================================================
 def run_scheduled_headless():
     print(f"[{datetime.datetime.now(datetime.timezone.utc).isoformat()}] Starting scheduled discovery scan...")
+    # A scheduled run is the cheapest place to warm the filing cache: it is not
+    # a page visit, so it can spend the time, and the next page visit finds the
+    # files already saved.
+    print(f"SEC filings: {keep_sec_cache_warm()}.")
     cik_map = load_sec_cik_map()
     candidates, meta_map = discover_market_candidates(max_candidates=1600)
     # The weekday job runs three times a day. Each run takes one third of the
@@ -5396,7 +5507,7 @@ def run_scheduled_headless():
         top_core = df[df["Bucket"] == "Core Quality"].head(3)
         subject_parts.append(f"Stock Genie Daily Digest ({datetime.date.today()})")
         core_lines = [
-            f"• {r['Ticker']}: ${r['Price']:.2f} | Buy Target {_money(r.get('Safe Buy / Stop'))} ({r['Status']}) | Score {r['Composite Score']}"
+            f"• {r['Ticker']}: {_money(r['Price'])} | Buy Target {_money(r.get('Safe Buy / Stop'))} ({r['Status']}) | Score {r['Composite Score']}"
             for _, r in top_core.iterrows()
         ]
         sections.append(
@@ -5709,7 +5820,8 @@ with st.expander("💼 My Real Holdings & Sell-Alert Monitor", expanded=False):
                 st.dataframe(h_df.drop(columns=["_cash_pct"]), width="stretch", hide_index=True)
             if h_sells:
                 nl_h = chr(10)
-                s_body = nl_h.join(f"• {s['Ticker']} (${s['Price']:.2f}) -> {s['Action']}: {s['Reason']}" for s in h_sells)
+                # A missing price must read "N/A" in the email, not "nan".
+                s_body = nl_h.join(f"• {s['Ticker']} ({_money(s['Price'])}) -> {s['Action']}: {s['Reason']}" for s in h_sells)
                 for msg in dispatch_alerts(
                     subject=f"SELL ALERT: {', '.join(s['Ticker'] for s in h_sells)}",
                     body_text=s_body,
@@ -5933,7 +6045,7 @@ if st.button("🚀 Run Full Market Discovery Scan", type="primary"):
         if not buy_hits.empty:
             nl = chr(10)
             lines = [
-                f"{r['Ticker']} (${r['Price']} <= Buy ${r['Safe Buy / Stop']}, Score {r['Composite Score']}/100, {r['Test Record']})"
+                f"{r['Ticker']} ({_money(r['Price'])} <= Buy {_money(r['Safe Buy / Stop'])}, Score {r['Composite Score']}/100, {r['Test Record']})"
                 for _, r in buy_hits.iterrows()
             ]
             sms_txt = "BUY ZONE: " + "; ".join(lines)
@@ -6068,6 +6180,8 @@ if "scan_df" in st.session_state:
     if data_line:
         st.caption(f"**Saved data in the repo** — {data_line}. The daily update refreshes "
                    "these files.")
+    st.caption(f"**SEC filings on disk** — {keep_sec_cache_warm()}. "
+               "The page reads these files; a missing one is fetched once, then kept.")
 
     tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8, tab9, tab10, tab11 = st.tabs([
         "🏆 Top 10",

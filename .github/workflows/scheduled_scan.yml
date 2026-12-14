@@ -1,4 +1,9 @@
 name: Weekday Stock Scanner Alerts
+
+# TURNED OFF 2026-12-14: Tiingo monthly symbol limit is used up. See
+# reports/jobs_off.md. This job also passes TIINGO_API_KEY to the app, so it
+# stays off while the limit is spent. Run it by hand with workflow_dispatch.
+
 on:
   # OFF on purpose, 2026-12-13: the owner is still collecting research data and
   # does not want the free API limits spent on weekday scans yet.
