@@ -5223,7 +5223,11 @@ def buy_zone_rows(window_start, names, facts, raw, rets, last_full, as_of, kinds
             target = known[-1] if known else 0.0
             if kinds.get(t):
                 eps, bvps, roe, growth = v
-                fv = compute_pe_pb_fair_value(price, eps, bvps, roe, growth, kinds[t], target)["fair_val"]
+                # fair_val_core is the median of the P/E and P/B values, the same
+                # number the stock card shows. The weighted blend counted the
+                # analyst target and disagreed with the card by up to 8%.
+                fv = compute_pe_pb_fair_value(price, eps, bvps, roe, growth, kinds[t],
+                                              target)["fair_val_core"]
                 hit = price <= fv * FINANCIAL_MOS and (price <= hi * 0.95 or growth >= 0.08)
             else:
                 # Same rule as the live app: the middle of the values it has.

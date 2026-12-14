@@ -22,7 +22,7 @@ import pandas as pd
 # ==============================================================================
 # Bump this with every change to the score logic. Scans saved under different
 # rules must not be grouped as one method in the track record.
-SCORING_VERSION = "16T-2026.6"
+SCORING_VERSION = "16T-2026.7"
 
 TEST_NAMES = [
     # strategy half (first 6, max 12 points)
@@ -392,8 +392,12 @@ def compute_pe_pb_fair_value(price, eps, bvps, roe, eps_growth, subsector, analy
     # on its own, and fair_value_methods drops a NaN part from the median.
     pe_fair = (norm_eps * target_pe) if norm_eps > 0 else np.nan
     roe_spread = eff_roe - COST_OF_EQUITY if roe_known else np.nan
-    growth_for_pb = max(eps_growth - 0.04, 0.0) if np.isfinite(_num(eps_growth)) else 0.0
-    justified_pb = (float(np.clip(1.0 + max(roe_spread, -0.04) * 10.5 + growth_for_pb * 3.5, 0.85, 3.25))
+    # Justified P/B is (ROE - g) / (cost of equity - g). The old linear proxy
+    # read 1.58 where that formula gives 1.85 at ROE 15% and g 3%, and 2.14
+    # against 3.33 at ROE 20% and g 5%.
+    g_pb = float(np.clip(_num(eps_growth, 0.04), 0.0, 0.15))
+    justified_pb = (float(np.clip((eff_roe - g_pb) / max(COST_OF_EQUITY - g_pb, 1e-6),
+                                  0.85, 3.25))
                     if roe_known else np.nan)
     pb_fair = (bvps * justified_pb) if (bvps > 0 and np.isfinite(justified_pb)) else np.nan
     if bvps > 0 and np.isfinite(pb_fair) and np.isfinite(pe_fair) \
@@ -422,9 +426,14 @@ def compute_pe_pb_fair_value(price, eps, bvps, roe, eps_growth, subsector, analy
                           (bench["analyst_w"], analyst_target)])
     else:
         fair_val = blend([(bench["pe_w"], pe_fair), (bench["pb_w"], pb_fair)])
+    # The card shows the median of the P/E and P/B values, so the buy-zone test
+    # uses the same number. The weighted blend below counted an analyst target
+    # as a 20% vote and put the two callers 7.9% apart on the same inputs.
+    core = [v for v in (pe_fair, pb_fair) if np.isfinite(_num(v))]
+    fair_core = float(np.median(core)) if core else np.nan
     return {"target_pe": round(target_pe, 2), "justified_pb": round(_num(justified_pb), 2),
             "pe_fair": round(_num(pe_fair), 2), "pb_fair": round(_num(pb_fair), 2),
-            "fair_val": round(_num(fair_val), 2)}
+            "fair_val": round(_num(fair_val), 2), "fair_val_core": round(_num(fair_core), 2)}
 
 
 def _financial_eps(f: Fundamentals):
@@ -580,7 +589,10 @@ def fair_value_methods(f: Fundamentals, sector_pe=None) -> dict:
     target = _num(f.analyst_target, 0.0)
     if target > 0:
         rows.append(("Analyst target", target, True, "analyst target"))
-    used_rows = [r for r in rows if r[2] and np.isfinite(_num(r[1])) and _num(r[1]) > 0]
+    # A value under one cent cannot be a fair value. It is arithmetic on a
+    # near-zero EPS, and it printed as "$0.00 fair value, wait 100%" while the
+    # DCF on the same name said $48.
+    used_rows = [r for r in rows if r[2] and np.isfinite(_num(r[1])) and _num(r[1]) > 0.01]
     used = [v for _, v, _, _ in used_rows]
     median = _fv_median(used)
     spread = (round((max(used) - min(used)) / median * 100.0, 1)
@@ -598,7 +610,7 @@ def fair_value_methods(f: Fundamentals, sector_pe=None) -> dict:
                   "Value": (round(float(v), 2)
                             if np.isfinite(_num(v)) and _num(v) > 0 else np.nan),
                   "In median": (("Yes" if use else "No (reference only)")
-                                if (np.isfinite(_num(v)) and _num(v) > 0)
+                                if (np.isfinite(_num(v)) and _num(v) > 0.01)
                                 else "No value")}
                  for m, v, use, _ in rows],
     }
@@ -697,13 +709,14 @@ def _common_tests(f: Fundamentals, ctx: dict) -> dict:
     profitability_known = (np.isfinite(_num(ctx["ni"])) or np.isfinite(_num(f.roe)))
     peg = (pe_val / (eps_g * 100.0)) if (np.isfinite(pe_val) and np.isfinite(eps_g)
                                           and eps_g > 0) else np.nan
-    peg_ok_full = (not np.isfinite(peg)) or peg <= 1.0
-    peg_ok_part = (not np.isfinite(peg)) or peg <= 2.0
+    # A missing PEG used to satisfy both bands: unknown data earned a full pass.
+    peg_ok_full = np.isfinite(peg) and peg <= 1.0
+    peg_ok_part = np.isfinite(peg) and peg <= 2.0
     tests["GARP"] = _tier2(
         prof and eps_g >= 0.12 and np.isfinite(rel_pe) and rel_pe <= 1.25
              and _num(ctx["fcf_conv"]) >= 0.60 and peg_ok_full,
         prof and eps_g >= 0.05 and np.isfinite(rel_pe) and rel_pe <= 1.60 and peg_ok_part,
-        profitability_known and np.isfinite(eps_g) and np.isfinite(rel_pe),
+        profitability_known and np.isfinite(eps_g) and np.isfinite(rel_pe) and np.isfinite(peg),
     )
 
     # --- Buffett Moat: relative returns on capital, self-funded ------------
@@ -758,8 +771,10 @@ def _balance_sheet_test(f: Fundamentals, ctx: dict):
     # An unknown market cap gets the small-cap bar: a missing size must not buy
     # a company an easier solvency test.
     z_req = 3.5 if f.cap_tier in ("Small-Cap", "Unknown") else 3.0
-    if nd <= 0.5 and (not np.isfinite(altman) or altman >= z_req):
+    if nd <= 0.5 and np.isfinite(altman) and altman >= z_req:
         return 2
+    # Low debt with no Altman Z is half the test, not a pass: unknown used to
+    # earn the full 2 points.
     if nd <= 2.0:
         return 1
     return 0
@@ -842,8 +857,11 @@ def _value_quality_test(f: Fundamentals):
     checks = []
     pb = f.pb_val()
     bm = (1.0 / pb) if (np.isfinite(pb) and pb > 0) else np.nan
-    if np.isfinite(bm):
-        checks.append(2 if bm >= 0.67 else (1 if bm >= 0.33 else 0))
+    if np.isfinite(pb) and pb > 0:
+        # Same P/B bands the card's P/B row uses (2 points at 1.5 or less). The
+        # 0.67 B/M cut was a rounded 1/1.5 and disagreed with that row between
+        # P/B 1.4925 and 1.500.
+        checks.append(2 if pb <= 1.5 else (1 if pb <= 3.0 else 0))
     mc, debt, cash, ebit = (_num(f.market_cap), _num(f.total_debt),
                             _num(f.total_cash), _num(f.ebit))
     ev = mc + (debt if np.isfinite(debt) else 0.0) - (cash if np.isfinite(cash) else 0.0)
@@ -1158,10 +1176,14 @@ def _check() -> int:
     same("unknown -> None", _piotroski_test(fund(f_score=np.nan)), None)
 
     print("Balance sheet (net debt / EBITDA, Altman Z)")
+    # These two cases never set altman_z: they passed on the old rule that a
+    # missing Z earned the full 2 points. Set it, and add the unknown case.
     same("0.4x and Z 3.5 (large) -> 2",
-         _balance_sheet_test(fund(cap_tier="Large-Cap"), {"nd_ebitda": 0.4}), 2)
+         _balance_sheet_test(fund(cap_tier="Large-Cap", altman_z=3.5), {"nd_ebitda": 0.4}), 2)
     same("0.4x and Z 3.5 (small) -> 2",
-         _balance_sheet_test(fund(cap_tier="Small-Cap"), {"nd_ebitda": 0.4}), 2)
+         _balance_sheet_test(fund(cap_tier="Small-Cap", altman_z=3.5), {"nd_ebitda": 0.4}), 2)
+    same("0.4x and no Z -> 1 (half known)",
+         _balance_sheet_test(fund(cap_tier="Large-Cap"), {"nd_ebitda": 0.4}), 1)
     same("0.4x and Z 3.2 (small) -> 1",
          _balance_sheet_test(fund(cap_tier="Small-Cap", altman_z=3.2), {"nd_ebitda": 0.4}), 1)
     same("1.5x -> 1", _balance_sheet_test(fund(), {"nd_ebitda": 1.5}), 1)
@@ -1246,15 +1268,17 @@ def _check() -> int:
     print("Bank fair value, worked by hand")
     # EPS 2, book 20, ROE 12%, no growth, Banking & Custody row:
     # target P/E = 11.5 + 0 - 0.84 = 10.66 -> P/E value 21.32;
-    # justified P/B = 1 + (12% - 9.5%) x 10.5 = 1.2625 -> P/B value 25.25;
-    # no analyst target, so the two models weigh 0.40 and 0.40 -> 23.285.
+    # justified P/B = (ROE - g) / (cost of equity - g) = 12% / 9.5% = 1.2632
+    # -> P/B value 25.26; no analyst target, so the blend is the weighted mean
+    # and the card's median of the two is (21.32 + 25.26) / 2 = 23.29.
     bank = compute_pe_pb_fair_value(40.0, 2.0, 20.0, 0.12, 0.0,
                                     "Banking & Custody", 0.0)
     same("target P/E", bank["target_pe"], 10.66, 1e-9)
     same("P/E value", bank["pe_fair"], 21.32, 1e-9)
     same("justified P/B", bank["justified_pb"], 1.26, 1e-9)
-    same("P/B value", bank["pb_fair"], 25.25, 1e-9)
-    same("fair value", bank["fair_val"], 23.285, 0.01)
+    same("P/B value", bank["pb_fair"], 25.26, 1e-9)
+    same("fair value", bank["fair_val"], 23.29, 0.01)
+    same("card fair value (median of the two models)", bank["fair_val_core"], 23.29, 0.01)
 
     print("Financial EPS and normalised ROE")
     fe = _financial_eps(fund(price=40.0, eps_ttm=5.0, eps_fwd=5.0,
