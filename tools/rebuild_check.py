@@ -13,6 +13,7 @@ rows both hold and prints:
 Usage:
     python3 tools/rebuild_check.py /tmp/panel_test.csv
 """
+import argparse
 import sys
 from pathlib import Path
 
@@ -49,7 +50,16 @@ def frozen_spread(d: pd.DataFrame, floor: int | None = None) -> dict | None:
 
 
 def main() -> None:
-    new_path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("/tmp/panel_test.csv")
+    # The default was /tmp/panel_test.csv, a scratch file that only existed on
+    # the day this tool was written, so the tool crashed on every later run.
+    # The old frames panel is the useful comparison and it is in the repo.
+    ap = argparse.ArgumentParser()
+    ap.add_argument("panel", nargs="?", default="",
+                    help="the new panel; default data/panel_frames.csv")
+    args = ap.parse_args()
+    new_path = Path(args.panel) if args.panel else ROOT / "data" / "panel_frames.csv"
+    if not new_path.exists():
+        raise SystemExit(f"no panel at {new_path}: give a path")
     old = pd.read_csv(OLD)
     new = pd.read_csv(new_path)
     old["ticker"] = old["ticker"].str.upper()

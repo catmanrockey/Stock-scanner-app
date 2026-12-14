@@ -14,7 +14,7 @@ point-in-time fundamentals and prices for companies that have left the index.
 - **Fundamentals.** 1,524 cached SEC companyfacts files, a 5.0M-row facts extract
   from the public ZipLime dataset, and an annual statements table. Every fact
   carries the date it was filed, and a row uses only facts filed by its cut date.
-- **Panel.** 6,880 company-years for 669 S&P 500 names, 2010-2025, in
+- **Panel.** 6,776 company-years for 669 S&P 500 names, 2010-2025, in
   `data/panel.csv`. Each row records which source supplied each field. A second
   panel holds 2,571 rows for 427 S&P 400 names.
 - **Prices.** 834 of 881 S&P 500 tickers have a daily price file in `cache/`.
@@ -26,9 +26,9 @@ point-in-time fundamentals and prices for companies that have left the index.
 ## What we still need, in order of value
 
 1. **Daily prices for the 31 S&P 500 names with no price file at all.** 212 of
-   the 881 members have no panel row in total, and 131 of those could hold one
-   with a price file; `reports/missing_prices.md` gives each one with its reason.
-   Any free source, any format.
+   the 881 members have no panel row in total, and a full price window would let
+   many of them hold one; `reports/missing_prices.md` gives each one with its
+   reason. Any free source, any format.
 2. **A correct SEC CIK for 57 membership rows that point at a number the SEC does
    not know.** A name match is needed, not a ticker match, because a ticker can
    be reused. `cache/cik_fill_new.csv` shows the 13 that were solved this way.

@@ -1,6 +1,6 @@
 # What we hold, and who wrote it
 
-Written 2026-12-14 02:07 UTC by `tools/source_inventory.py`. Offline: it reads the folders and downloads nothing.
+Written 2026-12-14 03:40 UTC by `tools/source_inventory.py`. Offline: it reads the folders and downloads nothing.
 
 `cache/` holds 8,119 files, 6.7 GB. `data/` holds 22 files, 33.8 MB.
 
@@ -32,7 +32,7 @@ A group is named by a file pattern, so a new file lands in a known place. "Stale
 | Source | Files | Size | Oldest file | Newest file | Stale after |
 |---|---|---|---|---|---|
 | data: membership | 6 | 682.8 KB | 2026-12-13 | 2026-12-14 | 1 day(s) |
-| data: record | 3 | 10.3 KB | 2026-12-14 | 2026-12-14 | never |
+| data: record | 3 | 10.2 KB | 2026-12-14 | 2026-12-14 | never |
 | data: panel | 3 | 6.1 MB | 2026-12-13 | 2026-12-14 | never |
 | data: state | 2 | 588 B | 2026-12-12 | 2026-12-12 | never |
 | data: factors | 2 | 60.9 KB | 2026-12-12 | 2026-12-14 | never |

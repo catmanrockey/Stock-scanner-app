@@ -1263,15 +1263,17 @@ def fetch_sec_xbrl_metrics(ticker: str, cik: str, mkt_cap: float = np.nan) -> di
         if eq_s:
             out["sec_equity"] = float(eq_s[-1])
 
-        da_s = latest_annual_series(["DepreciationDepletionAndAmortization", "DepreciationAndAmortization"], 1)
+        da_s = latest_annual_series(["DepreciationDepletionAndAmortization", "DepreciationAndAmortization",
+                                     "DepreciationAmortizationAndAccretionNet"], 1)
         capex_s = latest_annual_series(["PaymentsToAcquirePropertyPlantAndEquipment"], 1)
-        if ni_s and shares and shares[-1] > 0 and capex_s:
+        if ni_s and shares and shares[-1] > 0 and capex_s and da_s:
             # Owner earnings: profit plus the non-cash charge minus every capital
             # dollar. The old code charged 72% of capex, a factor with no source;
             # charging all of it is the conservative reading. Without a capex
             # figure the number stays empty and the caller can use FCF instead.
-            da_v = da_s[-1] if da_s else 0.0
-            out["owner_eps"] = round((ni_s[-1] + da_v - abs(capex_s[-1])) / shares[-1], 2)
+            # The charge is required too: a missing D&A used to count as zero,
+            # which quietly understated owner earnings instead of leaving a gap.
+            out["owner_eps"] = round((ni_s[-1] + da_s[-1] - abs(capex_s[-1])) / shares[-1], 2)
 
         debt_s = latest_annual_series(["LongTermDebtNoncurrent", "LongTermDebt", "DebtAndCapitalLeaseObligations"], 3)
         cash_s = latest_annual_series(["CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsAndShortTermInvestments"], 3)
@@ -1821,7 +1823,12 @@ def quality_v2(us_gaap: dict, as_of: str) -> dict:
         (ocf > ni) if (np.isfinite(ocf) and np.isfinite(ni)) else None,
         (lev < lev1) if (np.isfinite(lev) and np.isfinite(lev1)) else None,
         (cr > cr1) if (np.isfinite(cr) and np.isfinite(cr1)) else None,
-        (sh <= sh1 * 1.001) if (np.isfinite(sh) and np.isfinite(sh1) and sh1 > 0) else None,
+        # Strict, with no 0.1% slack: Piotroski's test is "no new equity
+        # issued". compute_piotroski_f above lost the same slack in this round,
+        # and the record's f_score never had it, so the two paths in this file
+        # and the backtest now apply one rule. A real small issue used to pass
+        # in the quality score only.
+        (sh <= sh1) if (np.isfinite(sh) and np.isfinite(sh1) and sh1 > 0) else None,
         (gm > gm1) if (np.isfinite(gm) and np.isfinite(gm1)) else None,
         (turn > turn1) if (np.isfinite(turn) and np.isfinite(turn1)) else None,
     ]
@@ -2488,8 +2495,17 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             "Owner Earnings / Sh": (oe_pts, f"${owner_eps:.2f} ({owner_yield:.1f}%)" if np.isfinite(owner_eps) else "N/A", "Attractive Yield" if oe_pts == 1 else ("Full Multiple" if oe_pts == 0 and np.isfinite(owner_eps) else ("Negative Cash" if np.isfinite(owner_eps) else "Insufficient Data"))),
             ("Earnings Yield vs 10Y" if is_fin_flag else "EV / EBIT & FCF Yield"): (ev_pts, f"EY {fcf_ev_yield:.1f}% vs {rf_pct:.1f}%" if is_fin_flag else f"{ev_ebit:.1f}x · FCF/EV {fcf_ev_yield:.1f}%" if pd.notna(ev_ebit) else f"FCF/EV {fcf_ev_yield:.1f}%", "Cheap vs EV" if ev_pts == 1 else (("Fair EV" if np.isfinite(fcf_ev_yield) else "Insufficient Data") if ev_pts == 0 else "Rich vs Bonds")),
             "Interest Cov. & Leverage": (cov_pts, f"D/E {de_txt} · Cov {int_cov:.1f}x" if is_fin_flag and np.isfinite(int_cov) else (f"D/E {de_txt} · Cov N/A" if is_fin_flag else (f"ND/EB {nd_ebitda_val:.1f}x · Cov {int_cov:.1f}x" if np.isfinite(nd_ebitda_val) and np.isfinite(int_cov) else "Leverage / Coverage N/A")), "Strained" if debt_danger else ("Verified" if debt_ok else "Insufficient Data")),
-            "12-1M Price Momentum": (mom_pts, f"{mom_12_1m:+.1f}%", "Positive Trend" if mom_pts == 1 else ("Consolidating" if mom_pts == 0 else "Downtrend Trap")),
-            "Asset Discipline (CMA)": (cma_pts, f"{asset_growth_pct:+.1f}%/yr", "Disciplined" if cma_pts == 1 else ("Moderate" if cma_pts == 0 else "Empire Building")),
+            # A missing momentum or asset-growth figure used to print "+nan%"
+            # and take the neutral badge, which reads as a measured result: a
+            # name with no price history showed "Consolidating". It says N/A and
+            # "Insufficient Data" now, and the points stay 0 so the total is
+            # unchanged (a missing signal must neither help nor hurt).
+            "12-1M Price Momentum": (mom_pts, f"{mom_12_1m:+.1f}%" if np.isfinite(mom_12_1m) else "N/A",
+                                     "Insufficient Data" if not np.isfinite(mom_12_1m) else
+                                     ("Positive Trend" if mom_pts == 1 else ("Consolidating" if mom_pts == 0 else "Downtrend Trap"))),
+            "Asset Discipline (CMA)": (cma_pts, f"{asset_growth_pct:+.1f}%/yr" if np.isfinite(asset_growth_pct) else "N/A",
+                                       "Insufficient Data" if not np.isfinite(asset_growth_pct) else
+                                       ("Disciplined" if cma_pts == 1 else ("Moderate" if cma_pts == 0 else "Empire Building"))),
             "Accounting & Accruals": (acc_pts, f"{acc_flag} (Accr {accruals_pct:+.1f}%)" if np.isfinite(accruals_pct) else acc_flag, acc_flag),
         }
 

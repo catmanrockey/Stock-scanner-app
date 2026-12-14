@@ -9,6 +9,14 @@ Rows repaired: **0**. Rows left: **40**.
 
 ## Left alone
 
+> **Read this table with the date in mind.** It is the list the fixer left
+> after its first pass. Since then 24 of these rows were matched (the table is
+> in `data/holding_cik_map.csv`) and `tools/build_panel.py` reads that map, so
+> 19 of the 24 names now build a panel row: AET, AKS, COV, CXO, DAY, DISCK, FDO,
+> FRX, GGP, GPS, JDSU, MJN, MRO, NAVI, NLSN, RTN, TWX, WBA, WFM. Five still do
+> not: CBE, DISCA, JNY, SLE, TYC. A reason below names the first pass, not
+> tonight's state.
+
 | Ticker | CIK | Name | Why |
 |---|---|---|---|
 | ABS | 1284719 | ALBERTSONS INC | not a holding company |

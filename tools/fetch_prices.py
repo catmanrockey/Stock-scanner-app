@@ -83,4 +83,9 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    import sys as _sys
+    # --help used to start a full Yahoo fetch.
+    if any(a in ("-h", "--help") for a in _sys.argv[1:]):
+        print(__doc__ or "this tool takes no options")
+        raise SystemExit(0)
     main()

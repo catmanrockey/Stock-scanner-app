@@ -1285,4 +1285,9 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    # A typed --help must not run the whole check and rewrite the report a
+    # workflow gates on. Round 3 found that it did.
+    if any(a in ("-h", "--help") for a in sys.argv[1:]):
+        print(__doc__ or "this tool takes no options")
+        raise SystemExit(0)
     sys.exit(main())

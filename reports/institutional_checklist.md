@@ -10,13 +10,13 @@ their research code, so this is a comparison of method, not of private systems.
 | # | Item | Size | Why it matters |
 |---|---|---|---|
 | 1 | Names with no price file | 31 | Their rows are missing from the panel, which flatters delisted names |
-| 2 | Members with no panel row, any reason | 150 | 42 have a price series that stops early; 27 have no annual assets, net income and shares in the filing |
+| 2 | Members with no panel row, any reason | 212 | 42 are still on the list today; 42 more have a price series that stops early; 27 have no annual assets, net income and shares in the filing |
 | 3 | Undated membership ends | 18 rows carry the build-day date | The list keeps one company twice and counts 524 members in 2019 |
 | 4 | Second membership spells | AA, ALK, AIV and others | The file holds the first spell only, so a name that rejoined looks gone |
-| 5 | Delisting returns | all 150 | A row is dropped instead of charged a delisting loss. CRSP work uses -30% (NYSE/Amex) and -55% (Nasdaq) when the true return is missing |
+| 5 | Delisting returns | all 212 | A row is dropped instead of charged a delisting loss. CRSP work uses -30% (NYSE/Amex) and -55% (Nasdaq) when the true return is missing |
 | 6 | Restatement vintages | whole facts layer | We keep one value per tag with its filing date. A vendor keeps initial, final and restated values |
 | 7 | Liquidity filter | none | No market-cap, dollar-volume or price floor before a name enters the fifth |
-| 8 | Cost model | fixed 20 bp a side | AQR's live momentum cost 6.4 bp for US large cap and 18.3 bp for US small cap; costs also grow with order size |
+| 8 | Cost model | fixed 10 bp a side | AQR's live momentum cost 6.4 bp for US large cap and 18.3 bp for US small cap; costs also grow with order size |
 | 9 | Short side and borrow | none | The app is long-only, so borrow fees and recalls do not apply yet |
 | 10 | S&P 600 panel | built, thin (3,265 rows, 414 names) | The mix loses 0.9 pts there, so the S&P 500 edge does not carry over. 629 of 1,685 spells have a CIK |
 | 11 | Live scan | 1 old saved scan | The frozen method is scored on one file with no Accruals column |
@@ -27,13 +27,13 @@ record, or the panel reasons.
 
 Three of them are measured now, in `reports/sensitivity.md`:
 
-- **Cost (item 8).** The gap runs from +2.6 pts at no cost to +2.1 pts at 60 bp
+- **Cost (item 8).** The gap runs from +3.3 pts at no cost to +2.8 pts at 60 bp
 a side. It stays positive. At AQR's measured large-cap rate it barely moves.
-- **Size (item 7, partly).** A $500m floor keeps +2.4 pts, a $2bn floor keeps
-+2.4 pts against +2.5 for all names. The result is not built on small names.
+- **Size (item 7, partly).** A $500m floor keeps +2.9 pts, a $2bn floor keeps
++2.9 pts against +3.2 for all names. The result is not built on small names.
 A dollar-volume floor cannot be tested: the Yahoo files hold no volume.
 - **Delisting (item 5).** Put the names that left back into the member average at
-0% and the gap is +3.1 pts; at -30% it is +4.3 pts. So the published +2.5 pts is
+0% and the gap is +3.8 pts; at -30% it is +5.0 pts. So the published +3.2 pts is
 the low end, not the high end. The range is the honest answer until a paid
 archive supplies the real delisting returns.
 
@@ -50,7 +50,7 @@ archive supplies the real delisting returns.
 | **Liquidity and capacity** | Dollar-volume floor, participation limit, stress case | None | **Under par** |
 | **Shorting** | Dated borrow, fees, quantity | Not modelled, long-only | **Not applicable yet** |
 | **Code and tests** | Production pipelines, CI, monitoring | One `data_check` with 50 pass, 4 warn and 0 fail; the app draws headless in it; every panel row records its sources | **At par for a small shop**: a check that cannot pass blind, and a build that stops on a bad balance sheet |
-| **Data scale** | Millions of securities, decades, many fields | 1,524 cached filings, 1,523 price files, 6,880 rows | **Far under par**, by cost, not by choice |
+| **Data scale** | Millions of securities, decades, many fields | 3,920 cached filings, 1,951 price files, 6,776 rows | **Far under par**, by cost, not by choice |
 
 ## Part 3: the verdict
 
@@ -67,4 +67,4 @@ archive supplies the real delisting returns.
 The standard to hold is not "look like a hedge fund". It is: make every
 timestamp, universe decision, delisting choice, trial and cost assumption
 visible, then show how much the answer moves when they get worse. Items 5, 7 and
-8 are the next three tests to run, because each moves the +2.5 points figure.
+8 are the next three tests to run, because each moves the +3.2 points figure.
