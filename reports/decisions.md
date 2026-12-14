@@ -48,9 +48,17 @@ Source: `reports/factor_lab.csv`, `reports/preset_methods.md`,
 253 pairs, 1,771 triples, the all-in mix, 14 presets), 63 subset mixes, and 1,200
 random weight mixes. The grid corrects each family by its own size (23, 253,
 1,771, 1, 14), so a "corrected p" from the one-row all-in family is not corrected
-at all. Corrected across the whole grid, the smallest p is **0.311** (earnings
-yield + low net operating assets + free cash flow/assets). That is far
-above 0.05. A larger search finds a bigger number, not a better method.
+at all. Corrected within its family, the smallest p is **0.131** (low net
+operating assets + low share issuance + free cash flow/assets, raw p 7.4e-5 in
+the 1,771-row triple family). Corrected across all 2,062 grid rows it is
+**0.153**. Either way it is far above 0.05. A larger search finds a bigger
+number, not a better method.
+
+> **Correction, 2026-12-14.** This paragraph said 0.311 for "earnings yield +
+> low net operating assets + free cash flow/assets". 0.311 is the raw p of
+> "Quality minus Junk (AQR): profit, safety", a published preset, and the named
+> method was not the smallest. The two figures above come from
+> `reports/factor_lab.csv`.
 
 `tools/method_search.py` and `tools/factor_lab.py` now stop and exit with code 2
 while this file exists. Use `--force` only to re-check a result, not to hunt.

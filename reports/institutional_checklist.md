@@ -13,7 +13,7 @@ private systems.
 | # | Item | Size | Why it matters |
 |---|---|---|---|
 | 1 | Members with no row because they have no price file | 31 (47 of the 881 members have no price file at all) | Their rows are missing from the panel, which flatters delisted names |
-| 2 | Members with no panel row, any reason | 212 | 42 are still on the list today; 42 more have a price series that stops early; 27 have no annual assets, net income and shares in the filing |
+| 2 | Members with no panel row, any reason | 212 | 42 are still on the list today. `reports/missing_prices.md` gives the reason for 131 of the 212: 42 price window ends early, 31 no price file, 28 no annual assets/net income/shares, 14 usable-looking, 6 no CIK, 5 under 3 years, 5 no cached filing. The two pages count different sets, so the table does not add to 212. |
 | 3 | Undated membership ends | 18 rows carry the build-day date | The list keeps one company twice and counts 524 members in 2019 |
 | 4 | Second membership spells | AA, ALK, AIV and others | The file holds the first spell only, so a name that rejoined looks gone |
 | 5 | Delisting returns | all 212 | A row is dropped instead of charged a delisting loss. CRSP work uses -30% (NYSE/Amex) and -55% (Nasdaq) when the true return is missing |
@@ -53,7 +53,7 @@ archive supplies the real delisting returns.
 | **Liquidity and capacity** | Dollar-volume floor, participation limit, stress case | None | **Under par** |
 | **Shorting** | Dated borrow, fees, quantity | Not modelled, long-only | **Not applicable yet** |
 | **Code and tests** | Production pipelines, CI, monitoring | One `data_check` with 51 pass, 4 warn and 0 fail; the app draws headless in it; every panel row records its sources | **At par for a small shop**: a check that cannot pass blind, and a build that stops on a bad balance sheet |
-| **Data scale** | Millions of securities, decades, many fields | 3,920 cached filings, 2,619 price files, 6,776 rows | **Far under par**, by cost, not by choice |
+| **Data scale** | Millions of securities, decades, many fields | 3,920 cached filings, 2,625 price files, 6,776 rows | **Far under par**, by cost, not by choice |
 
 ## Part 3: the verdict
 

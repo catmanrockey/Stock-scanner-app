@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-14 05:30. 51 pass, 4 warn, 0 fail.
+Run 2026-12-14 05:36. 51 pass, 4 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -57,5 +57,5 @@ Run 2026-12-14 05:30. 51 pass, 4 warn, 0 fail.
 | math | PASS | search: method_search_check: PASS (0 failed) |
 | math | PASS | factor lab: factor_lab_check: PASS |
 | page | PASS | cold page and a saved scan both draw; 441 draws, 11 tabs |
-| figures | PASS | 40 headline numbers match their sources, from 11 files |
+| figures | PASS | 40 headline numbers match their sources, from 11 files (figure file rebuilt, hashes refreshed) |
 | figures doc | PASS | 40 keys in both the JSON and figures.md |
