@@ -164,80 +164,6 @@ def _swallowed_lines() -> list[str]:
     return [f"{where} x{n}: {msg}" for where, (msg, n) in _SWALLOWED["places"].items()]
 
 
-# ==============================================================================
-# THE SCAN HISTORY IN GITHUB
-# ==============================================================================
-# Streamlit Cloud clears the app's disk on a restart, so a scan saved there is
-# lost. With a GITHUB_TOKEN secret the app copies each save into the repo and
-# reads it back at the next start. Without the secret nothing runs, and the page
-# says the history is on the disk only. The token is read from Streamlit secrets
-# on the host; it is never written to a file, a log or the page.
-_HISTORY_RESTORE = {"done": False, "note": ""}
-
-
-def history_settings():
-    """Where the history goes, from the secrets. Settings is off without a token."""
-    store = _helper("github_store")
-    if store is None:
-        return None
-    return store.Settings(
-        token=get_secret_default("GITHUB_TOKEN", "").strip(),
-        repo=get_secret_default("GITHUB_REPO", "catmanrockey/Stock-scanner-app").strip(),
-        branch=get_secret_default("GITHUB_BRANCH", "main").strip() or "main",
-    )
-
-
-def push_scan_to_history(auto: dict) -> str:
-    """Copy one saved scan into the repo. Returns one sentence for the page."""
-    cfg = history_settings()
-    if cfg is None:
-        return "The history module did not load, so this scan is on the app's disk only."
-    if not cfg.on:
-        return ("No GITHUB_TOKEN secret is set, so this scan is kept on the app's disk only, "
-                "and a reboot clears it. The download button keeps a copy.")
-    store = _helper("github_store")
-    files = [Path(p) for p in (auto.get("path"),) if p]
-    try:
-        written = store.push_scan_history(cfg, SCAN_LOG, CACHE_DIR / "scans", files)
-    except Exception as exc:
-        _swallow("push_scan_to_history", exc)
-        return ("The copy to GitHub did not finish, so this scan is on the app's disk only. "
-                "The download button keeps a copy.")
-    if not written:
-        return "GitHub already had this scan, so nothing was written again."
-    return (f"Copied to GitHub ({len(written)} file{'s' if len(written) != 1 else ''}), "
-            "so a reboot cannot lose it.")
-
-
-def restore_history_once() -> str:
-    """Bring the saved history back from the repo, once per process."""
-    if _HISTORY_RESTORE["done"]:
-        return str(_HISTORY_RESTORE["note"])
-    _HISTORY_RESTORE["done"] = True
-    cfg = history_settings()
-    if cfg is None or not cfg.on:
-        return ""
-    store = _helper("github_store")
-    try:
-        got = store.restore_scan_history(cfg, SCAN_LOG, CACHE_DIR / "scans")
-    except Exception as exc:
-        _swallow("restore_history_once", exc)
-        _HISTORY_RESTORE["note"] = ("The saved history did not come back from GitHub this time; "
-                                    "the page works from what is on this host.")
-        return str(_HISTORY_RESTORE["note"])
-    bits = []
-    if got.get("log"):
-        bits.append("the scan log")
-    if got.get("scans"):
-        bits.append(f"{got['scans']} full scans")
-    note = ("History restored from GitHub: " + " and ".join(bits) + ".") if bits \
-        else "History in GitHub: nothing needed restoring on this start."
-    if got.get("left"):
-        note += f" {got['left']} older scans stay in the repo."
-    _HISTORY_RESTORE["note"] = note
-    return note
-
-
 # 1. PAGE CONFIG & MOBILE STYLING
 # ==============================================================================
 LOGO_SVG = (
@@ -6422,15 +6348,13 @@ if st.button("🚀 Run Full Market Discovery Scan", type="primary"):
         log_scan(df)
         # Save without a button press. The log keeps one row a name and day; the
         # archive keeps every number the screen saw, so a later check can read it.
-        auto = {"log": SCAN_LOG.name, "file": "", "path": "", "names": len(df)}
+        auto = {"log": SCAN_LOG.name, "file": "", "names": len(df)}
         try:
             archive = _helper("scan_archive")
             if archive is not None:
-                kept = archive.save_scan(df, slot="scan")
-                auto["file"], auto["path"] = kept.name, str(kept)
+                auto["file"] = archive.save_scan(df, slot="scan").name
         except Exception as exc:
             _swallow("auto_save_scan", exc)
-        auto["note"] = push_scan_to_history(auto)
         st.session_state["auto_saved"] = auto
         top10 = build_top10_portfolio(df, budget)
         st.session_state["scan_df"] = df
@@ -6581,9 +6505,6 @@ if "scan_df" in st.session_state:
                    "these files.")
     st.caption(f"**SEC filings on disk** — {keep_sec_cache_warm()}. "
                "The page reads these files; a missing one is fetched once, then kept.")
-    hist_note = restore_history_once()
-    if hist_note:
-        st.caption(f"**Scan history** — {hist_note}")
 
     tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8, tab9, tab10, tab11 = st.tabs([
         "🏆 Top 10",
@@ -6829,8 +6750,6 @@ if "scan_df" in st.session_state:
                        f"{auto.get('log', 'scan_log.csv')}"
                        + (f", and the full run as {auto['file']}" if auto.get("file") else "")
                        + ". No button press was needed.")
-            if auto.get("note"):
-                st.caption(auto["note"])
             try:
                 st.download_button("⬇️ Keep a copy of the scan log",
                                    data=SCAN_LOG.read_bytes(),
@@ -6839,19 +6758,7 @@ if "scan_df" in st.session_state:
             except OSError as exc:
                 _swallow("scan_log_download", exc)
             st.caption("Streamlit Cloud clears the app's disk when the app reboots. Download this "
-                       "file to keep the record, or turn on the GitHub copy below.")
-        with st.expander("♻️ Keep the history when the app reboots", expanded=False):
-            st.markdown(
-                "1. Make a fine-grained token on GitHub: Settings -> Developer settings -> "
-                "Personal access tokens -> Fine-grained tokens. Give it **Contents: read and "
-                "write** on this one repository.\n"
-                "2. In Streamlit Cloud open your app, then Settings -> Secrets, and add a line: "
-                "`GITHUB_TOKEN = \"github_pat_...\"`\n"
-                "3. Reboot the app. Each scan is then copied into the repo folder `history/`, "
-                "and it comes back on the next start."
-            )
-            st.caption("The history is stored in your own repo. It holds tickers, scores and "
-                       "prices, not account data. Anyone who can read the repo can read it.")
+                       "file to keep the record, or copy it to your own storage.")
         st.caption("Compare past scan buy/sell prices against current market data to verify valuation accuracy.")
         c_save, c_ref = st.columns([1, 1])
         with c_save:

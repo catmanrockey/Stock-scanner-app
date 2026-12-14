@@ -125,101 +125,6 @@ def file_hash(path: Path) -> str:
     return hashlib.sha1(path.read_bytes()).hexdigest()
 
 
-def check_history_store() -> None:
-    """The rules for copying the scan history to GitHub, with no network.
-
-    Streamlit Cloud clears the app's disk on a restart, so the copy to the repo
-    is the only thing that keeps the history. The rules that matter are tested
-    here against a stand-in for the GitHub API: one push writes the log, the
-    index and the new scan; a second push does not write the same scan again;
-    a restore brings back only what is missing on disk; and no token means off.
-    """
-    import base64
-    import importlib.util
-    import tempfile
-    from types import SimpleNamespace
-
-    spec = importlib.util.spec_from_file_location("github_store", ROOT / "tools" / "github_store.py")
-    store = importlib.util.module_from_spec(spec)
-    # A dataclass resolves its own fields through sys.modules, so the module must
-    # be registered under its name before it runs.
-    sys.modules["github_store"] = store
-    spec.loader.exec_module(store)
-
-    files: dict[str, bytes] = {}
-
-    def fake_get(url, headers=None, params=None, timeout=None):
-        name = url.split("/contents/", 1)[1].strip("/")
-        if name in files:
-            return SimpleNamespace(status_code=200, text="", json=lambda: {
-                "content": base64.b64encode(files[name]).decode(), "sha": "sha1"})
-        if any(k.startswith(name + "/") for k in files):
-            return SimpleNamespace(status_code=200, text="", json=lambda: [
-                {"name": k.rsplit("/", 1)[1], "path": k, "type": "file",
-                 "size": len(v), "sha": "sha1"} for k, v in files.items()
-                if k.startswith(name + "/")])
-        return SimpleNamespace(status_code=404, text="", json=lambda: None)
-
-    def fake_put(url, headers=None, json=None, timeout=None):
-        name = url.split("/contents/", 1)[1].strip("/")
-        files[name] = base64.b64decode(json["content"])
-        return SimpleNamespace(status_code=201, text="", json=lambda: {})
-
-    real_get, real_put = store.requests.get, store.requests.put
-    checks = []
-    try:
-        store.requests.get, store.requests.put = fake_get, fake_put
-        off = store.Settings()
-        checks.append(("no token means off", off.on, False))
-        checks.append(("no token writes nothing", store.push_scan_history(off, Path("x"), Path("y"), []), []))
-        checks.append(("no token restores nothing",
-                       store.restore_scan_history(off, Path("x"), Path("y")), {"log": False, "scans": 0, "left": 0}))
-
-        cfg = store.Settings(token="t", repo="a/b", branch="main")
-        with tempfile.TemporaryDirectory() as tmp:
-            base = Path(tmp)
-            scans = base / "scans"
-            scans.mkdir()
-            log = base / "scan_log.csv"
-            log.write_text("Date,Ticker\n2026-12-14,AAPL\n")
-            (scans / "index.csv").write_text("slot,names\nscan,1\n")
-            gz = scans / "2026-12-14_175831_scan.csv.gz"
-            gz.write_bytes(b"fake-gzip-body")
-
-            first = store.push_scan_history(cfg, log, scans, [gz])
-            checks.append(("first push writes three files", sorted(first),
-                           ["history/scan_log.csv", "history/scans/2026-12-14_175831_scan.csv.gz",
-                            "history/scans/index.csv"]))
-            checks.append(("the body arrived whole", files.get("history/scans/" + gz.name), b"fake-gzip-body"))
-
-            before = dict(files)
-            second = store.push_scan_history(cfg, log, scans, [gz])
-            checks.append(("a second push does not rewrite the scan",
-                           (len(second), files["history/scans/" + gz.name] == before["history/scans/" + gz.name]),
-                           (2, True)))
-
-            # A restart: the app's disk is empty again.
-            log.unlink()
-            (scans / "index.csv").unlink()
-            gz.unlink()
-            got = store.restore_scan_history(cfg, log, scans)
-            checks.append(("restore brings back the log", (got["log"], log.exists()), (True, True)))
-            checks.append(("restore brings back the scan", (got["scans"], gz.exists()), (1, True)))
-            checks.append(("restore brings back the index", (scans / "index.csv").exists(), True))
-            after = store.restore_scan_history(cfg, log, scans)
-            checks.append(("a second restore does nothing", (after["log"], after["scans"]), (False, 0)))
-    finally:
-        store.requests.get, store.requests.put = real_get, real_put
-
-    bad = [(what, g, w) for what, g, w in checks if g != w]
-    if bad:
-        what, got_v, want = bad[0]
-        add("history", "FAIL", f"{what}: got {got_v!r}, expected {want!r}")
-        return
-    add("history", "PASS", f"{len(checks)} rules hold with a stand-in API "
-                            "(no token is off, push once, restore after a restart)")
-
-
 def check_segments() -> None:
     """The rules for reading a 10-K segment note, on documents built to trap them.
 
@@ -1364,7 +1269,6 @@ def main() -> None:
 
     # ------------------------------------------------------------ one figure file
     check_segments()
-    check_history_store()
     check_figures()
     check_figures_doc()
 
