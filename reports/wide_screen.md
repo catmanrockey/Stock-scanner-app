@@ -7,13 +7,13 @@ Stooq archive has been imported. No key is used.
 
 | Column | Rows with a value | Share |
 | --- | --- | --- |
-| last close (`price`) | 5,904 | 89.5% |
-| 12-1 momentum (`mom12_1`) | 5,546 | 84.1% |
+| last close (`price`) | 5,936 | 90.0% |
+| 12-1 momentum (`mom12_1`) | 5,576 | 84.5% |
 | annual revenue (`revenue`) | 5,127 | 77.7% |
 | net margin (`net_margin`) | 4,975 | 75.4% |
 | return on equity (`roe`) | 5,058 | 76.7% |
-| P/E (`pe`) | 2,524 | 38.3% |
-| market cap (`mkt_cap`) | 4,711 | 71.4% |
+| P/E (`pe`) | 2,529 | 38.3% |
+| market cap (`mkt_cap`) | 4,721 | 71.6% |
 
 ## What was asked for and when
 
@@ -22,16 +22,16 @@ Stooq archive has been imported. No key is used.
   equity and share count. Each balance is matched to the company's own year end,
   within 45 days, so a June year end does not borrow a December balance.
 - 15 tag names were tried in order for the 7 fields.
-- 2 frames were downloaded this run; an empty cache needs 36. Every reply
+- 0 frames were downloaded this run; an empty cache needs 36. Every reply
   is kept in `/tmp/wide_frames`, so a rebuild reads the disk.
 - The last price date in the file is 2026-12-14, and the newest annual period is CY2025.
-- The build took 20 seconds.
+- The build took 16 seconds.
 
 ## The limits, in plain words
 
 - **The frames endpoint serves the value of record today.** A restatement shows the
   new number, not what a reader saw when it was filed.
-- **A price file exists for 5,904 of the 6,597 tickers: 0 from Stooq closes, 4,117 from the online fetch, 226 from the Nasdaq list, and 0 from the saved summary.** The rest have facts but no price, so they have no P/E and no momentum. `tools/prices_online.py` fills `data/wide_prices.parquet` from a public endpoint, 20 tickers a call, with no key and no file. The Stooq archive is the other source: it holds one ZIP of the whole US market but blocks a server download, so it needs a person to save `d_us_txt.zip` in a browser and run `tools/import_stooq_bulk.py <zip> --wide`.
+- **A price file exists for 5,936 of the 6,597 tickers: 0 from Stooq closes, 4,117 from the online fetch, 226 from the Nasdaq list, and 0 from the saved summary.** The rest have facts but no price, so they have no P/E and no momentum. `tools/prices_online.py` fills `data/wide_prices.parquet` from a public endpoint, 20 tickers a call, with no key and no file. The Stooq archive is the other source: it holds one ZIP of the whole US market but blocks a server download, so it needs a person to save `d_us_txt.zip` in a browser and run `tools/import_stooq_bulk.py <zip> --wide`.
 - **The small summary file keeps the prices, because the parquet does not.** The import writes both files. The parquet holds every close and stays out of git: it is large, and the disk of a hosted app is cleared when the app reboots. The summary holds the last close and the 12-1 momentum of each ticker, and it is in git. Add it to the repo once, and every later build reads the prices without a new upload.
 - **A ratio is blank, never zero, when an input is missing or a denominator is
   negative.** A negative equity leaves return on equity blank, because the sign of the
