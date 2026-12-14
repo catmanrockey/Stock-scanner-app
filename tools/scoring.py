@@ -1016,6 +1016,10 @@ def score_stock(f: Fundamentals, sector_pe=None) -> ScoreResult:
         status = f"Low Data ({n_scored}/{applicable_n} tests)"
         safe_buy = np.nan
         diff_pct = np.nan
+        # No score either. One easy test out of sixteen used to print 72.8 and
+        # outrank a name with full evidence. A thin base gives no number.
+        composite = np.nan
+        raw = np.nan
     elif branch.get("no_val_basis"):
         status = "No Valuation Basis"
     is_core = branch["is_core"] and not low_data

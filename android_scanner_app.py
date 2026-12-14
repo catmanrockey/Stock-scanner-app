@@ -1922,10 +1922,13 @@ def sell_discipline(row: dict) -> tuple[str, str]:
     hard_gates = [g for g in gate_list if not g.upper().startswith("BENEISH")]
     debt_danger = bool(risk.get("debt_danger"))
     acc_flag = str(risk.get("acc_flag", ""))
-    roic_spread = _num(risk.get("roic_spread"), 0.0)
-    rf_pct = _num(risk.get("rf_pct"), 0.0)
+    # No value stays NaN. A 0.0 here switched three tests off without saying
+    # so; NaN gives the same conservative verdict and lets the note below say
+    # which test did not run.
+    roic_spread = _num(risk.get("roic_spread"))
+    rf_pct = _num(risk.get("rf_pct"))
     is_fin = bool(risk.get("is_fin"))
-    fcf_ev_yield = _num(row.get("FCF/EV %"), 0.0)
+    fcf_ev_yield = _num(row.get("FCF/EV %"))
     ev_ebit = _num(row.get("EV / EBIT"))
     status = str(row.get("Status", ""))
     flags = []
@@ -1943,24 +1946,28 @@ def sell_discipline(row: dict) -> tuple[str, str]:
     # Two independent flags is the exit signal.
     if len(flags) >= 2:
         return ("Review / Exit Risk", "Two or more red flags: " + "; ".join(flags) + ".")
+    _gap = [n for n, v in (("ROIC spread", roic_spread), ("10Y Treasury yield", rf_pct),
+                           ("FCF/EV yield", fcf_ev_yield)) if not np.isfinite(v)]
+    _note = (" Not saved: " + ", ".join(_gap) + "; the tests that use them did not run."
+             if _gap else "")
     if flags:
-        return ("Hold (Watch Risk)", "One red flag only: " + flags[0] + ".")
+        return ("Hold (Watch Risk)", "One red flag only: " + flags[0] + "." + _note)
     fcf_trails = (not is_fin and fcf_ev_yield > 0 and fcf_ev_yield < rf_pct - 1.5
                   and np.isfinite(ev_ebit) and ev_ebit > 26.0)
     rich = np.isfinite(upside) and upside <= -20.0
     if rich or fcf_trails:
         if rich and fcf_trails:
             return ("Trim / Overvalued",
-                    "Price sits >20% above fair value and FCF/EV yield trails 10Y Treasury yields — trim euphoria.")
+                    "Price sits >20% above fair value and FCF/EV yield trails 10Y Treasury yields — trim euphoria." + _note)
         if fcf_trails:
             return ("Trim / Overvalued",
-                    "FCF/EV yield trails 10Y Treasury yields on a stretched EV/EBIT — watch bond competition.")
+                    "FCF/EV yield trails 10Y Treasury yields on a stretched EV/EBIT — watch bond competition." + _note)
         return ("Trim / Overvalued",
-                "Price sits >20% above fair value — trim excess valuation premium into strength.")
+                "Price sits >20% above fair value — trim excess valuation premium into strength." + _note)
     if status == "IN BUY ZONE" or (np.isfinite(upside) and upside >= 10.0 and roic_spread >= 8.0):
         return ("Hold / Accumulate",
-                "Strong economic spread with valuation cushion at or near institutional accumulation levels.")
-    return "Hold (Watch Valuation)", "Moat intact; accumulate only at or below Safe Buy Target."
+                "Strong economic spread with valuation cushion at or near institutional accumulation levels." + _note)
+    return "Hold (Watch Valuation)", "Moat intact; accumulate only at or below Safe Buy Target." + _note
 
 
 # ==============================================================================
@@ -2366,12 +2373,18 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             else:
                 f_acc_pts, f_acc_txt = 0, "Moderate"
         else:
-            if fcf > 0 and fcf_conv >= 0.90:
+            # A loss-maker has no conversion ratio. "Moderate (nan%)" claimed a
+            # reading that does not exist.
+            have_conv = np.isfinite(_num(fcf_conv))
+            if fcf > 0 and have_conv and fcf_conv >= 0.90:
                 f_acc_pts, f_acc_txt = 1, f"Cash-Backed ({fcf_conv*100:.0f}%)"
-            elif fcf_conv < 0.60 or (net_inc > 0 and fcf < 0):
-                f_acc_pts, f_acc_txt = -1, f"Accrual Risk ({fcf_conv*100:.0f}%)"
-            else:
+            elif (have_conv and fcf_conv < 0.60) or (net_inc > 0 and fcf < 0):
+                _txt = f" ({fcf_conv*100:.0f}%)" if have_conv else ""
+                f_acc_pts, f_acc_txt = -1, f"Accrual Risk{_txt}"
+            elif have_conv:
                 f_acc_pts, f_acc_txt = 0, f"Moderate ({fcf_conv*100:.0f}%)"
+            else:
+                f_acc_pts, f_acc_txt = 0, "Moderate (no cash-flow data)"
 
         above_200 = np.isfinite(dma_200) and float(price) >= float(dma_200)
         if above_200 and ((np.isfinite(up_dn_vol_ratio) and up_dn_vol_ratio >= 1.10) or (np.isfinite(vol_ratio_20_50) and vol_ratio_20_50 >= 1.05)):
@@ -2837,13 +2850,20 @@ def build_top10_portfolio(df: pd.DataFrame, budget: float) -> pd.DataFrame:
     if selected.empty:
         selected = df.head(10).copy()
 
-    # A frame read back from the archive can miss a display column. Use the
-    # neutral volatility instead of stopping the portfolio build.
-    vol = (pd.to_numeric(selected["3Y Vol %"], errors="coerce").fillna(30.0).clip(lower=12.0)
-           if "3Y Vol %" in selected.columns else pd.Series(30.0, index=selected.index))
-    selected["Raw_W"] = selected["Composite Score"].fillna(0) / vol
+    # A weight needs a score and a volatility. A made-up 30% volatility and a
+    # score of 0 both invent an input, and a 0.0% weight is not a holding.
+    # Names without the inputs leave the table instead of sitting in it at 0%.
+    score = pd.to_numeric(selected["Composite Score"], errors="coerce")
+    vol = (pd.to_numeric(selected["3Y Vol %"], errors="coerce")
+           if "3Y Vol %" in selected.columns else pd.Series(np.nan, index=selected.index))
+    usable = score.notna() & (score > 0) & vol.notna() & (vol > 0)
+    if (~usable).any():
+        selected = selected[usable].copy()
+        score, vol = score[usable], vol[usable]
+    selected["Raw_W"] = score / vol.clip(lower=12.0)
     total_w = selected["Raw_W"].sum()
-    selected["Weight"] = (selected["Raw_W"] / total_w) if total_w > 0 else (1.0 / len(selected))
+    selected["Weight"] = (selected["Raw_W"] / total_w if total_w > 0
+                          else pd.Series(np.nan, index=selected.index))
 
     for _ in range(5):
         sec_sum = selected.groupby("Sector")["Weight"].transform("sum")
@@ -3064,10 +3084,12 @@ def get_top_passers_for_test(df: pd.DataFrame, test_name: str, top_n: int = 3) -
         return pd.DataFrame()  # a saved scan without per-test detail
     temp = df.copy()
     def _pts(d):
+        # An unknown test is not a failed one: NaN never reaches the top of a
+        # test board, and the row stops counting as a passer.
         if not isinstance(d, dict):
-            return 0
-        v = d.get(test_name, 0)
-        return 0 if v is None else v
+            return np.nan
+        v = d.get(test_name)
+        return np.nan if v is None else v
     temp["Test Pts"] = temp["Test Breakdown"].apply(_pts)
     passers = temp[temp["Test Pts"] >= 1].sort_values(
         by=["Test Pts", "Composite Score", "Inst Pts (/20)", "ROIC Spread %"],
@@ -3969,18 +3991,31 @@ def to_excel_bytes(df: pd.DataFrame, top10: pd.DataFrame) -> bytes:
     return buf.getvalue()
 
 def render_corridor_and_trend(item_data):
-    px_now = _num(item_data.get("Price"), 0.0)
-    hi_52 = _num(item_data.get("52W High"), px_now)
-    lo_52 = _num(item_data.get("52W Low"), px_now)
-    dma_val = _num(item_data.get("200-DMA"), px_now)
+    # Defaults used to be today's price, so a missing 200-DMA printed "Above
+    # 200-DMA (200-DMA: $price)": the price compared with itself. Missing now
+    # says missing.
+    px_now = _num(item_data.get("Price"))
+    hi_52 = _num(item_data.get("52W High"))
+    lo_52 = _num(item_data.get("52W Low"))
+    dma_val = _num(item_data.get("200-DMA"))
     _trend = item_data.get("200 Trend")
-    trend_txt = str(_trend) if _trend else ("Above 200-DMA" if px_now >= dma_val else "Below 200-DMA")
-    is_bull = "Above" in trend_txt
+    if _trend:
+        trend_txt = str(_trend)
+    elif np.isfinite(dma_val) and np.isfinite(px_now):
+        trend_txt = "Above 200-DMA" if px_now >= dma_val else "Below 200-DMA"
+    else:
+        trend_txt = "200-DMA not saved"
+    have_trend = trend_txt in ("Above 200-DMA", "Below 200-DMA")
+    is_bull = have_trend and "Above" in trend_txt
+    arrow = ("▲" if is_bull else "▼") if have_trend else "·"
+    colour = ("#15803d" if is_bull else "#b45309") if have_trend else "#4b5563"
+    price_txt = f"${px_now:.2f}" if np.isfinite(px_now) else "no price"
+    dma_txt = f"200-DMA: ${dma_val:.2f}" if np.isfinite(dma_val) else "no 200-DMA"
 
     st.markdown(
-        f"**{item_data['Ticker']} — {item_data['Company']}** · ${item_data['Price']:.2f} · "
-        f"<span style='color:{'#15803d' if is_bull else '#b45309'};font-weight:600;'>"
-        f"{'▲' if is_bull else '▼'} {trend_txt} (200-DMA: ${dma_val:.2f})</span>",
+        f"**{item_data['Ticker']} — {item_data['Company']}** · {price_txt} · "
+        f"<span style='color:{colour};font-weight:600;'>"
+        f"{arrow} {trend_txt} ({dma_txt})</span>",
         unsafe_allow_html=True,
     )
 
@@ -4608,7 +4643,9 @@ def render_institutional_audit(item_data):
         d_val = qe.get("dupont_calc_roe")
         y_val = qe.get("total_yield")
         vp_val = qe.get("val_percentile")
-        cs_val = qe.get("csuite_buys", 0)
+        # No saved value is N/A, not "0 Execs": an old scan with no insider feed
+        # must not read as a company with no insider buying.
+        cs_val = qe.get("csuite_buys")
         with qc1:
             b_str = f"{float(b_val):.2f}" if (b_val is not None and pd.notna(b_val)) else "N/A"
             st.metric("Beneish M-Score", b_str, qe.get('beneish_flag', 'N/A'))

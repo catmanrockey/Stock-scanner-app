@@ -1,13 +1,15 @@
-# Ticker renames: 11 of the 60 missing price files are explained
+# Ticker renames: 11 of the missing price files are explained
 
-60 tickers in `sp500_membership.csv` have no saved price file. Some of them are
+Tickers in `sp500_membership.csv` have no saved price file. Some of them are
 not missing data at all. The company stayed, but the ticker changed, and the
 price file is saved under the new name. This note lists the changes we could
 confirm, and the ones we could not.
 
-The two counts in the reports use different denominators: this 60 is every
-ticker in `sp500_membership.csv` without a price file, while the 49 in
-`reports/factor_lab.md` counts only the 378 members that left the index.
+The counts in the reports use different denominators and different dates: this
+page counted every member ticker without a price file on 2026-12-13, while the
+47 in `reports/factor_lab.md` counts only the members that left the index. On
+2026-12-14 the same count over `sp500_membership.csv` and `cache/` gives **47**,
+so read the dated number, not the older 60.
 
 A change is on the list only when all three of these are true:
 
