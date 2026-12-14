@@ -2797,6 +2797,26 @@ def wide_screen_frame() -> pd.DataFrame | None:
         return None
 
 
+def _wide_import_done(got: dict, screener, seq: int) -> None:
+    """Say what a price import saved, then rebuild the screen with the new prices."""
+    made = got.get("summary") or {}
+    if made.get("written"):
+        st.info(f"Saved {made['tickers']:,} prices in data/wide_prices_summary.csv. Download "
+                "the small file and add it to the repo, so a reboot keeps the prices.")
+    elif made:
+        st.warning(f"The small summary file was not written: "
+                   f"{made.get('error', 'no closes to save')}")
+    with st.spinner("Rebuilding the screen with the new prices..."):
+        try:
+            screener.build()
+            st.cache_data.clear()
+            st.session_state["ws_zip_seq"] = seq + 1
+            st.rerun()
+        except Exception as exc:
+            _swallow("wide_rebuild", exc)
+            st.error(f"The screen was not rebuilt: {type(exc).__name__}: {exc}")
+
+
 def render_wide_screen() -> None:
     """Screen every name the free data covers, then audit the best few in full."""
     with st.container(border=True):
@@ -2846,20 +2866,12 @@ def render_wide_screen() -> None:
         st.caption(f"The first 12 in this order: {', '.join(top)}.")
         if st.button("Audit these 12 in full", key="ws_audit"):
             render_ticker_list(top)
-        with st.expander("➕ Add prices from a Stooq ZIP", expanded=False):
-            st.caption(f"{priced:,} of the {len(frame):,} tickers have a price. The free Stooq "
-                       "archive holds the whole US market in one ZIP. The site refuses a "
-                       "download from a server, so a person must save it: open "
-                       "stooq.com/db/h/ in a browser and save `d_us_txt.zip`. Upload that "
-                       "file here. The app keeps the last year of closes for every ticker in "
-                       "the SEC list, writes a small summary beside it, then rebuilds this "
-                       "screen. The app's own disk is cleared when it reboots. The small "
-                       "summary is the file that keeps the prices: download it below and "
-                       "add it to the repo at `data/wide_prices_summary.csv` (GitHub, Add "
-                       "file, Upload files). Then a reboot keeps every price, and the ZIP "
-                       "is not needed again. The US archive is about 0.6 GB, and the app "
-                       "now accepts a file up to 1,024 MB. Keep the page open while it "
-                       "uploads.")
+        with st.expander("➕ Add prices for the wide screen", expanded=False):
+            st.caption(f"{priced:,} of the {len(frame):,} tickers have a price. Two ways to "
+                       "fill the rest. Both write a year of closes a ticker, then a small "
+                       "summary beside it: the last close, its date and the 12-1 momentum. "
+                       "The app's own disk is cleared when it reboots, so the small summary "
+                       "is the file that keeps the prices.")
             saved = wide_summary_bytes()
             if saved is not None:
                 st.download_button("⬇️ Download the saved prices (small CSV)", data=saved,
@@ -2867,7 +2879,41 @@ def render_wide_screen() -> None:
                                    key="ws_summary_dl")
                 st.caption("This file holds the last close, its date and the 12-1 momentum "
                            "of every ticker the app kept. It is small because it holds two "
-                           "numbers a ticker, not every close.")
+                           "numbers a ticker, not every close. Add it to the repo at "
+                           "`data/wide_prices_summary.csv` (GitHub, Add file, Upload files) "
+                           "and every later build reads the prices.")
+            st.markdown("**1. Fetch the prices online.** The app asks a public price endpoint "
+                        "for a year of closes, 20 tickers a call. No key and no file. It "
+                        "takes a few minutes for every ticker in this screen.")
+            if st.button("📡 Fetch the prices online", key="ws_fetch"):
+                online = _helper("prices_online")
+                screener = _helper("wide_screen")
+                if online is None or screener is None:
+                    st.error("The fetcher did not load, so no price was fetched.")
+                else:
+                    bar = st.progress(0.0, text="Asking for prices...")
+
+                    def step(done: int, total: int, kept: int) -> None:
+                        bar.progress(min(done / max(total, 1), 1.0),
+                                     text=f"{done:,} of {total:,} asked, {kept:,} with closes")
+
+                    with st.spinner("Fetching a year of closes..."):
+                        try:
+                            got_fetch = online.build(progress=step)
+                        except Exception as exc:
+                            _swallow("price_fetch", exc)
+                            st.error(f"The fetch failed: {type(exc).__name__}: {exc}")
+                            got_fetch = None
+                    if got_fetch is not None:
+                        st.write(f"**Asked {got_fetch['asked']:,} tickers. "
+                                 f"{got_fetch['tickers']:,} answered, "
+                                 f"{got_fetch['missing']:,} gave no closes.**")
+                        _wide_import_done(got_fetch, screener, 0)
+            st.markdown("**2. Or read a Stooq ZIP you saved.** Open stooq.com/db/h/ in a "
+                        "browser and save `d_us_txt.zip` (about 0.6 GB). The site refuses a "
+                        "download from a server, so the file must come from a browser. The "
+                        "app accepts a file up to 1,024 MB, and the page must stay open "
+                        "while the file uploads.")
             # The key changes after a good import, so the next run starts with an
             # empty uploader and the 0.6 GB file leaves the memory of the app.
             seq = int(st.session_state.get("ws_zip_seq", 0))
@@ -2885,39 +2931,21 @@ def render_wide_screen() -> None:
                             # The upload is already a file in memory: give it to the
                             # importer as it is, because a copy costs another 0.6 GB.
                             upload.seek(0)
-                            got = tool.import_wide(upload)
+                            got_zip = tool.import_wide(upload)
                         except Exception as exc:
                             _swallow("stooq_upload", exc)
                             st.error(f"The ZIP could not be read: {type(exc).__name__}: {exc}")
-                            got = None
-                    if got is not None:
-                        if not got["tickers"]:
-                            st.warning(f"Read {got['files']:,} text files, but no ticker in "
-                                       "the ZIP is in the SEC list, so no price was added. "
+                            got_zip = None
+                    if got_zip is not None:
+                        if not got_zip["tickers"]:
+                            st.warning(f"Read {got_zip['files']:,} text files, but no ticker "
+                                       "in the ZIP is in the SEC list, so no price was added. "
                                        "Check that the file is the US archive.")
                         else:
-                            st.success(f"Read {got['files']:,} text files. Kept "
-                                       f"{got['tickers']:,} tickers and {got['rows']:,} closes "
-                                       f"in data/wide_prices.parquet.")
-                            made = got.get("summary") or {}
-                            if made.get("written"):
-                                st.info(f"Saved {made['tickers']:,} prices in "
-                                        "data/wide_prices_summary.csv. Download that small "
-                                        "file and add it to the repo: then a reboot keeps the "
-                                        "prices.")
-                            elif made:
-                                st.warning(f"The small summary file was not written: "
-                                           f"{made.get('error', 'no closes to save')}")
-                            with st.spinner("Rebuilding the screen with the new prices..."):
-                                try:
-                                    screener.build()
-                                    st.cache_data.clear()
-                                    st.session_state["ws_zip_seq"] = seq + 1
-                                    st.rerun()
-                                except Exception as exc:
-                                    _swallow("wide_rebuild", exc)
-                                    st.error(f"The screen was not rebuilt: "
-                                             f"{type(exc).__name__}: {exc}")
+                            st.write(f"**Read {got_zip['files']:,} text files. Kept "
+                                     f"{got_zip['tickers']:,} tickers and "
+                                     f"{got_zip['rows']:,} closes.**")
+                            _wide_import_done(got_zip, screener, seq)
 
 # ==============================================================================
 # 5. NOTIFICATION ENGINE (NTFY PUSH + GMAIL EMAIL + EXCEL ATTACHMENT)

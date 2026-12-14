@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-14 20:46. 51 pass, 4 warn, 0 fail.
+Run 2026-12-14 21:04. 51 pass, 4 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -55,7 +55,7 @@ Run 2026-12-14 20:46. 51 pass, 4 warn, 0 fail.
 | math | PASS | mid panel: panel_mid_check: PASS (16 of 16) |
 | math | PASS | search: method_search_check: PASS (0 failed) |
 | math | PASS | factor lab: factor_lab_check: PASS |
-| page | PASS | cold page and a saved scan both draw; 452 draws, 11 tabs |
+| page | PASS | cold page and a saved scan both draw; 457 draws, 11 tabs |
 | segments | PASS | 13 rules hold on a document built to trap them (double tag, subtotal, bookkeeping member, country code) |
 | figures | PASS | 40 headline numbers match their sources, from 11 files |
 | figures doc | PASS | 40 keys in both the JSON and figures.md |

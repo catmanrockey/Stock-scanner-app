@@ -12,8 +12,9 @@ Sources:
     cache/daily_*    date,adjClose
     cache/tiingo2_*  date,adjClose,close,splitFactor
     data/wide_prices.parquet  a year of closes a ticker, from the Stooq archive
+                              or from tools/prices_online.py
     data/wide_prices_summary.csv  the last close and 12-1 momentum a ticker, from
-                              the same archive, small enough to keep in git
+                              the same closes, small enough to keep in git
     cache/company_tickers.json   ticker -> CIK and company name
 
 Rules, so no cell reads as a number it is not:
@@ -231,6 +232,7 @@ def _stats(s: pd.Series) -> dict:
 
 
 _WIDE: dict[str, pd.Series] | None = None
+_WIDE_SRC: dict[str, str] = {}
 _SUMMARY: dict[str, dict] | None = None
 
 
@@ -240,9 +242,9 @@ def wide_map() -> dict[str, pd.Series]:
     The parquet is read once and kept in memory: 6,000 tickers is a small table,
     and one read a name would be a file open a name.
     """
-    global _WIDE
+    global _WIDE, _WIDE_SRC
     if _WIDE is None:
-        _WIDE = {}
+        _WIDE, _WIDE_SRC = {}, {}
         try:
             d = pd.read_parquet(WIDE_PRICES)
         except (OSError, ValueError, KeyError):
@@ -254,7 +256,12 @@ def wide_map() -> dict[str, pd.Series]:
             for sym, group in d.groupby("ticker"):
                 s = pd.Series(group[col].to_numpy(),
                               index=pd.to_datetime(group["date"])).sort_index()
-                _WIDE[str(sym).upper()] = s[~s.index.duplicated(keep="last")]
+                key = str(sym).upper()
+                _WIDE[key] = s[~s.index.duplicated(keep="last")]
+                # The column says where the closes came from: the Stooq archive or
+                # the online fetch. An older file has no column and was Stooq's.
+                _WIDE_SRC[key] = (str(group["source"].iloc[0])
+                                  if "source" in group.columns else "stooq")
     return _WIDE
 
 
@@ -272,9 +279,10 @@ def save_summary(path: Path | None = None) -> dict:
     screen, so one upload and one commit keep every price for good. The numbers
     come from the same `_stats` the screen uses, so they cannot differ.
     """
-    global _WIDE, _SUMMARY
+    global _WIDE, _WIDE_SRC, _SUMMARY
     path = WIDE_SUMMARY if path is None else path
     _WIDE = None                       # read the new parquet, not a cached one
+    _WIDE_SRC = {}
     rows = [{"ticker": sym, **_stats(s)} for sym, s in sorted(wide_map().items())
             if not s.empty]
     got = {"tickers": len(rows), "path": str(path), "written": False}
@@ -329,7 +337,7 @@ def price_of(sym: str) -> dict:
         return {**_stats(s), "source": name.split("_", 1)[0]}
     s = wide_series(sym)
     if s is not None:
-        return {**_stats(s), "source": "stooq_wide"}
+        return {**_stats(s), "source": f"{_WIDE_SRC.get(sym.upper(), 'stooq')}_wide"}
     saved = summary_map().get(sym.upper())
     if saved is not None:
         return {**saved, "source": "stooq_saved"}
@@ -425,6 +433,7 @@ def report(rows: list[dict], elapsed: float, downloaded: int) -> str:
     n = len(rows)
     prices_only = sum(1 for r in rows if r.get("sources") in ("daily", "tiingo2", "wiki"))
     wide = sum(1 for r in rows if "stooq_wide" in str(r.get("sources", "")))
+    online = sum(1 for r in rows if "yahoo_wide" in str(r.get("sources", "")))
     saved = sum(1 for r in rows if "stooq_saved" in str(r.get("sources", "")))
     newest = max((r.get("as_of", "") for r in rows), default="")
     tags = (sum(len(v) for v in DURATION_TAGS.values())
@@ -466,13 +475,13 @@ def report(rows: list[dict], elapsed: float, downloaded: int) -> str:
         "- **The frames endpoint serves the value of record today.** A restatement shows the",
         "  new number, not what a reader saw when it was filed.",
         f"- **A price file exists for {count(rows, 'price'):,} of the {n:,} tickers: "
-        f"{wide:,} from `data/wide_prices.parquet` and {saved:,} from "
-        "`data/wide_prices_summary.csv`.** The rest have facts but no price, so they have no "
-        "P/E and no momentum. The free Stooq archive holds one ZIP of the whole US market, "
-        "but it blocks a server download: a person must save `d_us_txt.zip` in a browser. "
-        "Then either run `tools/import_stooq_bulk.py <zip> --wide` in a terminal, or upload "
-        "the same file in the app's Wide Screen block, which runs the same import and "
-        "rebuilds this file.",
+        f"{wide:,} from Stooq closes, {online:,} from the online fetch, and {saved:,} from "
+        "the saved summary.** The rest have facts but no price, so they have no P/E and no "
+        "momentum. `tools/prices_online.py` fills `data/wide_prices.parquet` from a public "
+        "endpoint, 20 tickers a call, with no key and no file. The Stooq archive is the "
+        "other source: it holds one ZIP of the whole US market but blocks a server "
+        "download, so it needs a person to save `d_us_txt.zip` in a browser and run "
+        "`tools/import_stooq_bulk.py <zip> --wide`.",
         "- **The small summary file keeps the prices, because the parquet does not.** The "
         "import writes both files. The parquet holds every close and stays out of git: it is "
         "large, and the disk of a hosted app is cleared when the app reboots. The summary "

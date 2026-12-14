@@ -1,0 +1,196 @@
+#!/usr/bin/env python3
+"""Fetch up to 400 daily closes for every listed ticker, with no file upload.
+
+The free Stooq archive of the whole US market is about 0.6 GB. A hosted app
+refuses a file that large, so a phone cannot send it. This tool asks a public
+endpoint for the closes instead: one request returns 20 tickers, needs no key,
+and costs about 110 KB. It writes the same parquet the Stooq import writes, then
+the small saved-price summary, so the wide screen needs no upload at all.
+
+Rules, so no number is invented:
+    A ticker the endpoint does not answer is left out, and a row already in the
+    parquet keeps its old closes.
+    A series shorter than MIN_ROWS is dropped, because a handful of rows cannot
+    give a 12-1 momentum. Such a ticker keeps the price its cache already holds.
+    The close is split-adjusted, but a dividend is not added back, so a 12-1
+    momentum reads about the dividend yield lower than a total return.
+
+Usage:
+    python3 tools/prices_online.py --build
+    python3 tools/prices_online.py --build --limit 100
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+import time
+from pathlib import Path
+
+import pandas as pd
+import requests
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import wide_screen as ws  # noqa: E402
+
+URL = "https://query2.finance.yahoo.com/v7/finance/spark"
+HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                         "(KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+           "Accept": "application/json"}
+CHUNK = 20          # tickers a request
+PAUSE = 0.25        # seconds between requests, so the endpoint is not flooded
+RETRY = 3           # tries for a refusal such as 429
+MIN_ROWS = 30       # fewer rows cannot give a price history worth a line
+KEEP = 400          # the last sessions kept a ticker, the same as the Stooq import
+# Two years, not one: the 12-1 momentum needs a close one year and one month back,
+# and a one-year range can start a day after that mark, which blanks the column.
+RANGE = "2y"
+REPORT = ROOT / "reports" / "prices_online.md"
+
+
+def wanted() -> list[str]:
+    """Every ticker in the wide screen file, or the SEC map before a build."""
+    try:
+        d = pd.read_csv(ws.OUT, dtype=str)
+        names = sorted({str(t).strip().upper() for t in d["ticker"].dropna()})
+        if names:
+            return names
+    except (OSError, KeyError, ValueError):
+        pass
+    return sorted(ws.tickers())
+
+
+def _series(row: dict | None) -> pd.Series | None:
+    """The closes of one reply row, dated in New York, or None when too short."""
+    if not row:
+        return None
+    try:
+        resp = (row.get("response") or [])[0]
+        ts = resp.get("timestamp") or []
+        quote = ((resp.get("indicators") or {}).get("quote") or [{}])[0] or {}
+        close = quote.get("close") or []
+    except (AttributeError, IndexError, TypeError):
+        return None
+    if not ts or len(ts) != len(close):
+        return None
+    idx = (pd.to_datetime(pd.Series(ts), unit="s", utc=True)
+           .dt.tz_convert("America/New_York").dt.normalize())
+    s = pd.Series(pd.to_numeric(pd.Series(close), errors="coerce").to_numpy(), index=idx)
+    s = s.dropna()
+    s = s[~s.index.duplicated(keep="last")].sort_index().tail(KEEP)
+    return s if len(s) >= MIN_ROWS else None
+
+
+def fetch(symbols: list[str], progress=None) -> tuple[dict[str, pd.Series], list[str]]:
+    """{ticker: closes} for every ticker the endpoint answers, plus the rest."""
+    out: dict[str, pd.Series] = {}
+    failed: list[str] = []
+    for start in range(0, len(symbols), CHUNK):
+        group = symbols[start:start + CHUNK]
+        # Yahoo writes a share class with a dash: BRK.B is BRK-B there.
+        query = ",".join(s.replace(".", "-") for s in group)
+        rows = None
+        for attempt in range(RETRY):
+            try:
+                r = requests.get(URL, params={"symbols": query, "range": RANGE,
+                                              "interval": "1d"},
+                                 headers=HEADERS, timeout=30)
+            except requests.RequestException:
+                time.sleep(2 + attempt * 2)
+                continue
+            if r.status_code == 200:
+                try:
+                    rows = r.json().get("spark", {}).get("result", [])
+                except ValueError:
+                    rows = None
+                break
+            time.sleep(4 + attempt * 4)       # a 429 needs a longer wait
+        if rows is None:
+            failed.extend(group)
+            continue
+        back = {str(row.get("symbol", "")).replace("-", "."): row for row in rows}
+        for sym in group:
+            s = _series(back.get(sym))
+            if s is None:
+                failed.append(sym)
+            else:
+                out[sym] = s
+        if progress is not None:
+            progress(min(start + CHUNK, len(symbols)), len(symbols), len(out))
+        time.sleep(PAUSE)
+    return out, failed
+
+
+def build(path: Path | None = None, limit: int = 0, progress=None) -> dict:
+    """Write data/wide_prices.parquet from the online closes, then the summary."""
+    path = ws.WIDE_PRICES if path is None else path
+    symbols = wanted()
+    if limit:
+        symbols = symbols[:limit]
+    series, failed = fetch(symbols, progress=progress)
+    got = {"asked": len(symbols), "tickers": len(series), "missing": len(failed),
+           "rows": int(sum(len(s) for s in series.values())), "path": str(path),
+           "written": False, "examples": failed[:8]}
+    new = [pd.DataFrame({"ticker": sym, "date": s.index.strftime("%Y-%m-%d"),
+                         "adjClose": s.to_numpy(), "source": "yahoo"})
+           for sym, s in series.items()]
+    if not new:
+        return got
+    # A ticker the fetch did not answer keeps the closes it already had.
+    old = None
+    if path.exists():
+        try:
+            old = pd.read_parquet(path)
+            old = old[~old["ticker"].isin(list(series))]
+            if "source" not in old.columns:
+                old["source"] = "stooq"
+        except (OSError, ValueError, KeyError):
+            old = None
+    frames = ([old] if old is not None and not old.empty else []) + new
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".part")
+    pd.concat(frames, ignore_index=True).to_parquet(tmp, index=False)
+    os.replace(tmp, path)
+    got["written"] = True
+    got["summary"] = ws.save_summary()
+    return got
+
+
+def report(got: dict, elapsed: float) -> None:
+    lines = ["# Prices fetched online", "",
+             f"Tickers asked: **{got['asked']:,}**. Tickers with closes: "
+             f"**{got['tickers']:,}**. No answer for **{got['missing']:,}**. Closes written: "
+             f"**{got['rows']:,}**.",
+             f"File: `{Path(got['path']).name}` (up to {KEEP} sessions a ticker), and the small "
+             "saved summary beside it.", ""]
+    if got["examples"]:
+        lines += [f"Names with no answer, first few: {', '.join(got['examples'])}.", ""]
+    lines += [f"The run took {elapsed:.0f} seconds.", "",
+              "A close is split-adjusted, but a dividend is not added back, so a 12-1 "
+              "momentum reads about the dividend yield lower than a total return.", ""]
+    REPORT.parent.mkdir(parents=True, exist_ok=True)
+    REPORT.write_text("\n".join(lines))
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--build", action="store_true", help="fetch the closes and write the files")
+    ap.add_argument("--limit", type=int, default=0, help="only this many tickers, for a test")
+    args = ap.parse_args()
+    if not args.build:
+        ap.print_help()
+        return 0
+    t0 = time.time()
+    got = build(limit=args.limit)
+    report(got, time.time() - t0)
+    print(f"asked {got['asked']:,}, kept {got['tickers']:,}, no answer {got['missing']:,}, "
+          f"{got['rows']:,} closes; written: {got['written']}")
+    summary = got.get("summary") or {}
+    if summary.get("written"):
+        print(f"saved {summary['tickers']:,} prices in {summary['path']}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
