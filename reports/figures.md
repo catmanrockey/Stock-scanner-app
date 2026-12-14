@@ -1,6 +1,6 @@
 # Headline figures
 
-Written by `tools/build_figures.py` at 2026-12-14T05:35 UTC (UTC, not local time). The app reads this file instead of keeping its own copy.
+Written by `tools/build_figures.py` at 2026-12-14T05:47 UTC (UTC, not local time). The app reads this file instead of keeping its own copy.
 
 | Key | Value |
 |---|---|
@@ -52,10 +52,10 @@ Written by `tools/build_figures.py` at 2026-12-14T05:35 UTC (UTC, not local time
 | robustness.md | 2026-12-14T03:33:50 |
 | alerts.md | 2026-12-14T00:58:07 |
 | factor_lab.md | 2026-12-14T04:38:42 |
-| survivorship.md | 2026-12-14T04:55:04 |
-| factor_check.md | 2026-12-14T04:54:59 |
+| survivorship.md | 2026-12-14T05:41:43 |
+| factor_check.md | 2026-12-14T05:41:43 |
 | point_in_time.md | 2026-12-14T04:17:22 |
-| preset_methods.md | 2026-12-14T04:54:57 |
+| preset_methods.md | 2026-12-14T05:41:43 |
 | data/panel.csv | 2026-12-14T03:27:46 |
 | data/panel_mid.csv | 2026-12-14T03:28:57 |
 

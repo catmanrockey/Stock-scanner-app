@@ -48,12 +48,12 @@ archive supplies the real delisting returns.
 | **Point-in-time facts** | Timestamped vintages down to the filing, kept when restated | Every field carries its filing date and a row uses only facts filed by the cut date | **At par on the rule, under on depth**: one vintage, no restated copy |
 | **Delisting treatment** | Terminal return applied, not a dropped row | Row is dropped when the price window stops short | **Under par** |
 | **Overfitting control** | Disclose every trial, deflate the Sharpe, test out of sample | Ledger of 3,325 trials, deflated Sharpe with the count, walk-forward, bootstrap | **At par**: AQR asks for exactly this, and we publish the failed windows (0 of 2) |
-| **Multiple testing** | Harvey-Liu-Zhu t > 3 rule | p after correction is reported for every signal and is 1.000 for the winner | **At par in reporting**; the honest result is that the edge is not proven |
+| **Multiple testing** | Harvey-Liu-Zhu t > 3 rule | p after correction is reported for every signal: 1.000 for 2,054 of the 2,062 grid rows, 0.859 for the frozen mix, 0.169 for the highest-spread mix, 0.131 at the smallest | **At par in reporting**; the honest result is that the edge is not proven |
 | **Costs** | Calibrated from own fills, size dependent | Fixed 10 bp a side, disclosed | **Under par**, and it is the conservative side |
 | **Liquidity and capacity** | Dollar-volume floor, participation limit, stress case | None | **Under par** |
 | **Shorting** | Dated borrow, fees, quantity | Not modelled, long-only | **Not applicable yet** |
 | **Code and tests** | Production pipelines, CI, monitoring | One `data_check` with 51 pass, 4 warn and 0 fail; the app draws headless in it; every panel row records its sources | **At par for a small shop**: a check that cannot pass blind, and a build that stops on a bad balance sheet |
-| **Data scale** | Millions of securities, decades, many fields | 3,920 cached filings, 2,625 price files, 6,776 rows | **Far under par**, by cost, not by choice |
+| **Data scale** | Millions of securities, decades, many fields | 3,920 cached filings, 2,619 price files, 6,776 rows | **Far under par**, by cost, not by choice |
 
 ## Part 3: the verdict
 

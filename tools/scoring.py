@@ -391,7 +391,6 @@ def compute_pe_pb_fair_value(price, eps, bvps, roe, eps_growth, subsector, analy
     # estimated into the median. Unknown stays unknown; the P/B model can stand
     # on its own, and fair_value_methods drops a NaN part from the median.
     pe_fair = (norm_eps * target_pe) if norm_eps > 0 else np.nan
-    roe_spread = eff_roe - COST_OF_EQUITY if roe_known else np.nan
     # Justified P/B is (ROE - g) / (cost of equity - g). The old linear proxy
     # read 1.58 where that formula gives 1.85 at ROE 15% and g 3%, and 2.14
     # against 3.33 at ROE 20% and g 5%.
@@ -856,7 +855,6 @@ def _value_quality_test(f: Fundamentals):
     """
     checks = []
     pb = f.pb_val()
-    bm = (1.0 / pb) if (np.isfinite(pb) and pb > 0) else np.nan
     if np.isfinite(pb) and pb > 0:
         # Same P/B bands the card's P/B row uses (2 points at 1.5 or less). The
         # 0.67 B/M cut was a rounded 1/1.5 and disagreed with that row between
