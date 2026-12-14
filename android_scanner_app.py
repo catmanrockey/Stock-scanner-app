@@ -2882,9 +2882,11 @@ def render_wide_screen() -> None:
                            "numbers a ticker, not every close. Add it to the repo at "
                            "`data/wide_prices_summary.csv` (GitHub, Add file, Upload files) "
                            "and every later build reads the prices.")
-            st.markdown("**1. Fetch the prices online.** The app asks a public price endpoint "
-                        "for a year of closes, 20 tickers a call. No key and no file. It "
-                        "takes a few minutes for every ticker in this screen.")
+            st.markdown("**1. Fetch the prices online.** The app asks a public price "
+                        "endpoint for a year of closes, 20 tickers a call, then takes the "
+                        "last sale from a list of every listed stock for a ticker that "
+                        "gave no closes. No key and no file. It takes a few minutes for "
+                        "every ticker in this screen.")
             if st.button("📡 Fetch the prices online", key="ws_fetch"):
                 online = _helper("prices_online")
                 screener = _helper("wide_screen")

@@ -35,6 +35,9 @@ sys.path.insert(0, str(ROOT / "tools"))
 import wide_screen as ws  # noqa: E402
 
 URL = "https://query2.finance.yahoo.com/v7/finance/spark"
+# The second source, one request for every listed stock, is used only for a
+# ticker the first source does not answer.
+NASDAQ_URL = "https://api.nasdaq.com/api/screener/stocks"
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
                          "(KHTML, like Gecko) Chrome/131.0 Safari/537.36",
            "Accept": "application/json"}
@@ -122,6 +125,35 @@ def fetch(symbols: list[str], progress=None) -> tuple[dict[str, pd.Series], list
     return out, failed
 
 
+def nasdaq_prices() -> dict[str, float]:
+    """{ticker: last sale} for every stock the Nasdaq list holds, one request.
+
+    The list carries a price and a market cap, and no history, so it fills a price
+    and leaves momentum blank. That is the truth of what it holds.
+    """
+    try:
+        r = requests.get(NASDAQ_URL,
+                         params={"tableonly": "true", "limit": "10000", "offset": "0",
+                                 "download": "true"},
+                         headers=HEADERS, timeout=60)
+        rows = r.json().get("data", {}).get("rows") or []
+    except (requests.RequestException, ValueError, KeyError, TypeError):
+        return {}
+    out: dict[str, float] = {}
+    for row in rows:
+        sym = str(row.get("symbol", "")).strip().upper()
+        text = str(row.get("lastsale", "")).replace("$", "").replace(",", "").strip()
+        if not sym or not text:
+            continue
+        try:
+            price = float(text)
+        except ValueError:
+            continue
+        if price > 0:
+            out[sym] = price
+    return out
+
+
 def build(path: Path | None = None, limit: int = 0, progress=None) -> dict:
     """Write data/wide_prices.parquet from the online closes, then the summary."""
     path = ws.WIDE_PRICES if path is None else path
@@ -129,12 +161,20 @@ def build(path: Path | None = None, limit: int = 0, progress=None) -> dict:
     if limit:
         symbols = symbols[:limit]
     series, failed = fetch(symbols, progress=progress)
-    got = {"asked": len(symbols), "tickers": len(series), "missing": len(failed),
-           "rows": int(sum(len(s) for s in series.values())), "path": str(path),
-           "written": False, "examples": failed[:8]}
+    # A ticker the first source did not answer can still have a last sale in the
+    # Nasdaq list. It carries no history, so the row holds one date only.
+    gaps = {s for s in symbols if s not in series}
+    fill = {s: p for s, p in nasdaq_prices().items() if s in gaps}
+    got = {"asked": len(symbols), "tickers": len(series), "nasdaq": len(fill),
+           "missing": len(failed), "rows": int(sum(len(s) for s in series.values())),
+           "path": str(path), "written": False, "examples": failed[:8]}
     new = [pd.DataFrame({"ticker": sym, "date": s.index.strftime("%Y-%m-%d"),
                          "adjClose": s.to_numpy(), "source": "yahoo"})
            for sym, s in series.items()]
+    today = pd.Timestamp.today().date().isoformat()
+    new += [pd.DataFrame({"ticker": [sym], "date": [today], "adjClose": [price],
+                          "source": ["nasdaq"]})
+            for sym, price in fill.items()]
     if not new:
         return got
     # A ticker the fetch did not answer keeps the closes it already had.
@@ -142,7 +182,7 @@ def build(path: Path | None = None, limit: int = 0, progress=None) -> dict:
     if path.exists():
         try:
             old = pd.read_parquet(path)
-            old = old[~old["ticker"].isin(list(series))]
+            old = old[~old["ticker"].isin(list(series) + list(fill))]
             if "source" not in old.columns:
                 old["source"] = "stooq"
         except (OSError, ValueError, KeyError):
@@ -160,8 +200,10 @@ def build(path: Path | None = None, limit: int = 0, progress=None) -> dict:
 def report(got: dict, elapsed: float) -> None:
     lines = ["# Prices fetched online", "",
              f"Tickers asked: **{got['asked']:,}**. Tickers with closes: "
-             f"**{got['tickers']:,}**. No answer for **{got['missing']:,}**. Closes written: "
-             f"**{got['rows']:,}**.",
+             f"**{got['tickers']:,}**. Last sales from the Nasdaq list: "
+             f"**{got.get('nasdaq', 0):,}** (a price, no history, so no momentum). No "
+             f"answer from either source: **{got['missing'] - got.get('nasdaq', 0):,}**. "
+             f"Closes written: **{got['rows']:,}**.",
              f"File: `{Path(got['path']).name}` (up to {KEEP} sessions a ticker), and the small "
              "saved summary beside it.", ""]
     if got["examples"]:
@@ -184,8 +226,10 @@ def main() -> int:
     t0 = time.time()
     got = build(limit=args.limit)
     report(got, time.time() - t0)
-    print(f"asked {got['asked']:,}, kept {got['tickers']:,}, no answer {got['missing']:,}, "
-          f"{got['rows']:,} closes; written: {got['written']}")
+    print(f"asked {got['asked']:,}, kept {got['tickers']:,}, last sales from the Nasdaq "
+          f"list {got.get('nasdaq', 0):,}, no answer "
+          f"{got['missing'] - got.get('nasdaq', 0):,}, {got['rows']:,} closes; "
+          f"written: {got['written']}")
     summary = got.get("summary") or {}
     if summary.get("written"):
         print(f"saved {summary['tickers']:,} prices in {summary['path']}")

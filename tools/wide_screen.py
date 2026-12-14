@@ -78,7 +78,12 @@ QUARTERS = ("Q1I", "Q2I", "Q3I", "Q4I")
 # company wins, which is why the list is read backwards.
 DURATION_TAGS = {
     "revenue": ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax",
-                "SalesRevenueNet", "RevenueFromContractWithCustomerIncludingAssessedTax"],
+                "SalesRevenueNet", "RevenueFromContractWithCustomerIncludingAssessedTax",
+                # A bank holding company reports its total revenue net of interest
+                # expense under this tag, and a regulated utility reports total
+                # operating revenue under the second. Both are totals, not parts,
+                # so they are only read after every total above has failed.
+                "RevenuesNetOfInterestExpense", "RegulatedAndUnregulatedOperatingRevenue"],
     "ni": ["NetIncomeLoss", "ProfitLoss"],
     "ocf": ["NetCashProvidedByUsedInOperatingActivities",
             "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"],
@@ -434,6 +439,7 @@ def report(rows: list[dict], elapsed: float, downloaded: int) -> str:
     prices_only = sum(1 for r in rows if r.get("sources") in ("daily", "tiingo2", "wiki"))
     wide = sum(1 for r in rows if "stooq_wide" in str(r.get("sources", "")))
     online = sum(1 for r in rows if "yahoo_wide" in str(r.get("sources", "")))
+    listed = sum(1 for r in rows if "nasdaq_wide" in str(r.get("sources", "")))
     saved = sum(1 for r in rows if "stooq_saved" in str(r.get("sources", "")))
     newest = max((r.get("as_of", "") for r in rows), default="")
     tags = (sum(len(v) for v in DURATION_TAGS.values())
@@ -475,8 +481,8 @@ def report(rows: list[dict], elapsed: float, downloaded: int) -> str:
         "- **The frames endpoint serves the value of record today.** A restatement shows the",
         "  new number, not what a reader saw when it was filed.",
         f"- **A price file exists for {count(rows, 'price'):,} of the {n:,} tickers: "
-        f"{wide:,} from Stooq closes, {online:,} from the online fetch, and {saved:,} from "
-        "the saved summary.** The rest have facts but no price, so they have no P/E and no "
+        f"{wide:,} from Stooq closes, {online:,} from the online fetch, {listed:,} from the "
+        f"Nasdaq list, and {saved:,} from the saved summary.** The rest have facts but no price, so they have no P/E and no "
         "momentum. `tools/prices_online.py` fills `data/wide_prices.parquet` from a public "
         "endpoint, 20 tickers a call, with no key and no file. The Stooq archive is the "
         "other source: it holds one ZIP of the whole US market but blocks a server "
