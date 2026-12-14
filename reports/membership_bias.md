@@ -42,7 +42,7 @@ Average gap over 14 years: -1.1 points a year. A positive number means the panel
 ## Reading
 
 - S&P 500: the panel's names returned +6.7 points a year more than the members it left out, over 6 years. The ranking record describes the names the panel kept, not the whole index.
-- S&P 400: the panel's names returned -1.1 points a year more than the members it left out, over 14 years. The ranking record describes the names the panel kept, not the whole index.
+- S&P 400: the panel's names returned 1.1 points a year **less** than the members it left out, over 14 years. The ranking record describes the names the panel kept, not the whole index.
 
 This test cannot say which way a *signal* is biased, because it has no
 fundamentals for the missing names. It says only that the panel and the

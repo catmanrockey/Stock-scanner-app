@@ -518,7 +518,9 @@ def tavily_estimate_score(res: dict, research: dict) -> dict:
         shadow = score_stock(Fundamentals(**{**fund, **updates}))
     except Exception as exc:
         return {"note": f"The score could not be re-run with these values: {exc}"}
-    return {"score": shadow.composite, "base": _num(res.get("Composite Score"), 0.0),
+    # No base means no comparison. 0.0 made the delta read as a gain from a
+    # score of zero for every name whose evidence is too thin to score.
+    return {"score": shadow.composite, "base": _num(res.get("Composite Score")),
             "coverage": shadow.evidence_coverage * 100.0, "used": used, "wanted": wanted,
             "total": len(missing), "conflicts": conflicts, "note": ""}
 
@@ -532,9 +534,11 @@ def render_tavily_estimate(est: dict) -> None:
     if not est.get("used"):
         st.caption("The results held no usable numbers, so there is no estimate of the score.")
         return
-    delta = est["score"] - est.get("base", 0.0)
+    base_now = _num(est.get("base"))
+    delta = est["score"] - base_now if np.isfinite(base_now) else np.nan
     c1, c2, c3 = st.columns(3)
-    c1.metric("Score with web data", f"{est['score']}/100", f"{delta:+.1f} vs now")
+    c1.metric("Score with web data", f"{est['score']}/100",
+              f"{delta:+.1f} vs now" if np.isfinite(delta) else "no score today to compare")
     c2.metric("Data coverage", f"{est['coverage']:.0f}%")
     c3.metric("Inputs read", f"{len(est['used'])} of {est.get('total', est['wanted'])} missing")
     st.dataframe(pd.DataFrame(est["used"]), width="stretch", hide_index=True)
@@ -2218,7 +2222,9 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
         vol_ratio_20_50 = np.nan
         up_dn_vol_ratio = np.nan
         if len(hist) >= 50 and "Volume" in hist.columns:
-            vols = hist["Volume"].fillna(0.0)
+            # A missing volume day is not a zero-volume day. pandas means skip
+            # NaN, so the averages below use the days that exist.
+            vols = hist["Volume"]
             v50 = float(vols.tail(50).mean())
             v20 = float(vols.tail(20).mean())
             if v50 > 0:
@@ -3101,7 +3107,7 @@ def get_top_passers_for_test(df: pd.DataFrame, test_name: str, top_n: int = 3) -
         ascending=[False, False, False, False],
     ).head(top_n).copy()
     passers["Test Rating"] = passers["Test Pts"].map({2: "Full (2/2)", 1: "Part (1/2)"})
-    passers.insert(0, "Test Rank", range(1, len(passers) + 1))
+    passers["Test Rank"] = range(1, len(passers) + 1)
     return passers
 
 # Half a point a year is the floor for calling a spread an edge. reports/record.md
@@ -3887,7 +3893,9 @@ def get_top_value_quality(df: pd.DataFrame, top_n: int = 3) -> pd.DataFrame:
     ).head(top_n).copy()
     out = out.drop(columns=["_share"])
     out["Test Rating"] = out["VQ Points"].astype(str) + "/" + out["VQ Top"].astype(str)
-    out.insert(0, "Test Rank", range(1, len(out) + 1))
+    # Assignment, not insert: a frame read back from the archive can already
+    # carry Test Rank, and insert then raises at export time.
+    out["Test Rank"] = range(1, len(out) + 1)
     return out
 
 
@@ -4636,7 +4644,10 @@ def render_institutional_audit(item_data):
     k10 = item_data.get("10-K URL") if "10-K URL" in item_data else ""
     p14 = item_data.get("DEF 14A URL") if "DEF 14A URL" in item_data else ""
     short_str = f"{spct:.1f}%" if pd.notna(spct) else "N/A (no data)"
-    st.caption(f"10-Q: **{q10 or 'N/A'}** · 8-K: **{f8k or 'Clean'}** · 13F Superinvestors: **{f13 or 'None'}** · Short Float: **{short_str}** · Next Earnings: **{ern}**")
+    # No 8-K feed is not "Clean", and no 13F feed is not "None".
+    st.caption(f"10-Q: **{q10 or 'N/A'}** · 8-K: **{f8k or 'N/A'}** · "
+               f"13F Superinvestors: **{f13 or 'N/A'}** · Short Float: **{short_str}** · "
+               f"Next Earnings: **{ern}**")
     if k10 or p14:
         links_md = " · ".join([lbl for lbl in ([f"[Latest 10-K]({k10})" if k10 else "", f"[DEF 14A Proxy]({p14})" if p14 else ""]) if lbl])
         st.markdown(links_md)
@@ -5330,7 +5341,10 @@ def run_pit_backtest(tickers: tuple, top_n: int = 10, cost_bps: int = 20, tiingo
             if picked and inv_vol:  # calmer stocks get more money
                 iv = 1 / rets.loc[start - 12:start - 1, list(names)].std()
                 iv = iv.replace(np.inf, np.nan)
-                w = w * iv.fillna(iv.median()).fillna(1.0)
+                if iv.notna().any():
+                    # Fill a missing variance with the median of the same month,
+                    # not with 1.0, which is a variance nobody measured.
+                    w = w * iv.fillna(iv.median())
             value = growth.mul(w / w.sum(), axis=1).sum(axis=1)
             m = value / value.shift(1).fillna(1.0) - 1
             m.iloc[0] -= cost_bps / 10000  # annual rebalance cost
@@ -5433,14 +5447,33 @@ def render_buy_zone_metric(subset_df: pd.DataFrame, label: str = "Buy Zone"):
         delta_color="normal" if n > 0 else "off",
     )
 
+def _evidence_line(row) -> str:
+    """The evidence sentence, with N/A where a column is missing.
+
+    An archived frame has no Evidence Coverage column. The defaults 0.0 and 100
+    percent then printed "0.0% coverage, 100.0% adjustment" as if measured.
+    """
+    def one(key: str, unit: str = "") -> str:
+        v = _num(row.get(key))
+        return f"{v:.1f}{unit}" if np.isfinite(v) else "N/A"
+
+    return (f"**Evidence coverage:** {one('Evidence Coverage %', '%')}  |  "
+            f"**Score before evidence adjustment:** {one('Pre-Evidence Score')}  |  "
+            f"**Evidence adjustment:** {one('Evidence Adjustment %', '%')}")
+
+
 def render_test_inspector(subset_df: pd.DataFrame, key_prefix: str):
     if subset_df.empty:
         return
     st.markdown("#### 🔎 Tap a Stock to Inspect Passed & Failed Tests")
-    options = [
-        f"{r['Ticker']} — {r['Company']} (Score {r['Composite Score']} • {r['Test Record']})"
-        for _, r in subset_df.iterrows()
-    ]
+
+    def _label(r) -> str:
+        # A name with no score used to read "Score nan".
+        s = _num(r.get("Composite Score"))
+        score_txt = f"{s:.1f}" if np.isfinite(s) else "N/A"
+        return f"{r['Ticker']} — {r['Company']} (Score {score_txt} • {r['Test Record']})"
+
+    options = [_label(r) for _, r in subset_df.iterrows()]
     choice = st.selectbox("Select stock", options, key=f"inspect_{key_prefix}", label_visibility="collapsed")
     # Index by position: a company name can hold " — ", which broke the lookup.
     row = subset_df.reset_index(drop=True).iloc[list(options).index(choice)]
@@ -5457,11 +5490,7 @@ def render_test_inspector(subset_df: pd.DataFrame, key_prefix: str):
     failed = [k for k, v in breakdown.items() if v == 0]
 
     na = [k for k, v in breakdown.items() if v is None]
-    st.markdown(
-        f"**Evidence coverage:** {row.get('Evidence Coverage %', 0):.1f}%  |  "
-        f"**Score before evidence adjustment:** {row.get('Pre-Evidence Score', 0):.1f}  |  "
-        f"**Evidence adjustment:** {row.get('Evidence Adjustment %', 100):.1f}%"
-    )
+    st.markdown(_evidence_line(row))
     detail_rows = row.get("Test Detail Breakdown", [])
     if isinstance(detail_rows, list) and detail_rows:
         st.dataframe(pd.DataFrame(detail_rows), width="stretch", hide_index=True)
@@ -5762,11 +5791,7 @@ with st.container(border=True):
                 f"3Y Rev Growth (SEC): **{rev3_disp}** | "
                 f"ROIIC: **{roiic_disp}** | ROIC Spread: **{res['ROIC Spread %']}%** | Altman Z: **{alt_disp}** | Gates: **{res['Gates']}**"
             )
-            st.markdown(
-                f"**Evidence coverage:** {res.get('Evidence Coverage %', 0):.1f}%  |  "
-                f"**Score before evidence adjustment:** {res.get('Pre-Evidence Score', 0):.1f}  |  "
-                f"**Evidence adjustment:** {res.get('Evidence Adjustment %', 100):.1f}%"
-            )
+            st.markdown(_evidence_line(res))
             st.caption(
                 "Missing information is not treated as a failed business test. "
                 "Instead, the score receives a bounded 30% maximum confidence haircut, "
@@ -6233,19 +6258,21 @@ if "scan_df" in st.session_state:
     top10 = st.session_state["top10_df"]
     df, top10 = _normalise_scan(df), _normalise_scan(top10)
     st.session_state["scan_df"], st.session_state["top10_df"] = df, top10
+    # An archived scan written before these columns existed gets a blank, not
+    # "Mixed" and "Hold (Watch Valuation)": those are verdicts nothing computed.
     if "Forecaster" not in df.columns or "Action" not in df.columns:
         df = df.copy()
         if "Forecaster" not in df.columns:
-            df["Forecaster"] = "Mixed"
+            df["Forecaster"] = ""
         if "Action" not in df.columns:
-            df["Action"] = "Hold (Watch Valuation)"
+            df["Action"] = ""
         st.session_state["scan_df"] = df
     if "Forecaster" not in top10.columns or "Action" not in top10.columns:
         top10 = top10.copy()
         if "Forecaster" not in top10.columns:
-            top10["Forecaster"] = "Mixed"
+            top10["Forecaster"] = ""
         if "Action" not in top10.columns:
-            top10["Action"] = "Hold (Watch Valuation)"
+            top10["Action"] = ""
         st.session_state["top10_df"] = top10
 
     COMPACT_COL_CFG = {

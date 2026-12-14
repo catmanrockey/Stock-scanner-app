@@ -55,7 +55,9 @@ share is a separate line in the index and is not part of this map.
 
 ## What is still missing
 
-49 tickers remain without a price file. Most went bankrupt, were bought, or left
+47 tickers remain without a price file. (The 60 in the title and the 49 below
+were counted on 2026-12-13, before 13 of them gained a file.) Most went bankrupt,
+were bought, or left
 the exchange:
 
 - Bankrupt or wound up: ABK, BBBY, CFC, LEH, RAD, TRB, WIN, WFR.
