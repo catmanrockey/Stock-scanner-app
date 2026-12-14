@@ -392,7 +392,6 @@ def _intro_checks(rec: dict) -> str:
 def write_report(rec: dict) -> None:
     f = rec["frozen"]
     good = [c for c in rec["checks"] if c["result"] == "pass"]
-    weak = [c for c in rec["checks"] if c["result"] != "pass"]
     intro = _intro_checks(rec)
     # The alpha is measured by tools/factor_check.py, which runs before this
     # tool. Read its number instead of asserting a sign that a later panel or a

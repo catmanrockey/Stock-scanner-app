@@ -949,7 +949,6 @@ def main() -> None:
             # New measures, each from the filing, no estimate.
             assets_p = pick(prev, "assets", cik)
             sh_p = pick(prev, "shares", cik)
-            debt_p = np.nansum([pick(prev, "debt", cik), pick(prev, "debt_cur", cik)]) or 0.0
             equity_now = pick(cur, "equity", cik)
             # Asset growth: the fastest growers earn less (Cooper, Gulen, Schill).
             asset_growth = yr_growth(assets, assets_p)

@@ -129,7 +129,7 @@ def main() -> int:
            "verification report.", ""]
     if args.fill:
         saved = fill(data)
-        out += [f"## Files filled", "",
+        out += ["## Files filled", "",
                 f"Tickers with no price file before this run: {len(saved)}.",
                 "", *(f"- {t}" for t in saved), ""]
         print(f"filled {len(saved)}: {saved}")

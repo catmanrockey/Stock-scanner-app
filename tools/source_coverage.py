@@ -116,7 +116,13 @@ def panel_fill(path: Path | None = None) -> pd.DataFrame:
     for col in d.columns:
         if col in skip:
             continue
-        filled = int(pd.to_numeric(d[col], errors="coerce").notna().sum())
+        # Text columns (facts_source, shares_basis) are not numbers: converting
+        # them to numeric turned every filled cell into NaN and the table said
+        # "0 of 6,776" for two columns that are complete.
+        if pd.api.types.is_numeric_dtype(d[col]):
+            filled = int(pd.to_numeric(d[col], errors="coerce").notna().sum())
+        else:
+            filled = int(d[col].notna().sum())
         rows.append({"Signal": col, "Rows": len(d), "Filled": filled,
                      "Filled %": round(filled / len(d) * 100, 1) if len(d) else 0.0})
     return pd.DataFrame(rows).sort_values("Filled %", ascending=False)
@@ -209,4 +215,8 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    import sys as _sys
+    if any(a in ("-h", "--help") for a in _sys.argv[1:]):
+        print(__doc__ or "this tool takes no options")
+        raise SystemExit(0)
     main()

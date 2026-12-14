@@ -1,6 +1,6 @@
 # What we hold, and who wrote it
 
-Written 2026-12-14 04:08 UTC by `tools/source_inventory.py`. Offline: it reads the folders and downloads nothing.
+Written 2026-12-14 04:17 UTC by `tools/source_inventory.py`. Offline: it reads the folders and downloads nothing.
 
 `cache/` holds 8,119 files, 6.7 GB. `data/` holds 22 files, 33.8 MB.
 

@@ -46,8 +46,6 @@ MAP_OUT = ROOT / "data" / "holding_cik_map.csv"
 WORD = re.compile(r"[^A-Z0-9 ]")
 SUFFIX = {"INC", "CORP", "CORPORATION", "CO", "COMPANY", "COMPANIES", "LTD", "PLC",
           "LLC", "LP", "GROUP", "THE", "NEW", "HOLDING", "HOLDINGS"}
-KEY_TAGS = ("Assets", "Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax",
-            "SalesRevenueNet", "NetIncomeLoss")
 
 
 def norm(name: str) -> tuple[str, ...]:

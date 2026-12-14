@@ -6,7 +6,8 @@ needed. The changes table is not used yet; only today's members are written, wit
 an open end date. That is enough to widen the scan.
 
 Usage:
-    python3 tools/fetch_sp600.py
+    python3 tools/fetch_sp600.py            # read the page, write nothing
+    python3 tools/fetch_sp600.py --write    # save data/sp600_membership.csv
 """
 import argparse
 from pathlib import Path

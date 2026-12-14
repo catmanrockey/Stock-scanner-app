@@ -46,7 +46,6 @@ RESULTS = ROOT / "reports" / "method_search.csv"
 REPORT = ROOT / "reports" / "robustness.md"
 CORE = ["book/market", "earnings yield", "gross profit/assets",
         "Piotroski", "accruals", "Ohlson O"]
-SIMPLE_PAIR = {"book/market": 1.0, "gross profit/assets": 1.0}
 N_BOOT = 2000
 SEED = 7
 HALF = 2017          # first half ends here, second half starts the year after
@@ -383,7 +382,7 @@ def main() -> None:
     # When the recomputation and the saved table pick the same method, one row
     # is enough: two identical rows read as two results.
     if winner == saved_pick:
-        cases = [(f"Best of the frozen 473-row table (recomputed; the saved pick agrees)", winner)]
+        cases = [("Best of the frozen 473-row table (recomputed; the saved pick agrees)", winner)]
     else:
         cases = [("Best of the frozen 473-row table (recomputed)", winner),
                  ("Saved pick from the table", saved_pick)]
@@ -548,6 +547,9 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    if any(a in ("-h", "--help") for a in sys.argv[1:]):
+        print(__doc__ or "this tool takes no options")
+        raise SystemExit(0)
     if "--check" in sys.argv:
         sys.exit(_check())
     main()

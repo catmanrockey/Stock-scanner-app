@@ -133,8 +133,6 @@ def run_one(ms, d, weights: dict, label: str, family_size: int, ic: float = floa
         return None
     st = ms.stats(rows, skipped)
     t, p = t_and_p(rows, ms.SPREAD_BPS)
-    first = [r for r in rows if r[0] <= 2017]
-    second = [r for r in rows if r[0] >= 2018]
     half_gap = (st["first"] - st["second"]) > 8.0 or (st["second"] - st["first"]) > 8.0
     return {
         "label": label,

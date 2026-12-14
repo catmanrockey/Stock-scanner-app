@@ -41,8 +41,6 @@ DERA = CACHE / "dera"
 OUT = CACHE / "dera_annual.csv"
 BASE = "https://www.sec.gov/files/dera/data/financial-statement-data-sets"
 UA = "Stock Scanner research rockeysmith90@gmail.com"
-FIRST_QUARTER = (2009, 2)
-LAST_QUARTER = (2026, 3)
 
 FORMS = {"10-K", "10-K/A", "10-K405", "10-KT", "20-F", "20-F/A"}
 # field: (tags in order of preference, quarters of the period, unit)

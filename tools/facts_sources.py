@@ -446,7 +446,6 @@ def _frame_rows(cik: int, tag: str, taxonomy: str, asof: pd.Timestamp,
     """
     if not _frames_on():
         return []
-    unit = "shares" if taxonomy == "dei" else "USD"
     out = []
     for period in (f"CY{fy}Q4I", f"CY{fy}"):
         path = FRAME_DIR / f"{taxonomy}_{tag}_{period}.json.gz"

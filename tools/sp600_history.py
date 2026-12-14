@@ -18,7 +18,8 @@ change log for a ticker that left. The CIK is only copied from today's list,
 because a CIK is not in the log.
 
 Usage:
-    python3 tools/sp600_history.py            # write the file and a summary
+    python3 tools/sp600_history.py            # dry run: print the summary only
+    python3 tools/sp600_history.py --write    # write the file and the summary
 """
 from __future__ import annotations
 

@@ -152,4 +152,8 @@ if __name__ == "__main__":
     if "--check" in sys.argv:
         print("no self-test in this tool: nothing ran and no report was written")
         raise SystemExit(0)
+    import sys as _sys
+    if any(a in ("-h", "--help") for a in _sys.argv[1:]):
+        print(__doc__ or "this tool takes no options")
+        raise SystemExit(0)
     main()

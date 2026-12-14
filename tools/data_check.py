@@ -95,10 +95,6 @@ def read_prices(path: Path) -> pd.Series | None:
         return None
 
 
-def last_price_date(s: pd.Series):
-    return s.index[-1] if len(s) else None
-
-
 def complete_month_ends(s: pd.Series) -> pd.Series:
     """Month-end prices, but only for months the series really reaches.
 
@@ -1190,7 +1186,6 @@ def main() -> None:
     checked = 0
     tried = 0
     for path in facts[:5]:
-        cik = path.stem.split("_", 1)[1]
         tried += 1
         try:
             us = json.loads(path.read_text()).get("facts", {}).get("us-gaap", {})

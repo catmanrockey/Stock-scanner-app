@@ -26,7 +26,6 @@ Limits, stated once here and printed by --check:
     restated figures. They are kept and labelled, not dropped.
 """
 import argparse
-import io
 from pathlib import Path
 
 import numpy as np

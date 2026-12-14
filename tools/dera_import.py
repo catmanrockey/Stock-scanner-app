@@ -17,7 +17,6 @@ still read: Assets, Revenues (Revenues / RevenueFromContractWithCustomerExcludin
 / SalesRevenueNet), NetIncomeLoss, and CommonStockSharesOutstanding.
 """
 import argparse
-import sys
 import time
 import zipfile
 from pathlib import Path

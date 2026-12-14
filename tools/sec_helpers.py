@@ -13,9 +13,6 @@ import json
 import os
 import time
 from pathlib import Path
-from urllib.parse import quote
-
-import numpy as np
 import pandas as pd
 import requests
 import streamlit as st

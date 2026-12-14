@@ -24,7 +24,6 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
 SCANS = ROOT / "cache" / "scans"
-INDEX = SCANS / "index.csv"
 REPORT = ROOT / "reports" / "scans.md"
 INDEX_COLUMNS = ["saved_utc", "slot", "names", "buy_zone", "median_score", "file", "bytes"]
 

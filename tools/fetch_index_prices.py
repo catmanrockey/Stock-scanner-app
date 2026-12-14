@@ -53,4 +53,9 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    import sys as _sys
+    # A bare --help used to be read as the members path and crash.
+    if any(a in ("-h", "--help") for a in _sys.argv[1:]):
+        print(__doc__ or "this tool takes no options")
+        raise SystemExit(0)
     raise SystemExit(main())

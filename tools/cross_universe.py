@@ -79,4 +79,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    import sys as _sys
+    if any(a in ("-h", "--help") for a in _sys.argv[1:]):
+        print(__doc__ or "this tool takes no options")
+        raise SystemExit(0)
     raise SystemExit(main())
