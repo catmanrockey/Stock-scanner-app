@@ -1,17 +1,17 @@
 # Factor check
 
-The method is the frozen four-signal mix: book/market, gross profit/assets, accruals, Ohlson O. Panel: 6,766 company-years, 650 names, 2010-2025.
-Years: 15 (2010-2024). The factor file ends in 2024, one year before the panel. Strategy +16.8% a year, market excess +13.7%.
+The method is the frozen four-signal mix: book/market, gross profit/assets, accruals, Ohlson O. Panel: 6,880 company-years, 669 names, 2010-2025.
+Years: 15 (2010-2024). The factor file ends in 2024, one year before the panel. Strategy +16.6% a year, market excess +13.7%.
 
 | Term | Alpha or beta | t |
 |---|---|---|
-| alpha | +4.0% a year | +1.43 |
-| mkt_rf | +0.91 | +5.91 |
-| smb | +1.14 | +6.37 |
-| hml | +0.04 | +0.40 |
-| rmw | +0.22 | +1.21 |
-| cma | +0.38 | +2.03 |
-| umd | +0.26 | +2.09 |
+| alpha | +3.1% a year | +1.23 |
+| mkt_rf | +0.94 | +6.81 |
+| smb | +1.14 | +7.04 |
+| hml | +0.04 | +0.51 |
+| rmw | +0.26 | +1.60 |
+| cma | +0.38 | +2.25 |
+| umd | +0.28 | +2.55 |
 
 R squared: 0.98.
 

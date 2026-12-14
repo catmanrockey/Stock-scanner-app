@@ -50,7 +50,7 @@ archive supplies the real delisting returns.
 | **Liquidity and capacity** | Dollar-volume floor, participation limit, stress case | None | **Under par** |
 | **Shorting** | Dated borrow, fees, quantity | Not modelled, long-only | **Not applicable yet** |
 | **Code and tests** | Production pipelines, CI, monitoring | One `data_check` with 50 pass, 4 warn and 0 fail; the app draws headless in it; every panel row records its sources | **At par for a small shop**: a check that cannot pass blind, and a build that stops on a bad balance sheet |
-| **Data scale** | Millions of securities, decades, many fields | 1,524 cached filings, 1,048 price files, 6,766 rows | **Far under par**, by cost, not by choice |
+| **Data scale** | Millions of securities, decades, many fields | 1,524 cached filings, 1,523 price files, 6,880 rows | **Far under par**, by cost, not by choice |
 
 ## Part 3: the verdict
 

@@ -2,143 +2,143 @@
   "years": [
     {
       "year": 2010,
-      "basket": 44.11,
+      "basket": 45.38,
       "cost": 0.2,
-      "net": 43.91,
-      "member": 38.83,
-      "spread": 5.08,
+      "net": 45.18,
+      "member": 38.9,
+      "spread": 6.28,
       "beaten": true
     },
     {
       "year": 2011,
-      "basket": 5.85,
-      "cost": 0.11,
-      "net": 5.74,
-      "member": -1.07,
-      "spread": 6.81,
+      "basket": 7.36,
+      "cost": 0.12,
+      "net": 7.25,
+      "member": -0.65,
+      "spread": 7.9,
       "beaten": true
     },
     {
       "year": 2012,
-      "basket": 30.46,
-      "cost": 0.08,
-      "net": 30.38,
-      "member": 27.27,
-      "spread": 3.11,
+      "basket": 29.62,
+      "cost": 0.09,
+      "net": 29.53,
+      "member": 27.26,
+      "spread": 2.27,
       "beaten": true
     },
     {
       "year": 2013,
-      "basket": 25.06,
+      "basket": 25.6,
       "cost": 0.07,
-      "net": 24.99,
-      "member": 28.46,
-      "spread": -3.47,
+      "net": 25.54,
+      "member": 28.58,
+      "spread": -3.04,
       "beaten": false
     },
     {
       "year": 2014,
-      "basket": 8.24,
-      "cost": 0.06,
-      "net": 8.18,
-      "member": 10.11,
-      "spread": -1.93,
+      "basket": 7.51,
+      "cost": 0.07,
+      "net": 7.44,
+      "member": 10.01,
+      "spread": -2.57,
       "beaten": false
     },
     {
       "year": 2015,
-      "basket": 1.89,
+      "basket": 1.11,
       "cost": 0.07,
-      "net": 1.82,
-      "member": 3.09,
-      "spread": -1.27,
+      "net": 1.04,
+      "member": 2.87,
+      "spread": -1.83,
       "beaten": false
     },
     {
       "year": 2016,
-      "basket": 25.06,
+      "basket": 24.82,
       "cost": 0.08,
-      "net": 24.98,
-      "member": 18.89,
-      "spread": 6.09,
+      "net": 24.74,
+      "member": 18.66,
+      "spread": 6.08,
       "beaten": true
     },
     {
       "year": 2017,
-      "basket": 28.06,
+      "basket": 27.55,
       "cost": 0.08,
-      "net": 27.99,
-      "member": 14.98,
-      "spread": 13.01,
+      "net": 27.47,
+      "member": 14.77,
+      "spread": 12.7,
       "beaten": true
     },
     {
       "year": 2018,
-      "basket": -0.14,
+      "basket": -1.36,
       "cost": 0.07,
-      "net": -0.22,
-      "member": 9.4,
-      "spread": -9.62,
+      "net": -1.43,
+      "member": 8.97,
+      "spread": -10.4,
       "beaten": false
     },
     {
       "year": 2019,
-      "basket": 1.27,
+      "basket": -0.35,
       "cost": 0.06,
-      "net": 1.2,
-      "member": 0.81,
-      "spread": 0.39,
-      "beaten": true
+      "net": -0.41,
+      "member": 0.37,
+      "spread": -0.78,
+      "beaten": false
     },
     {
       "year": 2020,
-      "basket": 60.65,
+      "basket": 62.25,
       "cost": 0.08,
-      "net": 60.58,
-      "member": 50.96,
-      "spread": 9.62,
+      "net": 62.17,
+      "member": 51.38,
+      "spread": 10.79,
       "beaten": true
     },
     {
       "year": 2021,
-      "basket": -3.99,
-      "cost": 0.09,
-      "net": -4.08,
-      "member": -9.21,
-      "spread": 5.13,
+      "basket": -4.33,
+      "cost": 0.1,
+      "net": -4.43,
+      "member": -9.22,
+      "spread": 4.79,
       "beaten": true
     },
     {
       "year": 2022,
-      "basket": 16.1,
+      "basket": 15.27,
       "cost": 0.09,
-      "net": 16.01,
-      "member": 16.6,
-      "spread": -0.59,
+      "net": 15.18,
+      "member": 16.55,
+      "spread": -1.37,
       "beaten": false
     },
     {
       "year": 2023,
-      "basket": 11.54,
+      "basket": 11.27,
       "cost": 0.08,
-      "net": 11.46,
-      "member": 12.03,
-      "spread": -0.57,
+      "net": 11.18,
+      "member": 11.65,
+      "spread": -0.47,
       "beaten": false
     },
     {
       "year": 2024,
-      "basket": 4.63,
-      "cost": 0.08,
-      "net": 4.55,
-      "member": 12.05,
-      "spread": -7.5,
+      "basket": 4.91,
+      "cost": 0.09,
+      "net": 4.83,
+      "member": 12.02,
+      "spread": -7.19,
       "beaten": false
     },
     {
       "year": 2025,
       "basket": 52.77,
-      "cost": 0.09,
+      "cost": 0.1,
       "net": 52.68,
       "member": 26.25,
       "spread": 26.43,
@@ -149,57 +149,57 @@
     {
       "name": "Bootstrap of the yearly spread, 2,000 draws",
       "result": "fail",
-      "detail": "94% of resamples keep the winner above zero, and the range is -0.2 to +6.2 points a year."
+      "detail": "93% of resamples keep the winner above zero, and the range is -0.4 to +5.3 points a year."
     },
     {
       "name": "Walk-forward, weights frozen on old years",
-      "result": "partial",
-      "detail": "passed in 1 of 2 windows. With pooled ranks (2017-2020 -3.1 points, 1/4 years; 2021-2025 +4.0 points, 3/5 years). Ranking each year on its own gives 0 of 2 (2017-2020 -3.2 points, 2/4 years; 2021-2025 -0.8 points, 2/5 years). One of the two windows fails either way, so the out-of-sample test is not passed."
+      "result": "fail",
+      "detail": "passed in 0 of 2 windows. With pooled ranks (2017-2020 +0.8 points, 2/4 years; 2021-2025 +3.8 points, 2/5 years). Ranking each year on its own gives 0 of 2 (2017-2020 -1.5 points, 2/4 years; 2021-2025 -4.0 points, 3/5 years). One of the two windows fails either way, so the out-of-sample test is not passed."
     },
     {
       "name": "Deflated Sharpe, after every method tried",
       "result": "fail",
-      "detail": "With 3,325 methods counted, the bar is a Sharpe of 0.71. The winner reaches 0.38, so the deflated score is 6%, below the 95% bar."
+      "detail": "With 3,325 methods counted, the bar is a Sharpe of 0.71. The winner reaches 0.38, so the deflated score is 13%, below the 95% bar."
     },
     {
       "name": "Sector-neutral ranking",
-      "result": "partly",
-      "detail": "the sector rank scored +0.85 points a year against +0.52 for the whole-index rank (11/16 against 9/16 years beaten), so ranking inside sectors won by 0.33 points. The app ranks across the whole index, which this test does not ask it to change."
+      "result": "pass",
+      "detail": "the sector rank scored +0.98 points a year against +0.26 for the whole-index rank (11/16 against 9/16 years beaten), so ranking inside sectors won by 0.72 points. The app ranks across the whole index, which this test does not ask it to change."
     },
     {
       "name": "Survivorship: the names that left the index",
       "result": "pass",
-      "detail": "with the missing names left out the spread is +2.7 points a year, 9/16 years. With every missing name counted as a total loss it is +10.4 points, 14/16 years. Counting the failures makes the result larger, not smaller."
+      "detail": "with the missing names left out the spread is +2.5 points a year, 8/16 years. With every missing name counted as a total loss it is +10.0 points, 14/16 years. Counting the failures makes the result larger, not smaller."
     }
   ],
   "failed_tests": [
     {
-      "name": "52-week high momentum (George-Hwang)",
-      "large_cap": -3.0,
-      "mid_cap": -2.6,
-      "note": "fails in both universes"
-    },
-    {
       "name": "Low volatility (Baker-Bradley-Wurgler)",
-      "large_cap": -2.9,
+      "large_cap": -2.8,
       "mid_cap": -2.3,
       "note": "fails in both universes"
     },
     {
       "name": "App six-signal mix",
-      "large_cap": 0.4,
+      "large_cap": 0.1,
       "mid_cap": -2.7,
       "note": "flat in at least one universe, so no edge"
     },
     {
-      "name": "Magic Formula (Greenblatt): EBIT/EV + ROC",
-      "large_cap": -0.6,
+      "name": "52-week high momentum (George-Hwang)",
+      "large_cap": -2.7,
       "mid_cap": -2.6,
       "note": "fails in both universes"
     },
     {
+      "name": "Magic Formula (Greenblatt): EBIT/EV + ROC",
+      "large_cap": -0.3,
+      "mid_cap": -2.6,
+      "note": "flat in at least one universe, so no edge"
+    },
+    {
       "name": "Piotroski F-score value",
-      "large_cap": -1.3,
+      "large_cap": -1.4,
       "mid_cap": -2.2,
       "note": "fails in both universes"
     },
@@ -210,26 +210,26 @@
       "note": "flat in at least one universe, so no edge"
     },
     {
-      "name": "Quality minus Junk (AQR): profit, safety",
-      "large_cap": 0.5,
-      "mid_cap": -1.0,
-      "note": "works in large caps only"
-    },
-    {
       "name": "Fama-French profitability (RMW)",
-      "large_cap": -1.0,
+      "large_cap": -1.1,
       "mid_cap": 0.6,
       "note": "works in mid-caps only"
     },
     {
-      "name": "Quality (ROA + gross profit)",
+      "name": "Quality minus Junk (AQR): profit, safety",
       "large_cap": 0.6,
+      "mid_cap": -1.0,
+      "note": "works in large caps only"
+    },
+    {
+      "name": "Quality (ROA + gross profit)",
+      "large_cap": 0.7,
       "mid_cap": -0.1,
       "note": "works in large caps only"
     },
     {
       "name": "Fama-French value (B/M)",
-      "large_cap": 0.4,
+      "large_cap": 0.2,
       "mid_cap": 0.6,
       "note": "works in mid-caps only"
     },
@@ -244,10 +244,10 @@
     "method": "App four-signal mix",
     "parts": "book/market + gross profit/assets + accruals + Ohlson O, equal weight",
     "date": "2026-12-13",
-    "large_cap": 2.7,
+    "large_cap": 2.5,
     "mid_cap": 0.2,
-    "years_beaten": "9/16",
-    "p_after_six": 0.422,
+    "years_beaten": "8/16",
+    "p_after_six": 0.482,
     "rule": "chosen from a list written down before it was tested, and it needs only numbers the app already computes"
   },
   "forward": {
@@ -264,9 +264,9 @@
     "changed_5pct": 3.3
   },
   "missing_sources": [],
-  "panel_rows": 6766,
+  "panel_rows": 6880,
   "methods_tried": 3325,
-  "generated": "2026-12-13T21:53:34Z",
+  "generated": "2026-12-14T00:39:58Z",
   "source_files": [
     "factor_lab.csv",
     "factor_lab_mid.csv",

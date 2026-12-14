@@ -24,8 +24,15 @@ no XBRL facts. Two different faults hide behind that one symptom:
 
 Result: **24 of 40 resolved** (2 by EIN, 22 by name and filings). 16 left, each with a reason.
 
-The map is `data/holding_cik_map.csv`. `sp500_membership.csv` is not rewritten,
-so nothing downstream changes until a caller reads the map on purpose.
+The map is `data/holding_cik_map.csv`. `sp500_membership.csv` is not rewritten.
+
+`tools/build_panel.py` reads the map (`apply_holding_map`): a membership row
+whose CIK is the shell in the map is moved to the operating CIK before the
+facts are read. On 2026-12-14 that moved **24 rows**, and the S&P 500 had no
+panel row for any of those names before it.
+
+`companyfacts` files for the 17 operating CIKs that had none were fetched on
+2026-12-14 (one free request each). The other 7 already had one.
 
 ## Resolved
 

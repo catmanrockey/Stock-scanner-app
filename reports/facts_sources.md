@@ -5,6 +5,11 @@ plus the source of each field. Sources, in order: Hugging Face ZipLime facts,
 SEC companyfacts, SEC frames. A field is taken from the first source that has
 it, so the three are used together and nothing is switched off.
 
+A company-year that no source covers at all is then read from the SEC
+quarterly data sets (`cache/dera_annual.csv`, built by `tools/dera_build.py`).
+Those values carry the marker `dera(unverified)`: that reader is right on 79%
+of values only, because the data sets lose the XBRL context.
+
 Two rules: a fact is used only when it was filed on or before `asof`, and the
 balance sheet and the income statement must share one period end.
 

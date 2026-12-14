@@ -6,12 +6,12 @@ Measured on `data/panel.csv` with `FROZEN_MIX`, never re-optimised. A number tha
 
 | Cost a side | Spread a year | Years beaten | Turnover |
 |---|---|---|---|
-| 0 bp | +2.8 pts | 9/16 | 44% |
-| 6 bp | +2.7 pts | 9/16 | 44% |
-| 10 bp | +2.7 pts | 9/16 | 44% | **<- the record**
-| 20 bp | +2.6 pts | 9/16 | 44% |
-| 40 bp | +2.4 pts | 9/16 | 44% |
-| 60 bp | +2.2 pts | 9/16 | 44% |
+| 0 bp | +2.6 pts | 8/16 | 45% |
+| 6 bp | +2.6 pts | 8/16 | 45% |
+| 10 bp | +2.5 pts | 8/16 | 45% | **<- the record**
+| 20 bp | +2.4 pts | 8/16 | 45% |
+| 40 bp | +2.3 pts | 8/16 | 45% |
+| 60 bp | +2.1 pts | 8/16 | 45% |
 
 AQR's live momentum cost 6.4 bp a side for US large cap and 18.3 bp for small cap. The record charges 10 bp a side, 20 bp for a round trip, which sits between the two.
 
@@ -21,9 +21,9 @@ Market cap at the cut date: the price then times the split-adjusted share count.
 
 | Floor | Rows | Names | Spread a year | Years beaten |
 |---|---|---|---|---|
-| all names | 6,766 | 650 | +2.6 pts | 9/16 |
-| $500m or more | 6,690 | 645 | +2.2 pts | 9/16 |
-| $2bn or more | 6,586 | 642 | +2.4 pts | 9/16 |
+| all names | 6,880 | 669 | +2.4 pts | 8/16 |
+| $500m or more | 6,803 | 664 | +2.3 pts | 8/16 |
+| $2bn or more | 6,698 | 660 | +2.3 pts | 8/16 |
 
 0 rows have no market cap (no price at the cut date), so a floor drops them as well.
 
@@ -33,10 +33,10 @@ Market cap at the cut date: the price then times the split-adjusted share count.
 
 | Missing name's year | Spread a year, 10 bp |
 |---|---|
-| 0% (average year) | +3.2 pts |
-| -30% (bad exit) | +4.5 pts |
+| 0% (average year) | +3.1 pts |
+| -30% (bad exit) | +4.3 pts |
 
-As measured, with the missing names left out: **+2.7 pts**, 9/16 years.
+As measured, with the missing names left out: **+2.5 pts**, 8/16 years.
 
 ## What the three tests say
 

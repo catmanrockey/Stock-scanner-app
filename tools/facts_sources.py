@@ -465,6 +465,65 @@ def _frame_rows(cik: int, tag: str, taxonomy: str, asof: pd.Timestamp,
     return out
 
 
+# --------------------------------------------- source 4: SEC data sets (DERA)
+DERA_ANNUAL = CACHE / "dera_annual.csv"
+_dera: pd.DataFrame | None = None
+
+
+def _dera_frame() -> pd.DataFrame | None:
+    """The annual table from tools/dera_build.py, read once, or None.
+
+    This source is the last resort, not a fourth equal: `num.txt` loses the XBRL
+    context, so a value can come from a segment instead of the consolidated
+    total. The reader matched the company's own facts file on 45 of 57 values
+    (79%), so every value from here is marked unverified.
+    """
+    global _dera
+    if _dera is None:
+        try:
+            d = pd.read_csv(DERA_ANNUAL, dtype={"period_end": str, "filed": str})
+            # The SEC writes a date as 20120930. Read as text and give the format,
+            # or pandas reads the number as seconds and every date becomes 1970.
+            for col in ("period_end", "filed"):
+                d[col] = pd.to_datetime(d[col], format="mixed", errors="coerce")
+            _dera = d.dropna(subset=["period_end", "filed"])
+        except (OSError, ValueError, KeyError) as exc:
+            print(f"dera_annual.csv not read: {type(exc).__name__}")
+            _dera = pd.DataFrame()
+    return _dera if len(_dera) else None
+
+
+def _dera_year(cik: int, fiscal_year: int, asof: pd.Timestamp
+               ) -> tuple[dict, dict, pd.Timestamp | None]:
+    """One company-year from the SEC data sets, or nothing. Never fetches."""
+    d = _dera_frame()
+    if d is None:
+        return {}, {}, None
+    mine = d[d["cik"] == int(cik)]
+    if mine.empty:
+        return {}, {}, None
+    mine = mine[mine["filed"] <= pd.Timestamp(asof)]
+    if mine.empty:
+        return {}, {}, None
+    keep = mine[[e.year == fiscal_year or (e.year == fiscal_year + 1 and e.month <= 3)
+                 for e in mine["period_end"]]]
+    if keep.empty:
+        return {}, {}, None
+    keep = keep.sort_values(["period_end", "filed"])
+    end = pd.Timestamp(keep["period_end"].iloc[-1])
+    row = keep[keep["period_end"] == end].iloc[-1]
+    vals: dict[str, float] = {}
+    filed: dict[str, pd.Timestamp] = {}
+    for field in FIELD_ORDER:
+        if field not in row.index:
+            continue
+        v = pd.to_numeric(row[field], errors="coerce")
+        if np.isfinite(v):
+            vals[field] = float(v)
+            filed[field] = pd.Timestamp(row["filed"])
+    return vals, filed, end
+
+
 # ------------------------------------------------------------------ assembly
 def _annual(rows: list[dict]) -> list[dict]:
     """Keep the full-year rows.
@@ -567,10 +626,31 @@ def annual_facts(cik: int, fiscal_year: int, asof: pd.Timestamp) -> tuple[dict, 
                             _frame_rows(cik, tag, "us-gaap", asof, fiscal_year)):
             anchors += _annual(source_rows)
     end = _fiscal_end(anchors, fiscal_year)
-    # No anchor means no year to attach a balance sheet to. The panel always asks
-    # with a cut after the year end, so this only fires on a misuse; it returns
-    # nothing rather than an unanchored number.
+    # No anchor means no year to attach a balance sheet to. Two causes: a misuse
+    # (a cut before the year end) or a company the three sources above do not
+    # cover, which is the companyfacts 404 of a registration shell. The SEC data
+    # sets are tried before giving up, and every value they supply is marked
+    # unverified, because their reader is right on 79% of values only.
     if end is None:
+        dvals, dfiled, dend = _dera_year(cik, fiscal_year, asof)
+        if dvals and dend is not None:
+            box = {f: {cik: v} for f, v in dvals.items()}
+            fill_derived(box)
+            newest = max((d for d in dfiled.values() if pd.notna(d)), default=pd.NaT)
+            for f, d in box.items():
+                if f not in dvals and np.isfinite(d.get(cik, np.nan)):
+                    dvals[f] = float(d[cik])
+                    if pd.notna(newest):
+                        dfiled[f] = newest
+            src = {f: "dera(unverified)" for f in dvals}
+            src["_period_end"] = dend.date().isoformat()
+            src["_mixed"] = ""
+            src["_fields"] = ",".join(sorted(f for f in dvals if f in FIELD_ORDER))
+            src["_filed"] = ";".join(f"{f}={d.date().isoformat()}"
+                                      for f, d in sorted(dfiled.items()) if pd.notna(d))
+            src["_ends"] = ";".join(f"{f}={dend.date().isoformat()}" for f in dvals)
+            _FACTS_MEMO[key] = (dvals, dict(src))
+            return dict(dvals), dict(src)
         src = {"_period_end": "", "_mixed": "", "_fields": "", "_unanchored": "1",
                "_filed": "", "_ends": ""}
         _FACTS_MEMO[key] = ({}, src)
@@ -687,6 +767,10 @@ def _preamble() -> list[str]:
         "plus the source of each field. Sources, in order: Hugging Face ZipLime facts,",
         "SEC companyfacts, SEC frames. A field is taken from the first source that has",
         "it, so the three are used together and nothing is switched off.", "",
+        "A company-year that no source covers at all is then read from the SEC",
+        "quarterly data sets (`cache/dera_annual.csv`, built by `tools/dera_build.py`).",
+        "Those values carry the marker `dera(unverified)`: that reader is right on 79%",
+        "of values only, because the data sets lose the XBRL context.", "",
         "Two rules: a fact is used only when it was filed on or before `asof`, and the",
         "balance sheet and the income statement must share one period end.", "",
         "## Traps found while testing", "",
@@ -729,19 +813,21 @@ def coverage(names: int) -> int:
                 continue
             who = src.get("assets") or "?"
             rows.append((ticker, fy, who))
-            by_year.setdefault(fy, {"rows": 0, "hf": 0, "companyfacts": 0, "frames": 0})
+            by_year.setdefault(fy, {"rows": 0, "hf": 0, "companyfacts": 0,
+                                    "frames": 0, "dera": 0})
             by_year[fy]["rows"] += 1
-            for key in ("hf", "companyfacts", "frames"):
+            for key in ("hf", "companyfacts", "frames", "dera"):
                 if who.startswith(key):
                     by_year[fy][key] += 1
     lines = _preamble() + [
              f"Names tested: {len(pick)} of the panel, years 2010-2025.",
              "A row counts when assets, net income and shares are all present.", "",
-             "| Year | Rows | From HF | From companyfacts | From frames |",
-             "|---|---|---|---|---|"]
+             "| Year | Rows | From HF | From companyfacts | From frames | From dera |",
+             "|---|---|---|---|---|---|"]
     for fy in sorted(by_year):
         v = by_year[fy]
-        lines.append(f"| {fy} | {v['rows']} | {v['hf']} | {v['companyfacts']} | {v['frames']} |")
+        lines.append(f"| {fy} | {v['rows']} | {v['hf']} | {v['companyfacts']} | {v['frames']} | "
+                     f"{v['dera']} |")
     total = len(rows)
     lines += ["", f"Total rows: {total} for {len(pick)} names.", ""]
     REPORT.parent.mkdir(exist_ok=True)

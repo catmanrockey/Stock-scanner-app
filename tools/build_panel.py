@@ -207,7 +207,9 @@ def price_series(ticker: str) -> pd.Series | None:
 
 
 def _series(ticker: str) -> pd.Series | None:
-    for name in (f"daily_{ticker}.csv", f"tiingo2_{ticker}.csv"):
+    # The WIKI archive (tools/import_wiki.py) is last: it is frozen at
+    # 2018-03-27, so a file from another source covers more of the window.
+    for name in (f"daily_{ticker}.csv", f"tiingo2_{ticker}.csv", f"wiki_{ticker}.csv"):
         path = CACHE / name
         if not path.exists():
             continue
@@ -697,6 +699,45 @@ def write_reasons(membership: Path, panel: Path, label: str, path: Path,
     return {"covered": covered, "total": total, **{r: len(v) for r, v in buckets.items()}}
 
 
+def apply_holding_map(members: pd.DataFrame) -> pd.DataFrame:
+    """Point a shell CIK at the company that filed the annual reports.
+
+    A membership row can carry the CIK of a registration shell: AET points at
+    1022658, which holds only the S-4 of the Aetna purchase, while the annual
+    reports are under 1122304. The SEC publishes no facts for the shell, so the
+    name had no panel row at all. `data/holding_cik_map.csv` holds the verified
+    replacements (same EIN, or the same name with annual reports inside the
+    spell, from tools/fix_shell_ciks.py). Only a row whose CIK is the shell in
+    the map is moved.
+    """
+    path = ROOT / "data" / "holding_cik_map.csv"
+    if not path.exists():
+        return members
+    try:
+        h = pd.read_csv(path, dtype=str).fillna("")
+    except (OSError, ValueError, KeyError) as exc:
+        print(f"holding map not read: {type(exc).__name__}")
+        return members
+    shell: dict[tuple[str, int], int] = {}
+    for ticker, s, c in zip(h["ticker"].str.upper(), h["shell_cik"], h["candidate_cik"]):
+        if s.strip() and c.strip():
+            shell[(ticker, int(float(s)))] = int(float(c))
+    cik = members["cik"].to_numpy(dtype=float, copy=True)
+    moved = []
+    for i, (ticker, got) in enumerate(zip(members["ticker"].str.upper(), cik)):
+        if not np.isfinite(got):
+            continue
+        new = shell.get((ticker, int(got)))
+        if new and new != int(got):
+            cik[i] = new
+            moved.append(ticker)
+    members["cik"] = cik
+    if moved:
+        print(f"holding map: {len(moved)} membership rows moved from a shell CIK to "
+              f"the operating CIK ({', '.join(sorted(set(moved))) })")
+    return members
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--years", nargs=2, type=int, default=(FIRST_YEAR, LAST_YEAR))
@@ -730,6 +771,7 @@ def main() -> None:
         return
 
     members = read_membership(Path(args.members) if args.members else MEMBERSHIP)
+    members = apply_holding_map(members)
     if args.limit:
         members = members.head(args.limit)
 

@@ -78,6 +78,55 @@ Storage: about 30 GB if every quarter is kept unzipped. Process a quarter, save
 the rows you need, delete it. `cache/dera/` is gitignored and the ZIPs are not
 committed.
 
+## How right the reader is, measured again (2026-12-14)
+
+The first test compared the reader against `companyfacts` and counted 45 of 57
+exact. That comparison used the *value of record*, which includes a later
+restatement, so it understated the reader. The second test uses the value in the
+**first** 10-K for each period.
+
+Ten large filers (Apple, Microsoft, Coca-Cola, Exxon, Johnson & Johnson, Ford,
+Gap, Family Dollar, Marathon, Tyco), 46 company-years, 2012 to 2016:
+
+| Field | Paired | Within 0.1% | Within 1% | Worst |
+|---|---|---|---|---|
+| Assets | 46 | 40 | 44 | 2.99 (one row) |
+| Net income | 46 | 43 | 43 | one sign flip |
+
+Two other faults stay:
+
+- **The `period` field is a month end.** Apple's 2012 10-K covers the year to
+  2012-09-29, and the data set writes 2012-09-30. A reader must allow a few days;
+  `facts_sources.py` already allows five.
+- **A date read as a number becomes 1970.** The data set writes 20120930, and
+  `pandas.to_datetime` on that integer reads it as seconds. The first version of
+  `dera_build.py` wrote the raw number to CSV and every row was lost. It now
+  writes ISO dates, and the reader asks for the format.
+
+## The bulk build and the fallback (added 2026-12-14)
+
+`tools/dera_build.py` reads many quarters at once and writes one table,
+`cache/dera_annual.csv` (one row per company-year, with the filing date).
+`tools/facts_sources.py` reads that table as its last source: only for a
+company-year that the Hugging Face extract, `companyfacts` and the frames cache
+all miss. Every value from it carries the marker `dera(unverified)`.
+
+The build downloads one quarter, keeps only the wanted CIKs, and deletes the ZIP
+unless `--keep-zip` is given. `--missing-facts` takes every member CIK of the
+three indices that has no `cache/facts_*.json`.
+
+First full run, 2026-12-14: **4,217 company-years, 361 CIKs, 2009-12-31 to
+2026-07-31**, about 15 minutes over 66 quarters. Every one of the 361 is an S&P
+400 member, and the Hugging Face extract holds none of them: the mid-cap panel
+reads the SEC frames endpoint for those names, so this table is a spare source,
+not a replacement. None of the 24 resolved holding-company shells has an annual
+report in the data sets, so the fallback does not fire for them either.
+
+The fallback cannot fire for a company whose year has no anchor at all in the
+other three sources *and* no 10-K in the data sets. That is the 16 unresolved
+shell CIKs: they hold only acquisition paperwork, so no quarterly set has an
+annual report for them either.
+
 ## Verdict
 
 - **Closes:** fundamentals for filers whose `companyfacts` file is missing, from

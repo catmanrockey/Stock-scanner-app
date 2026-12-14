@@ -41,3 +41,4 @@ __pycache__/
 
 # SEC data set ZIPs are large and can be fetched again
 cache/dera/
+cache/dera_annual.csv

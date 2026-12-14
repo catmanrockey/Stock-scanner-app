@@ -14,11 +14,11 @@ is still the method that was frozen on 2026-12-13.
 
 | | Frames panel | Adopted panel |
 |---|---|---|
-| Rows | 4,700 | **6,766** |
-| Names | 518 | **650** |
-| `gp_margin` empty | 38.3% | **36.4%** |
-| Rows with a mixed-period field | not labelled | **17.5%** |
-| App four-signal mix, after costs | +4.30 pts a year, 11 of 16 years | **+2.7 pts, 9 of 16** |
+| Rows | 4,700 | **6,880** |
+| Names | 518 | **669** |
+| `gp_margin` empty | 38.3% | **36.2%** |
+| Rows with a mixed-period field | not labelled | **17.6%** |
+| App four-signal mix, after costs | +4.30 pts a year, 11 of 16 years | **+2.5 pts, 8 of 16** |
 | Mid-cap four-signal mix | not measured | +0.2 pts |
 
 Two later passes on 2026-12-13 moved these numbers.
@@ -31,10 +31,18 @@ Two later passes on 2026-12-13 moved these numbers.
 - **Reused tickers.** A scheduled worker saved price files for delisted names,
   and every series is now cut at the day the member left, because a ticker is
   reused later. 78 rows and 5 names that had been built from a later company's
-  prices went. The panel is now 6,766 rows and 650 names, and the frozen mix is
-  **+2.7 pts, 9 of 16**.
+  prices went. That pass read 6,766 rows and 650 names at +2.7 pts, 9 of 16.
+- **Holding-company CIKs (2026-12-14).** 24 S&P 500 rows pointed at a
+  registration shell, so the SEC had no facts for them and no name of the 24 had
+  a panel row at all. `tools/build_panel.py` now reads
+  `data/holding_cik_map.csv` and points each of those rows at the operating CIK.
+  19 of the 24 names now build (5 still fail: CBE, DISCA, JNY, SLE, TYC). The
+  panel is 6,880 rows and 669 names, and the frozen mix is **+2.5 pts, 8 of 16**.
 
-The method still did not change; only how it is measured.
+The method still did not change; only how it is measured. The last move is
+smaller than the one before it, and it is the worse of the two: 19 new names
+made the frozen mix 0.2 points lower, not higher. That is what a wider sample
+does to a thin edge.
 
 Part of the drop is the price of the two rules, and part is the wider universe:
 the frames panel paired a balance sheet with the nearest calendar-year income
@@ -85,7 +93,7 @@ points a year before the change, which is an upper bound on that part.
    and the change list is `reports/membership_dates.md`.
 
 Effect of items 1 to 10 on the panel: `gp_margin` empty went from 44.9% to
-36.4%, and rows with a mixed-period field went from 42.0% to 17.5%.
+36.2%, and rows with a mixed-period field went from 42.0% to 17.6%.
 
 ## Why the rest of the gross margin is still empty
 
