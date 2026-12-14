@@ -1,6 +1,6 @@
 # Headline figures
 
-Written by `tools/build_figures.py` at 2026-12-14T04:44 UTC (UTC, not local time). The app reads this file instead of keeping its own copy.
+Written by `tools/build_figures.py` at 2026-12-14T04:51 UTC (UTC, not local time). The app reads this file instead of keeping its own copy.
 
 | Key | Value |
 |---|---|

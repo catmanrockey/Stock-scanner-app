@@ -62,6 +62,10 @@ def weights(names) -> dict[str, float]:
 
 
 if __name__ == "__main__":
+    import sys as _sys
+    if any(a in ("-h", "--help") for a in _sys.argv[1:]):
+        print(__doc__ or "this tool takes no options")
+        raise SystemExit(0)
     print(f"{len(SIGNALS)} signals")
     for name, (col, up) in SIGNALS.items():
         print(f"  {name:28s} {col:14s} {'higher' if up else 'lower'} is better")

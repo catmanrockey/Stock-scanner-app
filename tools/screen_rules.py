@@ -78,6 +78,10 @@ def apply_rules(frame: pd.DataFrame, rules: list[dict], kinds: dict[str, str]) -
 
 
 if __name__ == "__main__":
+    import sys as _sys
+    if any(a in ("-h", "--help") for a in _sys.argv[1:]):
+        print(__doc__ or "this tool takes no options")
+        raise SystemExit(0)
     d = pd.DataFrame({
         "Ticker": ["A", "B", "C"],
         "P/B": [1.0, 3.0, None],

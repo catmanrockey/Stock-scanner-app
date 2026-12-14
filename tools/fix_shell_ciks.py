@@ -142,7 +142,8 @@ def main(argv: list[str] | None = None) -> int:
         description="Find the operating CIK behind a registration shell.",
         epilog="Without --write the map and the report are not changed.")
     ap.add_argument("--write", action="store_true",
-                    help="write data/holding_cik_map.csv and reports/holding_ciks.md")
+                    # It writes the map only; the page is read, not written.
+                    help="write data/holding_cik_map.csv")
     args = ap.parse_args(argv)
     write = args.write
     members = pd.read_csv(MEMBERSHIP, dtype=str).fillna("")
@@ -252,4 +253,8 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    import sys as _sys
+    if any(a in ("-h", "--help") for a in _sys.argv[1:]):
+        print(__doc__ or "this tool takes no options")
+        raise SystemExit(0)
     raise SystemExit(main())
