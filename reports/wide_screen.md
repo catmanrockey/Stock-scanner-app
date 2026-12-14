@@ -1,0 +1,51 @@
+# The wide screen
+
+`data/wide_screen.csv` holds **6,597 tickers** on one row each. It is built once from
+free sources: the SEC XBRL frames endpoint (one request a tag, every filer in the
+period) and the price files already in `cache/`. No key is used.
+
+| Column | Rows with a value | Share |
+| --- | --- | --- |
+| last close (`price`) | 1,561 | 23.7% |
+| 12-1 momentum (`mom12_1`) | 1,555 | 23.6% |
+| annual revenue (`revenue`) | 5,033 | 76.3% |
+| net margin (`net_margin`) | 4,881 | 74.0% |
+| return on equity (`roe`) | 5,058 | 76.7% |
+| P/E (`pe`) | 1,181 | 17.9% |
+| market cap (`mkt_cap`) | 1,375 | 20.8% |
+
+## What was asked for and when
+
+- Duration tags, `CY2025` and `CY2024`: revenue, net income, operating cash flow.
+- Instant tags, `CY2025Q1I`, `CY2025Q2I`, `CY2025Q3I`, `CY2025Q4I`: assets, liabilities,
+  equity and share count. Each balance is matched to the company's own year end,
+  within 45 days, so a June year end does not borrow a December balance.
+- 13 tag names were tried in order for the 7 fields.
+- 0 frames were downloaded this run; an empty cache needs 36. Every reply
+  is kept in `/tmp/wide_frames`, so a rebuild reads the disk.
+- The last price date in the file is 2026-12-11, and the newest annual period is CY2025.
+- The build took 11 seconds.
+
+## The limits, in plain words
+
+- **The frames endpoint serves the value of record today.** A restatement shows the
+  new number, not what a reader saw when it was filed.
+- **A price file exists for 1,561 of the 6,597 tickers.** The others
+  have facts but no price, so they have no P/E and no momentum. Adding them needs the
+  Stooq bulk archive, which blocks a server download: a person must save the ZIP in a
+  browser and run `tools/import_stooq_bulk.py` on it.
+- **A ratio is blank, never zero, when an input is missing or a denominator is
+  negative.** A negative equity leaves return on equity blank, because the sign of the
+  ratio would then say the opposite of the filing.
+- **A ticker whose price file stops early keeps its last close.** `as_of` shows the
+  date, so a stale line is visible and is not read as today's price.
+- **No liquidity column.** The price files hold no share volume, so dollar volume
+  cannot be computed from them. A screen that needs it needs a price feed that
+  carries volume.
+- **For a bank or an insurer, operating cash flow is not a business cash flow.** The
+  `ocf` columns hold the number the filing reports, and a reader should not read them
+  as free cash: JPMorgan's year shows a large negative operating cash flow.
+- **20 tickers have a price and no annual facts.** The SEC map gives the
+  ticker to CIK link, and a company that moved into a new holding company points at a
+  CIK with no annual frame yet: XOM is one, and its row shows `daily` as its only
+  source. The row is kept so the gap is visible, not dropped.

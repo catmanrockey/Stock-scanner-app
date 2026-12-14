@@ -1,0 +1,472 @@
+#!/usr/bin/env python3
+"""Build data/wide_screen.csv: one row per US ticker, from free sources only.
+
+The live audit in the app reads one company at a time, so a pasted list is capped
+at twelve names. This file is the other half: a table built once from the SEC
+XBRL frames endpoint, which returns one tag for every filer in a period, plus the
+price files already in cache/. That is how a screen can hold thousands of names
+without a paid feed.
+
+Sources:
+    SEC frames       one request a tag and period, every filer, no key
+    cache/daily_*    date,adjClose
+    cache/tiingo2_*  date,adjClose,close,splitFactor
+    cache/company_tickers.json   ticker -> CIK and company name
+
+Rules, so no cell reads as a number it is not:
+    Every balance-sheet value is matched to the end date of the same company's
+    income statement, within 45 days. A company whose year ends in June takes its
+    June balance, not the 31 December one, because a balance from three months
+    later would sit under a year of flows that ended earlier.
+    A ratio is blank when an input is missing, when its denominator is zero, or
+    when the denominator is negative and the sign of the ratio would then say the
+    opposite of the filing (a negative equity makes return on equity blank, not a
+    large positive). Nothing is estimated and a blank is never written as 0.
+    mom12_1 is the standard 12-1 form: the close one month before the last close
+    against the close one year before that, in percent. A series shorter than a
+    year leaves it blank.
+    Annual facts are the latest two periods the frames endpoint holds; a company
+    that stopped filing keeps blanks, and its price line stays at its last trade.
+
+Usage:
+    python3 tools/wide_screen.py --build   # ~36 SEC requests, then the CSV
+    python3 tools/wide_screen.py --check   # reads the CSV only, no network
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import gzip
+import json
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import requests
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import build_panel as bp  # noqa: E402  _series(), HEADERS and the price cache
+
+CACHE = ROOT / "cache"
+OUT = ROOT / "data" / "wide_screen.csv"
+REPORT = ROOT / "reports" / "wide_screen.md"
+TICKER_MAP = CACHE / "company_tickers.json"
+FRAME_DIR = Path("/tmp/wide_frames")
+
+# Two annual periods. CY2025 holds the latest filed year for every fiscal year
+# end that falls in 2025, including a June or September year end.
+CUR, PREV = "CY2025", "CY2024"
+QUARTERS = ("Q1I", "Q2I", "Q3I", "Q4I")
+
+# Only the tags the wide table needs. The order matters: the first tag that has a
+# company wins, which is why the list is read backwards.
+DURATION_TAGS = {
+    "revenue": ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax",
+                "SalesRevenueNet", "RevenueFromContractWithCustomerIncludingAssessedTax"],
+    "ni": ["NetIncomeLoss", "ProfitLoss"],
+    "ocf": ["NetCashProvidedByUsedInOperatingActivities",
+            "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"],
+}
+INSTANT_TAGS = {
+    "assets": ["Assets"],
+    "liab": ["Liabilities"],
+    "equity": ["StockholdersEquity",
+               "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"],
+}
+# Share counts are a dei fact, not us-gaap, so they are fetched apart.
+SHARES_TAG = "EntityCommonStockSharesOutstanding"
+
+COLUMNS = ["ticker", "cik", "name", "as_of", "price", "mom12_1", "revenue", "rev_growth",
+           "net_margin", "roe", "accruals", "debt_equity", "ocf", "ocf_margin", "shares",
+           "mkt_cap", "pe", "ocf_yield", "sources"]
+NUMERIC = [c for c in COLUMNS if c not in ("ticker", "name", "as_of", "sources")]
+MATCH_DAYS = 45
+SHARE_DAYS = 200
+DOWNLOADS = 0
+
+
+def tickers() -> dict[str, tuple[int, str]]:
+    """{TICKER: (cik, company name)} from the SEC map. 10,338 entries in 2026."""
+    raw = json.loads(TICKER_MAP.read_text())
+    out: dict[str, tuple[int, str]] = {}
+    for row in raw.values():
+        sym = str(row.get("ticker", "")).strip().upper()
+        cik = row.get("cik_str")
+        if sym and cik is not None:
+            out.setdefault(sym, (int(cik), str(row.get("title", "")).strip()))
+    return out
+
+
+def frame_rows(taxonomy: str, tag: str, unit: str, period: str) -> dict[int, list[list]]:
+    """{cik: [[end date, value], ...]} for one tag and period, cached on disk.
+
+    build_panel.frame() throws the end date away, and the end date is what lets a
+    June year end keep its June balance. Same endpoint, same headers, one extra
+    field kept.
+    """
+    global DOWNLOADS
+    FRAME_DIR.mkdir(parents=True, exist_ok=True)
+    path = FRAME_DIR / f"{taxonomy}_{tag}_{period}.json.gz"
+    if path.exists():
+        try:
+            with gzip.open(path, "rt") as fh:
+                return {int(k): v for k, v in json.load(fh).items()}
+        except (OSError, ValueError):
+            path.unlink()
+    url = f"https://data.sec.gov/api/xbrl/frames/{taxonomy}/{tag}/{unit}/{period}.json"
+    for attempt in range(3):
+        try:
+            r = requests.get(url, headers=bp.HEADERS, timeout=40)
+            if r.status_code == 404:
+                return {}
+            r.raise_for_status()
+            out: dict[int, list] = {}
+            for row in r.json().get("data", []):
+                cik, value, end = row.get("cik"), row.get("val"), row.get("end")
+                if cik and value is not None and end:
+                    out.setdefault(int(cik), []).append([str(end), float(value)])
+            DOWNLOADS += 1
+            with gzip.open(path, "wt") as fh:
+                json.dump({str(k): v for k, v in out.items()}, fh)
+            time.sleep(0.15)
+            return out
+        except requests.RequestException:
+            time.sleep(2 + attempt * 3)
+    return {}
+
+
+def merged(tags: dict[str, list[str]], period: str, taxonomy: str = "us-gaap") -> dict:
+    """{field: {cik: [[end, value], ...]}} for one period, first tag wins."""
+    out = {}
+    for field, tag_list in tags.items():
+        data: dict[int, list] = {}
+        for tag in reversed(tag_list):
+            for cik, rows in frame_rows(taxonomy, tag, "USD" if taxonomy == "us-gaap" else "shares",
+                                        period).items():
+                data[cik] = rows
+        out[field] = data
+    return out
+
+
+def year_facts(period: str) -> dict[str, dict[int, list]]:
+    return merged(DURATION_TAGS, period)
+
+
+def instant_facts(year: str) -> dict[str, dict[int, list]]:
+    """Every quarter of the year, so a balance can be matched to its own year end."""
+    out = {}
+    for field, tag_list in INSTANT_TAGS.items():
+        data: dict[int, list] = {}
+        for tag in reversed(tag_list):
+            per_tag: dict[int, list] = {}
+            for q in QUARTERS:
+                for cik, rows in frame_rows("us-gaap", tag, "USD", f"{year}{q}").items():
+                    per_tag.setdefault(cik, []).extend(rows)
+            for cik, rows in per_tag.items():
+                data[cik] = sorted(rows)
+        out[field] = data
+    shares: dict[int, list] = {}
+    for q in QUARTERS:
+        for cik, rows in frame_rows("dei", SHARES_TAG, "shares", f"{year}{q}").items():
+            shares.setdefault(cik, []).extend(rows)
+    out["shares"] = {cik: sorted(rows) for cik, rows in shares.items()}
+    return out
+
+
+def end_of(facts: dict, field: str, cik: int) -> str:
+    rows = facts.get(field, {}).get(cik) or []
+    return rows[0][0] if rows else ""
+
+
+def nearest(facts: dict, field: str, cik: int, target: str,
+            days: int = MATCH_DAYS) -> float:
+    """The value of `field` whose own end date is closest to `target`, within `days`."""
+    rows = facts.get(field, {}).get(cik) or []
+    if not rows or not target:
+        return np.nan
+    want = pd.Timestamp(target)
+    best, best_gap = np.nan, None
+    for end, value in rows:
+        gap = abs((pd.Timestamp(end) - want).days)
+        if best_gap is None or gap < best_gap:
+            best, best_gap = float(value), gap
+    return best if best_gap is not None and best_gap <= days else np.nan
+
+
+def later(facts: dict, field: str, cik: int) -> float:
+    """The most recent value of a duration field: one annual figure a company."""
+    rows = facts.get(field, {}).get(cik) or []
+    if not rows:
+        return np.nan
+    date, value = max(((pd.Timestamp(e), v) for e, v in rows), key=lambda p: p[0])
+    return float(value) if pd.notna(date) else np.nan
+
+
+def price_of(sym: str) -> dict:
+    """Last close, its date, and 12-1 momentum, from the first price file found."""
+    for name in (f"daily_{sym}.csv", f"tiingo2_{sym}.csv", f"wiki_{sym}.csv"):
+        if not (CACHE / name).exists():
+            continue
+        s = bp._series(sym)
+        if s is None or s.empty:
+            continue
+        day = s.index[-1]
+        last = float(s.iloc[-1])
+        month_ago = bp.last_on(s, day - pd.DateOffset(months=1))
+        year_ago = bp.last_on(s, day - pd.DateOffset(years=1))
+        mom = (month_ago / year_ago - 1.0) * 100 if (np.isfinite(year_ago) and year_ago > 0
+                                                     and np.isfinite(month_ago)) else np.nan
+        # A series that starts after the year-ago mark cannot give 12-1 momentum.
+        if s.index[0] > day - pd.DateOffset(years=1) + pd.Timedelta(days=20):
+            mom = np.nan
+        return {"price": last, "as_of": day.date().isoformat(), "mom12_1": mom,
+                "source": name.split("_", 1)[0]}
+    return {"price": np.nan, "as_of": "", "mom12_1": np.nan, "source": ""}
+
+
+def growth(cur: float, prev: float) -> float:
+    if np.isfinite(cur) and np.isfinite(prev) and prev > 0:
+        return (cur / prev - 1.0) * 100
+    return np.nan
+
+
+def over(a: float, b: float, scale: float = 1.0) -> float:
+    """a / b when both are known and b is positive; blank otherwise."""
+    if np.isfinite(a) and np.isfinite(b) and b > 0:
+        return a / b * scale
+    return np.nan
+
+
+def rows_for(cur: dict, prev: dict, now: dict, table: dict[str, tuple[int, str]]) -> list[dict]:
+    rows = []
+    for sym, (cik, name) in table.items():
+        p = price_of(sym)
+        target = end_of(cur, "revenue", cik) or end_of(cur, "ni", cik)
+        f = {
+            "revenue": later(cur, "revenue", cik),
+            "ni": later(cur, "ni", cik),
+            "ocf": later(cur, "ocf", cik),
+            "assets": nearest(now, "assets", cik, target),
+            "liab": nearest(now, "liab", cik, target),
+            "equity": nearest(now, "equity", cik, target),
+            # A share count is dated at the filing cover, often six weeks after
+            # the year end, so it is matched over a wider window than a balance.
+            "shares": nearest(now, "shares", cik, target, SHARE_DAYS),
+        }
+        if not any(np.isfinite(v) for v in f.values()) and not np.isfinite(p["price"]):
+            continue                       # neither source knows this ticker
+        # Book value and total liabilities are the same identity, so a missing
+        # side is filled from the other. Nothing is estimated.
+        if not np.isfinite(f["liab"]) and np.isfinite(f["assets"]) and np.isfinite(f["equity"]):
+            f["liab"] = f["assets"] - f["equity"]
+        if not np.isfinite(f["equity"]) and np.isfinite(f["assets"]) and np.isfinite(f["liab"]):
+            f["equity"] = f["assets"] - f["liab"]
+        mkt_cap = p["price"] * f["shares"] if (np.isfinite(p["price"])
+                                               and np.isfinite(f["shares"])) else np.nan
+        row = {
+            "ticker": sym, "cik": cik, "name": name, "as_of": p["as_of"],
+            "price": p["price"], "mom12_1": p["mom12_1"],
+            "revenue": f["revenue"], "rev_growth": growth(f["revenue"], later(prev, "revenue", cik)),
+            "net_margin": over(f["ni"], f["revenue"], 100.0),
+            "roe": over(f["ni"], f["equity"], 100.0),
+            "accruals": over(f["ni"] - f["ocf"], f["assets"], 100.0),
+            "debt_equity": over(f["liab"], f["equity"]),
+            "ocf": f["ocf"], "ocf_margin": over(f["ocf"], f["revenue"], 100.0),
+            "shares": f["shares"], "mkt_cap": mkt_cap,
+            "pe": over(mkt_cap, f["ni"]),
+            "ocf_yield": over(f["ocf"], mkt_cap, 100.0),
+        }
+        parts = []
+        if np.isfinite(f["revenue"]) or np.isfinite(f["assets"]):
+            parts.append("frames")
+        if p["source"]:
+            parts.append(p["source"])
+        row["sources"] = "+".join(parts)
+        rows.append(row)
+    rows.sort(key=lambda r: r["ticker"])
+    return rows
+
+
+def write(rows: list[dict]) -> None:
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    with OUT.open("w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=COLUMNS)
+        w.writeheader()
+        for r in rows:
+            clean = {}
+            for c in COLUMNS:
+                v = r.get(c)
+                if c in ("ticker", "name", "as_of", "sources"):
+                    clean[c] = v or ""
+                elif c == "cik":
+                    clean[c] = int(v)
+                else:
+                    clean[c] = "" if not np.isfinite(v) else round(float(v), 4)
+            w.writerow(clean)
+
+
+def count(rows: list[dict], col: str) -> int:
+    return sum(1 for r in rows if np.isfinite(r.get(col, np.nan)))
+
+
+def report(rows: list[dict], elapsed: float, downloaded: int) -> str:
+    n = len(rows)
+    prices_only = sum(1 for r in rows if r.get("sources") in ("daily", "tiingo2", "wiki"))
+    newest = max((r.get("as_of", "") for r in rows), default="")
+    tags = (sum(len(v) for v in DURATION_TAGS.values())
+            + sum(len(v) for v in INSTANT_TAGS.values()) + 1)
+    lines = [
+        "# The wide screen",
+        "",
+        f"`data/wide_screen.csv` holds **{n:,} tickers** on one row each. It is built once from",
+        "free sources: the SEC XBRL frames endpoint (one request a tag, every filer in the",
+        "period) and the price files already in `cache/`. No key is used.",
+        "",
+        "| Column | Rows with a value | Share |",
+        "| --- | --- | --- |",
+    ]
+    for col, label in (("price", "last close"), ("mom12_1", "12-1 momentum"),
+                       ("revenue", "annual revenue"), ("net_margin", "net margin"),
+                       ("roe", "return on equity"), ("pe", "P/E"),
+                       ("mkt_cap", "market cap")):
+        k = count(rows, col)
+        lines.append(f"| {label} (`{col}`) | {k:,} | {k / n * 100:.1f}% |")
+    lines += [
+        "",
+        "## What was asked for and when",
+        "",
+        f"- Duration tags, `{CUR}` and `{PREV}`: revenue, net income, operating cash flow.",
+        f"- Instant tags, `{'`, `'.join(CUR + q for q in QUARTERS)}`: assets, liabilities,",
+        "  equity and share count. Each balance is matched to the company's own year end,",
+        f"  within {MATCH_DAYS} days, so a June year end does not borrow a December balance.",
+        f"- {tags} tag names were tried in order for the "
+        f"{len(DURATION_TAGS) + len(INSTANT_TAGS) + 1} fields.",
+        f"- {downloaded} frames were downloaded this run; an empty cache needs 36. Every reply",
+        f"  is kept in `{FRAME_DIR}`, so a rebuild reads the disk.",
+        f"- The last price date in the file is {newest}, and the newest annual period is {CUR}.",
+        f"- The build took {elapsed:.0f} seconds.",
+        "",
+        "## The limits, in plain words",
+        "",
+        "- **The frames endpoint serves the value of record today.** A restatement shows the",
+        "  new number, not what a reader saw when it was filed.",
+        f"- **A price file exists for {count(rows, 'price'):,} of the {n:,} tickers.** The others",
+        "  have facts but no price, so they have no P/E and no momentum. Adding them needs the",
+        "  Stooq bulk archive, which blocks a server download: a person must save the ZIP in a",
+        "  browser and run `tools/import_stooq_bulk.py` on it.",
+        "- **A ratio is blank, never zero, when an input is missing or a denominator is",
+        "  negative.** A negative equity leaves return on equity blank, because the sign of the",
+        "  ratio would then say the opposite of the filing.",
+        "- **A ticker whose price file stops early keeps its last close.** `as_of` shows the",
+        "  date, so a stale line is visible and is not read as today's price.",
+        "- **No liquidity column.** The price files hold no share volume, so dollar volume",
+        "  cannot be computed from them. A screen that needs it needs a price feed that",
+        "  carries volume.",
+        "- **For a bank or an insurer, operating cash flow is not a business cash flow.** The",
+        "  `ocf` columns hold the number the filing reports, and a reader should not read them",
+        "  as free cash: JPMorgan's year shows a large negative operating cash flow.",
+        f"- **{prices_only:,} tickers have a price and no annual facts.** The SEC map gives the",
+        "  ticker to CIK link, and a company that moved into a new holding company points at a",
+        "  CIK with no annual frame yet: XOM is one, and its row shows `daily` as its only",
+        "  source. The row is kept so the gap is visible, not dropped.",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def check() -> int:
+    """Validate the CSV with no network. Exit 1 on a broken file."""
+    bad = []
+    if not OUT.exists():
+        print(f"missing {OUT}")
+        return 1
+    with OUT.open(newline="") as fh:
+        r = csv.reader(fh)
+        head = next(r)
+        body = [row for row in r if row]
+    if head != COLUMNS:
+        bad.append(f"header is {head}")
+    seen, dupes = set(), 0
+    numeric_bad, pe_no_cap, cap_no_parts, mom_no_price = [], [], [], []
+    for row in body:
+        rec = dict(zip(head, row))
+        sym = rec.get("ticker", "")
+        if not sym:
+            bad.append("a row has no ticker")
+            continue
+        if sym in seen:
+            dupes += 1
+        seen.add(sym)
+        for c in NUMERIC:
+            v = rec.get(c, "")
+            if v == "" or c == "cik":
+                continue
+            try:
+                float(v)
+            except ValueError:
+                numeric_bad.append(f"{sym}.{c}={v}")
+        have = {c: rec.get(c, "") != "" for c in NUMERIC}
+        if have["pe"] and not have["mkt_cap"]:
+            pe_no_cap.append(sym)
+        if have["mkt_cap"] and not (have["shares"] and have["price"]):
+            cap_no_parts.append(sym)
+        if have["mom12_1"] and not have["price"]:
+            mom_no_price.append(sym)
+    if dupes:
+        bad.append(f"{dupes} duplicate tickers")
+    if numeric_bad:
+        bad.append(f"text in a number cell: {numeric_bad[:5]}")
+    if pe_no_cap:
+        bad.append(f"P/E without market cap: {pe_no_cap[:5]}")
+    if cap_no_parts:
+        bad.append(f"market cap without price and shares: {cap_no_parts[:5]}")
+    if mom_no_price:
+        bad.append(f"momentum without a price: {mom_no_price[:5]}")
+    rows = len(body)
+    print(f"{rows:,} rows, {len(seen):,} tickers")
+    for col in ("price", "mom12_1", "revenue", "roe", "pe"):
+        k = sum(1 for row in body if dict(zip(head, row)).get(col, "") != "")
+        print(f"  {col}: {k:,}")
+    if bad:
+        for b in bad:
+            print(f"[FAIL] {b}")
+        return 1
+    print("[PASS] header, tickers and every filled cell agree with the rules")
+    return 0
+
+
+def build() -> int:
+    t0 = time.time()
+    table = tickers()
+    print(f"{len(table):,} tickers in the SEC map")
+    cur, prev = year_facts(CUR), year_facts(PREV)
+    now = instant_facts(CUR)
+    print(f"frames: {len(now['assets']):,} filers with a {CUR} balance, "
+          f"{len(cur['revenue']):,} with revenue in {CUR}")
+    rows = rows_for(cur, prev, now, table)
+    write(rows)
+    REPORT.parent.mkdir(parents=True, exist_ok=True)
+    REPORT.write_text(report(rows, time.time() - t0, DOWNLOADS))
+    print(f"wrote {OUT.relative_to(ROOT)}: {len(rows):,} rows in {time.time() - t0:.0f}s")
+    print(f"wrote {REPORT.relative_to(ROOT)}")
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--build", action="store_true", help="fetch frames and write the CSV")
+    ap.add_argument("--check", action="store_true", help="validate the CSV, no network")
+    args = ap.parse_args()
+    if args.check:
+        return check()
+    if args.build:
+        return build()
+    ap.print_help()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
