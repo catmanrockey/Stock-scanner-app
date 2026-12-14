@@ -2837,6 +2837,47 @@ def render_wide_screen() -> None:
         st.caption(f"The first 12 in this order: {', '.join(top)}.")
         if st.button("Audit these 12 in full", key="ws_audit"):
             render_ticker_list(top)
+        with st.expander("➕ Add prices from a Stooq ZIP", expanded=False):
+            st.caption(f"{priced:,} of the {len(frame):,} tickers have a price. The free Stooq "
+                       "archive holds the whole US market in one ZIP. The site refuses a "
+                       "download from a server, so a person must save it: open "
+                       "stooq.com/db/h/ in a browser and save `d_us_txt.zip`. Upload that "
+                       "file here. The app keeps the last year of closes for every ticker in "
+                       "the SEC list, then rebuilds this screen. An added price lasts until "
+                       "the app reboots, because the app's own disk is cleared then.")
+            upload = st.file_uploader("The saved d_us_txt.zip", type=["zip"], key="ws_zip")
+            if upload is not None and st.button("Read the ZIP and rebuild the screen",
+                                                key="ws_zip_go"):
+                tool = _helper("import_stooq_bulk")
+                screener = _helper("wide_screen")
+                if tool is None or screener is None:
+                    st.error("The importer did not load, so the ZIP was not read.")
+                else:
+                    with st.spinner("Reading the ZIP one file at a time..."):
+                        try:
+                            got = tool.import_wide(upload.getvalue())
+                        except Exception as exc:
+                            _swallow("stooq_upload", exc)
+                            st.error(f"The ZIP could not be read: {type(exc).__name__}: {exc}")
+                            got = None
+                    if got is not None:
+                        if not got["tickers"]:
+                            st.warning(f"Read {got['files']:,} text files, but no ticker in "
+                                       "the ZIP is in the SEC list, so no price was added. "
+                                       "Check that the file is the US archive.")
+                        else:
+                            st.success(f"Read {got['files']:,} text files. Kept "
+                                       f"{got['tickers']:,} tickers and {got['rows']:,} closes "
+                                       f"in data/wide_prices.parquet.")
+                            with st.spinner("Rebuilding the screen with the new prices..."):
+                                try:
+                                    screener.build()
+                                    st.cache_data.clear()
+                                    st.rerun()
+                                except Exception as exc:
+                                    _swallow("wide_rebuild", exc)
+                                    st.error(f"The screen was not rebuilt: "
+                                             f"{type(exc).__name__}: {exc}")
 
 # ==============================================================================
 # 5. NOTIFICATION ENGINE (NTFY PUSH + GMAIL EMAIL + EXCEL ATTACHMENT)

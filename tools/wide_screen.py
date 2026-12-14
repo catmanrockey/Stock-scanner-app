@@ -11,6 +11,7 @@ Sources:
     SEC frames       one request a tag and period, every filer, no key
     cache/daily_*    date,adjClose
     cache/tiingo2_*  date,adjClose,close,splitFactor
+    data/wide_prices.parquet  a year of closes a ticker, from the Stooq archive
     cache/company_tickers.json   ticker -> CIK and company name
 
 Rules, so no cell reads as a number it is not:
@@ -55,6 +56,9 @@ OUT = ROOT / "data" / "wide_screen.csv"
 REPORT = ROOT / "reports" / "wide_screen.md"
 TICKER_MAP = CACHE / "company_tickers.json"
 FRAME_DIR = Path("/tmp/wide_frames")
+# Last year of closes for every listed ticker, written by the Stooq ZIP import.
+# Optional: without it the per-ticker cache files are the only price source.
+WIDE_PRICES = ROOT / "data" / "wide_prices.parquet"
 
 # Two annual periods. CY2025 holds the latest filed year for every fiscal year
 # end that falls in 2025, including a June or September year end.
@@ -205,6 +209,44 @@ def later(facts: dict, field: str, cik: int) -> float:
     return float(value) if pd.notna(date) else np.nan
 
 
+def _stats(s: pd.Series) -> dict:
+    """Last close, its date and 12-1 momentum for one close series."""
+    day = s.index[-1]
+    month_ago = bp.last_on(s, day - pd.DateOffset(months=1))
+    year_ago = bp.last_on(s, day - pd.DateOffset(years=1))
+    mom = (month_ago / year_ago - 1.0) * 100 if (np.isfinite(year_ago) and year_ago > 0
+                                                 and np.isfinite(month_ago)) else np.nan
+    # A series that starts after the year-ago mark cannot give 12-1 momentum.
+    if s.index[0] > day - pd.DateOffset(years=1) + pd.Timedelta(days=20):
+        mom = np.nan
+    return {"price": float(s.iloc[-1]), "as_of": day.date().isoformat(), "mom12_1": mom}
+
+
+_WIDE: dict[str, pd.Series] | None = None
+
+
+def wide_series(sym: str) -> pd.Series | None:
+    """Closes from data/wide_prices.parquet, the file a Stooq ZIP import writes.
+
+    The parquet is read once and kept in memory: 6,000 tickers is a small table,
+    and one read a name would be a file open a name.
+    """
+    global _WIDE
+    if _WIDE is None:
+        _WIDE = {}
+        try:
+            d = pd.read_parquet(WIDE_PRICES)
+            d = d.dropna(subset=["adjClose"])
+            for sym_, group in d.groupby("ticker"):
+                s = pd.Series(group["adjClose"].to_numpy(),
+                              index=pd.to_datetime(group["date"])).sort_index()
+                _WIDE[str(sym_).upper()] = s[~s.index.duplicated(keep="last")]
+        except (OSError, ValueError, KeyError):
+            _WIDE = {}
+    s = _WIDE.get(sym.upper())
+    return s if s is not None and not s.empty else None
+
+
 def price_of(sym: str) -> dict:
     """Last close, its date, and 12-1 momentum, from the first price file found."""
     for name in (f"daily_{sym}.csv", f"tiingo2_{sym}.csv", f"wiki_{sym}.csv"):
@@ -213,17 +255,10 @@ def price_of(sym: str) -> dict:
         s = bp._series(sym)
         if s is None or s.empty:
             continue
-        day = s.index[-1]
-        last = float(s.iloc[-1])
-        month_ago = bp.last_on(s, day - pd.DateOffset(months=1))
-        year_ago = bp.last_on(s, day - pd.DateOffset(years=1))
-        mom = (month_ago / year_ago - 1.0) * 100 if (np.isfinite(year_ago) and year_ago > 0
-                                                     and np.isfinite(month_ago)) else np.nan
-        # A series that starts after the year-ago mark cannot give 12-1 momentum.
-        if s.index[0] > day - pd.DateOffset(years=1) + pd.Timedelta(days=20):
-            mom = np.nan
-        return {"price": last, "as_of": day.date().isoformat(), "mom12_1": mom,
-                "source": name.split("_", 1)[0]}
+        return {**_stats(s), "source": name.split("_", 1)[0]}
+    s = wide_series(sym)
+    if s is not None and not s.empty:
+        return {**_stats(s), "source": "stooq_wide"}
     return {"price": np.nan, "as_of": "", "mom12_1": np.nan, "source": ""}
 
 
@@ -315,6 +350,7 @@ def count(rows: list[dict], col: str) -> int:
 def report(rows: list[dict], elapsed: float, downloaded: int) -> str:
     n = len(rows)
     prices_only = sum(1 for r in rows if r.get("sources") in ("daily", "tiingo2", "wiki"))
+    wide = sum(1 for r in rows if "stooq_wide" in str(r.get("sources", "")))
     newest = max((r.get("as_of", "") for r in rows), default="")
     tags = (sum(len(v) for v in DURATION_TAGS.values())
             + sum(len(v) for v in INSTANT_TAGS.values()) + 1)
@@ -323,7 +359,8 @@ def report(rows: list[dict], elapsed: float, downloaded: int) -> str:
         "",
         f"`data/wide_screen.csv` holds **{n:,} tickers** on one row each. It is built once from",
         "free sources: the SEC XBRL frames endpoint (one request a tag, every filer in the",
-        "period) and the price files already in `cache/`. No key is used.",
+        "period), the price files already in `cache/`, and `data/wide_prices.parquet` when a",
+        "Stooq archive has been imported. No key is used.",
         "",
         "| Column | Rows with a value | Share |",
         "| --- | --- | --- |",
@@ -353,10 +390,13 @@ def report(rows: list[dict], elapsed: float, downloaded: int) -> str:
         "",
         "- **The frames endpoint serves the value of record today.** A restatement shows the",
         "  new number, not what a reader saw when it was filed.",
-        f"- **A price file exists for {count(rows, 'price'):,} of the {n:,} tickers.** The others",
-        "  have facts but no price, so they have no P/E and no momentum. Adding them needs the",
-        "  Stooq bulk archive, which blocks a server download: a person must save the ZIP in a",
-        "  browser and run `tools/import_stooq_bulk.py` on it.",
+        f"- **A price file exists for {count(rows, 'price'):,} of the {n:,} tickers, and "
+        f"{wide:,} of those prices come from `data/wide_prices.parquet`.** The rest have facts "
+        "but no price, so they have no P/E and no momentum. The free Stooq archive holds one "
+        "ZIP of the whole US market, but it blocks a server download: a person must save "
+        "`d_us_txt.zip` in a browser. Then either run `tools/import_stooq_bulk.py <zip> "
+        "--wide` in a terminal, or upload the same file in the app's Wide Screen block, which "
+        "runs the same import and rebuilds this file.",
         "- **A ratio is blank, never zero, when an input is missing or a denominator is",
         "  negative.** A negative equity leaves return on equity blank, because the sign of the",
         "  ratio would then say the opposite of the filing.",

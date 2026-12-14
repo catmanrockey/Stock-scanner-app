@@ -14,15 +14,22 @@ differ:
 Only the adjusted or plain close is used: the panel needs a split-adjusted
 close, so a file whose close is not adjusted is flagged and not written.
 
+The wide screen needs a price for every ticker the SEC list holds, not only for
+the index members. Ten thousand small files would be a heavier download than the
+archive itself, so the wide path keeps one parquet file: the last year of closes
+for every ticker the archive and the SEC list share (`data/wide_prices.parquet`).
+
 Usage:
     python3 tools/import_stooq_bulk.py /path/to/d_us_txt.zip --dry-run
     python3 tools/import_stooq_bulk.py /path/to/d_us_txt.zip
+    python3 tools/import_stooq_bulk.py /path/to/d_us_txt.zip --wide
 """
 from __future__ import annotations
 
 import argparse
 import glob
 import io
+import json
 import os
 import zipfile
 from pathlib import Path
@@ -34,6 +41,10 @@ CACHE = ROOT / "cache"
 MEMBERSHIP = ROOT / "sp500_membership.csv"
 REPORT = ROOT / "reports" / "stooq_import.md"
 MIN_ROWS = 60
+# The wide screen keeps one file for every ticker, not one file a ticker.
+WIDE_PRICES = ROOT / "data" / "wide_prices.parquet"
+WIDE_ROWS = 400          # about a year and a half of sessions
+SEC_MAP = CACHE / "company_tickers.json"
 
 
 def have() -> set[str]:
@@ -78,12 +89,103 @@ def read_one(data: bytes, ticker: str) -> pd.DataFrame | None:
     return d.dropna().sort_values("date")
 
 
+def archive_entries(source):
+    """Yield (stem, bytes) one text file at a time, from a ZIP, ZIP bytes or a folder.
+
+    One at a time matters: the whole US archive is near 2 GB unpacked, and a dict
+    of every file would fill the memory of a small server.
+    """
+    if isinstance(source, (bytes, bytearray)):
+        z = zipfile.ZipFile(io.BytesIO(source))
+        for name in z.namelist():
+            if name.lower().endswith(".txt"):
+                yield Path(name).stem.upper().replace(".US", ""), z.read(name)
+        return
+    path = Path(source)
+    if path.is_file() and zipfile.is_zipfile(path):
+        with zipfile.ZipFile(path) as z:
+            for name in z.namelist():
+                if name.lower().endswith(".txt"):
+                    yield Path(name).stem.upper().replace(".US", ""), z.read(name)
+        return
+    if path.is_dir():
+        for f in sorted(path.glob("*.txt")):
+            yield f.stem.upper().replace(".US", ""), f.read_bytes()
+
+
+def sec_tickers() -> set[str]:
+    """Every ticker in the SEC map, plus every index member we know."""
+    out: set[str] = set()
+    try:
+        raw = json.loads(SEC_MAP.read_text())
+        out |= {str(r.get("ticker", "")).strip().upper() for r in raw.values()}
+    except (OSError, ValueError):
+        pass
+    for path in (MEMBERSHIP, ROOT / "data" / "sp400_membership.csv",
+                 ROOT / "data" / "sp600_membership.csv"):
+        try:
+            out |= set(pd.read_csv(path, dtype=str)["ticker"].str.upper())
+        except (OSError, KeyError, ValueError):
+            pass
+    return {t for t in out if t}
+
+
+def import_wide(source, path: Path = WIDE_PRICES, dry_run: bool = False) -> dict:
+    """Write data/wide_prices.parquet: last year of closes for every ticker we list.
+
+    A ticker missing from the archive is left out, and so is a file with fewer than
+    MIN_ROWS rows: a short file cannot give 12-1 momentum. Nothing is invented and
+    no existing per-ticker file is touched.
+    """
+    wanted = sec_tickers()
+    frames, seen = [], 0
+    for sym, data in archive_entries(source):
+        seen += 1
+        if sym not in wanted:
+            continue
+        d = read_one(data, sym)
+        if d is None or len(d) < MIN_ROWS:
+            continue
+        frames.append(d.tail(WIDE_ROWS).assign(ticker=sym))
+    got = {"files": seen, "tickers": len(frames),
+           "rows": int(sum(len(f) for f in frames)), "path": str(path), "written": False}
+    if frames and not dry_run:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".parquet.part")
+        pd.concat(frames, ignore_index=True).to_parquet(tmp, index=False)
+        os.replace(tmp, path)
+        got["written"] = True
+    return got
+
+
+def wide_report(got: dict, src: str) -> None:
+    """One short page for the wide import, in the same style as the member report."""
+    out = ROOT / "reports" / "wide_prices.md"
+    lines = ["# Prices for the wide screen", "",
+             f"Archive: `{src}`. Text files read: **{got['files']:,}**.",
+             f"Tickers kept: **{got['tickers']:,}**. Closes written: **{got['rows']:,}**.",
+             f"File: `{Path(got['path']).relative_to(ROOT)}` (last {WIDE_ROWS} sessions a "
+             "ticker).", ""]
+    if not got["tickers"]:
+        lines.append("No ticker in the archive is in the SEC list. Check that the file is "
+                     "`d_us_txt.zip` and not the UK or world archive.")
+    out.write_text("\n".join(lines) + "\n")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("archive", help="the saved ZIP, or a folder of text files")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--wide", action="store_true",
+                    help="write data/wide_prices.parquet for every listed ticker")
     args = ap.parse_args()
     src = Path(args.archive)
+    if args.wide:
+        got = import_wide(src, dry_run=args.dry_run)
+        wide_report(got, src.name)
+        print(f"read {got['files']:,} files, kept {got['tickers']:,} tickers, "
+              f"{got['rows']:,} closes; written: {got['written']}")
+        return 0
     todo = wanted()
     m = pd.read_csv(MEMBERSHIP, dtype=str).fillna("")
     m["end"] = pd.to_datetime(m["end_date"], errors="coerce")
