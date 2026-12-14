@@ -1,0 +1,7 @@
+# The free Stooq archive of the whole US market is about 0.6 GB, and the default
+# limit of 200 MB refuses it before the app can read a byte.
+[server]
+maxUploadSize = 1024
+# An upload also travels as a WebSocket message, and that has its own 200 MB
+# default. Raise both, or a large file fails on the second limit.
+maxMessageSize = 1024

@@ -101,6 +101,15 @@ def archive_entries(source):
     One at a time matters: the whole US archive is near 2 GB unpacked, and a dict
     of every file would fill the memory of a small server.
     """
+    if hasattr(source, "read"):
+        # A Streamlit upload is already a file object in memory. Read it where it
+        # lies: a second copy of a 0.6 GB archive costs another 0.6 GB of memory.
+        source.seek(0)
+        with zipfile.ZipFile(source) as z:
+            for name in z.namelist():
+                if name.lower().endswith(".txt"):
+                    yield Path(name).stem.upper().replace(".US", ""), z.read(name)
+        return
     if isinstance(source, (bytes, bytearray)):
         z = zipfile.ZipFile(io.BytesIO(source))
         for name in z.namelist():

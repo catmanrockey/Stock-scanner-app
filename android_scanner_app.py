@@ -2857,7 +2857,9 @@ def render_wide_screen() -> None:
                        "summary is the file that keeps the prices: download it below and "
                        "add it to the repo at `data/wide_prices_summary.csv` (GitHub, Add "
                        "file, Upload files). Then a reboot keeps every price, and the ZIP "
-                       "is not needed again.")
+                       "is not needed again. The US archive is about 0.6 GB, and the app "
+                       "now accepts a file up to 1,024 MB. Keep the page open while it "
+                       "uploads.")
             saved = wide_summary_bytes()
             if saved is not None:
                 st.download_button("⬇️ Download the saved prices (small CSV)", data=saved,
@@ -2866,7 +2868,11 @@ def render_wide_screen() -> None:
                 st.caption("This file holds the last close, its date and the 12-1 momentum "
                            "of every ticker the app kept. It is small because it holds two "
                            "numbers a ticker, not every close.")
-            upload = st.file_uploader("The saved d_us_txt.zip", type=["zip"], key="ws_zip")
+            # The key changes after a good import, so the next run starts with an
+            # empty uploader and the 0.6 GB file leaves the memory of the app.
+            seq = int(st.session_state.get("ws_zip_seq", 0))
+            upload = st.file_uploader("The saved d_us_txt.zip", type=["zip"],
+                                      key=f"ws_zip_{seq}")
             if upload is not None and st.button("Read the ZIP and rebuild the screen",
                                                 key="ws_zip_go"):
                 tool = _helper("import_stooq_bulk")
@@ -2876,7 +2882,10 @@ def render_wide_screen() -> None:
                 else:
                     with st.spinner("Reading the ZIP one file at a time..."):
                         try:
-                            got = tool.import_wide(upload.getvalue())
+                            # The upload is already a file in memory: give it to the
+                            # importer as it is, because a copy costs another 0.6 GB.
+                            upload.seek(0)
+                            got = tool.import_wide(upload)
                         except Exception as exc:
                             _swallow("stooq_upload", exc)
                             st.error(f"The ZIP could not be read: {type(exc).__name__}: {exc}")
@@ -2903,6 +2912,7 @@ def render_wide_screen() -> None:
                                 try:
                                     screener.build()
                                     st.cache_data.clear()
+                                    st.session_state["ws_zip_seq"] = seq + 1
                                     st.rerun()
                                 except Exception as exc:
                                     _swallow("wide_rebuild", exc)
