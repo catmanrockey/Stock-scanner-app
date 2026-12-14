@@ -2909,16 +2909,21 @@ def render_wide_screen() -> None:
                                  f"{got_fetch['tickers']:,} answered, "
                                  f"{got_fetch['missing']:,} gave no closes.**")
                         _wide_import_done(got_fetch, screener, 0)
-            st.markdown("**2. Or read a Stooq ZIP you saved.** Open stooq.com/db/h/ in a "
-                        "browser and save `d_us_txt.zip` (about 0.6 GB). The site refuses a "
-                        "download from a server, so the file must come from a browser. The "
-                        "app accepts a file up to 1,024 MB, and the page must stay open "
-                        "while the file uploads.")
+            st.markdown("**2. Or read a Stooq ZIP you saved.** This does not work for the "
+                        "US archive on the free plan: the file is about 0.6 GB, and that "
+                        "much memory stops the app. The box below takes a file up to 150 MB, "
+                        "so use the online fetch above for the whole market.")
             # The key changes after a good import, so the next run starts with an
-            # empty uploader and the 0.6 GB file leaves the memory of the app.
+            # empty uploader and the file leaves the memory of the app.
             seq = int(st.session_state.get("ws_zip_seq", 0))
-            upload = st.file_uploader("The saved d_us_txt.zip", type=["zip"],
-                                      key=f"ws_zip_{seq}")
+            try:
+                # The per-widget cap stays under the memory the free plan gives, so a
+                # large archive is refused before it can stop the app.
+                upload = st.file_uploader("The saved d_us_txt.zip", type=["zip"],
+                                          key=f"ws_zip_{seq}", max_upload_size=150)
+            except TypeError:          # an older Streamlit has no per-widget limit
+                upload = st.file_uploader("The saved d_us_txt.zip", type=["zip"],
+                                          key=f"ws_zip_{seq}")
             if upload is not None and st.button("Read the ZIP and rebuild the screen",
                                                 key="ws_zip_go"):
                 tool = _helper("import_stooq_bulk")
