@@ -18,7 +18,7 @@ their research code, so this is a comparison of method, not of private systems.
 | 7 | Liquidity filter | none | No market-cap, dollar-volume or price floor before a name enters the fifth |
 | 8 | Cost model | fixed 10 bp a side | AQR's live momentum cost 6.4 bp for US large cap and 18.3 bp for US small cap; costs also grow with order size |
 | 9 | Short side and borrow | none | The app is long-only, so borrow fees and recalls do not apply yet |
-| 10 | S&P 600 panel | built, thin (3,265 rows, 414 names) | The mix loses 0.9 pts there, so the S&P 500 edge does not carry over. 629 of 1,685 spells have a CIK |
+| 10 | S&P 600 panel | built, thin (3,227 rows, 414 names) | The mix loses 1.1 pts there, so the S&P 500 edge does not carry over. 629 of 1,685 spells have a CIK |
 | 11 | Live scan | 1 old saved scan | The frozen method is scored on one file with no Accruals column |
 
 Items 1, 2 and 3 are data. Items 5 to 9 are method choices that change the
