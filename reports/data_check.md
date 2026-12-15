@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-15 04:44. 59 pass, 4 warn, 0 fail.
+Run 2026-12-15 05:09. 56 pass, 5 warn, 2 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -42,10 +42,10 @@ Run 2026-12-15 04:44. 59 pass, 4 warn, 0 fail.
 | panel | PASS | every signal is filled on at least half the rows |
 | panel | PASS | dates 2010-07-01 to 2025-07-01, 0 unreadable or in the future |
 | panel | PASS | 79 sampled forward returns recomputed from the price files, 0 differ |
-| sec | PASS | 1116 cached filings, 3 of the first 5 parsed a balance sheet |
-| app | PASS | filing metrics on 3 cached names: altman_z 3/3, ohlson_o 3/3, gp_assets_pct 3/3 |
+| sec | FAIL | 1 cached filings, none of the first 1 parsed a balance sheet |
+| app | WARN | only 1 cached filing, so the metrics cannot be cross-checked |
 | weights | PASS | 14 signals, and one frozen four-signal mix the same in 3 files |
-| sources | PASS | 1472 Yahoo names, 1116 SEC files, 6840 panel rows; thin signals: facts_source, shares_basis |
+| sources | FAIL | SEC company facts: 1, expected at least 50 |
 | scans | PASS | 2 scans, all readable, row counts match |
 | scan cols | PASS | 2026-12-15_034413_slot1.csv.gz holds all 4 frozen columns |
 | whole market | WARN | no whole-market deep scan saved yet; the Whole Market Deep Scan job writes it |
@@ -65,5 +65,5 @@ Run 2026-12-15 04:44. 59 pass, 4 warn, 0 fail.
 | math | PASS | whole market: whole_market --check: PASS (slices, flatten, dedupe merge, status, empty merge keeps old) |
 | page | PASS | cold page and a saved scan both draw; 753 draws, 12 tabs |
 | segments | PASS | 13 rules hold on a document built to trap them (double tag, subtotal, bookkeeping member, country code) |
-| figures | PASS | 40 headline numbers match their sources, from 11 files |
+| figures | PASS | 40 headline numbers match their sources, from 11 files (figure file rebuilt, hashes refreshed) |
 | figures doc | PASS | 40 keys in both the JSON and figures.md |
