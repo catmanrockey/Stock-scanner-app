@@ -179,7 +179,7 @@ LOGO_SVG = (
     'stroke="#4a2a10" stroke-width="2" fill="none" stroke-linecap="round"/></svg>'
 )
 
-if "--scheduled" not in sys.argv:
+if "--scheduled" not in sys.argv and "--whole-market" not in sys.argv:
     st.set_page_config(
         page_title="Stock Genie",
         page_icon=LOGO_SVG,
@@ -3054,6 +3054,225 @@ def render_wide_screen() -> None:
                                      f"{got_zip['rows']:,} closes.**")
                             _wide_import_done(got_zip, screener, seq)
 
+WHOLE_SCAN_PATH = Path(__file__).with_name("data") / "whole_market_scan.csv.gz"
+WHOLE_STATUS_PATH = Path(__file__).with_name("data") / "whole_market" / "status.json"
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def whole_market_scan_frame() -> pd.DataFrame | None:
+    """The saved whole-market deep scan: one row a name, or None before a run."""
+    try:
+        # keep_default_na=False: "NA" is a real Nasdaq ticker, and the default
+        # reader would turn it into a missing value. Only an empty cell is NaN.
+        frame = pd.read_csv(WHOLE_SCAN_PATH, dtype={"Ticker": str},
+                            keep_default_na=False, na_values=[""])
+    except (OSError, ValueError) as exc:
+        _swallow("whole_market_read", exc)
+        return None
+    if frame is None or frame.empty or "Ticker" not in frame.columns:
+        return None
+    return frame
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def whole_market_status() -> dict:
+    """What the last merge saved: counts, time built and the slice list."""
+    try:
+        return json.loads(WHOLE_STATUS_PATH.read_text())
+    except (OSError, ValueError) as exc:
+        _swallow("whole_market_status", exc)
+        return {}
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def whole_market_leaders(top_n: int = 100) -> dict:
+    """The top names of every test and every investor method in the saved scan.
+
+    Each test is ranked inside the whole saved scan, never against a fixed
+    cut-off. A test or method with no numbers returns an empty list and the
+    reason, so the page says so instead of showing a blank table as a win.
+    """
+    out: dict = {"tests": [], "leaders": [], "methods": []}
+    frame = whole_market_scan_frame()
+    if frame is None:
+        return out
+    n = max(3, int(top_n))
+    for name in TEST_NAMES:
+        try:
+            rows = get_top_passers_for_test(frame, name, top_n=n)
+        except Exception as exc:
+            _swallow("whole_market_leaders", exc)
+            rows = pd.DataFrame()
+        col = f"Test: {name}"
+        pts = (pd.to_numeric(frame[col], errors="coerce") if col in frame.columns
+               else pd.Series(dtype=float))
+        out["tests"].append({"name": name, "rows": rows,
+                             "passed": int((pts >= 1).sum()),
+                             "scored": int(pts.notna().sum())})
+    try:
+        per_test, _board, _counts = leader_tables(frame, top_n=n)
+    except Exception as exc:
+        _swallow("whole_market_leaders", exc)
+        per_test = []
+    out["leaders"] = per_test
+    im = _helper("investor_methods")
+    if im is not None:
+        for m in im.METHODS:
+            func = im.EVALUATORS.get(m.get("func") or "")
+            if func is None:
+                out["methods"].append({"name": m["name"], "rows": pd.DataFrame(),
+                                       "scored": 0, "pass": 0,
+                                       "note": "This method has no numeric screen. It is "
+                                               "judgment, not a threshold."})
+                continue
+            try:
+                t = func(frame)
+            except Exception as exc:
+                _swallow("whole_market_leaders", exc)
+                out["methods"].append({"name": m["name"], "rows": pd.DataFrame(),
+                                       "scored": 0, "pass": 0,
+                                       "note": "The screen could not run on this scan: "
+                                               f"{type(exc).__name__}."})
+                continue
+            if t is None or t.empty or "Ticker" not in t.columns:
+                out["methods"].append({"name": m["name"], "rows": pd.DataFrame(),
+                                       "scored": 0, "pass": 0,
+                                       "note": "No saved name holds the numbers this screen needs."})
+                continue
+            if "Scored" in t.columns:
+                scored = int(t["Scored"].fillna(False).astype(bool).sum())
+                t = t[t["Scored"].fillna(False).astype(bool)]
+            else:
+                scored = len(t)
+            passed = (int(t["Pass"].fillna(False).astype(bool).sum())
+                      if "Pass" in t.columns else 0)
+            show = t.drop(columns=[c for c in ("Scored",) if c in t.columns])
+            out["methods"].append({"name": m["name"], "rows": show.head(n),
+                                   "scored": scored, "pass": passed, "note": ""})
+    return out
+
+
+def render_whole_market_scan() -> None:
+    """The deep 16-test scan over every name in the wide list, from its saved file."""
+    with st.container(border=True):
+        st.subheader("🌐 Whole Market Deep Scan (every name in the wide list, same 16 tests)")
+        scan = whole_market_scan_frame()
+        # Only read the saved status when its file is there: a cached copy must not
+        # speak for a scan file that is gone.
+        status = whole_market_status() if WHOLE_STATUS_PATH.exists() else {}
+        wide = wide_screen_frame()
+        n_wide = int(status.get("universe") or (len(wide) if wide is not None else 0))
+        if scan is None:
+            st.caption("No whole-market deep scan is saved yet.")
+            if status and status.get("audited"):
+                st.caption(f"The last merge saved {status.get('audited', 0):,} names of "
+                           f"{status.get('universe', n_wide):,} at "
+                           f"{status.get('built_utc', 'an unknown time')}. A new run replaces it "
+                           "when it finishes.")
+            st.markdown("**How to start it.** The deep audit reads each company's own SEC "
+                        "filing and its quote, so the full list takes hours. The GitHub job "
+                        "**Whole Market Deep Scan** runs it in 12 slices and saves the result "
+                        "to `data/whole_market_scan.csv.gz`. Open the repo on GitHub → "
+                        "Actions → **Whole Market Deep Scan** → **Run workflow** to start it "
+                        "now. The monthly run starts on the first Saturday. A name with no "
+                        "audit stays missing; it never gets a made-up score.")
+            return
+        audited = len(scan)
+        missing = max(n_wide - audited, 0) if n_wide else int(status.get("missing", 0) or 0)
+        when = str(status.get("built_utc") or "")
+        if not when and "saved_utc" in scan.columns and scan["saved_utc"].notna().any():
+            when = str(scan["saved_utc"].dropna().iloc[0])
+        if not when:
+            try:
+                when = datetime.datetime.fromtimestamp(
+                    WHOLE_SCAN_PATH.stat().st_mtime,
+                    datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            except OSError as exc:
+                _swallow("whole_market_read", exc)
+        st.caption(f"{audited:,} names audited of {n_wide:,} in the wide list. Saved "
+                   f"{when or 'date unknown'}. The same 16 tests and the same investor rules as "
+                   "the index scan, run on the wider list. A blank cell is a gap in the free "
+                   "data, not a zero. This is a ranking of today's free-data list: the tested "
+                   "evidence comes from the S&P 500 and mid-cap lists (see 🏛️ The Whole Record).")
+        score = pd.to_numeric(scan.get("Composite Score"), errors="coerce")
+        st_txt = scan.get("Status", pd.Series(dtype=str)).astype(str)
+        k1, k2, k3 = st.columns(3)
+        k1.metric("Names audited", f"{audited:,}")
+        k2.metric("In buy zone", f"{int(st_txt.str.startswith('IN BUY ZONE').sum()):,}")
+        k3.metric("Median score", f"{score.median():.1f}" if score.notna().any() else "N/A")
+        if missing > 0:
+            st.caption(f"{missing:,} names in the wide list have no saved audit yet. The next "
+                       "run fills them. A failed name is never given a score.")
+        top_n = int(st.number_input("Names in each list (minimum 3)", min_value=3, max_value=100,
+                                    value=25, step=1, key="wm_top_n"))
+        page = whole_market_leaders(100)
+        wm_tabs = st.tabs([f"🧪 {len(TEST_NAMES)} score tests",
+                           f"🏅 {len(LEADER_TESTS)} leader tests",
+                           f"📚 {len(page['methods'])} investor methods"])
+        with wm_tabs[0]:
+            st.caption("Each of the 16 tests ranked inside this whole-market scan. Only names "
+                       "that earned part or all of the test are listed; the count in each title "
+                       "is how many names passed it. Each list shows at least 3 names where that "
+                       "many passed.")
+            for block in page["tests"]:
+                rows = block["rows"]
+                n_show = min(top_n, len(rows))
+                with st.expander(f"🧪 {block['name']} — top {n_show} of {block['passed']:,} that passed",
+                                 expanded=False):
+                    if rows.empty:
+                        st.caption("No name passed this test in the saved whole-market scan.")
+                    else:
+                        cols = [c for c in ("Test Rank", "Ticker", "Price", "Composite Score",
+                                            "Test Rating", "Status", "Industry", "Company")
+                                if c in rows.columns]
+                        st.dataframe(rows.head(top_n)[cols], width="stretch", hide_index=True)
+                        st.caption(f"{block['passed']:,} names passed at least part of this test; "
+                                   f"{block['scored']:,} names had the numbers needed to score it.")
+        with wm_tabs[1]:
+            st.caption("The tests from the 🏅 Test Leaders tab, each ranked inside this "
+                       "whole-market scan. The proof line is the measured result from our two "
+                       "test lists; it does not change with today's names.")
+            for block in page["leaders"]:
+                rows = block.get("rows")
+                n_show = min(top_n, 0 if rows is None else len(rows))
+                with st.expander(f"🏅 {block['name']}" + (f" — top {n_show}" if n_show else " — none yet"),
+                                 expanded=False):
+                    st.caption(_plain_test_line(block))
+                    if block.get("proof"):
+                        st.caption(f"**How we tested it:** {block['proof']}")
+                    if rows is not None and not rows.empty:
+                        st.dataframe(rows.head(top_n), width="stretch", hide_index=True,
+                                     column_config={
+                                         "Price": st.column_config.NumberColumn(format="$%.2f"),
+                                         "Score": st.column_config.NumberColumn(format="%.0f")})
+                    else:
+                        st.caption("Not enough names in the saved scan hold the numbers this "
+                                   "test needs.")
+            if len(page["leaders"]) < len(LEADER_TESTS):
+                shown = {b["name"] for b in page["leaders"]}
+                hidden = [spec["name"] for spec in LEADER_TESTS if spec["name"] not in shown]
+                st.caption("Not shown from this scan: " + ", ".join(hidden) +
+                           ". Each needs at least 8 names with its numbers.")
+        with wm_tabs[2]:
+            st.caption("The investor methods run on the whole-market scan. The list is the "
+                       "method's own order. Pass means every check the method can test passed; "
+                       "a missing number fails its check and is never filled in.")
+            for block in page["methods"]:
+                rows = block["rows"]
+                n_show = min(top_n, len(rows))
+                label = (f"📚 {block['name']} — no numeric screen" if block["note"] else
+                         f"📚 {block['name']}" + (f" — top {n_show}" if n_show else " — none"))
+                with st.expander(label, expanded=False):
+                    if block["note"]:
+                        st.caption(block["note"])
+                    elif rows.empty:
+                        st.caption("No saved name holds the numbers this screen needs.")
+                    else:
+                        st.caption(f"{block['pass']:,} of {block['scored']:,} scored names pass. "
+                                   f"Showing the first {n_show} in the method's own order.")
+                        st.dataframe(rows.head(top_n), width="stretch", hide_index=True)
+
+
 # ==============================================================================
 # 5. NOTIFICATION ENGINE (NTFY PUSH + GMAIL EMAIL + EXCEL ATTACHMENT)
 # ==============================================================================
@@ -3368,15 +3587,20 @@ def build_industry_top10_df(df: pd.DataFrame) -> pd.DataFrame:
     return pd.concat(rows, ignore_index=True)
 
 def get_top_passers_for_test(df: pd.DataFrame, test_name: str, top_n: int = 3) -> pd.DataFrame:
-    if "Test Breakdown" not in df.columns:
-        return pd.DataFrame()  # a saved scan without per-test detail
     temp = df.copy()
-    def _pts(d):
-        if not isinstance(d, dict):
-            return 0
-        v = d.get(test_name, 0)
-        return 0 if v is None else v
-    temp["Test Pts"] = temp["Test Breakdown"].apply(_pts)
+    if "Test Breakdown" in df.columns:
+        def _pts(d):
+            if not isinstance(d, dict):
+                return 0
+            v = d.get(test_name, 0)
+            return 0 if v is None else v
+        temp["Test Pts"] = temp["Test Breakdown"].apply(_pts)
+    elif f"Test: {test_name}" in df.columns:
+        # The whole-market scan saves each test point as its own numeric column,
+        # because a CSV cannot hold the dict the live scan uses.
+        temp["Test Pts"] = pd.to_numeric(temp[f"Test: {test_name}"], errors="coerce").fillna(0)
+    else:
+        return pd.DataFrame()  # a saved scan without per-test detail
     passers = temp[temp["Test Pts"] >= 1].sort_values(
         by=["Test Pts", "Composite Score", "Inst Pts (/20)", "ROIC Spread %"],
         ascending=[False, False, False, False],
@@ -6373,6 +6597,76 @@ if "--scheduled" in sys.argv:
     run_scheduled_headless()
     sys.exit(0)
 
+
+def run_whole_market_headless():
+    """Deep-scan one slice of the wide list for the whole-market GitHub job.
+
+    The same 16-test audit as the index scan, over the names in data/wide_screen.csv.
+    The job runs several slices at once; each slice saves its part every 25 names,
+    so a failed or timed-out slice keeps what it finished.
+    """
+    print(f"[{datetime.datetime.now(datetime.timezone.utc).isoformat()}] "
+          "Starting whole-market deep scan slice...", flush=True)
+    wm = _helper("whole_market")
+    if wm is None:
+        raise SystemExit("Whole-market scan failed: the helper did not load "
+                         f"(tools/whole_market.py: {_helper_reason('whole_market')}).")
+    try:
+        slice_no = int(os.environ.get("WHOLE_MARKET_SLICE", "0"))
+        slices = max(1, int(os.environ.get("WHOLE_MARKET_SLICES", "12")))
+        limit = int(os.environ.get("WHOLE_MARKET_LIMIT", "0") or 0)
+    except ValueError as exc:
+        raise SystemExit(f"Whole-market scan failed: bad slice setting ({exc}).")
+    slice_no %= slices
+    uni = wm.universe()
+    all_names = uni["ticker"].tolist()
+    mine = wm.slice_of(all_names, slice_no, slices)
+    if limit > 0:
+        mine = mine[:limit]
+    print(f"Whole market: slice {slice_no + 1} of {slices}, "
+          f"{len(mine)} names of {len(all_names):,}.", flush=True)
+    if not mine:
+        raise SystemExit("Whole-market scan failed: the slice is empty. "
+                         "Check data/wide_screen.csv.")
+    cik_map = load_sec_cik_map()
+    meta_map = {}
+    for _, r in uni.iterrows():
+        sym = str(r["ticker"])
+        meta_map[sym] = {"Company": str(r.get("name") or sym),
+                         "Sector": "", "Industry": "", "Country": "United States"}
+        cik = str(r.get("cik") or "").strip()
+        if cik:
+            try:
+                cik_map[sym] = str(int(float(cik))).zfill(10)
+            except ValueError as exc:
+                _swallow("whole_market_scan", exc)
+    rows, failed = [], []
+    started = time.time()
+    for i, sym in enumerate(mine, 1):
+        res = None
+        try:
+            res = analyze_single_ticker(sym, cik_map, meta_map=meta_map, pace=True)
+        except Exception as exc:          # one bad name must not stop the slice
+            _swallow("whole_market_scan", exc)
+        if res:
+            rows.append(res)
+        else:
+            failed.append(sym)
+        if i % 25 == 0 or i == len(mine):
+            wm.save_part(rows, slice_no, total=len(mine), done=i, failed=failed,
+                         finished=(i == len(mine)))
+            print(f"  {i}/{len(mine)} done, {len(rows)} audited, {len(failed)} failed, "
+                  f"{time.time() - started:.0f}s", flush=True)
+    if not rows:
+        raise SystemExit(f"Whole-market scan failed: 0 of {len(mine)} names returned an audit.")
+    print(f"Whole-market slice {slice_no + 1} saved: {len(rows)} of {len(mine)} names audited, "
+          f"{len(failed)} failed.", flush=True)
+
+
+if "--whole-market" in sys.argv:
+    run_whole_market_headless()
+    sys.exit(0)
+
 # ==============================================================================
 # 8. MAIN MOBILE APP INTERFACE
 # ==============================================================================
@@ -6615,11 +6909,14 @@ with st.container(border=True):
                                    "hours, so a page refresh asks the feed again only once a day.")
 
 render_wide_screen()
+render_whole_market_scan()
 
 with st.expander("📖 What the Words Mean (Glossary)", expanded=False):
     st.caption("Plain meanings for the labels this app uses. The same word is used the "
                "same way in every table.")
     glossary = [
+        ("Wide Screen", "A table of every US ticker the free data covers: one row a ticker, with its yearly SEC facts and its saved price."),
+        ("Whole Market Deep Scan", "The same 16-test audit as the index scan, run over every ticker in the wide screen by a GitHub job and saved for the app. It ranks today's free-data list; the tested edge comes from the S&P 500 and mid-cap lists."),
         ("Composite Score", "The 0-100 total from the 16 tests. A higher score means more tests passed and stronger numbers."),
         ("Core Quality", "A high-scoring business that passed the quality gates. It gets the long-term buy check."),
         ("Tactical", "A name below Core Quality that can be held only with a hard 7.5% stop."),

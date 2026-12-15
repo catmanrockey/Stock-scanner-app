@@ -1,0 +1,132 @@
+name: Whole Market Deep Scan
+
+# Runs the same 16-test deep audit as the index scan over every ticker in
+# data/wide_screen.csv (6,609 names on 2026-12-14). One audit reads a company's
+# own SEC filing and its quote, so the full list takes hours. Twelve slices run
+# at the same time; each slice saves its part every 25 names, so a failed or
+# timed-out slice keeps what it audited. The merge job joins the parts into
+# data/whole_market_scan.csv.gz for the app's Whole Market Deep Scan section.
+#
+# Schedule: the first Saturday of each month, 07:00 UTC. workflow_dispatch
+# starts it now; set "limit" to 3 for a quick test of the pipeline.
+
+on:
+  schedule:
+    - cron: "0 7 1-7 * 6"
+  workflow_dispatch:
+  # A change to this job file starts one run, so the first copy of the job (and
+  # any later edit to it) is tested without a manual click. Other pushes do not
+  # start it: only this file is in the path filter.
+  push:
+    paths:
+      - .github/workflows/whole_market_scan.yml
+    inputs:
+      limit:
+        description: "Names per slice (blank = all; 3 for a quick test)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+# The whole repository uses one write group so two jobs cannot fight over a push.
+concurrency:
+  group: repo-write
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        # Two digits, so the name matches the saved part_00 ... part_11 files.
+        slice: ["00", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11"]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Deep-scan slice ${{ matrix.slice }}
+        env:
+          WHOLE_MARKET_SLICE: ${{ matrix.slice }}
+          WHOLE_MARKET_SLICES: "12"
+          WHOLE_MARKET_LIMIT: ${{ github.event.inputs.limit }}
+          SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
+        run: python android_scanner_app.py --whole-market
+
+      - name: Upload the slice part
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: whole-market-part-${{ matrix.slice }}
+          # Only this slice's two files. The folder also holds the last run's
+          # parts from the checkout, and uploading those would overwrite a fresh
+          # slice with an old copy.
+          path: |
+            data/whole_market/parts/part_${{ matrix.slice }}.csv.gz
+            data/whole_market/parts/meta_${{ matrix.slice }}.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+  merge:
+    needs: scan
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pandas and numpy
+        run: pip install pandas numpy
+
+      - name: Download every slice part
+        uses: actions/download-artifact@v4
+        with:
+          pattern: whole-market-part-*
+          path: data/whole_market/parts
+          merge-multiple: true
+
+      - name: Merge the parts into one saved scan
+        run: |
+          python tools/whole_market.py --merge
+          python tools/whole_market.py --status
+
+      - name: Keep the saved scan and its status
+        if: always()
+        run: |
+          git config user.name "data bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in data/whole_market_scan.csv.gz data/whole_market/status.json \
+                   data/whole_market/parts reports/whole_market.md; do
+            [ -e "$f" ] && git add "$f"
+          done
+          if git diff --staged --quiet; then
+            echo "Nothing new to save."
+            exit 0
+          fi
+          git commit -m "Save the whole-market deep scan"
+          for i in 1 2 3; do
+            if git pull --rebase --quiet --autostash origin main && git push; then
+              exit 0
+            fi
+            echo "push attempt $i failed; retrying"
+            sleep 5
+          done
+          echo "::error::could not push the whole-market scan after three tries"
+          exit 1

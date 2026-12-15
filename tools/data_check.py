@@ -606,6 +606,63 @@ def check_fscore() -> None:
         add("fscore", "WARN", f"the F-score check did not run: {type(exc).__name__}: {exc}")
 
 
+def check_whole_market() -> None:
+    """The saved whole-market scan: one row a ticker, all 16 test columns in 0/1/2."""
+    from scoring import TEST_NAMES as _tests
+
+    path = DATA / "whole_market_scan.csv.gz"
+    wide_path = DATA / "wide_screen.csv"
+    if not path.exists():
+        add("whole market", "WARN", "no whole-market deep scan saved yet; the Whole Market Deep Scan job writes it")
+        return
+    try:
+        d = pd.read_csv(path)
+    except Exception as exc:
+        add("whole market", "FAIL", f"the saved whole-market scan will not read: {type(exc).__name__}: {exc}")
+        return
+    bad = []
+    if d.empty:
+        bad.append("0 rows")
+    if "Ticker" not in d.columns:
+        bad.append("no Ticker column")
+    else:
+        if d["Ticker"].isna().any():
+            bad.append(f"{int(d['Ticker'].isna().sum())} blank tickers")
+        if d["Ticker"].duplicated().any():
+            bad.append(f"{int(d['Ticker'].duplicated().sum())} duplicate tickers")
+    test_cols = [f"Test: {n}" for n in _tests]
+    missing_cols = [c for c in test_cols if c not in d.columns]
+    if missing_cols:
+        bad.append(f"{len(missing_cols)} of 16 test columns missing")
+    if "Composite Score" in d.columns:
+        sc = pd.to_numeric(d["Composite Score"], errors="coerce").dropna()
+        if ((sc < 0) | (sc > 100)).any():
+            bad.append("a composite score outside 0-100")
+    for c in test_cols:
+        if c in d.columns:
+            v = pd.to_numeric(d[c], errors="coerce").dropna()
+            if not v.isin([0, 1, 2]).all():
+                bad.append(f"{c} holds a value outside 0, 1 or 2")
+    if "Status" in d.columns and d["Status"].isna().any():
+        bad.append(f"{int(d['Status'].isna().sum())} rows with no Status")
+    if bad:
+        add("whole market", "FAIL", "; ".join(bad))
+        return
+    n_wide = 0
+    if wide_path.exists():
+        try:
+            n_wide = len(pd.read_csv(wide_path, usecols=["ticker"]))
+        except Exception:
+            n_wide = 0
+    share = (len(d) / n_wide * 100.0) if n_wide else 0.0
+    detail = (f"{len(d):,} names audited of {n_wide:,} in the wide list ({share:.0f}%), "
+              "one row a ticker, all 16 test columns in 0/1/2, score in 0-100")
+    level = "PASS" if n_wide and share >= 90.0 else "WARN"
+    if level == "WARN" and n_wide:
+        detail += "; the run is partial, the next job merges the rest"
+    add("whole market", level, detail)
+
+
 def check_math() -> None:
     """The two engines carry their own hand-worked cases. Run them here."""
     import subprocess
@@ -621,7 +678,8 @@ def check_math() -> None:
                         ("investor methods", ["tools/investor_methods.py", "--check"]),
                         ("investor forward", ["tools/investor_forward.py", "--check"]),
                         ("watchlist", ["tools/watchlist.py", "--check"]),
-                        ("price refresh", ["tools/refresh_small_prices.py", "--check"])):
+                        ("price refresh", ["tools/refresh_small_prices.py", "--check"]),
+                        ("whole market", ["tools/whole_market.py", "--check"])):
         try:
             run = subprocess.run([sys.executable] + args, cwd=ROOT, capture_output=True,
                                  text=True, timeout=240)
@@ -1282,6 +1340,7 @@ def main() -> None:
     # ------------------------------------------------------- every saved scan
     check_scans()
     check_scan_columns()
+    check_whole_market()
 
     # ------------------------------------------------- maths carry hand-worked cases
     check_fscore()

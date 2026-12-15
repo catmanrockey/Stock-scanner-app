@@ -1,7 +1,8 @@
 # Which data jobs are off
 
 Written 2026-12-14. Updated 2026-12-15: the scanner is on again as one weekly
-run on Monday, and a new weekly job refreshes saved prices for the names used.
+run on Monday, a new weekly job refreshes saved prices for the names used, and
+a monthly job runs the 16-test audit over the whole wide list in 12 slices.
 This page is the one place to look before turning a job back on.
 
 The reason for most of the off list: the free Tiingo plan counts 500 symbols a
@@ -35,6 +36,7 @@ hand from the Actions tab. No job was deleted.
 | Free S&P 500 price archive (`free-price-archive.yml`) | Fills missing price files from a public GitHub dataset on Sundays | The dataset needs no key and is not Tiingo |
 | Weekly Stock Scanner Alerts (`scheduled_scan.yml`) | Runs three Monday scans that cover the whole index once a week, then scores the alerts, records the investor method paper picks, refreshes saved prices for the names used, and saves the files | The scan path reads Yahoo and SEC only. The workflow no longer passes `TIINGO_API_KEY`, so it spends no Tiingo symbol |
 | Refresh saved prices for the names you use (`refresh-small-prices.yml`) | Refreshes the saved price rows for the newest scan, holdings and watchlist on Saturdays | The Yahoo spark endpoint needs no key and is not Tiingo. It asks only for a few hundred names |
+| Whole Market Deep Scan (`whole_market_scan.yml`) | Runs the 16-test deep audit over every ticker in the wide list in 12 slices on the first Saturday of each month, then merges the parts into `data/whole_market_scan.csv.gz` for the app | It reads Yahoo and SEC only, so it spends no Tiingo symbol. Each slice saves its part every 25 names, so a failed or timed-out slice keeps what it audited |
 
 ## The code fix that goes with this
 

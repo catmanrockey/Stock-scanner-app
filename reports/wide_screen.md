@@ -15,6 +15,9 @@ Stooq archive has been imported. No key is used.
 | P/E (`pe`) | 2,561 | 38.8% |
 | market cap (`mkt_cap`) | 4,831 | 73.1% |
 
+The app's **Whole Market Deep Scan** runs the 16-test audit over every ticker in
+this file and saves it for the app. Its coverage is in `reports/whole_market.md`.
+
 ## What was asked for and when
 
 - Duration tags, `CY2025` and `CY2024`: revenue, net income, operating cash flow.
