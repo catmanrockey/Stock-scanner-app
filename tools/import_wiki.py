@@ -142,6 +142,43 @@ def export(wanted: set[str], keep_all: bool, dry: bool) -> int:
     return report(wrote, skipped, len(d[col].unique()), "single export call")
 
 
+def from_zip(zpath: Path, wanted: set[str], keep_all: bool = False) -> int:
+    """Write one price file a ticker from a WIKI ZIP already on disk.
+
+    The Kaggle copy of the same table is one 1.8 GB CSV inside a ZIP. It is read
+    in chunks, so the memory stays small, and only a wanted ticker is kept.
+    """
+    wrote = skipped = 0
+    seen: set[str] = set()
+    frames: dict[str, list[pd.DataFrame]] = {}
+    with zipfile.ZipFile(zpath) as z:
+        inner = z.namelist()[0]
+        with z.open(inner) as fh:
+            reader = pd.read_csv(io.TextIOWrapper(fh, "utf-8"), chunksize=1_000_000,
+                                 low_memory=False)
+            for chunk in reader:
+                chunk = chunk.rename(columns={c: str(c).strip().lower().replace(".", "_")
+                                              for c in chunk.columns})
+                col = next((c for c in ("ticker", "symbol") if c in chunk.columns), None)
+                if col is None:
+                    print(f"no ticker column: {list(chunk.columns)[:12]}")
+                    return 1
+                chunk[col] = chunk[col].astype(str).str.upper()
+                seen |= set(chunk[col].unique())
+                part = chunk if keep_all else chunk[chunk[col].isin(wanted)]
+                for ticker, g in part.groupby(col, sort=False):
+                    frames.setdefault(ticker, []).append(clean(g))
+    for ticker, parts in frames.items():
+        d = pd.concat(parts).sort_values("date").drop_duplicates("date", keep="last")
+        if have(ticker) and not keep_all:
+            skipped += 1
+            continue
+        if save(ticker, d):
+            wrote += 1
+    print(f"{wrote} files written, {skipped} names already had one")
+    return report(wrote, skipped, len(seen), f"local ZIP {zpath.name}")
+
+
 def by_ticker(tickers: list[str], overwrite: bool, dry: bool) -> int:
     import requests
     wrote = skipped = 0
@@ -184,11 +221,14 @@ def report(wrote: int, skipped: int, seen: int, how: str) -> int:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--export", action="store_true", help="one call for the whole table")
+    ap.add_argument("--zip", default="", help="read a WIKI ZIP already on disk")
     ap.add_argument("--tickers", default="", help="comma-separated tickers")
     ap.add_argument("--all", action="store_true", help="write every ticker in the export")
     ap.add_argument("--overwrite", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
+    if args.zip:
+        return from_zip(Path(args.zip), members(), keep_all=args.all)
     if args.tickers:
         return by_ticker([t.strip() for t in args.tickers.split(",") if t.strip()],
                          args.overwrite, args.dry_run)
