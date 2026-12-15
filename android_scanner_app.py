@@ -2625,6 +2625,19 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             "3Y Vol %": round(vol_3y, 1),
             "Beta": round(beta, 2),
             "Div Yield %": round(div_yield, 2),
+            # Inputs the investor methods screens read. Each one is already
+            # computed above; none is estimated here.
+            "EPS Growth %": (round(eps_growth * 100.0, 1)
+                             if np.isfinite(eps_growth) else np.nan),
+            "Current Ratio": (round(float(curr_ratio), 2)
+                              if np.isfinite(_num(curr_ratio)) else np.nan),
+            "Payout %": (round(payout_ratio * 100.0, 1)
+                         if np.isfinite(payout_ratio) else np.nan),
+            "Debt / Equity": (round(de_ratio, 2) if np.isfinite(de_ratio) else np.nan),
+            "Net Cash / Sh ($)": (
+                round((total_cash - total_debt) / shares_out, 2)
+                if (not ccy_blocked and np.isfinite(total_cash)
+                    and np.isfinite(total_debt) and shares_out > 0) else np.nan),
             "52W Pos %": round(pos_52w, 0),
             "52W High": round(float(hi_52), 2),
             "52W Low": round(float(lo_52), 2),
@@ -6690,7 +6703,8 @@ SCAN_NUMBER_COLUMNS = (
     "EV / EBIT", "Ohlson O", "F-Score (0-9)", "FCF/EV %", "ROE %", "3Y Revenue Growth %",
     "ROIC Spread %", "ROIIC %", "GP/Assets %", "Owner EPS", "Interest Cov", "12-1M Mom %",
     "Asset Gr %", "Accruals %", "Cash Conv %", "Altman Z", "SEC SBC %", "3Y Vol %", "Beta",
-    "Div Yield %", "52W Pos %", "52W High", "52W Low", "200-DMA", "Beneish M-Score",
+    "Div Yield %", "EPS Growth %", "Current Ratio", "Payout %", "Debt / Equity",
+    "Net Cash / Sh ($)", "52W Pos %", "52W High", "52W Low", "200-DMA", "Beneish M-Score",
     "Shareholder Yield %", "5Y Val Percentile", "C-Suite Buys", "Short % Float",
     "Days to Cover", "Alloc ($)", "Weight %", "Weight", "Rank", "Percentile",
     "Quality Rank %", "Quality Score", "Volume",
@@ -6779,7 +6793,7 @@ if "scan_df" in st.session_state:
     st.caption(f"**SEC filings on disk** — {keep_sec_cache_warm()}. "
                "The page reads these files; a missing one is fetched once, then kept.")
 
-    tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8, tab9, tab10, tab11 = st.tabs([
+    tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8, tab9, tab10, tab11, tab12 = st.tabs([
         "🏆 Top 10",
         "💎 Core Quality",
         "⚡ Tactical",
@@ -6791,6 +6805,7 @@ if "scan_df" in st.session_state:
         "🏛️ The Whole Record",
         "📰 New Filings",
         "🧪 My Method",
+        "📚 Investor Methods",
     ])
 
     with tab8:
@@ -6810,6 +6825,14 @@ if "scan_df" in st.session_state:
                     f"{_helper_reason('method_ui')}).")
         else:
             helper.render_method_lab(df)
+
+    with tab12:
+        helper = _helper("investor_methods_ui")
+        if helper is None:
+            st.info(f"The investor methods page could not load "
+                    f"(tools/investor_methods_ui.py: {_helper_reason('investor_methods_ui')}).")
+        else:
+            helper.render_investor_methods(df)
 
     with tab1:
         c_bz, c_div = st.columns([1, 2])
