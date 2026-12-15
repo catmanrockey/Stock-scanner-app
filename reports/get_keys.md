@@ -76,7 +76,7 @@ than the saved one wins.
 | `TIINGO_API_KEY` | saved | Delisted prices, 396 of 873 names still to fetch |
 | `TWELVEDATA_API_KEY` | saved | Fourth price source |
 | `NASDAQ_DATA_LINK_KEY` | not saved | The 1962-2018 price archive |
-| `KAGGLE_USERNAME`, `KAGGLE_KEY` | not saved | The same archive, from the Kaggle copy |
+| `KAGGLE_USERNAME`, `KAGGLE_KEY` | **saved 2026-12-15** | The same archive, from the Kaggle copy. The import wrote 603 price files |
 
 No other key is needed to finish the free work. The SEC needs no account; it
 only asks for a name and an email in the request header, which the tools send.

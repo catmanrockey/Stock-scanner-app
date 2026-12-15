@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-14 23:41. 51 pass, 4 warn, 0 fail.
+Run 2026-12-15 00:57. 51 pass, 4 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -28,22 +28,22 @@ Run 2026-12-14 23:41. 51 pass, 4 warn, 0 fail.
 | list | PASS | 0 rows without a valid date |
 | list | PASS | 0 repeated tickers (), 10 rows without a CIK |
 | list | PASS | 503 names are marked as current members; the index holds 500 |
-| list | WARN | members per July: 497 in 2010 to 524 in 2019; the index holds 500 to 505, so 19 extra names in 2019 (503 rows marked live); 18 rows are stamped with an end date next to today (ACT, BUD, CCR, CDAY) |
+| list | WARN | members per July: 497 in 2010 to 524 in 2019; the index holds 500 to 505, so 19 extra names in 2019 (503 rows marked live) |
 | panel x2 | PASS | 2,571 mid-cap rows, 427 names, 0 duplicate (ticker, year) |
 | panel x2 | PASS | every banded signal is inside its band |
-| panel | PASS | 6,880 rows, 669 names, 0 duplicate (ticker, year) |
-| panel | WARN | covers 6,880 of 8,244 member-years (83%): the rest have no price window or no filing tag |
-| panel | PASS | 6,880 forward returns, -79.0% to +839.8% |
+| panel | PASS | 6,854 rows, 667 names, 0 duplicate (ticker, year) |
+| panel | WARN | covers 6,854 of 8,244 member-years (83%): the rest have no price window or no filing tag |
+| panel | PASS | 6,854 forward returns, -79.0% to +839.8% |
 | panel | PASS | signals inside their stated units |
 | panel | PASS | every banded signal is inside its band |
 | panel | PASS | every row covers its 12-month window |
 | panel | PASS | every signal is filled on at least half the rows |
 | panel | PASS | dates 2010-07-01 to 2025-07-01, 0 unreadable or in the future |
-| panel | PASS | 80 sampled forward returns recomputed from the price files, 0 differ |
+| panel | PASS | 79 sampled forward returns recomputed from the price files, 0 differ |
 | sec | PASS | 788 cached filings, 3 of the first 5 parsed a balance sheet |
 | app | PASS | filing metrics on 3 cached names: altman_z 3/3, ohlson_o 3/3, gp_assets_pct 3/3 |
 | weights | PASS | 14 signals, and one frozen four-signal mix the same in 3 files |
-| sources | PASS | 1472 Yahoo names, 788 SEC files, 6880 panel rows; thin signals: facts_source, shares_basis |
+| sources | PASS | 1472 Yahoo names, 788 SEC files, 6854 panel rows; thin signals: facts_source, shares_basis |
 | scans | PASS | 1 scan, all readable, row counts match |
 | scan cols | WARN | 2026-12-13_041311_manual.csv.gz has no Accruals %; the frozen method cannot be scored from it. A new scan will carry the column. |
 | fscore | PASS | 3 hand-worked companies: all nine passes each rule, and the ROA and gross-margin traps each cost one point |

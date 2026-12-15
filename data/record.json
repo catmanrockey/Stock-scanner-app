@@ -65,47 +65,47 @@
     },
     {
       "year": 2017,
-      "basket": 27.55,
+      "basket": 27.11,
       "cost": 0.08,
-      "net": 27.47,
-      "member": 14.77,
-      "spread": 12.7,
+      "net": 27.03,
+      "member": 14.85,
+      "spread": 12.18,
       "beaten": true
     },
     {
       "year": 2018,
-      "basket": -1.36,
+      "basket": -0.6,
       "cost": 0.07,
-      "net": -1.43,
-      "member": 8.97,
-      "spread": -10.4,
+      "net": -0.66,
+      "member": 9.48,
+      "spread": -10.14,
       "beaten": false
     },
     {
       "year": 2019,
-      "basket": -0.35,
+      "basket": 1.2,
       "cost": 0.06,
-      "net": -0.41,
-      "member": 0.37,
-      "spread": -0.78,
-      "beaten": false
+      "net": 1.14,
+      "member": 0.84,
+      "spread": 0.3,
+      "beaten": true
     },
     {
       "year": 2020,
-      "basket": 62.25,
+      "basket": 60.51,
       "cost": 0.08,
-      "net": 62.17,
-      "member": 51.38,
-      "spread": 10.79,
+      "net": 60.44,
+      "member": 51.01,
+      "spread": 9.43,
       "beaten": true
     },
     {
       "year": 2021,
-      "basket": -4.33,
-      "cost": 0.1,
-      "net": -4.43,
-      "member": -9.22,
-      "spread": 4.79,
+      "basket": -3.99,
+      "cost": 0.09,
+      "net": -4.08,
+      "member": -9.12,
+      "spread": 5.04,
       "beaten": true
     },
     {
@@ -149,51 +149,51 @@
     {
       "name": "Bootstrap of the yearly spread, 2,000 draws",
       "result": "fail",
-      "detail": "93% of resamples keep the frozen mix above zero, and the range is -0.5 to +6.2 points a year."
+      "detail": "93% of resamples keep the frozen mix above zero, and the range is -0.4 to +6.1 points a year."
     },
     {
       "name": "Walk-forward, weights frozen on old years",
       "result": "fail",
-      "detail": "passed in 0 of 2 windows. With pooled ranks (2017-2020 +0.8 points, 2/4 years; 2021-2025 +3.8 points, 2/5 years). Ranking each year on its own gives 0 of 2 (2017-2020 -1.5 points, 2/4 years; 2021-2025 -4.0 points, 3/5 years). One of the two windows fails either way, so the out-of-sample test is not passed."
+      "detail": "passed in 0 of 2 windows. With pooled ranks (2017-2020 +1.3 points, 2/4 years; 2021-2025 +3.7 points, 2/5 years). Ranking each year on its own gives 0 of 2 (2017-2020 -0.6 points, 2/4 years; 2021-2025 -0.7 points, 2/5 years). One of the two windows fails either way, so the out-of-sample test is not passed."
     },
     {
       "name": "Deflated Sharpe, after every method tried",
       "result": "fail",
-      "detail": "With 3,325 methods counted, the bar is a Sharpe of 0.71. The winner reaches 0.38, so the deflated score is 13%, below the 95% bar."
+      "detail": "With 3,325 methods counted, the bar is a Sharpe of 0.71. The winner reaches 0.40, so the deflated score is 15%, below the 95% bar."
     },
     {
       "name": "Sector-neutral ranking",
-      "result": "pass",
-      "detail": "the sector rank scored +0.98 points a year against +0.26 for the whole-index rank (11/16 against 9/16 years beaten), so ranking inside sectors won by 0.72 points. The app ranks across the whole index, which this test does not ask it to change."
+      "result": "partly",
+      "detail": "the sector rank scored +0.95 points a year against +0.46 for the whole-index rank (11/16 against 9/16 years beaten), so ranking inside sectors won by 0.49 points. The app ranks across the whole index, which this test does not ask it to change."
     },
     {
       "name": "Survivorship: the names that left the index",
       "result": "pass",
-      "detail": "with the missing names left out the spread is +2.5 points a year, 8/16 years. With every missing name counted as a total loss it is +10.0 points, 14/16 years. Counting the failures makes the result larger, not smaller."
+      "detail": "with the missing names left out the spread is +2.6 points a year, 9/16 years. With every missing name counted as a total loss it is +10.1 points, 14/16 years. Counting the failures makes the result larger, not smaller."
     }
   ],
   "failed_tests": [
     {
       "name": "Low volatility (Baker-Bradley-Wurgler)",
-      "large_cap": -2.8,
+      "large_cap": -2.9,
       "mid_cap": -2.3,
       "note": "fails in both universes"
     },
     {
-      "name": "App six-signal mix",
-      "large_cap": 0.1,
-      "mid_cap": -2.7,
-      "note": "flat in at least one universe, so no edge"
-    },
-    {
       "name": "52-week high momentum (George-Hwang)",
-      "large_cap": -2.7,
+      "large_cap": -2.8,
       "mid_cap": -2.6,
       "note": "fails in both universes"
     },
     {
+      "name": "App six-signal mix",
+      "large_cap": 0.3,
+      "mid_cap": -2.7,
+      "note": "flat in at least one universe, so no edge"
+    },
+    {
       "name": "Magic Formula (Greenblatt): EBIT/EV + ROC",
-      "large_cap": -0.3,
+      "large_cap": -0.4,
       "mid_cap": -2.6,
       "note": "flat in at least one universe, so no edge"
     },
@@ -217,13 +217,13 @@
     },
     {
       "name": "Quality minus Junk (AQR): profit, safety",
-      "large_cap": 0.6,
+      "large_cap": 0.5,
       "mid_cap": -1.0,
-      "note": "works in large caps only"
+      "note": "flat in at least one universe, so no edge"
     },
     {
       "name": "Quality (ROA + gross profit)",
-      "large_cap": 0.7,
+      "large_cap": 0.6,
       "mid_cap": -0.1,
       "note": "works in large caps only"
     },
@@ -235,7 +235,7 @@
     },
     {
       "name": "Barra-style value (B/P, E/P, S/Y)",
-      "large_cap": 0.4,
+      "large_cap": 0.5,
       "mid_cap": 0.9,
       "note": "works in mid-caps only"
     }
@@ -244,10 +244,10 @@
     "method": "App four-signal mix",
     "parts": "book/market + gross profit/assets + accruals + Ohlson O, equal weight",
     "date": "2026-12-13",
-    "large_cap": 2.5,
+    "large_cap": 2.6,
     "mid_cap": 0.2,
-    "years_beaten": "8/16",
-    "p_after_six": 0.482,
+    "years_beaten": "9/16",
+    "p_after_six": 0.466,
     "rule": "chosen from a list written down before it was tested, and it needs only numbers the app already computes"
   },
   "forward": {
@@ -264,9 +264,9 @@
     "changed_5pct": 3.3
   },
   "missing_sources": [],
-  "panel_rows": 6880,
+  "panel_rows": 6854,
   "methods_tried": 3325,
-  "generated": "2026-12-14T16:50:26Z",
+  "generated": "2026-12-15T00:53:01Z",
   "source_files": [
     "factor_lab.csv",
     "factor_lab_mid.csv",
