@@ -2809,12 +2809,56 @@ def wide_summary_bytes() -> bytes | None:
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def wide_screen_frame() -> pd.DataFrame | None:
-    """The wide screen: one row a ticker, a blank cell where a free source had nothing."""
+    """The wide screen: one row a ticker, a blank cell where a free source had nothing.
+
+    The saved summary rows are joined by ticker. When a summary row is newer than
+    the screen's own close, its price, momentum and date replace the old ones, and
+    the 52-week high and low, 200-day line and 3-year volatility are added.
+    """
     try:
-        return pd.read_csv(WIDE_SCREEN_PATH)
+        frame = pd.read_csv(WIDE_SCREEN_PATH)
     except (OSError, ValueError) as exc:
         _swallow("wide_screen_read", exc)
         return None
+    def _with_blank_price_stats(d: pd.DataFrame) -> pd.DataFrame:
+        for c in ("high_52", "low_52", "dma_200", "vol_1y", "vol_3y"):
+            if c not in d.columns:
+                d[c] = np.nan
+        return d
+
+    frame = frame.drop(columns=[c for c in ("high_52", "low_52", "dma_200", "vol_1y", "vol_3y")
+                                if c in frame.columns])
+    ws = _helper("wide_screen")
+    if ws is None or frame.empty or "ticker" not in frame.columns:
+        return _with_blank_price_stats(frame)
+    try:
+        sm = ws.summary_map()
+    except Exception as exc:
+        _swallow("wide_screen_summary", exc)
+        return _with_blank_price_stats(frame)
+    if not sm:
+        return _with_blank_price_stats(frame)
+    extra = pd.DataFrame([{
+        "ticker": sym.upper(),
+        "sum_as_of": v.get("as_of") or "",
+        "sum_price": v.get("price"),
+        "sum_mom12_1": v.get("mom12_1"),
+        "high_52": v.get("high_52"),
+        "low_52": v.get("low_52"),
+        "dma_200": v.get("dma_200"),
+        "vol_1y": v.get("vol_1y"),
+        "vol_3y": v.get("vol_3y"),
+    } for sym, v in sm.items()])
+    out = frame.merge(extra, on="ticker", how="left")
+    own = pd.to_datetime(out.get("as_of"), errors="coerce")
+    newer = ((pd.to_datetime(out["sum_as_of"], errors="coerce") > own)
+             & out["sum_price"].notna())
+    if "price" in out.columns:
+        out.loc[newer, "price"] = out.loc[newer, "sum_price"]
+        if "mom12_1" in out.columns:
+            out.loc[newer, "mom12_1"] = out.loc[newer, "sum_mom12_1"]
+        out.loc[newer, "as_of"] = out.loc[newer, "sum_as_of"]
+    return out.drop(columns=["sum_as_of", "sum_price", "sum_mom12_1"])
 
 
 def _wide_import_done(got: dict, screener, seq: int) -> None:
@@ -2866,6 +2910,12 @@ def render_wide_screen() -> None:
                                   key="ws_roe")
         max_pe = c4.number_input("P/E at most (0 = any)", min_value=0.0, value=0.0, step=5.0,
                                  key="ws_pe")
+        rule = st.selectbox("Rule from the Investor Methods tab (optional)", [
+            "None",
+            "Cramer: 5-10% below the 52-week high",
+            "O'Neil: above the 200-day line",
+            "Low volatility: lowest 20% of yearly volatility",
+        ], key="ws_rule")
         keep = frame
         if need_price:
             keep = keep[keep["price"].notna()]
@@ -2875,18 +2925,43 @@ def render_wide_screen() -> None:
             keep = keep[keep["roe"] >= float(min_roe)]
         if max_pe:
             keep = keep[(keep["pe"] > 0) & (keep["pe"] <= float(max_pe))]
+        if rule.startswith("Cramer"):
+            hi, px = keep["high_52"], keep["price"]
+            keep = keep[hi.notna() & px.notna() & (px >= hi * 0.90) & (px <= hi * 0.95)]
+            st.caption("Cramer rule: the saved price is 5-10% below the saved 52-week high. "
+                       "A name without 200 saved closes is left out.")
+        elif rule.startswith("O'Neil"):
+            keep = keep[keep["dma_200"].notna() & keep["price"].notna()
+                        & (keep["price"] > keep["dma_200"])]
+            st.caption("O'Neil trend rule: the saved price is above the 200-day average. "
+                       "A name without 200 saved closes is left out.")
+        elif rule.startswith("Low volatility"):
+            vols = keep["vol_1y"].dropna()
+            if vols.empty:
+                keep = keep.iloc[0:0]
+            else:
+                keep = keep[keep["vol_1y"] <= float(vols.quantile(0.20))]
+            st.caption("Low volatility: the lowest 20% of yearly volatility among the names "
+                       "above. Volatility here is the standard deviation of daily returns "
+                       "over the last 252 saved sessions (200 needed), times sqrt(252), in "
+                       "percent. It is a one-year figure, not three years.")
         keep = keep.sort_values(["net_margin", "roe"], ascending=False)
         st.write(f"**{len(keep):,} names pass these limits.**")
         if keep.empty:
             st.caption("Loosen a limit to see names. The file holds only what the free "
                        "sources answer, so a tight limit can leave nothing.")
             return
-        cols = ["ticker", "name", "price", "pe", "revenue", "rev_growth", "net_margin",
-                "roe", "mom12_1", "as_of"]
+        cols = ["ticker", "name", "price", "pe", "revenue", "net_margin", "roe",
+                "mom12_1", "high_52", "low_52", "dma_200", "vol_1y", "as_of"]
         st.dataframe(keep.head(50)[cols], width="stretch", hide_index=True)
-        st.caption("The first 50 rows, sorted by net margin. Revenue is in dollars. `mom12_1` "
-                   "is the 12-1 price momentum in percent, and `as_of` is the date of the last "
-                   "close. The sort is a reading order, not a recommendation.")
+        st.caption("The first 50 rows, sorted by net margin. Revenue is in dollars. "
+                   f"`high_52` and `low_52` need 200 saved closes ({int(frame['high_52'].notna().sum()):,} "
+                   f"names have them), `dma_200` is the 200-day mean, and `vol_1y` is the "
+                   f"yearly volatility from the last 252 saved sessions ({int(frame['vol_1y'].notna().sum()):,} "
+                   "names have it; 200 returns are needed). A blank cell means the price file is "
+                   "too short or missing. `mom12_1` is the 12-1 price momentum in percent, and "
+                   "`as_of` is the date of the last close. The sort is a reading order, not a "
+                   "recommendation.")
         top = [str(t) for t in keep["ticker"].head(12)]
         st.caption(f"The first 12 in this order: {', '.join(top)}.")
         if st.button("Audit these 12 in full", key="ws_audit"):
@@ -4279,6 +4354,11 @@ KEY_NUMBER_FIELDS = [
     ("12-1 momentum", "12-1M Mom %", "%"),
     ("Asset growth", "Asset Gr %", "%"),
     ("Cash conversion", "Cash Conv %", "%"),
+    ("EPS growth", "EPS Growth %", "%"),
+    ("Current ratio", "Current Ratio", "x"),
+    ("Payout ratio", "Payout %", "%"),
+    ("Debt / equity", "Debt / Equity", "x"),
+    ("Net cash per share", "Net Cash / Sh ($)", "$"),
     # Same numerator as the score's accruals test, but divided by the year-end
     # assets that the panel signal uses, so the label says which one it is.
     ("Accruals % (year-end assets)", "Accruals %", "%"),
@@ -5183,14 +5263,15 @@ def render_institutional_audit(item_data):
     ]
     st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
 
-HOLDINGS_FILE = Path(__file__).with_name("holdings.json")
-
-
 def parse_holdings_text(text: str) -> tuple[list[dict], list[str]]:
-    """Read lines of 'TICKER shares average cost'. Returns the rows and the bad lines."""
+    """Read lines of 'TICKER shares average cost', or a JSON backup. Returns rows and bad lines."""
+    raw = str(text or "")
+    if raw.strip().startswith("["):
+        rows = parse_holdings_json(raw)
+        return rows, [] if rows else [raw.strip()[:60]]
     rows: list[dict] = []
     bad: list[str] = []
-    for line in str(text or "").splitlines():
+    for line in raw.splitlines():
         clean = line.split("#")[0].strip().replace(",", " ").replace("$", "")
         if not clean:
             continue
@@ -5209,40 +5290,146 @@ def parse_holdings_text(text: str) -> tuple[list[dict], list[str]]:
     return rows, bad
 
 
-def load_holdings() -> list[dict]:
-    """The saved holdings file first, then the MY_HOLDINGS_JSON secret."""
-    for raw in (HOLDINGS_FILE.read_text() if HOLDINGS_FILE.exists() else None,
-                get_secret_default("MY_HOLDINGS_JSON", "[]")):
+def parse_holdings_json(raw: str) -> list[dict]:
+    """A JSON list of holdings, from the MY_HOLDINGS_JSON secret or a backup file."""
+    try:
+        data = json.loads(raw or "[]")
+    except Exception as exc:
+        _swallow('parse_holdings_json', exc)
+        return []
+    if not isinstance(data, list):
+        return []
+    clean = []
+    for h in data:
+        if not isinstance(h, dict) or not h.get("ticker"):
+            continue
         try:
-            data = json.loads(raw or "[]")
-        except Exception as exc:
-            _swallow('load_holdings', exc)
+            shares = float(h.get("shares") or 0)
+            cost = float(h.get("avg_cost") or 0)
+        except (TypeError, ValueError) as exc:
+            _swallow('parse_holdings_json', exc)
             continue
-        if not isinstance(data, list):
+        if not np.isfinite(shares) or not np.isfinite(cost) or shares < 0:
             continue
-        clean = []
-        for h in data:
-            if not isinstance(h, dict) or not h.get("ticker"):
-                continue
-            try:
-                clean.append({"ticker": str(h["ticker"]).upper().replace(".", "-"),
-                              "shares": float(h.get("shares") or 0),
-                              "avg_cost": float(h.get("avg_cost") or 0)})
-            except (TypeError, ValueError) as exc:
-                _swallow('load_holdings', exc)
-                continue
-        if clean:
-            return clean
-    return []
+        clean.append({"ticker": str(h["ticker"]).upper().replace(".", "-"),
+                      "shares": shares, "avg_cost": cost})
+    return clean
+
+
+def load_holdings() -> list[dict]:
+    """Holdings from the MY_HOLDINGS_JSON secret only. No shared file is read."""
+    return parse_holdings_json(get_secret_default("MY_HOLDINGS_JSON", "[]"))
 
 
 def save_holdings(rows: list[dict]) -> str:
-    """Write the list to holdings.json, where the app and the tools both read it."""
+    """Keep holdings for this browser session. The app never writes a shared file."""
+    if not rows:
+        return "Cleared the holdings in this session."
+    return (f"Kept {len(rows)} holding(s) in this session only. Use Download backup to save "
+            "a copy, and paste the JSON into the MY_HOLDINGS_JSON secret to keep it after a "
+            "refresh.")
+
+
+def _load_watchlist() -> list[dict]:
+    """Watchlist from the MY_WATCHLIST_JSON secret only. No shared file is read."""
+    wl = _helper("watchlist")
+    if wl is None:
+        return []
+    return wl.parse_json(get_secret_default("MY_WATCHLIST_JSON", "[]"))
+
+
+def save_watchlist(rows: list[dict]) -> str:
+    """Keep the watchlist for this browser session. The app never writes a shared file."""
+    return (f"Kept {len(rows)} watchlist name(s) in this session only. Download the backup "
+            "to keep a copy, and paste the JSON into the MY_WATCHLIST_JSON secret to keep it "
+            "after a refresh.")
+
+
+def _saved_price_lookup(sym: str) -> dict:
+    """Saved close for one ticker, from the wide screen price files."""
+    ws = _helper("wide_screen")
+    if ws is None:
+        return {}
     try:
-        HOLDINGS_FILE.write_text(json.dumps(rows, indent=2) + chr(10))
-        return f"Saved {len(rows)} holding(s) to holdings.json."
-    except OSError as exc:
-        return f"Could not save the holdings: {exc}"
+        return ws.price_of(str(sym).upper())
+    except Exception as exc:
+        _swallow("saved_price_lookup", exc)
+        return {}
+
+
+def live_watch_prices(tickers) -> dict[str, dict]:
+    """Latest price for each watchlist ticker. Live first, saved close second."""
+    out: dict[str, dict] = {}
+    for raw in tickers:
+        sym = str(raw).upper()
+        got: dict = {}
+        try:
+            fi = yf.Ticker(sym).fast_info
+            price = None
+            for key in ("last_price", "lastPrice", "regular_market_price", "regularMarketPrice"):
+                try:
+                    v = fi.get(key) if isinstance(fi, dict) else fi[key]
+                except Exception:
+                    v = None
+                if v is not None:
+                    price = v
+                    break
+            if price is not None and np.isfinite(float(price)) and float(price) > 0:
+                got = {"price": float(price),
+                       "as_of": datetime.date.today().isoformat(),
+                       "source": "live (Yahoo)"}
+        except Exception as exc:
+            _swallow("live_watch_prices", exc)
+        if not got:
+            saved = _saved_price_lookup(sym)
+            if saved and np.isfinite(_num(saved.get("price"))) and _num(saved.get("price")) > 0:
+                got = {"price": float(saved["price"]),
+                       "as_of": str(saved.get("as_of") or ""),
+                       "source": f"saved ({saved.get('source', '')})"}
+        out[sym] = got
+    return out
+
+
+def _market_pe_now() -> float:
+    """Median P/E of the latest scan or the wide screen, for the Neff zone."""
+    frame = st.session_state.get("scan_df")
+    if isinstance(frame, pd.DataFrame) and "P/E" in frame.columns:
+        s = pd.to_numeric(frame["P/E"], errors="coerce")
+        s = s[s > 0]
+        if s.notna().any():
+            return float(s.median())
+    wide = wide_screen_frame()
+    if isinstance(wide, pd.DataFrame) and "pe" in wide.columns:
+        s = pd.to_numeric(wide["pe"], errors="coerce")
+        s = s[(s > 0) & (s < 300)]
+        if s.notna().any():
+            return float(s.median())
+    return np.nan
+
+
+def render_investor_zones(item_data) -> None:
+    """Buy and sell zones from the investor rules, for the name on screen."""
+    im = _helper("investor_methods")
+    if im is None:
+        return
+    data = item_data.to_dict() if hasattr(item_data, "to_dict") else dict(item_data)
+    clean = {k: v for k, v in data.items() if not isinstance(v, (dict, list, set, tuple))}
+    if not clean.get("Ticker"):
+        return
+    frame = pd.DataFrame([clean])
+    try:
+        table = im.zones(frame, str(clean["Ticker"]), market_pe=_market_pe_now())
+    except Exception as exc:
+        _swallow("render_investor_zones", exc)
+        return
+    if table is None or table.empty:
+        return
+    with st.expander("🧭 Investor Buy and Sell Zones", expanded=False):
+        st.dataframe(table, width="stretch", hide_index=True)
+        st.caption("Each line uses one investor rule and the numbers in this audit. A zone "
+                   "reads N/A when an input it needs is missing. The Neff zone uses the "
+                   "median P/E of the latest scan (or the wide screen) as the market P/E. "
+                   "These are the rules in the Investor Methods tab; they are not a forecast.")
 
 
 def cash_cushion_pct(macro: dict) -> float:
@@ -5333,12 +5520,23 @@ def evaluate_user_holdings_list(holdings: list[dict], cik_map: dict, macro: dict
             "Avg Cost": round(avg_cost, 2),
             "Price": round(cur_p, 2),
             "Value ($)": round(val, 2),
+            "Cost ($)": round(cost, 2) if (avg_cost > 0 and np.isfinite(cost)) else np.nan,
+            "Gain ($)": np.nan,
             "P&L %": round(pl_pct, 1),
+            "Weight %": np.nan,
             "Action": f"SELL: {action}" if is_sell else action,
             "Reason": reason,
             "_cash_pct": cash_pct,
         })
-    return pd.DataFrame(rows), sell_alerts
+    frame = pd.DataFrame(rows)
+    if not frame.empty:
+        cost_s = pd.to_numeric(frame["Cost ($)"], errors="coerce")
+        val_s = pd.to_numeric(frame["Value ($)"], errors="coerce")
+        total = float(val_s.sum(min_count=1)) if val_s.notna().any() else np.nan
+        if np.isfinite(total) and total > 0:
+            frame["Weight %"] = (val_s / total * 100.0).round(1)
+        frame["Gain ($)"] = (val_s - cost_s).round(2)
+    return frame, sell_alerts
 
 @st.cache_data(ttl=21600, show_spinner=False)
 def run_failed_company_audit() -> dict:
@@ -5937,6 +6135,7 @@ def render_test_inspector(subset_df: pd.DataFrame, key_prefix: str):
 
     render_corridor_and_trend(row)
     render_fair_value_methods(row)
+    render_investor_zones(row)
     render_forecaster_signals(row)
     render_institutional_audit(row)
 
@@ -5980,9 +6179,9 @@ def run_scheduled_headless():
     print(f"SEC filings: {keep_sec_cache_warm()}.")
     cik_map = load_sec_cik_map()
     candidates, meta_map = discover_market_candidates(max_candidates=1600)
-    # The weekday job runs three times a day. Each run takes one third of the
+    # The weekly job runs three times on Monday. Each run takes one third of the
     # list, so no run hits the 40 minute limit and the whole index is covered by
-    # the last run. A single run of the app by hand takes a slice too.
+    # the last run of the day. A single run of the app by hand takes a slice too.
     # The cron string decides the third. Choosing by wall-clock hour went wrong
     # when GitHub started the 20:05 run at 20:58, and that third was skipped.
     slot = os.environ.get("SCAN_SLOT", "").strip()
@@ -6042,8 +6241,8 @@ def run_scheduled_headless():
         min_score = 70.0
     send_summary = get_secret_default("ALERT_DAILY_SUMMARY", "0") in {"1", "true", "True"}
 
-    # Check the user's holdings once a day, not once per slice. The app writes
-    # holdings.json, so it is read here as well as the MY_HOLDINGS_JSON secret.
+    # Check the user's holdings and watchlist once a day, not once per slice.
+    # Both come from their own Streamlit secrets; the app writes no shared file.
     sell_hits = []
     if slice_no == 0:
         parsed_h = load_holdings()
@@ -6053,6 +6252,26 @@ def run_scheduled_headless():
                 _, sell_hits = evaluate_user_holdings_list(parsed_h, cik_map, macro_now)
             except Exception as exc:
                 print("holdings check skipped:", exc)
+    watch_hits = []
+    if slice_no == 0:
+        wl_mod = _helper("watchlist")
+        watch_rows = _load_watchlist()
+        if wl_mod is not None and watch_rows:
+            today_w = datetime.date.today()
+
+            def _fresh_saved(sym):
+                # A saved close more than 10 days old is not a price alert.
+                p = _saved_price_lookup(sym)
+                as_of = pd.to_datetime(p.get("as_of"), errors="coerce")
+                if pd.notna(as_of) and (today_w - as_of.date()).days <= 10:
+                    return {**p, "source": "saved"}
+                return {}
+
+            try:
+                wtable = wl_mod.check_rows(watch_rows, _fresh_saved)
+                watch_hits = wtable[wtable["Hit"]].to_dict("records")
+            except Exception as exc:
+                print("watchlist check skipped:", exc)
 
     buy_hits = df[
         (df["Bucket"] == "Core Quality")
@@ -6070,10 +6289,13 @@ def run_scheduled_headless():
         already = set()
     buy_hits = buy_hits[~buy_hits["Ticker"].map(lambda t: f"B:{t}").isin(already)]
     sell_hits = [h for h in sell_hits if f"S:{h['Ticker']}:{h['Action']}" not in already]
+    watch_hits = [h for h in watch_hits
+                  if f"W:{h['Ticker']}:{datetime.date.today()}" not in already]
 
     nl = chr(10)
-    if buy_hits.empty and not sell_hits and not send_summary:
-        print(f"Scan complete ({len(df)} corporations audited). No Buy Zone or Holdings Sell alerts triggered.")
+    if buy_hits.empty and not sell_hits and not watch_hits and not send_summary:
+        print(f"Scan complete ({len(df)} corporations audited). No Buy Zone, Holdings Sell or "
+              "Watchlist target alerts triggered.")
         return
 
     sections = []
@@ -6085,6 +6307,15 @@ def run_scheduled_headless():
         sections.append(
             f"HOLDINGS SELL / TRIM ALERTS ({datetime.date.today()}):{nl}"
             + nl.join(f"• {h['Ticker']} (${h['Price']:.2f}) -> {h['Action']}: {h['Reason']}" for h in sell_hits)
+        )
+    if watch_hits:
+        subject_parts.append("Watchlist target: " + ", ".join(h["Ticker"] for h in watch_hits))
+        sms_parts.append("WATCH: " + "; ".join(
+            f"{h['Ticker']} ${h['Price']} <= ${h['Target']}" for h in watch_hits))
+        sections.append(
+            f"WATCHLIST TARGET HITS ({datetime.date.today()}):{nl}"
+            + nl.join(f"{h['Ticker']} | Price: ${h['Price']} <= Target: ${h['Target']} | "
+                      f"As of: {h['As of']} ({h['Source']})" for h in watch_hits)
         )
     if not buy_hits.empty:
         subject_parts.append(f"Buy Zone: {', '.join(buy_hits['Ticker'].tolist())}")
@@ -6129,7 +6360,8 @@ def run_scheduled_headless():
         print(l)
     if any(l.startswith(("Email sent", "Phone push sent", "SMS text sent")) for l in logs):
         keys = [f"B:{t}" for t in buy_hits["Ticker"]] + [
-            f"S:{h['Ticker']}:{h['Action']}" for h in sell_hits]
+            f"S:{h['Ticker']}:{h['Action']}" for h in sell_hits] + [
+            f"W:{h['Ticker']}:{datetime.date.today()}" for h in watch_hits]
         try:
             with alert_log.open("a") as fh:
                 for k in keys:
@@ -6195,6 +6427,75 @@ with st.expander(f"🌍 Macro Market Forecaster — {macro['regime']} (Buffett {
                   f"{macro['erp_status']} (SPX {_macro_fmt('sp_vs_dma', '{:+.1f}%')} DMA)")
     st.caption(f"**Guidance:** {macro['guidance']} *(US Mkt ~{_macro_fmt('mkt_cap_t', '${:.1f}T')} vs GDP {_macro_fmt('gdp_t', '${:.1f}T')} · as of {macro['as_of']})*")
 
+def render_today_summary(macro: dict) -> None:
+    """What matters today, in a few lines a phone can read."""
+    with st.container(border=True):
+        st.subheader("📌 Today at a Glance")
+        regime = str(macro.get("regime") or "N/A")
+        cash = cash_cushion_pct(macro)
+        scan = st.session_state.get("scan_df")
+        holdings = st.session_state.get("my_holdings")
+        if holdings is None:
+            holdings = load_holdings()
+            st.session_state["my_holdings"] = holdings
+        watch = st.session_state.get("my_watchlist")
+        if watch is None:
+            watch = _load_watchlist()
+            st.session_state["my_watchlist"] = watch
+        c1, c2, c3 = st.columns(3)
+        with c1:
+            st.metric("Market regime", regime.split(" — ")[0][:30] or "N/A")
+        if isinstance(scan, pd.DataFrame) and not scan.empty:
+            if "Bucket" in scan.columns and "Status" in scan.columns:
+                core_buy = scan[(scan["Bucket"] == "Core Quality")
+                                & scan["Status"].astype(str).str.startswith("IN BUY ZONE")]
+            else:
+                core_buy = scan.iloc[0:0]
+            with c2:
+                st.metric("Core Quality in buy zone", f"{len(core_buy)} of {len(scan)}")
+            with c3:
+                if "Composite Score" in scan.columns:
+                    top_row = scan.dropna(subset=["Composite Score"]).sort_values(
+                        "Composite Score", ascending=False).head(1)
+                    st.metric("Top name in this scan",
+                              f"{top_row['Ticker'].iloc[0]} ({top_row['Composite Score'].iloc[0]:.0f})"
+                              if not top_row.empty else "N/A")
+                else:
+                    st.metric("Top name in this scan", "N/A")
+        else:
+            with c2:
+                st.metric("Scan", "None loaded")
+            with c3:
+                st.metric("Top name in this scan", "—")
+        lines = [f"Suggested cash cushion: **{cash:.0f}%** (regime plus VIX, credit and curve)."]
+        lines.append(f"Holdings: **{len(holdings)}** "
+                     + f"holding{'s' if len(holdings) != 1 else ''}"
+                     + (" (this session or your secret)." if holdings
+                        else " — add them in the holdings box below."))
+        if watch:
+            wl_mod = _helper("watchlist")
+            rows = pd.DataFrame()
+            if wl_mod is not None:
+                try:
+                    rows = wl_mod.check_rows(watch, _saved_price_lookup)
+                except Exception as exc:
+                    _swallow("today_watchlist", exc)
+            hits = rows[rows["Hit"]] if not rows.empty else rows
+            lines.append(f"Watchlist: **{len(watch)}** "
+                         f"name{'s' if len(watch) != 1 else ''}, **{len(hits)}** at or below "
+                         "target at saved prices."
+                         + (" " + ", ".join(hits["Ticker"].head(6).tolist()) if len(hits) else ""))
+        else:
+            lines.append("Watchlist: none yet — add names with target prices below.")
+        for line in lines:
+            st.markdown(line)
+        st.caption("Holdings and the watchlist stay in this browser session or your own "
+                   "Streamlit secrets; the app writes no shared file. Prices in this box are "
+                   "the saved closes. Press the check button in each box for a live price.")
+
+
+render_today_summary(macro)
+
 with st.container(border=True):
     st.subheader("🔍 Instant Single-Stock 16-Test Lookup")
     col_t1, col_t2 = st.columns([2, 1])
@@ -6244,6 +6545,7 @@ with st.container(border=True):
             render_corridor_and_trend(res)
             st.caption(f"**Sector P/E used:** {res.get('Sector P/E')}")
             render_fair_value_methods(res)
+            render_investor_zones(res)
             render_key_numbers(res)
             render_deep_history(res)
             render_segments(res)
@@ -6314,6 +6616,37 @@ with st.container(border=True):
 
 render_wide_screen()
 
+with st.expander("📖 What the Words Mean (Glossary)", expanded=False):
+    st.caption("Plain meanings for the labels this app uses. The same word is used the "
+               "same way in every table.")
+    glossary = [
+        ("Composite Score", "The 0-100 total from the 16 tests. A higher score means more tests passed and stronger numbers."),
+        ("Core Quality", "A high-scoring business that passed the quality gates. It gets the long-term buy check."),
+        ("Tactical", "A name below Core Quality that can be held only with a hard 7.5% stop."),
+        ("Buy Zone / Safe Buy", "The price at or below which the app marks a name IN BUY ZONE. It is built from fair value and a safety margin."),
+        ("Fair Value", "The middle of the valuation models in the app, from filed numbers. An estimate, not a promise."),
+        ("Margin of safety", "The gap between fair value and price. A buy zone sits below fair value to leave room for error."),
+        ("ROE", "Return on equity: yearly profit divided by owners' book money."),
+        ("ROIC spread", "Return on invested capital minus the cost of that capital. Positive means the business earns more than its money costs."),
+        ("FCF / EV", "Free cash flow (operating cash minus capital spending) divided by enterprise value: the cash return a buyer gets."),
+        ("Altman Z", "A score of bankruptcy risk from filed numbers. Higher is safer."),
+        ("Ohlson O", "A distress score from filed numbers. Lower is safer."),
+        ("Piotroski F-score", "Nine simple checks on profit, cash and debt, scored 0 to 9. Higher is stronger."),
+        ("Accruals", "The part of profit not backed by cash. High accruals are a caution sign."),
+        ("Beneish M-score", "A flag for accounts that look stretched. Above the threshold is a warning, not proof of fraud."),
+        ("Owner earnings", "Profit plus non-cash charges minus the spending needed to keep the business running. Free cash flow is the stand-in here."),
+        ("Shareholder yield", "Cash returned to owners (dividends, buybacks, debt paid down) as a share of the company's value."),
+        ("PEG", "Price / earnings divided by the earnings growth rate. Around 1 or less is cheap for the growth."),
+        ("12-1 momentum", "The price change from a year ago to one month ago, in percent. The last month is left out."),
+        ("3Y volatility", "How much the daily price moves in a year, in percent. Higher means a wilder ride."),
+        ("Beta", "How much a stock tends to move when the market moves 1%. Above 1 is more, below 1 is less."),
+        ("Percentile / rank", "Where a number sits among its peers, from 0 (lowest) to 100 (highest)."),
+        ("Evidence coverage", "The share of the tests that had real filed numbers to work with."),
+        ("Not in this data", "The rule needs data the free sources here do not hold. It is named, not guessed."),
+    ]
+    st.dataframe(pd.DataFrame(glossary, columns=["Term", "Plain meaning"]),
+                 width="stretch", hide_index=True)
+
 with st.expander("🔔 Phone & Email Alert Settings", expanded=False):
     st.markdown("**Option A — Instant Phone Push (Zero Login Needed)**")
     ntfy_topic = st.text_input(
@@ -6371,9 +6704,24 @@ with st.expander("🔔 Phone & Email Alert Settings", expanded=False):
 with st.expander("💼 My Real Holdings & Sell-Alert Monitor", expanded=False):
     if "my_holdings" not in st.session_state:
         st.session_state["my_holdings"] = load_holdings()
+    st.caption("Your holdings stay in this browser session, or load from your own "
+               "MY_HOLDINGS_JSON secret. The app never writes them to a shared file, so "
+               "another visitor cannot read them. A page refresh clears session holdings: "
+               "use Download backup to keep a copy.")
+    _h_flash = st.session_state.pop("h_flash", None)
+    if _h_flash:
+        st.success(_h_flash)
+    if st.session_state["my_holdings"]:
+        st.download_button(
+            "⬇️ Download holdings backup (JSON)",
+            data=json.dumps(st.session_state["my_holdings"], indent=2) + chr(10),
+            file_name="my_holdings_backup.json", mime="application/json")
+        st.caption("To keep them after a refresh, paste this JSON into the MY_HOLDINGS_JSON "
+                   "secret in Streamlit Cloud. To restore, paste the JSON into the box below.")
     st.markdown("**Fastest way: paste one line for each holding, then press Save.**")
     st.caption("Write the ticker, the number of shares, and your average cost. "
-               "Example: `PGR 25 180.50`. Commas are fine too.")
+               "Example: `PGR 25 180.50`. Commas are fine too. The box also reads a "
+               "JSON backup from the download button above.")
     h_paste = st.text_area("Your holdings, one per line", value="", height=130,
                            placeholder="PGR 25 180.50\nMSFT 10 380\nJPM 40 210.25",
                            key="h_paste_inp")
@@ -6383,15 +6731,20 @@ with st.expander("💼 My Real Holdings & Sell-Alert Monitor", expanded=False):
             rows, skipped = parse_holdings_text(h_paste)
             if rows:
                 st.session_state["my_holdings"] = rows
-                st.success(save_holdings(rows))
+                msg = save_holdings(rows)
+                if skipped:
+                    msg += " Skipped: " + "; ".join(skipped)
+                st.session_state["h_flash"] = msg
+                st.rerun()
             else:
                 st.warning("No line could be read. Use: TICKER shares average cost.")
-            if skipped:
-                st.warning("Skipped: " + "; ".join(skipped))
+                if skipped:
+                    st.warning("Skipped: " + "; ".join(skipped))
     with hp2:
         if st.button("Clear all holdings"):
             st.session_state["my_holdings"] = []
-            st.info(save_holdings([]))
+            st.session_state["h_flash"] = save_holdings([])
+            st.rerun()
     if st.session_state["my_holdings"]:
         st.caption("Saved now: " + ", ".join(
             f"{h['ticker']} {h['shares']:g} @ ${h['avg_cost']:,.2f}"
@@ -6409,7 +6762,8 @@ with st.expander("💼 My Real Holdings & Sell-Alert Monitor", expanded=False):
             st.session_state["my_holdings"].append({"ticker": h_sym.strip().upper().replace(".", "-"),
                                                   "shares": float(h_sh),
                                                   "avg_cost": float(h_cost)})
-            st.success(save_holdings(st.session_state["my_holdings"]))
+            st.session_state["h_flash"] = save_holdings(st.session_state["my_holdings"])
+            st.rerun()
     if st.session_state["my_holdings"]:
         if st.button("🚨 Audit Holdings & Email Sell Alerts Now"):
             cik_map_h = load_sec_cik_map()
@@ -6417,6 +6771,15 @@ with st.expander("💼 My Real Holdings & Sell-Alert Monitor", expanded=False):
             if not h_df.empty:
                 st.caption(f"Recommended Macro T-Bill Cash Cushion: **{h_df['_cash_pct'].iloc[0]}%**")
                 st.dataframe(h_df.drop(columns=["_cash_pct"]), width="stretch", hide_index=True)
+                val_tot = pd.to_numeric(h_df["Value ($)"], errors="coerce").sum(min_count=1)
+                cost_tot = pd.to_numeric(h_df["Cost ($)"], errors="coerce").sum(min_count=1)
+                if np.isfinite(val_tot) and np.isfinite(cost_tot) and cost_tot > 0:
+                    gain_tot = val_tot - cost_tot
+                    st.markdown(f"**Total value ${val_tot:,.2f} · cost ${cost_tot:,.2f} · "
+                                f"gain ${gain_tot:,.2f} ({gain_tot / cost_tot * 100:+.1f}%)**")
+                st.caption("`Weight %` is each holding's share of the total value of the "
+                           "holdings with a price. `Gain ($)` and `P&L %` compare the live "
+                           "value with your average cost. Totals cover holdings with a price.")
             if h_sells:
                 nl_h = chr(10)
                 # A missing price must read "N/A" in the email, not "nan".
@@ -6435,6 +6798,88 @@ with st.expander("💼 My Real Holdings & Sell-Alert Monitor", expanded=False):
                     st.warning(msg)
             else:
                 st.success("All tracked holdings passed sell discipline and SEC 8-K checks.")
+
+with st.expander("🎯 Watchlist & Target Alerts", expanded=False):
+    wl = _helper("watchlist")
+    if wl is None:
+        st.info(f"The watchlist helper could not load ({_helper_reason('watchlist')}).")
+    else:
+        if "my_watchlist" not in st.session_state:
+            st.session_state["my_watchlist"] = _load_watchlist()
+        st.caption("One line a name: ticker, your target price, and an optional note. "
+                   "A name is in the buy zone when its price is at or below your target. "
+                   "Kept in this browser session, or load from your own MY_WATCHLIST_JSON secret.")
+        _w_flash = st.session_state.pop("wl_flash", None)
+        if _w_flash:
+            st.success(_w_flash)
+        w_rows = st.session_state["my_watchlist"]
+        if w_rows:
+            st.caption("Saved now: " + ", ".join(
+                f"{r['ticker']} <= ${r['target']:,.2f}" for r in w_rows))
+            st.download_button(
+                "⬇️ Download watchlist backup (JSON)", data=wl.dump_json(w_rows),
+                file_name="my_watchlist_backup.json", mime="application/json")
+            st.caption("To keep it after a refresh, paste this JSON into the MY_WATCHLIST_JSON "
+                       "secret in Streamlit Cloud.")
+        w_paste = st.text_area("Your watchlist, one per line", value="", height=120,
+                               placeholder="PGR 200 value pick\nMSFT 400 wait for a dip",
+                               key="w_paste_inp")
+        wc1, wc2 = st.columns(2)
+        with wc1:
+            if st.button("Save pasted watchlist", type="primary"):
+                new_rows, bad = wl.parse_watchlist(w_paste)
+                if new_rows:
+                    st.session_state["my_watchlist"] = new_rows
+                    msg = save_watchlist(new_rows)
+                    if bad:
+                        msg += " Skipped: " + "; ".join(bad)
+                    st.session_state["wl_flash"] = msg
+                    st.rerun()
+                else:
+                    st.warning("No line could be read. Use: TICKER target price.")
+                    if bad:
+                        st.warning("Skipped: " + "; ".join(bad))
+        with wc2:
+            if st.button("Clear watchlist"):
+                st.session_state["my_watchlist"] = []
+                st.session_state["wl_flash"] = "Cleared the watchlist in this session."
+                st.rerun()
+        if st.session_state["my_watchlist"]:
+            if st.button("🎯 Check watchlist prices & send zone alerts"):
+                with st.spinner("Reading the latest prices..."):
+                    w_prices = live_watch_prices(
+                        [r["ticker"] for r in st.session_state["my_watchlist"]])
+                w_table = wl.check_rows(st.session_state["my_watchlist"],
+                                        lambda t: w_prices.get(str(t).upper(), {}))
+                st.dataframe(w_table, width="stretch", hide_index=True)
+                st.caption("`Gap to Target %` is the price against your target: 0% is at the "
+                           "target and -5% is 5% below it. `Hit` is true when the price is at "
+                           "or below the target. A blank price means no quote was read. "
+                           "A live price is today's last trade; a saved price shows its date.")
+                w_hits = w_table[w_table["Hit"]]
+                if w_hits.empty:
+                    st.info("No name is at or below its target right now.")
+                else:
+                    nl_w = chr(10)
+                    w_body = nl_w.join(
+                        f"• {r['Ticker']}: ${r['Price']:.2f} <= target ${r['Target']:.2f} "
+                        f"({r['Gap to Target %']:+.1f}%)"
+                        + (f" — {r['Note']}" if r["Note"] else "")
+                        for _, r in w_hits.iterrows())
+                    for msg in dispatch_alerts(
+                        subject=f"Buy Zone (watchlist): {', '.join(w_hits['Ticker'])}",
+                        body_text=w_body,
+                        short_sms="WATCH: " + "; ".join(
+                            f"{r['Ticker']} ${r['Price']:.2f} <= ${r['Target']:.2f}"
+                            for _, r in w_hits.iterrows()),
+                        ntfy_topic=ntfy_topic,
+                        recipient_email=recipient_email,
+                        phone_digits=phone_digits,
+                        carrier_domain=CARRIER_GATEWAYS[carrier_name],
+                        sender_email=sender_email,
+                        sender_app_pw=sender_app_pw,
+                    ):
+                        st.info(msg)
 
 with st.expander("🔬 Backtest", expanded=False):
     st.caption("Tests a 7-check quality score (not the 16-test composite) using only 10-K data filed by each June. "
@@ -6707,7 +7152,7 @@ SCAN_NUMBER_COLUMNS = (
     "Net Cash / Sh ($)", "52W Pos %", "52W High", "52W Low", "200-DMA", "Beneish M-Score",
     "Shareholder Yield %", "5Y Val Percentile", "C-Suite Buys", "Short % Float",
     "Days to Cover", "Alloc ($)", "Weight %", "Weight", "Rank", "Percentile",
-    "Quality Rank %", "Quality Score", "Volume",
+    "Quality Rank %", "Quality Score", "Volume", "Sector Rank %",
     # Not listed on purpose: Ind #, Test Rank, Method Score, Test Rating, Verdict,
     # % Change and Price Now are built by the tabs. Filling them here would make
     # the tab's own insert fail with "already exists".
@@ -6720,6 +7165,38 @@ SCAN_TEXT_COLUMNS = (
     "Beneish Flag", "DuPont Driver", "Country", "Is International", "Currency Note", "Gates",
     "Quality Gate", "Data Quality / Missing Inputs",
 )
+
+
+def _with_sector_rank(frame: pd.DataFrame) -> pd.DataFrame:
+    """Add Sector Rank %: the percentile of Composite Score in its own industry.
+
+    Industry is used when it holds 8 or more scored names in this list; a smaller
+    group falls back to the sector, and a group that is still too small leaves the
+    cell blank. It is an aid, not an input of the 16-test score.
+    """
+    frame = frame.copy()
+    frame["Sector Rank %"] = np.nan
+    if (frame.empty or "Composite Score" not in frame.columns
+            or "Ticker" not in frame.columns):
+        return frame
+    ir = _helper("industry_rank")
+    if ir is None:
+        return frame
+    try:
+        rows = ir.industry_percentiles(frame, min_names=8)
+    except Exception as exc:
+        _swallow("sector_rank", exc)
+        return frame
+    if rows is None or rows.empty:
+        return frame
+    mine = rows[rows["Field"] == "Composite Score"]
+    if mine.empty:
+        return frame
+    pct = pd.Series(mine["Percentile"].to_numpy(dtype=float),
+                    index=mine["Ticker"].astype(str).str.upper())
+    pct = pct[~pct.index.duplicated(keep="first")]
+    frame["Sector Rank %"] = frame["Ticker"].astype(str).str.upper().map(pct)
+    return frame
 
 
 def _normalise_scan(frame: pd.DataFrame | None) -> pd.DataFrame:
@@ -6738,13 +7215,18 @@ def _normalise_scan(frame: pd.DataFrame | None) -> pd.DataFrame:
     # name two slices of the budget. The first row (the higher rank) wins.
     if not frame.empty and "Ticker" in frame.columns:
         frame = frame.drop_duplicates(subset=["Ticker"], keep="first").reset_index(drop=True)
-    return frame
+    return _with_sector_rank(frame)
 
 
 if "scan_df" in st.session_state:
     df = st.session_state["scan_df"]
     top10 = st.session_state["top10_df"]
     df, top10 = _normalise_scan(df), _normalise_scan(top10)
+    # The Top 10 is a subset of the same scan, so it takes the rank from the
+    # full list instead of ranking ten names against each other.
+    if "Ticker" in df.columns and "Sector Rank %" in df.columns and not top10.empty:
+        _m = df.drop_duplicates("Ticker").set_index("Ticker")["Sector Rank %"]
+        top10["Sector Rank %"] = top10["Ticker"].map(_m)
     st.session_state["scan_df"], st.session_state["top10_df"] = df, top10
     if "Forecaster" not in df.columns or "Action" not in df.columns:
         df = df.copy()
@@ -6774,6 +7256,7 @@ if "scan_df" in st.session_state:
         "Test Record": st.column_config.TextColumn("Test Record", width="small"),
         "Forecaster": st.column_config.TextColumn("Forecaster", width="medium"),
         "200 Trend": st.column_config.TextColumn("Trend", width="small"),
+        "Sector Rank %": st.column_config.NumberColumn("Sector %ile", format="%.0f", width="small"),
     }
 
     pe_live = st.session_state.get("sector_pe_table") or {}
@@ -6844,9 +7327,13 @@ if "scan_df" in st.session_state:
 
         top10_display = top10[[
             "Ticker", "Composite Score", "Evidence Coverage %", "Price", "Safe Buy / Stop", "Status", "Action",
-            "Forecaster", "Test Record", "Bucket", "Alloc ($)", "Weight %", "Industry", "Company", "Rank"
+            "Forecaster", "Test Record", "Bucket", "Alloc ($)", "Weight %", "Sector Rank %",
+            "Industry", "Company", "Rank"
         ]]
         st.dataframe(top10_display, width="stretch", hide_index=True, column_config=COMPACT_COL_CFG)
+        st.caption("`Sector Rank %` is the percentile of the Composite Score inside the name's "
+                   "own industry (8 or more names in this scan list; otherwise its sector). "
+                   "It is an aid, not a core input of the 16-test score.")
         render_formula_screen(df)
         render_test_inspector(top10, "top10")
 

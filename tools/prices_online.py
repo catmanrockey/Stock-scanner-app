@@ -176,9 +176,12 @@ def build(path: Path | None = None, limit: int = 0, progress=None) -> dict:
     got = {"asked": len(symbols), "tickers": len(series), "nasdaq": len(fill),
            "missing": len(failed), "rows": int(sum(len(s) for s in series.values())),
            "path": str(path), "written": False, "examples": failed[:8]}
+    # A zero or negative close is not a price. Drop it before it is saved.
+    series = {sym: s[s > 0] for sym, s in series.items() if (s > 0).any()}
     new = [pd.DataFrame({"ticker": sym, "date": s.index.strftime("%Y-%m-%d"),
                          "adjClose": s.to_numpy(), "source": "yahoo"})
            for sym, s in series.items()]
+    fill = {s: p for s, p in fill.items() if p > 0}
     # The Nasdaq list carries no date, so the row is stamped with a trading day.
     # A Saturday close would claim a session that never happened.
     stamp = pd.Timestamp.today().normalize()

@@ -163,7 +163,11 @@ def import_wide(source, path: Path = WIDE_PRICES, dry_run: bool = False) -> dict
         if sym not in wanted:
             continue
         d = read_one(data, sym)
-        if d is None or len(d) < MIN_ROWS:
+        if d is None:
+            continue
+        # A zero or negative close is not a price. Drop it before it is saved.
+        d = d[d["close"] > 0]
+        if len(d) < MIN_ROWS:
             continue
         # The parquet uses the column name of the per-ticker cache, so the wide
         # reader finds 'adjClose' and not 'close'.

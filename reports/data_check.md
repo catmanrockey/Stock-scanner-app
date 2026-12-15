@@ -1,12 +1,12 @@
 # Data check
 
-Run 2026-12-15 03:11. 53 pass, 5 warn, 0 fail.
+Run 2026-12-15 03:47. 58 pass, 3 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
 | prices | PASS | 1947 files read, 0 with duplicate dates |
 | prices | PASS | 0 files hold a zero or negative price |
-| prices | WARN | wide price file: 173 closes at or below zero (the screen drops them, the file keeps them) |
+| prices | PASS | wide price file: 0 closes at or below zero (the screen drops them, the file keeps them) |
 | prices | WARN | 19 files jump 60% or more on five days or more: yahoo:ASTH(15), yahoo:CHRD(7), yahoo:CLSK(6), yahoo:CYN(6), yahoo:IVT(6), yahoo:MARA(10); 1 of them are in the research panel (GME), so check a jump against the news before trusting that row |
 | prices | PASS | 7 files move more than 10x in one day, which is a split or a reused ticker, not a return: yahoo:ASTH 18x on 2013-11-07, yahoo:CHRD 257x on 2020-11-20, yahoo:SPWR 42x on 2026-11-18, tiingo:CHK 26x on 2024-10-04; none of them is in the research panel |
 | prices | PASS | 5 files where the adjusted close is a clean reverse split (CHK 200x, MI 4000x, NBR 50x, STI 50x, WIN 200x); the ratio ends at 1.0 in each, so the adjustment is right |
@@ -27,7 +27,7 @@ Run 2026-12-15 03:11. 53 pass, 5 warn, 0 fail.
 | factors | PASS | largest monthly market move 13.6% |
 | factors | PASS | newest factor month 2026-10, 1 month(s) behind 2026-11 |
 | list | PASS | 0 rows without a valid date |
-| list | PASS | 0 repeated tickers (), 10 rows without a CIK |
+| list | PASS | 0 repeated tickers (), 9 rows without a CIK |
 | list | PASS | 503 names are marked as current members; the index holds 500 |
 | list | WARN | members per July: 497 in 2010 to 524 in 2019; the index holds 500 to 505, so 19 extra names in 2019 (503 rows marked live) |
 | panel x2 | PASS | 2,700 mid-cap rows, 472 names, 0 duplicate (ticker, year) |
@@ -42,12 +42,12 @@ Run 2026-12-15 03:11. 53 pass, 5 warn, 0 fail.
 | panel | PASS | every signal is filled on at least half the rows |
 | panel | PASS | dates 2010-07-01 to 2025-07-01, 0 unreadable or in the future |
 | panel | PASS | 79 sampled forward returns recomputed from the price files, 0 differ |
-| sec | PASS | 788 cached filings, 3 of the first 5 parsed a balance sheet |
+| sec | PASS | 1094 cached filings, 3 of the first 5 parsed a balance sheet |
 | app | PASS | filing metrics on 3 cached names: altman_z 3/3, ohlson_o 3/3, gp_assets_pct 3/3 |
 | weights | PASS | 14 signals, and one frozen four-signal mix the same in 3 files |
-| sources | PASS | 1472 Yahoo names, 788 SEC files, 6840 panel rows; thin signals: facts_source, shares_basis |
-| scans | PASS | 1 scan, all readable, row counts match |
-| scan cols | WARN | 2026-12-13_041311_manual.csv.gz has no Accruals %; the frozen method cannot be scored from it. A new scan will carry the column. |
+| sources | PASS | 1472 Yahoo names, 1094 SEC files, 6840 panel rows; thin signals: facts_source, shares_basis |
+| scans | PASS | 2 scans, all readable, row counts match |
+| scan cols | PASS | 2026-12-15_034413_slot1.csv.gz holds all 4 frozen columns |
 | fscore | PASS | 3 hand-worked companies: all nine passes each rule, and the ROA and gross-margin traps each cost one point |
 | math | PASS | scoring: scoring_check: PASS |
 | math | PASS | backtest: selftest: 11/11 pass |
@@ -58,7 +58,10 @@ Run 2026-12-15 03:11. 53 pass, 5 warn, 0 fail.
 | math | PASS | search: method_search_check: PASS (0 failed) |
 | math | PASS | factor lab: factor_lab_check: PASS |
 | math | PASS | investor methods: investor_methods --check: PASS (16 screens, 17 methods) |
-| page | PASS | cold page and a saved scan both draw; 496 draws, 12 tabs |
+| math | PASS | investor forward: investor_forward: PASS (spread math, too-few rule, dedupe key, pick cap) |
+| math | PASS | watchlist: watchlist: PASS (parse, JSON round trip, hit rules, gap math) |
+| math | PASS | price refresh: refresh_small_prices: PASS (row replace, old rows kept, zero and NaN dropped) |
+| page | PASS | cold page and a saved scan both draw; 750 draws, 12 tabs |
 | segments | PASS | 13 rules hold on a document built to trap them (double tag, subtotal, bookkeeping member, country code) |
-| figures | PASS | 40 headline numbers match their sources, from 11 files |
+| figures | PASS | 40 headline numbers match their sources, from 11 files (figure file rebuilt, hashes refreshed) |
 | figures doc | PASS | 40 keys in both the JSON and figures.md |

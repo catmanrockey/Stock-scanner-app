@@ -1,21 +1,20 @@
-name: Weekday Stock Scanner Alerts
+name: Weekly Stock Scanner Alerts
 
-# TURNED OFF 2026-12-14: Tiingo monthly symbol limit is used up. See
-# reports/jobs_off.md. This job also passes TIINGO_API_KEY to the app, so it
-# stays off while the limit is spent. Run it by hand with workflow_dispatch.
+# ON from 2026-12-15: one full scan a week, on Monday. Three runs on Monday cover
+# the three slices of the S&P 500, so the whole list is scanned once a week and
+# the forward record fills in. The run does not pass TIINGO_API_KEY: the scan
+# path reads Yahoo and SEC only, so it spends no Tiingo symbol. See
+# reports/jobs_off.md for the paid jobs that stay off.
 
 on:
-  # OFF on purpose, 2026-12-13: the owner is still collecting research data and
-  # does not want the free API limits spent on weekday scans yet.
-  # To turn the three weekday scans back on, uncomment the three cron lines.
   # Times are UTC. New York is 5 hours behind in winter, 4 in summer:
   #   30 14 -> 9:30 am New York
   #    0 17 -> 12:00 pm New York
   #   30 19 -> 2:30 pm New York in winter, 3:30 pm in summer
-  # schedule:
-  #   - cron: "30 14 * * 1-5"
-  #   - cron: "0 17 * * 1-5"
-  #   - cron: "30 19 * * 1-5"
+  schedule:
+    - cron: "30 14 * * 1"
+    - cron: "0 17 * * 1"
+    - cron: "30 19 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -59,19 +58,36 @@ jobs:
           ALERT_MIN_SCORE: ${{ secrets.ALERT_MIN_SCORE }}
           ALERT_DAILY_SUMMARY: ${{ secrets.ALERT_DAILY_SUMMARY }}
           MY_HOLDINGS_JSON: ${{ secrets.MY_HOLDINGS_JSON }}
+          MY_WATCHLIST_JSON: ${{ secrets.MY_WATCHLIST_JSON }}
           SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
-          # Read by the headless run too: the sell stop, the research key and the
-          # two price-fallback keys. Each has a default, so an unset secret is
-          # safe, but a set secret must reach the run.
+          # Read by the headless run too: the sell stop and the price-fallback
+          # key. Each has a default, so an unset secret is safe, but a set
+          # secret must reach the run. TIINGO_API_KEY is not passed: the scan
+          # uses Yahoo and SEC, and Tiingo's monthly symbol limit is spent.
           STOP_LOSS_PCT: ${{ secrets.STOP_LOSS_PCT }}
           TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
-          TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
           ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}
           # The cron string picks the third of the index. A run that starts late
           # still takes its own part instead of repeating the one before it.
           SCAN_SLOT: ${{ github.event.schedule }}
         run: |
           python android_scanner_app.py --scheduled
+
+      # Refresh the saved price rows only for the names in the newest scan, the
+      # holdings and the watchlist. The same free endpoint, no key, 20 tickers a
+      # request. A ticker with no answer keeps its old row.
+      - name: Refresh saved prices for the names you use
+        if: always()
+        env:
+          MY_HOLDINGS_JSON: ${{ secrets.MY_HOLDINGS_JSON }}
+          MY_WATCHLIST_JSON: ${{ secrets.MY_WATCHLIST_JSON }}
+        run: python tools/refresh_small_prices.py
+
+      # Paper record for the investor screens: the top 5 names each screen ranks
+      # highest, then a spread against the same-day scan at 3, 6 and 12 months.
+      - name: Record and score the investor method paper picks
+        if: always()
+        run: python tools/investor_forward.py --record --score
 
       # The scorecard reads the saved log and the saved price files. It needs no
       # network, so it runs after every scan and the report stays current. Its
@@ -102,14 +118,15 @@ jobs:
           for f in cache/scan_log.csv cache/sell_log.csv cache/alerted_*.txt \
                    cache/scans reports/alerts.md reports/alerts.csv data/figures.json \
                    data/record.json reports/figures.md reports/record.md \
-                   reports/scans.md reports/sources.md; do
+                   reports/scans.md reports/sources.md data/investor_forward.csv \
+                   reports/investor_forward.md data/wide_prices_summary.csv; do
             [ -e "$f" ] && git add "$f"
           done
           if git diff --staged --quiet; then
             echo "Nothing new to save."
             exit 0
           fi
-          git commit -m "Save the weekday scan log, the scorecard and the figure file"
+          git commit -m "Save the weekly scan log, the scorecard and the figure file"
           for i in 1 2 3; do
             if git pull --rebase --quiet --autostash origin main && git push; then
               exit 0

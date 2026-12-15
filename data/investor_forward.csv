@@ -1,0 +1,81 @@
+Date,Method,Rank,Ticker,Price,Pass
+2026-12-15,Benjamin Graham,1,MPT,1.78,True
+2026-12-15,Benjamin Graham,2,VRTS,102.28,True
+2026-12-15,Benjamin Graham,3,BXMT,10.29,True
+2026-12-15,Benjamin Graham,4,DINO,81.65,True
+2026-12-15,Benjamin Graham,5,ADIG,8.84,True
+2026-12-15,Berkshire Hathaway — Buffett & Munger,1,HRB,48.01,True
+2026-12-15,Berkshire Hathaway — Buffett & Munger,2,TPR,121.22,True
+2026-12-15,Berkshire Hathaway — Buffett & Munger,3,STX,525.71,True
+2026-12-15,Berkshire Hathaway — Buffett & Munger,4,HALO,100.95,True
+2026-12-15,Berkshire Hathaway — Buffett & Munger,5,TDC,31.13,True
+2026-12-15,BlackRock — factor risk (Aladdin),1,DINO,81.65,True
+2026-12-15,BlackRock — factor risk (Aladdin),2,PARR,60.24,True
+2026-12-15,BlackRock — factor risk (Aladdin),3,ECPG,99.9,True
+2026-12-15,BlackRock — factor risk (Aladdin),4,PBF,55.15,True
+2026-12-15,BlackRock — factor risk (Aladdin),5,SNDK,86.2,True
+2026-12-15,Blackstone — private markets,1,PARR,60.24,True
+2026-12-15,Blackstone — private markets,2,DINO,81.65,True
+2026-12-15,Blackstone — private markets,3,ROCK,25.89,True
+2026-12-15,Blackstone — private markets,4,PRDO,27.64,True
+2026-12-15,Blackstone — private markets,5,GFF,96.21,True
+2026-12-15,David Dreman,1,PBF,55.15,True
+2026-12-15,David Dreman,2,FG,19.0,True
+2026-12-15,David Dreman,3,DINO,81.65,True
+2026-12-15,David Dreman,4,NHI,63.4,True
+2026-12-15,David Dreman,5,APAM,31.61,True
+2026-12-15,Fama-French five factors,1,SCHL,36.14,True
+2026-12-15,Fama-French five factors,2,M,18.49,True
+2026-12-15,Fama-French five factors,3,ENOV,27.41,True
+2026-12-15,Fama-French five factors,4,PARR,60.24,True
+2026-12-15,Fama-French five factors,5,NOG,19.82,True
+2026-12-15,Geraldine Weiss — dividend yield,1,NHI,63.4,True
+2026-12-15,Geraldine Weiss — dividend yield,2,INGR,85.76,True
+2026-12-15,Geraldine Weiss — dividend yield,3,MTG,25.44,True
+2026-12-15,Geraldine Weiss — dividend yield,4,DINO,81.65,True
+2026-12-15,Geraldine Weiss — dividend yield,5,PRDO,27.64,True
+2026-12-15,James O'Shaughnessy,1,VRTS,102.28,True
+2026-12-15,James O'Shaughnessy,2,GTM,2.6,True
+2026-12-15,James O'Shaughnessy,3,FG,19.0,True
+2026-12-15,James O'Shaughnessy,4,PBF,55.15,True
+2026-12-15,James O'Shaughnessy,5,MPT,1.78,True
+2026-12-15,Jim Cramer,1,M,18.49,True
+2026-12-15,Jim Cramer,2,MET,88.03,True
+2026-12-15,Jim Cramer,3,COP,125.27,True
+2026-12-15,Jim Cramer,4,AMPH,28.98,True
+2026-12-15,Jim Cramer,5,SHOO,32.4,True
+2026-12-15,Joel Greenblatt — Magic Formula,1,PARR,60.24,True
+2026-12-15,Joel Greenblatt — Magic Formula,2,SNDK,86.2,True
+2026-12-15,Joel Greenblatt — Magic Formula,3,M,18.49,True
+2026-12-15,Joel Greenblatt — Magic Formula,4,TRIP,7.48,True
+2026-12-15,Joel Greenblatt — Magic Formula,5,YETI,33.37,True
+2026-12-15,John Neff,1,IIPR,45.22,True
+2026-12-15,John Neff,2,KEY,17.59,True
+2026-12-15,John Neff,3,KBR,36.37,True
+2026-12-15,John Neff,4,FG,19.0,False
+2026-12-15,John Neff,5,PBF,55.15,False
+2026-12-15,Joseph Piotroski — F-score,1,APTV,35.7,True
+2026-12-15,Joseph Piotroski — F-score,2,KOP,29.45,True
+2026-12-15,Joseph Piotroski — F-score,3,HOG,28.15,True
+2026-12-15,Joseph Piotroski — F-score,4,SCHL,36.14,True
+2026-12-15,Joseph Piotroski — F-score,5,CPF,33.18,True
+2026-12-15,Mohnish Pabrai — Dhandho,1,GTM,2.6,True
+2026-12-15,Mohnish Pabrai — Dhandho,2,MPT,1.78,True
+2026-12-15,Mohnish Pabrai — Dhandho,3,PBF,55.15,True
+2026-12-15,Mohnish Pabrai — Dhandho,4,DCH,3.78,True
+2026-12-15,Mohnish Pabrai — Dhandho,5,FUN,9.53,True
+2026-12-15,Peter Lynch,1,FG,19.0,True
+2026-12-15,Peter Lynch,2,PBF,55.15,True
+2026-12-15,Peter Lynch,3,CENX,26.89,True
+2026-12-15,Peter Lynch,4,DINO,81.65,True
+2026-12-15,Peter Lynch,5,NHI,63.4,True
+2026-12-15,Vanguard — factor funds,1,DINO,81.65,True
+2026-12-15,Vanguard — factor funds,2,COP,125.27,True
+2026-12-15,Vanguard — factor funds,3,OXY,49.13,True
+2026-12-15,Vanguard — factor funds,4,CVX,196.88,True
+2026-12-15,Vanguard — factor funds,5,CNC,60.08,True
+2026-12-15,William O'Neil — CANSLIM,1,IRDM,46.04,True
+2026-12-15,William O'Neil — CANSLIM,2,CAKE,96.65,True
+2026-12-15,William O'Neil — CANSLIM,3,SEZL,150.39,True
+2026-12-15,William O'Neil — CANSLIM,4,CON,43.0,True
+2026-12-15,William O'Neil — CANSLIM,5,ECPG,99.9,True

@@ -1,7 +1,8 @@
 # Which data jobs are off
 
-Written 2026-12-14. This page is the one place to look before turning a job back
-on.
+Written 2026-12-14. Updated 2026-12-15: the scanner is on again as one weekly
+run on Monday, and a new weekly job refreshes saved prices for the names used.
+This page is the one place to look before turning a job back on.
 
 The reason for most of the off list: the free Tiingo plan counts 500 symbols a
 month. That count is used up, so every new Tiingo symbol answers with an error
@@ -16,7 +17,6 @@ too, and the owner asked to keep those limits until the data work is done.
 | Job (workflow file) | What it does | Why it is off | How to turn it back on |
 |---|---|---|---|
 | Backfill prices (`backfill-prices.yml`) | Runs `tools/tiingo_worker.py` every hour and saves one batch of delisted price files | Tiingo monthly symbol limit is used up | Uncomment the `schedule:` lines near the top of the file, or run it by hand from the Actions tab |
-| Weekday Stock Scanner Alerts (`scheduled_scan.yml`) | Runs three weekday scans of the index and sends the alerts | Off since 2026-12-13. It also passes `TIINGO_API_KEY` to the app, so it spends Tiingo symbols | Uncomment the three cron lines under `on:` |
 | Update Twelve Data prices (`update-twelvedata.yml`) | Fills 150 recent price files a day from the fourth price source | Off since 2026-12-13, to keep the free limit | Uncomment the cron line under `on:` |
 | Update prices (`update-prices.yml`) | Refreshes the Yahoo price files for the live names | Off since 2026-12-13, to keep the free limit | Uncomment the cron line under `on:` |
 | Update Nasdaq prices (`update-nasdaq.yml`) | Fetches Nasdaq closes, used to check the Yahoo and Tiingo files | Off since 2026-12-13, to keep the free limit | Uncomment the cron line under `on:` |
@@ -33,6 +33,8 @@ hand from the Actions tab. No job was deleted.
 | Nightly data check (`data-check.yml`) | Runs `tools/data_check.py` at 03:15 UTC and fails when the report holds a FAIL line | It reads the saved files. It fetches no Tiingo data, so it spends no Tiingo limit |
 | Update filings and prices data (`update-data.yml`) | Adds insider filings, short interest and factor months at 06:20 UTC | It runs `refresh_sources.py filings`, `prune` and `stamp` only. No Tiingo step |
 | Free S&P 500 price archive (`free-price-archive.yml`) | Fills missing price files from a public GitHub dataset on Sundays | The dataset needs no key and is not Tiingo |
+| Weekly Stock Scanner Alerts (`scheduled_scan.yml`) | Runs three Monday scans that cover the whole index once a week, then scores the alerts, records the investor method paper picks, refreshes saved prices for the names used, and saves the files | The scan path reads Yahoo and SEC only. The workflow no longer passes `TIINGO_API_KEY`, so it spends no Tiingo symbol |
+| Refresh saved prices for the names you use (`refresh-small-prices.yml`) | Refreshes the saved price rows for the newest scan, holdings and watchlist on Saturdays | The Yahoo spark endpoint needs no key and is not Tiingo. It asks only for a few hundred names |
 
 ## The code fix that goes with this
 
@@ -50,5 +52,5 @@ off, so this matters most when the job is turned back on next month.
 1. Wait for the next month. Tiingo resets the symbol count on the first day.
 2. Run `tools/prefetch_tiingo.py --limit 45` by hand first, and check its last
    line. If it saves files, turn `backfill-prices.yml` back on.
-3. Leave the weekday scans off until the price gap is closed. They need the
-   price files, not the other way round.
+3. The weekly Monday scan stays on: it does not use Tiingo. Only the Tiingo
+   backfill waits for the monthly limit to reset.

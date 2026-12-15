@@ -877,8 +877,13 @@ def _fmt_money(x) -> str:
     return f"${x:,.2f}" if pd.notna(x) and np.isfinite(x) else "N/A"
 
 
-def zones(df: pd.DataFrame, ticker: str) -> pd.DataFrame:
-    """Price zones for one stock, from its own numbers and each method's rule."""
+def zones(df: pd.DataFrame, ticker: str, market_pe: float | None = None) -> pd.DataFrame:
+    """Price zones for one stock, from its own numbers and each method's rule.
+
+    `market_pe` is the market median P/E for the Neff rule. Leave it None on a
+    full scan and the scan's own median is used; a one-row frame has no median
+    to give, so the Neff zone is left out unless the caller supplies one.
+    """
     if df is None or df.empty:
         return pd.DataFrame()
     match = df[df["Ticker"].astype(str).str.upper() == str(ticker).upper()]
@@ -895,8 +900,12 @@ def zones(df: pd.DataFrame, ticker: str) -> pd.DataFrame:
     hi = float(d["hi"].iloc[0]) if pd.notna(d["hi"].iloc[0]) else np.nan
     fv = float(_n(r, "Fair Value").iloc[0]) if pd.notna(_n(r, "Fair Value").iloc[0]) else np.nan
     sb = float(_n(r, "Safe Buy / Stop").iloc[0]) if pd.notna(_n(r, "Safe Buy / Stop").iloc[0]) else np.nan
-    pe_scan = _n(df, "P/E").where(lambda s: s > 0)
-    market_pe = float(pe_scan.median()) if pe_scan.notna().any() else np.nan
+    if market_pe is None:
+        pe_scan = _n(df, "P/E").where(lambda s: s > 0)
+        market_pe = (float(pe_scan.median())
+                     if (len(df) >= 3 and pe_scan.notna().any()) else np.nan)
+    else:
+        market_pe = float(market_pe) if pd.notna(market_pe) and np.isfinite(market_pe) else np.nan
     out = []
 
     out.append({"Investor": "Berkshire (Buffett)", "Buy zone": _fmt_money(sb),

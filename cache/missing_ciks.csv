@@ -1,18 +1,11 @@
 index,ticker,company
-S&P 500,BCR,C. R. Bard Inc
 S&P 500,BS,Bethlehem Steel Corp
-S&P 500,CELG,Celgene Corp
-S&P 500,CMCSK,Comcast Class A Spec.
 S&P 500,CVC,
 S&P 500,DWDP,
 S&P 500,FII,
 S&P 500,FNM,
 S&P 500,FRE,
 S&P 500,HAR,Harman Int'l Industries Inc
-S&P 500,LLTC,Linear Technology Corp.
-S&P 500,LXK,Lexmark Intl Inc.
-S&P 500,NFX,Newfield Exploration Co
-S&P 500,RRD,R.R. Donnelley & Sons Co
 S&P 500,TFCF,
 S&P 500,TFCFA,
 S&P 400,ALTM,
@@ -36,14 +29,8 @@ S&P 400,VSCO (NOW VSXY)[119],
 S&P 400,WR,
 S&P 400,WRI,Weingarten Realty Investors
 S&P 400,Y,Alleghany Corp
-S&P 500,CA,CA Inc
-S&P 500,IPG,Interpublic Group of Companies Inc
-S&P 500,JCP,J.C. Penney Company Inc
-S&P 500,WIN,Windstream Holdings Inc
 S&P 400,ALE,ALLETE Inc
-S&P 400,ALEX,Alexander & Baldwin Inc
 S&P 400,AOL,AOL Inc
-S&P 400,ATGE,Adtalem Global Education Inc
 S&P 400,ATW,Atwood Oceanics
 S&P 400,AVNS,Avanos Medical Inc
 S&P 400,AZPN,Aspen Technology Inc
@@ -68,8 +55,6 @@ S&P 400,GDI,Gardner Denver Inc
 S&P 400,GHL,Greenhill & Co Inc
 S&P 400,GRUB,GrubHub Inc.
 S&P 400,GXP,Great Plains Energy Inc
-S&P 400,HLS,Healthsouth Corp
-S&P 400,HSNI,HSN Inc.
 S&P 400,ILG,ILG Inc
 S&P 400,ISCA,International Speedway Corp.
 S&P 400,ISIL,Intersil Corp
@@ -84,7 +69,6 @@ S&P 400,MPW,Medical Properties Trust
 S&P 400,NDN,99 Cents Only Stores
 S&P 400,NSA,National Storage Affiliates Trust
 S&P 400,NVE,NV Energy Inc
-S&P 400,OAS,Oasis Petroleum Inc.
 S&P 400,PCH,Potlatch Corp
 S&P 400,PRSP,Perspecta Inc
 S&P 400,PVTB,PrivateBancorp Inc.

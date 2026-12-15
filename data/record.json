@@ -251,9 +251,9 @@
     "rule": "chosen from a list written down before it was tested, and it needs only numbers the app already computes"
   },
   "forward": {
-    "buy_alerts": 61,
-    "sell_alerts": 2,
-    "days": 2,
+    "buy_alerts": 69,
+    "sell_alerts": 3,
+    "days": 3,
     "finished_12m": 0,
     "verdict": "Too early. The bar needs 30 finished buy alerts at 12 months; there are 0. No verdict yet.",
     "bar_finished": 30,
@@ -266,7 +266,7 @@
   "missing_sources": [],
   "panel_rows": 6840,
   "methods_tried": 3325,
-  "generated": "2026-12-15T02:09:27Z",
+  "generated": "2026-12-15T03:45:12Z",
   "source_files": [
     "factor_lab.csv",
     "factor_lab_mid.csv",

@@ -13,8 +13,9 @@ Sources:
     cache/tiingo2_*  date,adjClose,close,splitFactor
     data/wide_prices.parquet  a year of closes a ticker, from the Stooq archive
                               or from tools/prices_online.py
-    data/wide_prices_summary.csv  the last close and 12-1 momentum a ticker, from
-                              the same closes, small enough to keep in git
+    data/wide_prices_summary.csv  the last close, 12-1 momentum, 52-week range,
+                              200-day line and yearly volatility a ticker, from the
+                              same closes, small enough to keep in git
     cache/company_tickers.json   ticker -> CIK and company name
     data/wide_facts_extra.csv   a blank the frames pass missed, from the
                               per-company file (tools/facts_fallback.py)
@@ -66,13 +67,14 @@ FRAME_DIR = Path("/tmp/wide_frames")
 # Optional: without it the per-ticker cache files are the only price source.
 WIDE_PRICES = ROOT / "data" / "wide_prices.parquet"
 # The parquet is too big for git, and the disk of a hosted app is cleared when it
-# reboots. This small file holds the two numbers a price gives the screen, so one
+# reboots. This small file holds the price stats the screen needs, so one
 # upload and one commit keep every price after a reboot.
 WIDE_SUMMARY = ROOT / "data" / "wide_prices_summary.csv"
 # Blank cells that the frames endpoint missed and the per-company file holds.
 # Written by tools/facts_fallback.py and kept in git, so a rebuild needs no network.
 FACTS_EXTRA = ROOT / "data" / "wide_facts_extra.csv"
-SUMMARY_COLUMNS = ["ticker", "as_of", "price", "mom12_1"]
+SUMMARY_COLUMNS = ["ticker", "as_of", "price", "mom12_1", "high_52", "low_52",
+                   "dma_200", "vol_1y"]
 
 # Two annual periods. CY2025 holds the latest filed year for every fiscal year
 # end that falls in 2025, including a June or September year end.
@@ -228,13 +230,18 @@ def later(facts: dict, field: str, cik: int) -> float:
     return float(value) if pd.notna(date) else np.nan
 
 
+def _blank_stats() -> dict:
+    return {"price": np.nan, "as_of": "", "mom12_1": np.nan, "high_52": np.nan,
+            "low_52": np.nan, "dma_200": np.nan, "vol_1y": np.nan, "vol_3y": np.nan}
+
+
 def _stats(s: pd.Series) -> dict:
-    """Last close, its date and 12-1 momentum for one close series."""
+    """Last close, 12-1 momentum, 52-week range, 200-day line and 3-year vol."""
     # A zero or negative close is not a price: a halted or delisted line can end
     # at 0, and $0 with -99% momentum reads as a real quote. Drop those rows.
     s = s[s > 0]
     if s.empty:
-        return {"price": np.nan, "as_of": "", "mom12_1": np.nan}
+        return _blank_stats()
     day = s.index[-1]
     month_ago = bp.last_on(s, day - pd.DateOffset(months=1))
     year_ago = bp.last_on(s, day - pd.DateOffset(years=1))
@@ -243,7 +250,30 @@ def _stats(s: pd.Series) -> dict:
     # A series that starts after the year-ago mark cannot give 12-1 momentum.
     if s.index[0] > day - pd.DateOffset(years=1) + pd.Timedelta(days=20):
         mom = np.nan
-    return {"price": float(s.iloc[-1]), "as_of": day.date().isoformat(), "mom12_1": mom}
+    # A 52-week range or a 200-day line needs a real year of closes. With fewer
+    # than 200 sessions the cell stays blank; a short file does not claim one.
+    last = s.tail(252)
+    high_52 = float(last.max()) if len(last) >= 200 else np.nan
+    low_52 = float(last.min()) if len(last) >= 200 else np.nan
+    dma_200 = float(s.tail(200).mean()) if len(s) >= 200 else np.nan
+    # Yearly volatility: the standard deviation of daily percent changes, times
+    # sqrt(252), in percent. The saved wide file holds at most 400 sessions, so
+    # the summary carries the one-year form (last 252 sessions, needs 200
+    # returns). The 3-year form needs 500 returns and is used on longer cache
+    # files. A short file leaves the cell blank, never 0.
+    rets_1y = s.tail(252).pct_change().dropna()
+    vol_1y = (float(rets_1y.std(ddof=1) * np.sqrt(252) * 100.0)
+              if len(rets_1y) >= 200 else np.nan)
+    rets_3y = s.tail(756).pct_change().dropna()
+    vol_3y = (float(rets_3y.std(ddof=1) * np.sqrt(252) * 100.0)
+              if len(rets_3y) >= 500 else np.nan)
+    return {"price": round(float(s.iloc[-1]), 4), "as_of": day.date().isoformat(),
+            "mom12_1": round(float(mom), 4) if np.isfinite(mom) else np.nan,
+            "high_52": round(high_52, 4) if np.isfinite(high_52) else np.nan,
+            "low_52": round(low_52, 4) if np.isfinite(low_52) else np.nan,
+            "dma_200": round(dma_200, 4) if np.isfinite(dma_200) else np.nan,
+            "vol_1y": round(vol_1y, 2) if np.isfinite(vol_1y) else np.nan,
+            "vol_3y": round(vol_3y, 2) if np.isfinite(vol_3y) else np.nan}
 
 
 _WIDE: dict[str, pd.Series] | None = None
@@ -269,6 +299,9 @@ def wide_map() -> dict[str, pd.Series]:
             # An older import wrote 'close'; read both names.
             col = "adjClose" if "adjClose" in d.columns else "close"
             d = d.dropna(subset=[col])
+            # A zero or negative close is not a price. Drop it at the source so
+            # a saved summary built from this file never repeats it.
+            d = d[d[col] > 0]
             for sym, group in d.groupby("ticker"):
                 s = pd.Series(group[col].to_numpy(),
                               index=pd.to_datetime(group["date"])).sort_index()
@@ -288,12 +321,13 @@ def wide_series(sym: str) -> pd.Series | None:
 
 
 def save_summary(path: Path | None = None) -> dict:
-    """Write data/wide_prices_summary.csv: last close and 12-1 momentum a ticker.
+    """Write data/wide_prices_summary.csv: last close and price stats a ticker.
 
     The parquet stays out of git and the disk of a hosted app is cleared when it
-    reboots. This file is small and holds the two numbers a price gives the
-    screen, so one upload and one commit keep every price for good. The numbers
-    come from the same `_stats` the screen uses, so they cannot differ.
+    reboots. This file is small and holds the last close, 12-1 momentum, 52-week
+    range, 200-day line and yearly volatility, so one upload and one commit keep
+    every price for good. The numbers come from the same `_stats` the screen
+    uses, so they cannot differ.
     """
     global _WIDE, _WIDE_SRC, _SUMMARY
     path = WIDE_SUMMARY if path is None else path
@@ -313,6 +347,12 @@ def save_summary(path: Path | None = None) -> dict:
     return got
 
 
+def _num_or_nan(value) -> float:
+    """A CSV cell as a float, or NaN. An old summary file lacks the new columns."""
+    v = pd.to_numeric(value, errors="coerce")
+    return float(v) if pd.notna(v) and np.isfinite(v) else np.nan
+
+
 def summary_map() -> dict[str, dict]:
     """The saved prices in data/wide_prices_summary.csv, read once and kept."""
     global _SUMMARY
@@ -327,10 +367,16 @@ def summary_map() -> dict[str, dict]:
             price = pd.to_numeric(r.get("price"), errors="coerce")
             if not sym or not np.isfinite(price):
                 continue
-            mom = pd.to_numeric(r.get("mom12_1"), errors="coerce")
+            if price <= 0:
+                continue
             _SUMMARY[sym] = {"price": float(price),
                              "as_of": str(r.get("as_of") or ""),
-                             "mom12_1": float(mom) if np.isfinite(mom) else np.nan}
+                             "mom12_1": _num_or_nan(r.get("mom12_1")),
+                             "high_52": _num_or_nan(r.get("high_52")),
+                             "low_52": _num_or_nan(r.get("low_52")),
+                             "dma_200": _num_or_nan(r.get("dma_200")),
+                             "vol_1y": _num_or_nan(r.get("vol_1y")),
+                             "vol_3y": _num_or_nan(r.get("vol_3y"))}
     return _SUMMARY
 
 
@@ -343,7 +389,7 @@ def summary_bytes() -> bytes | None:
 
 
 def price_of(sym: str) -> dict:
-    """Last close, its date, and 12-1 momentum, from the first price file found."""
+    """Last close, its date and price stats, from the first price file found."""
     for name in (f"daily_{sym}.csv", f"tiingo2_{sym}.csv", f"wiki_{sym}.csv"):
         if not (CACHE / name).exists():
             continue
@@ -357,7 +403,7 @@ def price_of(sym: str) -> dict:
     saved = summary_map().get(sym.upper())
     if saved is not None:
         return {**saved, "source": "stooq_saved"}
-    return {"price": np.nan, "as_of": "", "mom12_1": np.nan, "source": ""}
+    return {**_blank_stats(), "source": ""}
 
 
 def extra_map() -> dict[tuple[str, str], float]:
@@ -564,7 +610,8 @@ def report(rows: list[dict], elapsed: float, downloaded: int) -> str:
         "- **The small summary file keeps the prices, because the parquet does not.** The "
         "import writes both files. The parquet holds every close and stays out of git: it is "
         "large, and the disk of a hosted app is cleared when the app reboots. The summary "
-        "holds the last close and the 12-1 momentum of each ticker, and it is in git. Add "
+        "holds the last close, the 12-1 momentum, the 52-week range, the 200-day line and "
+        "the yearly volatility of each ticker, and it is in git. Add "
         "it to the repo once, and every later build reads the prices without a new upload.",
         "- **A ratio is blank, never zero, when an input is missing or a denominator is",
         "  negative.** A negative equity leaves return on equity blank, because the sign of the",

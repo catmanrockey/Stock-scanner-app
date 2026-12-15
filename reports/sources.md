@@ -1,6 +1,6 @@
 # What data we have
 
-Written 2026-12-13 17:43 UTC by `tools/source_coverage.py`.
+Written 2026-12-15 03:45 UTC by `tools/source_coverage.py`.
 
 The scan reads only saved files. A field with no saved data stays blank; nothing is filled in. This page shows what is saved, so a gap is visible before it reaches a screen.
 
@@ -8,47 +8,47 @@ The scan reads only saved files. A field with no saved data stays blank; nothing
 
 | Source | Files | Rows or names | Newest | Used for |
 |---|---|---|---|---|
-| Yahoo daily prices | 1046 | 1,046 | 2026-12-13 | price history |
-| Tiingo prices | 379 | 379 | 2026-12-13 | price history |
-| Nasdaq prices | 491 | 491 | 2026-12-12 | price history |
-| Twelve Data prices | 150 | 150 | 2026-12-12 | price history |
-| SEC company facts | 516 | 516 | 2026-12-12 | filings, ratios, tests |
-| FINRA short interest | 1 | 1,839,379 | 2026-12-13 | short data |
-| Insider Form 4 summary | 1 | 320,250 | 2026-12-13 | insider data |
-| Saved panel (S&P 500) | 1 | 6,647 | 2026-12-13 | backtest |
-| Saved panel (MidCap 400) | 1 | 2,572 | 2026-12-13 | backtest |
-| Fama-French factors | 1 | 1,198 | 2026-12-12 | index comparison |
+| Yahoo daily prices | 1472 | 1,472 | 2026-12-14 | price history |
+| Tiingo prices | 475 | 475 | 2026-12-14 | price history |
+| Nasdaq prices | 491 | 491 | 2026-12-14 | price history |
+| Twelve Data prices | 150 | 150 | 2026-12-14 | price history |
+| SEC company facts | 1094 | 1,094 | 2026-12-15 | filings, ratios, tests |
+| FINRA short interest | 1 | 1,839,379 | 2026-12-14 | short data |
+| Insider Form 4 summary | 1 | 320,250 | 2026-12-14 | insider data |
+| Saved panel (S&P 500) | 1 | 6,840 | 2026-12-15 | backtest |
+| Saved panel (MidCap 400) | 1 | 2,700 | 2026-12-15 | backtest |
+| Fama-French factors | 1 | 1,198 | 2026-12-14 | index comparison |
 
 ## How much of the saved panel is filled
 
 | Signal | Filled | Filled % |
 |---|---|---|
-| prox | 6,647 of 6,647 | 100.0 |
-| roa | 6,647 of 6,647 | 100.0 |
-| asset_growth | 6,647 of 6,647 | 100.0 |
-| noa | 6,644 of 6,647 | 100.0 |
-| rev1m | 6,645 of 6,647 | 100.0 |
-| shares_as_filed | 6,647 of 6,647 | 100.0 |
-| max_ret | 6,639 of 6,647 | 99.9 |
-| vol | 6,639 of 6,647 | 99.9 |
-| cfo_a | 6,635 of 6,647 | 99.8 |
-| accruals | 6,635 of 6,647 | 99.8 |
-| shares_chg | 6,609 of 6,647 | 99.4 |
-| fscore | 6,603 of 6,647 | 99.3 |
-| mom | 6,563 of 6,647 | 98.7 |
-| mom12_1 | 6,563 of 6,647 | 98.7 |
-| ey | 6,328 of 6,647 | 95.2 |
-| roic | 6,301 of 6,647 | 94.8 |
-| bm | 6,259 of 6,647 | 94.2 |
-| sy | 6,155 of 6,647 | 92.6 |
-| fcf_a | 5,750 of 6,647 | 86.5 |
-| ohlson | 5,518 of 6,647 | 83.0 |
-| altman | 5,318 of 6,647 | 80.0 |
-| gpa | 4,161 of 6,647 | 62.6 |
-| gp_margin | 4,139 of 6,647 | 62.3 |
-| peg | 3,514 of 6,647 | 52.9 |
-| facts_source | 0 of 6,647 | 0.0 |
-| shares_basis | 0 of 6,647 | 0.0 |
+| accruals | 6,837 of 6,840 | 100.0 |
+| prox | 6,840 of 6,840 | 100.0 |
+| cfo_a | 6,837 of 6,840 | 100.0 |
+| shares_as_filed | 6,840 of 6,840 | 100.0 |
+| rev1m | 6,838 of 6,840 | 100.0 |
+| roa | 6,840 of 6,840 | 100.0 |
+| max_ret | 6,823 of 6,840 | 99.8 |
+| vol | 6,823 of 6,840 | 99.8 |
+| asset_growth | 6,826 of 6,840 | 99.8 |
+| fscore | 6,799 of 6,840 | 99.4 |
+| shares_chg | 6,796 of 6,840 | 99.4 |
+| mom12_1 | 6,730 of 6,840 | 98.4 |
+| mom | 6,730 of 6,840 | 98.4 |
+| bm | 6,454 of 6,840 | 94.4 |
+| sy | 6,426 of 6,840 | 93.9 |
+| noa | 6,260 of 6,840 | 91.5 |
+| fcf_a | 5,992 of 6,840 | 87.6 |
+| ey | 5,902 of 6,840 | 86.3 |
+| roic | 5,874 of 6,840 | 85.9 |
+| ohlson | 5,690 of 6,840 | 83.2 |
+| altman | 5,428 of 6,840 | 79.4 |
+| gpa | 4,407 of 6,840 | 64.4 |
+| gp_margin | 4,365 of 6,840 | 63.8 |
+| peg | 3,615 of 6,840 | 52.9 |
+| facts_source | 0 of 6,840 | 0.0 |
+| shares_basis | 0 of 6,840 | 0.0 |
 
 A signal under 50% leaves few names scored. The backtest page shows the fill rate for the signals a user picks, so a thin signal is not hidden.
 

@@ -618,7 +618,10 @@ def check_math() -> None:
                         ("mid panel", ["tools/build_panel_mid.py", "--check"]),
                         ("search", ["tools/method_search.py", "--check"]),
                         ("factor lab", ["tools/factor_lab.py", "--check"]),
-                        ("investor methods", ["tools/investor_methods.py", "--check"])):
+                        ("investor methods", ["tools/investor_methods.py", "--check"]),
+                        ("investor forward", ["tools/investor_forward.py", "--check"]),
+                        ("watchlist", ["tools/watchlist.py", "--check"]),
+                        ("price refresh", ["tools/refresh_small_prices.py", "--check"])):
         try:
             run = subprocess.run([sys.executable] + args, cwd=ROOT, capture_output=True,
                                  text=True, timeout=240)

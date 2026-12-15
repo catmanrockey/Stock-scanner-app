@@ -1,6 +1,6 @@
 # Investor methods: what they look for, and what this app can check
 
-Built from the saved scan `2026-12-13_041311_manual.csv.gz (saved 2026-12-13T04:13:11Z)`: **25 names**. The app runs the same screens on today's live scan. A name needs every number a rule asks for; a missing number fails its check and is never filled in.
+Built from the saved scan `2026-12-15_034413_slot1.csv.gz (saved 2026-12-15T03:44:13Z)`: **505 names**. The app runs the same screens on today's live scan. A name needs every number a rule asks for; a missing number fails its check and is never filled in.
 
 These screens filter today's list. They are not backtests. The project's measured tests of factor mixes on 2010-2025 data are in `reports/factor_lab.md` and `reports/preset_methods.md`.
 
@@ -8,22 +8,22 @@ These screens filter today's list. They are not backtests. The project's measure
 
 | Method | Status in this app | Names scored | Names that pass |
 |---|---|---:|---:|
-| Berkshire Hathaway — Buffett & Munger | Part in this data | 24 | 5 |
-| Benjamin Graham | Part in this data | 24 | 0 |
-| Peter Lynch | Part in this data | 0 | 0 |
-| Joel Greenblatt — Magic Formula | Part in this data | 10 | 10 |
-| Joseph Piotroski — F-score | Applied | 13 | 1 |
-| William O'Neil — CANSLIM | Part in this data | 0 | 0 |
-| Jim Cramer | Part in this data | 25 | 0 |
-| Vanguard — factor funds | Part in this data | 0 | 0 |
-| BlackRock — factor risk (Aladdin) | Part in this data | 24 | 11 |
-| Blackstone — private markets | Part in this data | 14 | 6 |
-| John Neff | Part in this data | 0 | 0 |
-| David Dreman | Part in this data | 0 | 0 |
-| James O'Shaughnessy | Part in this data | 24 | 24 |
-| Geraldine Weiss — dividend yield | Not in this data | 21 | 0 |
-| Fama-French five factors | Part in this data | 10 | 4 |
-| Mohnish Pabrai — Dhandho | Applied | 25 | 1 |
+| Berkshire Hathaway — Buffett & Munger | Part in this data | 487 | 64 |
+| Benjamin Graham | Part in this data | 467 | 19 |
+| Peter Lynch | Part in this data | 413 | 162 |
+| Joel Greenblatt — Magic Formula | Part in this data | 309 | 30 |
+| Joseph Piotroski — F-score | Applied | 454 | 14 |
+| William O'Neil — CANSLIM | Part in this data | 393 | 18 |
+| Jim Cramer | Part in this data | 505 | 20 |
+| Vanguard — factor funds | Part in this data | 247 | 83 |
+| BlackRock — factor risk (Aladdin) | Part in this data | 471 | 257 |
+| Blackstone — private markets | Part in this data | 385 | 61 |
+| John Neff | Part in this data | 290 | 3 |
+| David Dreman | Part in this data | 290 | 30 |
+| James O'Shaughnessy | Part in this data | 467 | 50 |
+| Geraldine Weiss — dividend yield | Not in this data | 335 | 29 |
+| Fama-French five factors | Part in this data | 330 | 111 |
+| Mohnish Pabrai — Dhandho | Applied | 505 | 31 |
 | Howard Marks, Seth Klarman, Philip Fisher, John Templeton | No numeric screen | 0 | - |
 
 A scored count of 0 means the saved scan does not hold a number the screen needs (this file was saved before the EPS growth and debt/equity columns were added), so no name could be scored. The live scan fills those columns.
