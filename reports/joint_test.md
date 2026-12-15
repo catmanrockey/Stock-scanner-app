@@ -10,40 +10,40 @@ minus the all-in mix, which has no family of its own to correct against.
 ### Choose on the S&P 500 to 2017, test on mid-caps 2018-2025
 
 2061 methods. Rank correlation between the training spread and the test
-spread: **-0.15**. Of the top ten by training, **2 of 10** stayed
-positive out of sample. Median test spread of the ten: -0.9 points.
+spread: **-0.12**. Of the top ten by training, **6 of 10** stayed
+positive out of sample. Median test spread of the ten: +0.7 points.
 
 | Method | S&P 500 2010-17 spread | mid-cap 2018-25 spread |
 |---|---|---|
-| low PEG + one-month reversal + Altman Z | +4.7 | -3.7 |
-| book/market + one-month reversal + gross margin | +4.7 | -7.3 |
-| book/market + one-month reversal + cash flow/assets | +4.5 | -4.6 |
-| earnings yield + low PEG + one-month reversal | +4.1 | -0.6 |
-| App four-signal mix | +4.1 | -0.1 |
-| shareholder yield + momentum 12-1 + one-month reversal | +4.1 | +2.5 |
-| shareholder yield + low PEG + one-month reversal | +4.1 | +3.3 |
-| shareholder yield + one-month reversal | +4.0 | -0.9 |
-| book/market + shareholder yield + one-month reversal | +4.0 | -1.0 |
-| one-month reversal | +3.9 | -6.0 |
+| shareholder yield + low PEG + low net operating assets | +5.3 | +4.8 |
+| earnings yield + low PEG + one-month reversal | +5.1 | -1.6 |
+| book/market + one-month reversal + cash flow/assets | +4.6 | -4.6 |
+| shareholder yield + low PEG + one-month reversal | +4.5 | +3.2 |
+| momentum + one-month reversal + low net operating assets | +4.4 | +0.9 |
+| shareholder yield + one-month reversal + low net operating assets | +4.3 | +3.1 |
+| low PEG + one-month reversal + ROIC | +4.3 | +1.1 |
+| book/market + earnings yield + one-month reversal | +4.2 | -4.2 |
+| book/market + one-month reversal + gross margin | +4.1 | -7.3 |
+| momentum 12-1 + one-month reversal + low net operating assets | +4.0 | +0.5 |
 
 ### Choose on mid-caps to 2017, test on the S&P 500 2018-2025
 
 2061 methods. Rank correlation between the training spread and the test
-spread: **-0.07**. Of the top ten by training, **2 of 10** stayed
-positive out of sample. Median test spread of the ten: -1.7 points.
+spread: **-0.17**. Of the top ten by training, **1 of 10** stayed
+positive out of sample. Median test spread of the ten: -2.2 points.
 
 | Method | mid-cap 2012-17 spread | S&P 500 2018-25 spread |
 |---|---|---|
-| low PEG + one-month reversal + gross margin | +8.4 | +0.2 |
-| momentum 12-1 + low net operating assets + gross margin | +7.9 | -1.7 |
-| Ohlson O + momentum 12-1 + gross margin | +7.6 | -1.6 |
-| momentum 12-1 + MAX lottery + gross margin | +7.6 | -2.1 |
-| momentum 12-1 + one-month reversal + gross margin | +7.5 | -2.8 |
-| book/market + one-month reversal + ROIC | +7.4 | -1.8 |
-| momentum 12-1 + gross margin + Altman Z | +7.3 | -2.1 |
-| momentum + MAX lottery + gross margin | +7.3 | -1.6 |
-| Ohlson O + one-month reversal + gross margin | +7.0 | -2.0 |
-| free cash flow/assets + gross margin | +6.9 | +0.9 |
+| low PEG + one-month reversal + gross margin | +8.0 | +0.0 |
+| Ohlson O + momentum 12-1 + gross margin | +7.9 | -1.6 |
+| momentum 12-1 + low net operating assets + gross margin | +7.7 | -1.7 |
+| momentum + one-month reversal + gross margin | +7.5 | -3.3 |
+| momentum 12-1 + one-month reversal + gross margin | +7.3 | -2.8 |
+| momentum 12-1 + gross margin + Altman Z | +7.3 | -1.9 |
+| gross profit/assets + momentum 12-1 + gross margin | +7.2 | -2.6 |
+| momentum + free cash flow/assets + gross margin | +7.0 | -1.3 |
+| gross profit/assets + momentum + one-month reversal | +6.8 | -3.9 |
+| low PEG + one-month reversal + MAX lottery | +6.8 | -2.5 |
 
 ## What this means
 

@@ -11,15 +11,15 @@ holding year, so a name can appear in two of them.)
 
 | Assumption | Method | Basket a year | Average scored member | Spread | Years beaten |
 |---|---|---|---|---|---|
-| none | App four-signal mix | 17.8% | 15.3% | +2.6 pts | 9/16 |
-| none | Piotroski + shareholder yield + low PEG | 15.6% | 14.1% | +1.5 pts | 11/16 |
-| none | Earnings yield + low NOA + FCF/assets | 17.2% | 14.9% | +2.3 pts | 14/16 |
-| -30% | App four-signal mix | 17.8% | 12.4% | +5.5 pts | 13/16 |
-| -30% | Piotroski + shareholder yield + low PEG | 15.6% | 10.6% | +5.0 pts | 14/16 |
-| -30% | Earnings yield + low NOA + FCF/assets | 17.2% | 12.9% | +4.3 pts | 15/16 |
-| -100% | App four-signal mix | 17.8% | 7.7% | +10.1 pts | 14/16 |
-| -100% | Piotroski + shareholder yield + low PEG | 15.6% | 5.0% | +10.6 pts | 15/16 |
-| -100% | Earnings yield + low NOA + FCF/assets | 17.2% | 9.6% | +7.6 pts | 16/16 |
+| none | App four-signal mix | 17.6% | 15.2% | +2.4 pts | 9/16 |
+| none | Piotroski + shareholder yield + low PEG | 15.0% | 14.1% | +0.9 pts | 11/16 |
+| none | Earnings yield + low NOA + FCF/assets | 17.0% | 14.9% | +2.1 pts | 12/16 |
+| -30% | App four-signal mix | 17.6% | 12.3% | +5.3 pts | 12/16 |
+| -30% | Piotroski + shareholder yield + low PEG | 15.0% | 10.6% | +4.4 pts | 13/16 |
+| -30% | Earnings yield + low NOA + FCF/assets | 17.0% | 12.6% | +4.4 pts | 14/16 |
+| -100% | App four-signal mix | 17.6% | 7.7% | +9.9 pts | 14/16 |
+| -100% | Piotroski + shareholder yield + low PEG | 15.0% | 5.0% | +10.1 pts | 15/16 |
+| -100% | Earnings yield + low NOA + FCF/assets | 17.0% | 9.0% | +8.0 pts | 16/16 |
 
 The missing rows are 4% of all member-years, so the spread against
 the average scored member depends on what those names did. Nobody should quote

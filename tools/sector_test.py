@@ -35,7 +35,7 @@ from signals import SIGNALS as _ALL_SIGNALS  # noqa: E402
 SIX = ("book/market", "earnings yield", "gross profit/assets", "Piotroski",
        "accruals", "Ohlson O")
 SIGNALS = {name: _ALL_SIGNALS[name] for name in SIX}
-CLIP = {"bm": (-0.5, 5.0), "ey": (-50, 50), "gpa": (-1, 2), "accruals": (-1, 1)}
+CLIP = {"bm": (-0.5, 5.0), "ey": (-200, 200), "gpa": (-1, 2), "accruals": (-1, 1)}
 FRAC = 0.2
 MIN_PER_SECTOR = 5
 SPLIT = 2017            # years up to here are the first half of the table

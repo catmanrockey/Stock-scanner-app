@@ -188,8 +188,11 @@ def fill_derived(fields: dict[str, dict[int, float]]) -> None:
     interest = fields.get("interest", {})
     for cik, p in pretax.items():
         if cik not in ebit and np.isfinite(p):
-            i = interest.get(cik, 0.0)
-            ebit[cik] = p + (i if np.isfinite(i) else 0.0)
+            # Pretax plus interest is EBIT only when the interest is known. A
+            # missing tag is not zero interest, so the row stays blank.
+            i = interest.get(cik, np.nan)
+            if np.isfinite(i):
+                ebit[cik] = p + i
 
 
 def price_series(ticker: str) -> pd.Series | None:
@@ -314,7 +317,11 @@ def yr_growth(a: float, b: float) -> float:
 
 
 def f_score(cur: dict, prev: dict, cik: int) -> float:
-    """Piotroski's nine checks, with a missing input left out, never counted as a fail."""
+    """Piotroski's nine checks, with a missing input left out, never counted as a fail.
+
+    The score is scaled to nine, so a filer that could be tested on six checks and
+    passed all six does not tie a filer that passed six of nine.
+    """
     def g(d, f, c=cik):
         return pick(d, f, c)
     checks = []
@@ -348,10 +355,10 @@ def f_score(cur: dict, prev: dict, cik: int) -> float:
     to_p = ratio(g(prev, "rev"), g(prev, "assets"))
     if np.isfinite(to_t) and np.isfinite(to_p):
         checks.append(1 if to_t > to_p else 0)
-    return float(sum(checks)) if len(checks) >= 6 else np.nan
+    return float(sum(checks)) * 9.0 / len(checks) if len(checks) >= 6 else np.nan
 
 
-def ohlson(cur: dict, prev: dict, cik: int, mcap: float) -> float:
+def ohlson(cur: dict, prev: dict, cik: int) -> float:
     """Ohlson O, lower is safer. Size is in millions, as the model defines it."""
     ta = pick(cur, "assets", cik)
     liab = pick(cur, "liab", cik)
@@ -468,12 +475,12 @@ def windows_short(path: Path) -> list[tuple[str, int]]:
     if unreadable:
         print(f"{path.name}: {len(unreadable)} names have no usable price series, so their "
               f"rows cannot be checked for a 12-month window: {', '.join(unreadable[:6])}")
-    return out
+    return out, unreadable
 
 
 def repair_panel_windows(path: Path) -> int:
     """Drop the rows that hold a part-year window. Return how many went."""
-    short = windows_short(path)
+    short, _unreadable = windows_short(path)
     if not short:
         print(f"{path.name}: every row covers its 12-month window")
         return 0
@@ -890,10 +897,13 @@ def main() -> None:
                 else:
                     basis = "as_filed(no factor)"
             mcap = sh_adj * sig["price"]
-            debt = np.nansum([pick(cur, "debt", cik), pick(cur, "debt_cur", cik)]) or 0.0
+            # A missing debt or cash tag is unknown, not zero: EV then stays
+            # blank instead of understating or overstating the earnings yield.
+            debt_parts = [pick(cur, "debt", cik), pick(cur, "debt_cur", cik)]
+            debt = (float(np.nansum(debt_parts))
+                    if any(np.isfinite(x) for x in debt_parts) else np.nan)
             cash = pick(cur, "cash", cik)
-            cash = cash if np.isfinite(cash) else 0.0
-            ev = mcap + debt - cash
+            ev = (mcap + debt - cash) if (np.isfinite(debt) and np.isfinite(cash)) else np.nan
             ebit = pick(cur, "ebit", cik)
             gp = pick(cur, "gp", cik)
             cfo = pick(cur, "cfo", cik)
@@ -923,7 +933,9 @@ def main() -> None:
             # New measures, each from the filing, no estimate.
             assets_p = pick(prev, "assets", cik)
             sh_p = pick(prev, "shares", cik)
-            debt_p = np.nansum([pick(prev, "debt", cik), pick(prev, "debt_cur", cik)]) or 0.0
+            prev_debt = [pick(prev, "debt", cik), pick(prev, "debt_cur", cik)]
+            debt_p = (float(np.nansum(prev_debt))
+                      if any(np.isfinite(x) for x in prev_debt) else np.nan)
             equity_now = pick(cur, "equity", cik)
             # Asset growth: the fastest growers earn less (Cooper, Gulen, Schill).
             asset_growth = yr_growth(assets, assets_p)
@@ -969,7 +981,7 @@ def main() -> None:
                 "gpa": guard_signal("gpa", ratio(gp, assets)),
                 "ey": ey_val,
                 "bm": bm,
-                "ohlson": ohlson(cur, prev, cik, mcap),
+                "ohlson": ohlson(cur, prev, cik),
                 "sy": sy_val,
                 "peg": peg,
                 "mom": sig["mom"], "prox": sig["prox"], "vol": sig["vol"],
@@ -1079,7 +1091,7 @@ def _check() -> int:
     # -1.32 - 0.407*ln(1000/1e6) + 6.03*0.6 - 1.43*0.1 + 0.0757*(200/300)
     #  - 2.37*0.05 - 1.83*(80/600) - 0.521*(10/90)
     o = ohlson(panel(dict(assets=1000, liab=600, curr_a=300, curr_l=200, ni=50, cfo=80)),
-               panel(dict(ni=40)), 1, mcap=800.0)
+               panel(dict(ni=40)), 1)
     want = (-1.32 - 0.407 * math.log(1000 / 1e6) + 6.03 * 0.6 - 1.43 * 0.1
             + 0.0757 * (200 / 300) - 2.37 * 0.05 - 1.83 * (80 / 600) - 0.521 * (10 / 90))
     same("Ohlson O", o, want, tol=1e-6)

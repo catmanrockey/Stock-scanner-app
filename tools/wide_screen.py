@@ -230,6 +230,11 @@ def later(facts: dict, field: str, cik: int) -> float:
 
 def _stats(s: pd.Series) -> dict:
     """Last close, its date and 12-1 momentum for one close series."""
+    # A zero or negative close is not a price: a halted or delisted line can end
+    # at 0, and $0 with -99% momentum reads as a real quote. Drop those rows.
+    s = s[s > 0]
+    if s.empty:
+        return {"price": np.nan, "as_of": "", "mom12_1": np.nan}
     day = s.index[-1]
     month_ago = bp.last_on(s, day - pd.DateOffset(months=1))
     year_ago = bp.last_on(s, day - pd.DateOffset(years=1))
@@ -370,11 +375,22 @@ def extra_map() -> dict[tuple[str, str], float]:
             d = pd.read_csv(FACTS_EXTRA, dtype={"ticker": str})
         except (OSError, ValueError, KeyError):
             return _EXTRA
+        got: dict[str, list[tuple[str, float, str]]] = {}
         for r in d.to_dict("records"):
             v = pd.to_numeric(r.get("value"), errors="coerce")
             if not np.isfinite(v):
                 continue
-            _EXTRA[(str(r.get("ticker", "")).strip().upper(), str(r.get("field")))] = float(v)
+            got.setdefault(str(r.get("ticker", "")).strip().upper(), []).append(
+                (str(r.get("field")), float(v), str(r.get("end") or "")))
+        # Revenue, net income and cash flow must come from the same fiscal year.
+        # A company whose two tags sit on different year ends cannot give a
+        # coherent margin, so no value of that company is used.
+        for sym, rows in got.items():
+            ends = sorted({e for f, _v, e in rows if f in ("revenue", "ni", "ocf") and e})
+            if len(ends) > 1 and (pd.Timestamp(ends[-1]) - pd.Timestamp(ends[0])).days > 5:
+                continue
+            for field, value, _end in rows:
+                _EXTRA[(sym, field)] = value
     return _EXTRA
 
 
@@ -421,12 +437,17 @@ def rows_for(cur: dict, prev: dict, now: dict, table: dict[str, tuple[int, str]]
             continue                       # neither source knows this ticker
         # Book value and total liabilities are the same identity, so a missing
         # side is filled from the other. Nothing is estimated.
+        # A share count of zero is a tag the filing never filled, not a company
+        # with no shares: market cap and P/E then stay blank.
+        if np.isfinite(f["shares"]) and f["shares"] <= 0:
+            f["shares"] = np.nan
         if not np.isfinite(f["liab"]) and np.isfinite(f["assets"]) and np.isfinite(f["equity"]):
             f["liab"] = f["assets"] - f["equity"]
         if not np.isfinite(f["equity"]) and np.isfinite(f["assets"]) and np.isfinite(f["liab"]):
             f["equity"] = f["assets"] - f["liab"]
-        mkt_cap = p["price"] * f["shares"] if (np.isfinite(p["price"])
-                                               and np.isfinite(f["shares"])) else np.nan
+        mkt_cap = p["price"] * f["shares"] if (np.isfinite(p["price"]) and p["price"] > 0
+                                               and np.isfinite(f["shares"])
+                                               and f["shares"] > 0) else np.nan
         row = {
             "ticker": sym, "cik": cik, "name": name, "as_of": p["as_of"],
             "price": p["price"], "mom12_1": p["mom12_1"],
@@ -579,6 +600,8 @@ def check() -> int:
         bad.append(f"header is {head}")
     seen, dupes = set(), 0
     numeric_bad, pe_no_cap, cap_no_parts, mom_no_price = [], [], [], []
+    bad_price, bad_shares, bad_cap, bad_pe, stale = [], [], [], [], 0
+    newest = max((dict(zip(head, row)).get("as_of", "") for row in body), default="")
     for row in body:
         rec = dict(zip(head, row))
         sym = rec.get("ticker", "")
@@ -603,6 +626,19 @@ def check() -> int:
             cap_no_parts.append(sym)
         if have["mom12_1"] and not have["price"]:
             mom_no_price.append(sym)
+        # A price, a share count and a market cap are positive or blank. A zero
+        # here reads as a real quote for a worthless company.
+        if have["price"] and float(rec["price"]) <= 0:
+            bad_price.append(sym)
+        if have["shares"] and float(rec["shares"]) <= 0:
+            bad_shares.append(sym)
+        if have["mkt_cap"] and float(rec["mkt_cap"]) <= 0:
+            bad_cap.append(sym)
+        if have["pe"] and float(rec["pe"]) <= 0:
+            bad_pe.append(sym)
+        day = rec.get("as_of", "")
+        if day and newest and (pd.Timestamp(newest) - pd.Timestamp(day)).days > 400:
+            stale += 1
     if dupes:
         bad.append(f"{dupes} duplicate tickers")
     if numeric_bad:
@@ -613,6 +649,16 @@ def check() -> int:
         bad.append(f"market cap without price and shares: {cap_no_parts[:5]}")
     if mom_no_price:
         bad.append(f"momentum without a price: {mom_no_price[:5]}")
+    if bad_price:
+        bad.append(f"price at or below zero: {bad_price[:5]}")
+    if bad_shares:
+        bad.append(f"share count at or below zero: {bad_shares[:5]}")
+    if bad_cap:
+        bad.append(f"market cap at or below zero: {bad_cap[:5]}")
+    if bad_pe:
+        bad.append(f"P/E at or below zero: {bad_pe[:5]}")
+    if stale:
+        print(f"  [INFO] {stale:,} closes are more than 400 days older than the newest row")
     rows = len(body)
     print(f"{rows:,} rows, {len(seen):,} tickers")
     for col in ("price", "mom12_1", "revenue", "roe", "pe"):

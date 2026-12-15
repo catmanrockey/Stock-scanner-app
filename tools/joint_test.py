@@ -22,10 +22,29 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 REPORT = ROOT / "reports" / "joint_test.md"
 SPLIT = 2017
+# The same clipping table tools/method_search.py uses, so both files rank the
+# same number the same way.
+CLIP = {"bm": (-0.5, 5.0), "ey": (-200, 200), "gpa": (-1, 2), "sy": (-20, 20),
+        "accruals": (-1, 1), "noa": (-3, 3), "roic": (-2, 2), "gp_margin": (-1, 1),
+        "altman": (-50, 50), "mom12_1": (-0.9, 5.0), "rev1m": (-0.6, 1.0),
+        "max_ret": (0, 0.5), "asset_growth": (-0.9, 3.0), "shares_chg": (-0.9, 1.0),
+        "cfo_a": (-1, 1), "fcf_a": (-1, 1)}
 
 
 def load(path: Path) -> pd.DataFrame:
-    return pd.read_csv(path)
+    """The panel, read with the same drop and clip rules as method_search.
+
+    A plain read_csv ranks a book/market of 300 (an unapplied split) at the top,
+    so the same method would score differently here than in factor_lab.
+    """
+    d = pd.read_csv(path).dropna(subset=["fwd"]).copy()
+    for col, hi in (("bm", 20.0), ("ey", 200.0), ("sy", 150.0)):
+        if col in d.columns:
+            d.loc[d[col] > hi, col] = np.nan
+    for col, (lo, hi) in CLIP.items():
+        if col in d.columns:
+            d[col] = d[col].clip(lo, hi)
+    return d
 
 
 def spread_on(ms, d: pd.DataFrame, weights: dict) -> tuple[float, int] | None:

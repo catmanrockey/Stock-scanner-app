@@ -1,16 +1,16 @@
 {
- "figures_mtime": 1797295982.672,
+ "figures_mtime": 1797300567.896,
  "hashes": {
-  "factor_lab.csv": "78a215e259ed7525cc89dd26fb633ce949eb35af",
-  "factor_lab_mid.csv": "37b2628af924a7107f9e6bff1840aa0b15b299c4",
-  "robustness.md": "f18f37f43b6fc190609e9512fdeb08df740a284d",
+  "factor_lab.csv": "36bb0ab578841e4af7b23a4101e98fcc5ef9a769",
+  "factor_lab_mid.csv": "9f0aca6d259ae9d5a4385f4d66303cbd0d167364",
+  "robustness.md": "ff5adedad168ea19855a96c8280121d7a1f7621d",
   "alerts.md": "214da246a29db41647c218a9edf8ce5db0fb4471",
-  "factor_lab.md": "f47b5de868a0847cba7f24deb55eed885313c5b9",
-  "survivorship.md": "b63d9a0fe251ea6c6eddb6a84f15e69bc06248a5",
-  "factor_check.md": "333f8987a229e136944a04dba1e9041e1cbd7071",
-  "point_in_time.md": "2773820438553523abaeed4046726b238a45ed0d",
-  "preset_methods.md": "61d15150019632a5c076fb2ac67a0d76c0500cb2",
-  "data/panel.csv": "3f8276c1df2d33e21f9f755c41a6e153e7331227",
-  "data/panel_mid.csv": "a5c54cc869ec07fd492caec59eda40a2ec7401b1"
+  "factor_lab.md": "75c4aba45b5ac45a5629c269f82e158a8a92e219",
+  "survivorship.md": "3ba76f48652d12a32949b67b0ea93b45a57b81fb",
+  "factor_check.md": "c57130018342dc69b721236867b72438033d15b5",
+  "point_in_time.md": "7e4234c568abcfbbc84f66a6885043b9dd3bcdb4",
+  "preset_methods.md": "4c9ec4d499ab16fc272aec07621ebf6bb7e5ad76",
+  "data/panel.csv": "79a9d4883935fccda3e719b94f22b1fb42dc1530",
+  "data/panel_mid.csv": "c295c73585c90bdb7172e46bde94ad5efada10ba"
  }
 }

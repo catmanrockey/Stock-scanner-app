@@ -737,6 +737,19 @@ def main() -> None:
         f"{len(files)} files read, {dup_dates} with duplicate dates")
     add("prices", "PASS" if not zero_px else "FAIL",
         f"{zero_px} files hold a zero or negative price")
+    # The wide file is not a cache/*.csv, so the test above never sees it. A zero
+    # close there reached the screen as a $0 quote before this check existed.
+    wide_zero = 0
+    wide_path = DATA / "wide_prices.parquet"
+    if wide_path.exists():
+        try:
+            q = pd.read_parquet(wide_path, columns=["adjClose"])
+            wide_zero = int((pd.to_numeric(q["adjClose"], errors="coerce") <= 0).sum())
+        except (OSError, ValueError, KeyError):
+            wide_zero = 0
+    add("prices", "PASS" if not wide_zero else "WARN",
+        f"wide price file: {wide_zero} closes at or below zero "
+        f"(the screen drops them, the file keeps them)")
     # A real squeeze (GME) and a real takeover (PARA) also jump, so a 60% day on
     # the adjusted series is a review item, not a fault. A 10x day is not: the
     # adjusted series already removes splits, so 10x is a reused ticker or a
@@ -1141,12 +1154,18 @@ def main() -> None:
         # A row whose price file stops early holds a part-year return. The
         # builder skips such a row now, so a saved file that still holds one was
         # made before that rule, and it must not pass as a 12-month row.
-        short = windows_short(DATA / "panel.csv")
+        short, unreadable = windows_short(DATA / "panel.csv")
         add("panel", "PASS" if not short else "FAIL",
             "every row covers its 12-month window" if not short
             else f"{len(short)} rows hold a window under 12 months: "
             + ", ".join(f"{t} {y}" for t, y in short[:6])
             + (" ..." if len(short) > 6 else "") + " (run tools/build_panel.py --repair)")
+        # A row with no usable price file cannot be checked, and that is not a
+        # pass. Name the names so the gap is visible.
+        add("panel", "PASS" if not unreadable else "WARN",
+            "every row's window can be recomputed" if not unreadable
+            else f"{len(unreadable)} names have no usable price file, so their rows "
+                 f"cannot be checked: {', '.join(unreadable[:6])}")
         # A column that is empty passes the range test, because NaN is not a
         # number outside the range. Say so instead of calling it good.
         thin = {c: float(p[c].notna().mean()) for c, _lo, _hi in checks

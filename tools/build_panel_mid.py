@@ -219,7 +219,7 @@ def main() -> None:
                 "gpa": guard_signal("gpa", ratio(gp, assets)),
                 "ey": ey_val,
                 "bm": bm,
-                "ohlson": ohlson(cur, prev, cik, mcap),
+                "ohlson": ohlson(cur, prev, cik),
                 "sy": sy_val,
                 "peg": peg,
                 "mom": sig["mom"], "prox": sig["prox"], "vol": sig["vol"],
@@ -311,7 +311,7 @@ def _check() -> int:
     # Ohlson O by hand: assets 1,000, liabilities 600, working capital 100,
     # net income 50 (40 last year), cash flow 80.
     o = ohlson(panel(dict(assets=1000, liab=600, curr_a=300, curr_l=200, ni=50, cfo=80)),
-               panel(dict(ni=40)), 1, mcap=800.0)
+               panel(dict(ni=40)), 1)
     want = (-1.32 - 0.407 * math.log(1000 / 1e6) + 6.03 * 0.6 - 1.43 * 0.1
             + 0.0757 * (200 / 300) - 2.37 * 0.05 - 1.83 * (80 / 600) - 0.521 * (10 / 90))
     same("Ohlson O", o, want, tol=1e-6)

@@ -192,7 +192,7 @@ def _one(facts: dict, cik: int, fy: int, price: float) -> dict[str, dict[str, fl
         cfo = bp.pick(cur, "cfo", cik)
         accruals = bp.ratio(ni - cfo, bp.pick(cur, "assets", cik)) if np.isfinite(cfo) else np.nan
         out[mode] = {"bm": float(bm), "gpa": float(gpa), "accruals": float(accruals),
-                     "ohlson": float(bp.ohlson(cur, prev, cik, mcap)), "_end": end}
+                     "ohlson": float(bp.ohlson(cur, prev, cik)), "_end": end}
     return out
 
 

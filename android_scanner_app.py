@@ -1800,7 +1800,9 @@ def quality_v2(us_gaap: dict, as_of: str) -> dict:
     ltd = get(f["debt"], e0)
 
     ic = assets - cl if (np.isfinite(assets) and np.isfinite(cl)) else np.nan
-    fcf = ocf - (capex if np.isfinite(capex) else 0.0)
+    # A missing capex tag is unknown, not zero capital spending: the free cash
+    # flow stays blank and its part is not scored.
+    fcf = (ocf - capex) if (np.isfinite(ocf) and np.isfinite(capex)) else np.nan
     roa = ni / assets if (np.isfinite(ni) and np.isfinite(assets) and assets > 0) else np.nan
     roa1 = n1 / a1 if (np.isfinite(n1) and np.isfinite(a1) and a1 > 0) else np.nan
     cr = ca / cl if (np.isfinite(ca) and np.isfinite(cl) and cl > 0) else np.nan
@@ -1924,7 +1926,10 @@ def sell_discipline(row: dict) -> tuple[str, str]:
     status = str(row.get("Status", ""))
     flags = []
     if hard_gates:
-        flags.append("risk gate: " + ", ".join(hard_gates))
+        # One flag a gate, so two independent gates read as two red flags and not
+        # as one combined warning that the exit rule cannot count.
+        for g in hard_gates:
+            flags.append(f"risk gate: {g}")
     elif gate_list:
         flags.append("Beneish M-score")
     if roic_spread < 0:
@@ -2309,9 +2314,9 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
         diff_pct = _s.diff_pct
         status = _s.status
         if ccy_blocked:
-            # No exchange rate or share count to convert with: give no valuation rather than a wrong one.
-            fair_val, diff_pct = float(price), 0.0
-            safe_buy = round(float(price) * 0.925, 2)
+            # No exchange rate or share count to convert with: give no valuation
+            # rather than one that only repeats the price back.
+            fair_val, diff_pct, safe_buy = np.nan, np.nan, np.nan
             status = f"Foreign Currency (no valuation, {fin_ccy} reports)"
         moat_count = _s.moat_count
         roic_spread = _s.roic_spread
@@ -2829,15 +2834,20 @@ def render_wide_screen() -> None:
         priced = int(frame["price"].notna().sum())
         facts = int(frame["revenue"].notna().sum())
         ratios = int(frame["pe"].notna().sum())
+        # A delisted name keeps its last close, so the file mixes fresh and old
+        # prices. Count the old ones instead of letting them pass as today's.
+        ages = pd.to_datetime(frame.get("as_of"), errors="coerce")
+        stale = int((ages < pd.Timestamp.today() - pd.Timedelta(days=400)).sum())
         st.caption(f"{len(frame):,} tickers in the file. {facts:,} have an annual revenue, "
-                   f"{priced:,} have a last price, and {ratios:,} have a P/E. A blank cell is "
+                   f"{priced:,} have a last price ({stale:,} of those closes are more than "
+                   f"400 days old; `as_of` shows each date), and {ratios:,} have a P/E. A blank cell is "
                    "a gap in the free data, not a zero. The file and its build rules are in "
                    "reports/wide_screen.md.")
         c1, c2, c3, c4 = st.columns(4)
         need_price = c1.checkbox("Only names with a price", value=True, key="ws_price")
         min_rev = c2.number_input("Revenue at least ($m)", min_value=0, value=100, step=50,
                                   key="ws_rev")
-        min_roe = c3.number_input("ROE at least (%)", min_value=None, value=0.0, step=1.0,
+        min_roe = c3.number_input("ROE at least (%)", min_value=None, value=None, step=1.0,
                                   key="ws_roe")
         max_pe = c4.number_input("P/E at most (0 = any)", min_value=0.0, value=0.0, step=5.0,
                                  key="ws_pe")
@@ -2846,7 +2856,7 @@ def render_wide_screen() -> None:
             keep = keep[keep["price"].notna()]
         if min_rev:
             keep = keep[keep["revenue"] >= float(min_rev) * 1_000_000]
-        if min_roe:
+        if min_roe is not None:
             keep = keep[keep["roe"] >= float(min_roe)]
         if max_pe:
             keep = keep[(keep["pe"] > 0) & (keep["pe"] <= float(max_pe))]

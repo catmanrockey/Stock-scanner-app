@@ -11,8 +11,9 @@ differ:
     <ticker>,<per>,<date>,<time>,<open>,<high>,<low>,<close>,<vol>,<openint>
     Date,Open,High,Low,Close,Volume
 
-Only the adjusted or plain close is used: the panel needs a split-adjusted
-close, so a file whose close is not adjusted is flagged and not written.
+Only the close is read. The archive serves a split-adjusted close; this tool does
+not prove that, so tools/data_check.py tests every written series for split
+steps and single-day jumps and reports what it finds.
 
 The wide screen needs a price for every ticker the SEC list holds, not only for
 the index members. Ten thousand small files would be a heavier download than the
@@ -54,7 +55,10 @@ SEC_MAP = CACHE / "company_tickers.json"
 
 
 def have() -> set[str]:
-    names = glob.glob(str(CACHE / "daily_*.csv")) + glob.glob(str(CACHE / "tiingo2_*.csv"))
+    """Tickers that already have a price file, from any of the five sources."""
+    names = []
+    for prefix in ("daily", "tiingo2", "wiki", "nasdaq", "td"):
+        names += glob.glob(str(CACHE / f"{prefix}_*.csv"))
     return {os.path.basename(p).split("_", 1)[1][:-4] for p in names}
 
 
@@ -169,6 +173,21 @@ def import_wide(source, path: Path = WIDE_PRICES, dry_run: bool = False) -> dict
            "rows": int(sum(len(f) for f in frames)), "path": str(path), "written": False}
     if frames and not dry_run:
         path.parent.mkdir(parents=True, exist_ok=True)
+        # A ticker the archive holds is replaced by the archive's closes. Every
+        # other ticker keeps the closes it already had: a Stooq run after an
+        # online fetch must not throw that fetch away.
+        got_syms = {str(f["ticker"].iloc[0]) for f in frames}
+        old = None
+        if path.exists():
+            try:
+                old = pd.read_parquet(path)
+                old = old[~old["ticker"].isin(list(got_syms))]
+                if "source" not in old.columns:
+                    old["source"] = "stooq"
+            except (OSError, ValueError, KeyError):
+                old = None
+        if old is not None and not old.empty:
+            frames = frames + [old]
         tmp = path.with_suffix(".parquet.part")
         pd.concat(frames, ignore_index=True).to_parquet(tmp, index=False)
         os.replace(tmp, path)

@@ -112,9 +112,17 @@ def fetch(symbols: list[str], progress=None) -> tuple[dict[str, pd.Series], list
         if rows is None:
             failed.extend(group)
             continue
-        back = {str(row.get("symbol", "")).replace("-", "."): row for row in rows}
+        # The reply is keyed by the symbol the endpoint used, which is the dash
+        # form. A dot ticker is looked up in both forms, or no dash-class name
+        # ever matches and BRK-B is fetched and thrown away.
+        back: dict[str, dict] = {}
+        for row in rows:
+            sym = str(row.get("symbol", "")).strip().upper()
+            if sym:
+                back[sym] = row
+                back[sym.replace("-", ".")] = row
         for sym in group:
-            s = _series(back.get(sym))
+            s = _series(back.get(sym.replace(".", "-")) or back.get(sym))
             if s is None:
                 failed.append(sym)
             else:
@@ -171,7 +179,12 @@ def build(path: Path | None = None, limit: int = 0, progress=None) -> dict:
     new = [pd.DataFrame({"ticker": sym, "date": s.index.strftime("%Y-%m-%d"),
                          "adjClose": s.to_numpy(), "source": "yahoo"})
            for sym, s in series.items()]
-    today = pd.Timestamp.today().date().isoformat()
+    # The Nasdaq list carries no date, so the row is stamped with a trading day.
+    # A Saturday close would claim a session that never happened.
+    stamp = pd.Timestamp.today().normalize()
+    while stamp.weekday() >= 5:
+        stamp -= pd.Timedelta(days=1)
+    today = stamp.date().isoformat()
     new += [pd.DataFrame({"ticker": [sym], "date": [today], "adjClose": [price],
                           "source": ["nasdaq"]})
             for sym, price in fill.items()]

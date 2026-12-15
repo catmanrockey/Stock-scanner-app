@@ -18,6 +18,11 @@ A price file is written as `cache/wiki_<TICKER>.csv` with the columns
 `date,close,adjClose`. `tools/build_panel.py` reads that name after the Yahoo
 and Tiingo files, so an existing better series still wins.
 
+The table is frozen at 2018-03-27, so every file ends there. A ticker that was
+reused after a company left can hold the later company's prices. The panel cuts
+every series at the member's last day, so a later price cannot fill an earlier
+row, but a reused name is still a name to check by hand.
+
 Usage:
     python3 tools/import_wiki.py --export --dry-run
     python3 tools/import_wiki.py --export
