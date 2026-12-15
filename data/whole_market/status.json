@@ -1,0 +1,150 @@
+{
+  "built_utc": "2026-12-15T05:08:02Z",
+  "universe": 6609,
+  "audited": 6494,
+  "missing": 115,
+  "missing_sample": [
+    "AB",
+    "AEAE",
+    "AERGP",
+    "ALDWF",
+    "ALSWF",
+    "AMJB",
+    "APLR",
+    "ARLP",
+    "BBAAY",
+    "BSM",
+    "BSTT",
+    "BYOP",
+    "CAPL",
+    "CLRWF",
+    "CMCWF",
+    "CORE",
+    "CPLX",
+    "CPTKW",
+    "CQP",
+    "CTSWF",
+    "CWLXF",
+    "DKL",
+    "DLNG",
+    "DLNG-PA",
+    "DMLP",
+    "EPDU",
+    "ESBA",
+    "ET",
+    "ET-PI",
+    "FFLY"
+  ],
+  "buy_zone": 170,
+  "median_score": 24.7,
+  "slices": [
+    {
+      "slice": 0,
+      "total": 551,
+      "done": 551,
+      "audited": 543,
+      "finished": true,
+      "failed_count": 8,
+      "saved_utc": "2026-12-15T05:05:01Z"
+    },
+    {
+      "slice": 1,
+      "total": 551,
+      "done": 551,
+      "audited": 538,
+      "finished": true,
+      "failed_count": 13,
+      "saved_utc": "2026-12-15T05:07:21Z"
+    },
+    {
+      "slice": 2,
+      "total": 551,
+      "done": 551,
+      "audited": 540,
+      "finished": true,
+      "failed_count": 11,
+      "saved_utc": "2026-12-15T05:03:57Z"
+    },
+    {
+      "slice": 3,
+      "total": 551,
+      "done": 551,
+      "audited": 540,
+      "finished": true,
+      "failed_count": 11,
+      "saved_utc": "2026-12-15T05:02:22Z"
+    },
+    {
+      "slice": 4,
+      "total": 551,
+      "done": 551,
+      "audited": 541,
+      "finished": true,
+      "failed_count": 10,
+      "saved_utc": "2026-12-15T05:03:03Z"
+    },
+    {
+      "slice": 5,
+      "total": 551,
+      "done": 551,
+      "audited": 540,
+      "finished": true,
+      "failed_count": 11,
+      "saved_utc": "2026-12-15T05:04:23Z"
+    },
+    {
+      "slice": 6,
+      "total": 551,
+      "done": 551,
+      "audited": 538,
+      "finished": true,
+      "failed_count": 13,
+      "saved_utc": "2026-12-15T05:01:19Z"
+    },
+    {
+      "slice": 7,
+      "total": 551,
+      "done": 551,
+      "audited": 546,
+      "finished": true,
+      "failed_count": 5,
+      "saved_utc": "2026-12-15T05:02:23Z"
+    },
+    {
+      "slice": 8,
+      "total": 551,
+      "done": 551,
+      "audited": 540,
+      "finished": true,
+      "failed_count": 11,
+      "saved_utc": "2026-12-15T05:02:48Z"
+    },
+    {
+      "slice": 9,
+      "total": 550,
+      "done": 550,
+      "audited": 544,
+      "finished": true,
+      "failed_count": 6,
+      "saved_utc": "2026-12-15T05:04:58Z"
+    },
+    {
+      "slice": 10,
+      "total": 550,
+      "done": 550,
+      "audited": 544,
+      "finished": true,
+      "failed_count": 6,
+      "saved_utc": "2026-12-15T05:04:14Z"
+    },
+    {
+      "slice": 11,
+      "total": 550,
+      "done": 550,
+      "audited": 541,
+      "finished": true,
+      "failed_count": 9,
+      "saved_utc": "2026-12-15T05:01:49Z"
+    }
+  ]
+}

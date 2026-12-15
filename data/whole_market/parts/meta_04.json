@@ -1,0 +1,20 @@
+{
+  "slice": 4,
+  "total": 551,
+  "done": 551,
+  "audited": 541,
+  "failed": [
+    "AB",
+    "GEL",
+    "GLEI",
+    "LLPS",
+    "NGL-PB",
+    "PAGP",
+    "SPH",
+    "TICAW",
+    "VPRB",
+    "XAEIU"
+  ],
+  "finished": true,
+  "saved_utc": "2026-12-15T05:03:03Z"
+}
