@@ -1,5 +1,8 @@
 # How to get the old price file, step by step
 
+For no-card setup of the new free sources (Figurewell, Wisesheets, EODHD Free,
+Tiingo DOW 30) see `reports/free_data_guide.md`.
+
 Checked 2026-12-15. This is a personal research tool, so a free account is
 enough. No card is needed for anything on this page. Do the steps on your phone.
 

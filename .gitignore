@@ -31,6 +31,7 @@ logs/
 # Yahoo cookie caches and raw re-audit logs are local runtime state.
 cache/yfinance/
 cache/gemini_brief/
+cache/figurewell/
 scratch/yf_cache*/
 scratch/*.log
 

@@ -6009,6 +6009,97 @@ def render_institutional_audit(item_data):
     ]
     st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
 
+def render_qvmt_gate(item_data):
+    """Four QVMT quality gates for one company. Context only; no score change."""
+    qv = _helper("qvmt_check")
+    if qv is None:
+        return
+    fund = item_data.get("_fundamentals")
+    try:
+        gate = qv.quality_gate(fund if isinstance(fund, dict) else None)
+    except Exception as exc:
+        _swallow('render_qvmt_gate', exc)
+        return
+    with st.expander("🧱 QVMT quality and solvency gate (context only)", expanded=False):
+        st.caption("Four tests from your QVMT notes. Three can use the saved audit values. "
+                   "The fourth needs average daily dollar volume, which the audit does not save. "
+                   "Context only: no change to score, rank, bucket or buy zone.")
+        st.dataframe(pd.DataFrame(gate["rows"]), width="stretch", hide_index=True)
+        st.caption(f"Passed {gate['passed']} of {gate['evaluated']} checkable tests. "
+                   f"Failed {gate['failed']}. Unknown {gate['unknown']}. "
+                   f"Not applicable {gate['not_applicable']}.")
+
+def render_position_sizing(item_data):
+    """Position size and Quarter-Kelly calculators. Your inputs only; not advice."""
+    ps = _helper("position_sizing")
+    if ps is None:
+        return
+    sym = str(item_data.get("Ticker") or "stock")
+    try:
+        price = float(item_data.get("Price"))
+    except (TypeError, ValueError):
+        price = float("nan")
+    with st.expander("🧮 Position sizing (stop risk and Quarter-Kelly)", expanded=False):
+        st.caption("From the pasted notes. Uses your inputs only, not a backtest. "
+                   "Not advice. Context only: no change to score, rank, bucket or buy zone.")
+        st.markdown("**1. Size from stop risk (long only)**")
+        c1, c2, c3 = st.columns(3)
+        eq = c1.number_input("Account equity ($)", min_value=0.0, value=25000.0,
+                             step=1000.0, key=f"ps_eq_{sym}")
+        rp = c2.number_input("Risk per trade (% of equity)", min_value=0.1, max_value=10.0,
+                             value=1.0, step=0.1, key=f"ps_rp_{sym}")
+        stop_default = round(price * 0.925, 2) if np.isfinite(price) and price > 0 else 0.0
+        stop = c3.number_input("Stop price ($)", min_value=0.0, value=stop_default,
+                               step=0.01, format="%.2f", key=f"ps_stop_{sym}")
+        if np.isfinite(price) and price > 0:
+            size = ps.stop_based_size(eq, rp, price, stop)
+            if size["ok"]:
+                st.write(f"**{size['shares']:,} shares** at ${price:,.2f} = "
+                         f"${size['position_value']:,.2f} ({size['weight_pct']:.1f}% of equity). "
+                         f"Risk ${size['risk_dollars']:,.2f} ({size['risk_pct_actual']:.2f}% of equity).")
+                for note in size["notes"]:
+                    st.caption(note)
+            else:
+                st.info(size["error"])
+        else:
+            st.caption("No saved entry price, so no share count is shown.")
+        st.markdown("**2. Quarter-Kelly from your own trade record**")
+        k1, k2 = st.columns(2)
+        win = k1.number_input("Win rate (%)", min_value=0.0, max_value=100.0, value=55.0,
+                              step=1.0, key=f"ps_win_{sym}")
+        payoff = k2.number_input("Average win / average loss", min_value=0.01, max_value=100.0,
+                                 value=2.5, step=0.1, key=f"ps_pay_{sym}")
+        kd = ps.quarter_kelly_discrete(win / 100.0, payoff)
+        if kd["ok"]:
+            cap_txt = " Raw stake cut to the 15% cap." if kd["capped"] else ""
+            st.write(f"Quarter-Kelly stake: **{kd['weight_pct']:.1f}%** of equity "
+                     f"(raw {kd['raw_weight_pct']:.1f}%).{cap_txt}")
+        else:
+            st.info(kd["error"])
+        st.caption("Your inputs only. The app does not estimate a win rate from a backtest.")
+        st.markdown("**3. Quarter-Kelly for a core holding**")
+        macro_now = globals().get("macro") or {}
+        rf_now = _num(macro_now.get("y10")) if isinstance(macro_now, dict) else np.nan
+        rf_default = float(rf_now) if np.isfinite(rf_now) and 0.0 <= rf_now <= 20.0 else 0.0
+        vol_now = _num(item_data.get("3Y Vol %"))
+        vol_default = float(vol_now) if np.isfinite(vol_now) and 1.0 <= vol_now <= 300.0 else 25.0
+        c1, c2, c3 = st.columns(3)
+        mu = c1.number_input("Expected return (% a year)", min_value=-50.0, max_value=100.0,
+                             value=10.0, step=0.5, key=f"ps_mu_{sym}")
+        rf = c2.number_input("Risk-free rate (%)", min_value=0.0, max_value=20.0,
+                             value=round(rf_default, 2), step=0.1, key=f"ps_rf_{sym}")
+        vol = c3.number_input("Volatility (% a year)", min_value=1.0, max_value=300.0,
+                              value=round(vol_default, 1), step=1.0, key=f"ps_vol_{sym}")
+        kc = ps.quarter_kelly_continuous(mu / 100.0, rf / 100.0, vol / 100.0)
+        if kc["ok"]:
+            cap_txt = " Cut to the 15% cap." if kc["capped"] else ""
+            st.write(f"Quarter-Kelly weight: **{kc['weight_pct']:.1f}%** of equity "
+                     f"(raw {kc['raw_weight_pct']:.1f}%).{cap_txt}")
+        else:
+            st.info(kc["error"])
+        st.caption("Expected return is your input. Risk-free rate prefills from the saved 10Y "
+                   "Treasury yield when known. Volatility prefills from the saved 3-year volatility.")
+
 def parse_holdings_text(text: str) -> tuple[list[dict], list[str]]:
     """Read lines of 'TICKER shares average cost', or a JSON backup. Returns rows and bad lines."""
     raw = str(text or "")
@@ -7430,6 +7521,8 @@ with st.container(border=True):
             render_peers(res)
             render_forecaster_signals(res)
             render_institutional_audit(res)
+            render_qvmt_gate(res)
+            render_position_sizing(res)
 
             # Optional AI brief of the latest SEC filing. Facts only, cached 24 hours,
             # labelled as AI text and never used in any score.

@@ -762,7 +762,13 @@ def check_math() -> None:
                         ("tavily budget", ["tools/tavily_budget.py", "--check"]),
                         ("market signals", ["tools/market_signals.py", "--check"]),
                         ("gemini brief", ["tools/gemini_brief.py", "--check"]),
-                        ("whole market", ["tools/whole_market.py", "--check"])):
+                        ("whole market", ["tools/whole_market.py", "--check"]),
+                        ("position sizing", ["tools/position_sizing.py", "--check"]),
+                        ("qvmt check", ["tools/qvmt_check.py", "--check"]),
+                        ("pair analysis", ["tools/pair_analysis.py", "--check"]),
+                        ("figurewell pit", ["tools/figurewell_pit.py", "--check"]),
+                        ("technical context", ["tools/technical_context.py", "--check"]),
+                        ("framework check", ["tools/framework_check.py", "--check"])):
         try:
             run = subprocess.run([sys.executable] + args, cwd=ROOT, capture_output=True,
                                  text=True, timeout=240)

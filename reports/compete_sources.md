@@ -58,7 +58,7 @@ the useful part of Koyfin, TIKR, Finviz, Fiscal.ai and Zacks at near-zero cost.
 | Gap | Free / cheap close | What it unlocks | Limits |
 | --- | --- | --- | --- |
 | Point-in-time fundamentals (the freeze key) | **Sharadar SF1** ($19/mo 5 years, $39/mo full history, reported) or **Tiingo Fundamentals** ($9.99/mo 3 years + $30 base) | As-reported numbers, filing-date history, delisted names; lets us measure and later test without lookahead | Paid; Sharadar is listed-company focused; Tiingo covers 20-F/40-F and limited 6-K |
-| Point-in-time checks for free | SEC companyfacts carry `filed` and `filingDate`; ZipLime extract already in `cache/hf_slim.parquet`; **CyberMax/Figurewell** free API 100 calls/day | Test restatements and as-of facts now; own snapshot ledger starts today | SEC latest tags are restated; vendor is new and needs validation; own ledger needs two years |
+| Point-in-time checks for free | SEC companyfacts carry `filed` and `filingDate`; **Figurewell** free API, no key and no card (100 calls/day), live-tested with `tools/figurewell_pit.py` | Live probe: AAPL 2025-10-30 returned only filings accepted by that date; first-reported vs latest values per period | SEC latest tags are restated; vendor is new and needs a larger coverage and restatement test; own ledger needs two years |
 | As-reported API trial | **Wisesheets** free 5,000 calls/month, `asReported=true` | Low-cost trial before paying for Sharadar/Tiingo | PIT vintaging not documented; must test first |
 | 72 names with no quote | **EODHD Free** 20 calls/day (1 year history, OTC codes); Tiingo already gave usable rows for 5 (BSTT, CPTKW, GCGJ, HGIT, ROSS) | Up to 5 names now if audit gets a Tiingo price fallback; more with EODHD paid | EODHD free history is too short for the 3-year audit; no free source fills all 72 |
 | Daily short / borrow data | **FINRA** twice-monthly free (already saved); **ORTEX** Basic $49/mo, Advanced $149/mo reported | Daily short interest estimates, PIT history, options | FINRA lags about 8 business days; ORTEX is a paid add-on |
@@ -112,8 +112,13 @@ paying.
    - 30-day test: check whether the API returns a filing date for each value.
      If it does not, treat it as current data, not point-in-time.
 
-4. **CyberMax / Figurewell SEC XBRL** — Hugging Face snapshot (CC0) and API
-   (reported free 100 calls/day).
+4. **CyberMax / Figurewell SEC XBRL** - live, no key, no card. Free API
+   100 calls/day per IP, 10/minute; helper `tools/figurewell_pit.py` caches
+   12 hours. See `reports/free_data_guide.md` and `reports/figurewell_probe.md`.
+   - Live probe on 2026-12-15: AAPL as_of 2025-10-30 returned only filings
+     accepted by that date. AAPL, MGM and IRM quarterly revenue showed 0
+     restatements in the last 12 quarters, so restatement detection still needs
+     a known-restatement sample.
    - 30-day test: pick 20 known restatements from `reports/point_in_time.md`
      (MGM, IRM, VZ, MSI, VRSN, DXCM) and check that the as-of endpoint returns
      the first-filed value on the old date and the restated value later.

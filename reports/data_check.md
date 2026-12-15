@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-15 16:52. 63 pass, 3 warn, 0 fail.
+Run 2026-12-15 17:29. 69 pass, 3 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -66,6 +66,12 @@ Run 2026-12-15 16:52. 63 pass, 3 warn, 0 fail.
 | math | PASS | market signals: market_signals: all hand-worked cases pass |
 | math | PASS | gemini brief: gemini_brief: all offline cases pass |
 | math | PASS | whole market: whole_market --check: PASS (slices, flatten, dedupe merge, status, empty merge keeps old) |
+| math | PASS | position sizing: position_sizing: all hand-worked cases pass |
+| math | PASS | qvmt check: qvmt_check: all hand-worked cases pass |
+| math | PASS | pair analysis: pair_analysis: all hand-worked cases pass |
+| math | PASS | figurewell pit: figurewell_pit: all offline cases pass |
+| math | PASS | technical context: technical_context: all hand-worked cases pass |
+| math | PASS | framework check: framework_check: 54 items; Have 6, Partial 24, Missing 5, Blocked 19 |
 | page | PASS | cold page and a saved scan both draw; 983 draws, 19 tabs |
 | segments | PASS | 13 rules hold on a document built to trap them (double tag, subtotal, bookkeeping member, country code) |
 | figures | PASS | 40 headline numbers match their sources, from 11 files |
