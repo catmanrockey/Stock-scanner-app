@@ -2313,10 +2313,12 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
         safe_buy = _s.safe_buy
         diff_pct = _s.diff_pct
         status = _s.status
+        fair_gap_pct = _s.fair_gap_pct
         if ccy_blocked:
             # No exchange rate or share count to convert with: give no valuation
-            # rather than one that only repeats the price back.
-            fair_val, diff_pct, safe_buy = np.nan, np.nan, np.nan
+            # rather than one that only repeats the price back. The model gap
+            # quotes that same fair value, so it goes blank with it.
+            fair_val, diff_pct, safe_buy, fair_gap_pct = np.nan, np.nan, np.nan, np.nan
             status = f"Foreign Currency (no valuation, {fin_ccy} reports)"
         moat_count = _s.moat_count
         roic_spread = _s.roic_spread
@@ -2594,7 +2596,7 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
                       "rf_pct": float(rf_pct), "is_fin": bool(is_fin_flag)},
             "Analyst Target": analyst_target,
             "Safe Buy / Stop": safe_buy,
-            "Fair Value Gap %": (_s.fair_gap_pct if np.isfinite(_num(_s.fair_gap_pct)) else np.nan),
+            "Fair Value Gap %": (fair_gap_pct if np.isfinite(_num(fair_gap_pct)) else np.nan),
             "Buy Zone Gap %": (round(diff_pct, 1) if np.isfinite(_num(diff_pct)) else np.nan),
             "Status": status,
             "P/E": round(pe_val, 1) if np.isfinite(pe_val) else np.nan,

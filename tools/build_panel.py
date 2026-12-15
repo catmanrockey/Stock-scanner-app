@@ -443,8 +443,10 @@ def repair_panel(path: Path) -> int:
     return sum(changed.values())
 
 
-def windows_short(path: Path) -> list[tuple[str, int]]:
-    """[(ticker, year)] for rows whose price file stops early in the 12 months.
+def windows_short(path: Path) -> tuple[list[tuple[str, int]], list[str]]:
+    """([(ticker, year)] short windows, [names] that could not be checked).
+
+    The first list holds rows whose price file stops early in the 12 months.
 
     The builder skips such a row when it makes it, but a panel saved before that
     rule holds rows whose window is only part of a year (HES 2025 stopped 17
