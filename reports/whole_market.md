@@ -1,8 +1,8 @@
 # The whole-market deep scan
 
-Built 2026-12-15T05:08:02Z by `tools/whole_market.py --merge`.
+Built 2026-12-15T09:24:31Z by `tools/whole_market.py --merge`.
 
-`data/whole_market_scan.csv.gz` holds **6,494 names** from the wide list of **6,609** tickers. **115** names have no saved audit. A name that failed or gave no audit is counted as missing and is never given a score.
+`data/whole_market_scan.csv.gz` holds **6,496 names** from the wide list of **6,609** tickers. **113** names have no saved audit. A name that failed or gave no audit is counted as missing and is never given a score.
 
 This is the same 16-test audit as the index scan, run over every ticker in `data/wide_screen.csv`, one slice at a time, by the GitHub job **Whole Market Deep Scan**. Each slice saves what it finishes, so a failed or timed-out slice keeps the names it already audited. When a slice saved nothing in this run, its row below is the last part saved for that slice, and the Saved column tells its date. A name with no audit either failed to give a quote or a filing, or is a partnership the scan skips.
 
@@ -23,18 +23,18 @@ The app shows the test and method leaders from this file in the **Whole Market D
 | 9 | 540 | 551 | 11 | yes | 2026-12-15T05:02:48Z |
 | 10 | 544 | 550 | 6 | yes | 2026-12-15T05:04:58Z |
 | 11 | 544 | 550 | 6 | yes | 2026-12-15T05:04:14Z |
-| 12 | 541 | 550 | 9 | yes | 2026-12-15T05:01:49Z |
+| 12 | 542 | 550 | 8 | yes | 2026-12-15T09:22:55Z |
 
 ## Coverage
 
 | Item | Count |
 | --- | ---: |
 | Names in the wide list | 6,609 |
-| Names audited | 6,494 |
-| Missing (no audit saved) | 115 |
+| Names audited | 6,496 |
+| Missing (no audit saved) | 113 |
 | In buy zone | 170 |
 | Median composite score | 24.7 |
 
-First missing names: AB, AEAE, AERGP, ALDWF, ALSWF, AMJB, APLR, ARLP, BBAAY, BSM, BSTT, BYOP, CAPL, CLRWF, CMCWF, CORE, CPLX, CPTKW, CQP, CTSWF, CWLXF, DKL, DLNG, DLNG-PA, DMLP, EPDU, ESBA, ET, ET-PI, FFLY ...
+First missing names: AB, AERGP, ALDWF, ALSWF, AMJB, APLR, ARLP, BBAAY, BSM, BSTT, BYOP, CAPL, CLRWF, CMCWF, CORE, CPLX, CPTKW, CQP, CTSWF, CWLXF, DKL, DLNG, DLNG-PA, DMLP, EPDU, ESBA, ET, ET-PI, FFLY, FGPR ...
 
 The test points are saved as 16 columns named `Test: <test name>` (0, 1 or 2; blank when the test had no evidence). A blank cell is a gap in the free data, not a zero.

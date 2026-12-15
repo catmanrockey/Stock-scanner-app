@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-15 05:11. 61 pass, 3 warn, 0 fail.
+Run 2026-12-15 09:27. 61 pass, 3 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -42,13 +42,13 @@ Run 2026-12-15 05:11. 61 pass, 3 warn, 0 fail.
 | panel | PASS | every signal is filled on at least half the rows |
 | panel | PASS | dates 2010-07-01 to 2025-07-01, 0 unreadable or in the future |
 | panel | PASS | 79 sampled forward returns recomputed from the price files, 0 differ |
-| sec | PASS | 1285 cached filings, 3 of the first 5 parsed a balance sheet |
+| sec | PASS | 1286 cached filings, 3 of the first 5 parsed a balance sheet |
 | app | PASS | filing metrics on 3 cached names: altman_z 3/3, ohlson_o 3/3, gp_assets_pct 3/3 |
 | weights | PASS | 14 signals, and one frozen four-signal mix the same in 3 files |
-| sources | PASS | 1472 Yahoo names, 1285 SEC files, 6840 panel rows; thin signals: facts_source, shares_basis |
+| sources | PASS | 1472 Yahoo names, 1286 SEC files, 6840 panel rows; thin signals: facts_source, shares_basis |
 | scans | PASS | 2 scans, all readable, row counts match |
 | scan cols | PASS | 2026-12-15_034413_slot1.csv.gz holds all 4 frozen columns |
-| whole market | PASS | 6,494 names audited of 6,609 in the wide list (98%), one row a ticker, all 16 test columns in 0/1/2, score in 0-100 |
+| whole market | PASS | 6,496 names audited of 6,609 in the wide list (98%), one row a ticker, all 16 test columns in 0/1/2, score in 0-100 |
 | fscore | PASS | 3 hand-worked companies: all nine passes each rule, and the ROA and gross-margin traps each cost one point |
 | math | PASS | scoring: scoring_check: PASS |
 | math | PASS | backtest: selftest: 11/11 pass |

@@ -6827,6 +6827,10 @@ def run_whole_market_headless():
     The same 16-test audit as the index scan, over the names in data/wide_screen.csv.
     The job runs several slices at once; each slice saves its part every 25 names,
     so a failed or timed-out slice keeps what it finished.
+
+    Set WHOLE_MARKET_MISSING=1 to audit only the names that have no saved row yet.
+    Each filled row goes into the slice part that owns its ticker, so a later
+    full scan replaces it in place.
     """
     print(f"[{datetime.datetime.now(datetime.timezone.utc).isoformat()}] "
           "Starting whole-market deep scan slice...", flush=True)
@@ -6841,13 +6845,21 @@ def run_whole_market_headless():
     except ValueError as exc:
         raise SystemExit(f"Whole-market scan failed: bad slice setting ({exc}).")
     slice_no %= slices
+    missing_mode = os.environ.get("WHOLE_MARKET_MISSING", "").strip() == "1"
     uni = wm.universe()
     all_names = uni["ticker"].tolist()
-    mine = wm.slice_of(all_names, slice_no, slices)
-    if limit > 0:
-        mine = mine[:limit]
-    print(f"Whole market: slice {slice_no + 1} of {slices}, "
-          f"{len(mine)} names of {len(all_names):,}.", flush=True)
+    if missing_mode:
+        mine = wm.missing_names()
+        if limit > 0:
+            mine = mine[:limit]
+        print(f"Whole market: retry of {len(mine)} missing names of "
+              f"{len(all_names):,}.", flush=True)
+    else:
+        mine = wm.slice_of(all_names, slice_no, slices)
+        if limit > 0:
+            mine = mine[:limit]
+        print(f"Whole market: slice {slice_no + 1} of {slices}, "
+              f"{len(mine)} names of {len(all_names):,}.", flush=True)
     if not mine:
         raise SystemExit("Whole-market scan failed: the slice is empty. "
                          "Check data/wide_screen.csv.")
@@ -6876,14 +6888,23 @@ def run_whole_market_headless():
         else:
             failed.append(sym)
         if i % 25 == 0 or i == len(mine):
-            wm.save_part(rows, slice_no, total=len(mine), done=i, failed=failed,
-                         finished=(i == len(mine)))
+            if missing_mode:
+                got = wm.add_rows(rows, failed=failed)
+                saved = f"{got.get('added', 0)} rows filled into slice parts"
+            else:
+                wm.save_part(rows, slice_no, total=len(mine), done=i, failed=failed,
+                             finished=(i == len(mine)))
+                saved = f"slice {slice_no + 1} saved"
             print(f"  {i}/{len(mine)} done, {len(rows)} audited, {len(failed)} failed, "
-                  f"{time.time() - started:.0f}s", flush=True)
+                  f"{time.time() - started:.0f}s, {saved}", flush=True)
     if not rows:
         raise SystemExit(f"Whole-market scan failed: 0 of {len(mine)} names returned an audit.")
-    print(f"Whole-market slice {slice_no + 1} saved: {len(rows)} of {len(mine)} names audited, "
-          f"{len(failed)} failed.", flush=True)
+    if missing_mode:
+        print(f"Whole-market missing-name retry done: {len(rows)} of {len(mine)} names audited, "
+              f"{len(failed)} still missing. Run tools/whole_market.py --merge next.", flush=True)
+    else:
+        print(f"Whole-market slice {slice_no + 1} saved: {len(rows)} of {len(mine)} names audited, "
+              f"{len(failed)} failed.", flush=True)
 
 
 if "--whole-market" in sys.argv:

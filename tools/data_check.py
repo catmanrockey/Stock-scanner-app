@@ -616,7 +616,9 @@ def check_whole_market() -> None:
         add("whole market", "WARN", "no whole-market deep scan saved yet; the Whole Market Deep Scan job writes it")
         return
     try:
-        d = pd.read_csv(path)
+        # keep 0/1/2 test values and the real ticker "NA" (Nano Labs); only an
+        # empty cell is missing.
+        d = pd.read_csv(path, keep_default_na=False, na_values=[""])
     except Exception as exc:
         add("whole market", "FAIL", f"the saved whole-market scan will not read: {type(exc).__name__}: {exc}")
         return
@@ -651,7 +653,7 @@ def check_whole_market() -> None:
     n_wide = 0
     if wide_path.exists():
         try:
-            n_wide = len(pd.read_csv(wide_path, usecols=["ticker"]))
+            n_wide = len(pd.read_csv(wide_path, usecols=["ticker"], keep_default_na=False))
         except Exception:
             n_wide = 0
     share = (len(d) / n_wide * 100.0) if n_wide else 0.0

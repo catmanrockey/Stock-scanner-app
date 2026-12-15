@@ -30,8 +30,9 @@ that ever matters.
 - Answers are cached 24 hours in `cache/tavily_<hash>.json`, keyed by ticker,
   query and the domain list. A cache hit makes no request and spends no credit.
 - The reply's `usage.credits` value is summed into `credits`, and the page shows
-  "Tavily reported N credit(s) used." Nothing counted those credits across
-  lookups or months, so the app could not tell when the free allowance was gone.
+  "Tavily reported N credit(s) used." Since 2026-12-15 the guard below records
+  each reported credit in `data/tavily_usage.json`, so the app knows when the
+  free allowance is gone.
 
 ## The guard: `tools/tavily_budget.py`
 
@@ -75,70 +76,35 @@ that ever matters.
 CLI: `python3 tools/tavily_budget.py --status` prints the status line;
 `--check` runs hand-worked cases in a temporary folder.
 
-## How to wire it into the app (not done yet)
+## How the app uses the guard (wired 2026-12-15)
 
-The app file is owned by another worker. These are the exact spots in
-`tavily_research_missing_data()` and `_tavily_request()`:
+`android_scanner_app.py` calls the guard in `tavily_research_missing_data()` and
+`_tavily_request()`:
 
-1. **Cached answers first.** Keep the 24-hour cache check first. A cached answer
+1. **Cached answers first.** The 24-hour cache check stays first. A cached answer
    makes no request and needs no budget check.
-2. **Before each request.** Get the helper with `tb = _helper("tavily_budget")`
-   (wrap the calls in `try/except` so a bad count file never breaks a lookup).
-   Inside the `for include_domains in (...)` loop, before `_tavily_request(...)`:
+2. **Before each request.** The app asks `tb.can_spend(1)` before `_tavily_request`.
+   When the month has no room, it returns the message
+   "Tavily is paused for this month: ..." with `tb.status_line()`, which names the
+   reset date. The check runs again before the second (open) search.
+3. **After each reply.** Only the credits Tavily reports in `usage.credits` are
+   added with `tb.record(got)`. A cache hit or an error reply records nothing.
+4. **On a limit reply.** In `_tavily_request()`, HTTP 432 or 433 calls
+   `tb.mark_exhausted()`. The guard blocks further requests for the rest of the
+   month, and the app resumes on the first day of the next month with no click.
+5. **Show the status.** The single-stock lookup shows
+   "Tavily monthly budget: " plus `tb.status_line()`.
 
-   ```python
-   if tb is not None:
-       try:
-           if not tb.can_spend(1):
-               return {"ok": False, "cached": False, "results": [],
-                       "message": "Tavily credits are used up for this month. " + tb.status_line()}
-       except Exception as exc:
-           _swallow("tavily_budget", exc)
-   ```
+Each guard call sits in a `try/except`, so a damaged count file never breaks a
+lookup.
 
-   `can_spend(1)` checks the one credit a basic search costs. Check it again
-   before the second (open) search, because the first search may have spent the
-   last credit.
-3. **After each reply.** Take the reported credits for that request and record
-   them straight away, so a later failed search cannot lose the count:
+### December 2026 is marked used up
 
-   ```python
-   got = int((data.get("usage") or {}).get("credits") or 0)
-   credits += got
-   if got > 0 and tb is not None:
-       try:
-           tb.record(got)
-       except Exception as exc:
-           _swallow("tavily_budget", exc)
-   ```
-
-   Never call `record()` with an estimate, and do not record for a cache hit or
-   an error reply (no credits were reported).
-4. **On a limit reply.** In `_tavily_request()`, in the `response.status_code != 200`
-   branch, when the code is 432 or 433, call `tb.mark_exhausted()` in a
-   `try/except`. The guard then blocks further requests for the rest of the
-   month, and the app goes back to normal on the first day of the next month
-   with no click.
-5. **Show the status.** Print `tb.status_line()` next to the Tavily block on the
-   single-stock lookup (for example under the "Tavily missing-data research
-   results" expander, and beside the key field). When blocked, the message from
-   step 2 already includes the reset date.
-
-### If December's allowance is already spent
-
-This workspace has no `data/tavily_usage.json`, so the tool has no record of
-earlier use. If the Tavily dashboard says this month's credits are gone, run
-this once and commit the file:
-
-```python
-import sys; sys.path.insert(0, "tools")
-import tavily_budget
-tavily_budget.mark_exhausted()
-```
-
-The app then skips Tavily requests until 2027-01-01 (UTC), and the first lookup
-in January works again with no other change. Without that file, the first
-request that hits HTTP 432 marks the month itself.
+`data/tavily_usage.json` holds
+`{"months": {"2026-12": {"updated_utc": "2026-12-15T05:08:53Z", "used": 950}}}`.
+The December allowance is spent, so the app skips Tavily requests until
+2027-01-01 (UTC). On that day the month key changes to `2027-01`, the new month
+reads 0 used, and the first lookup works again with no code change.
 
 **Limitation, stated plainly:** the count file lives on the app's disk.
 Streamlit Community Cloud clears that disk when the app reboots, so the count
@@ -153,6 +119,6 @@ start of each month still resets the count by the month key.
   status line), all in a temp folder; the real `data/tavily_usage.json` is not
   created.
 - `.venv/bin/python tools/tavily_budget.py --status` → `Tavily credits for
-  2026-12: 0 of 950 used, 950 left. The allowance resets on 2027-01-01 (first
+  2026-12: 950 of 950 used, 0 left. The allowance resets on 2027-01-01 (first
   day of the month, UTC).`
 - No live Tavily call was made or tested (no key here).

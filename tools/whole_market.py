@@ -158,7 +158,9 @@ def read_parts(parts_dir: Path | None = None) -> tuple[pd.DataFrame, list[dict]]
         return pd.DataFrame(), []
     for p in sorted(folder.glob("part_*.csv.gz")):
         try:
-            frames.append(pd.read_csv(p))
+            # keep_default_na=False with na_values=[""]: an empty cell is still
+            # missing, but the real ticker "NA" (Nano Labs) stays a ticker.
+            frames.append(pd.read_csv(p, keep_default_na=False, na_values=[""]))
         except (OSError, ValueError):
             continue
     for p in sorted(folder.glob("meta_*.json")):
@@ -169,6 +171,92 @@ def read_parts(parts_dir: Path | None = None) -> tuple[pd.DataFrame, list[dict]]
     if not frames:
         return pd.DataFrame(), metas
     return pd.concat(frames, ignore_index=True, sort=False), metas
+
+
+def missing_names(wide_path: Path | None = None,
+                  parts_dir: Path | None = None) -> list[str]:
+    """Tickers in the wide list that have no saved audit row yet, sorted."""
+    uni = universe(wide_path)
+    frame, _ = read_parts(parts_dir)
+    have: set[str] = set()
+    if not frame.empty and "Ticker" in frame.columns:
+        have = set(frame["Ticker"].fillna("").astype(str).str.strip().str.upper())
+    if not have and OUT.exists():
+        try:
+            back = pd.read_csv(OUT, usecols=["Ticker"], dtype=str)
+            have = set(back["Ticker"].fillna("").astype(str).str.strip().str.upper())
+        except (OSError, ValueError):
+            pass
+    return [t for t in uni["ticker"].tolist() if t and t not in have]
+
+
+def add_rows(rows, failed: list[str] | None = None, parts_dir: Path | None = None,
+             wide_path: Path | None = None) -> dict:
+    """Add audited rows for missing names to the slice part that owns each name.
+
+    A name's slice is its place in the sorted wide list modulo the slice count,
+    the same rule the scan uses. So a later full scan replaces these rows in
+    place instead of leaving a second, older copy behind.
+    """
+    folder = Path(parts_dir) if parts_dir else PARTS
+    frame = flatten(rows)
+    if frame.empty or "Ticker" not in frame.columns:
+        return {"added": 0, "slices": []}
+    frame = frame.copy()
+    frame["Ticker"] = frame["Ticker"].fillna("").astype(str).str.strip().str.upper()
+    frame = frame[frame["Ticker"].ne("") & frame["Ticker"].str.lower().ne("nan")]
+    frame = frame.drop_duplicates("Ticker", keep="last")
+    if frame.empty:
+        return {"added": 0, "slices": []}
+    for c in frame.columns:
+        if pd.api.types.is_float_dtype(frame[c]):
+            frame[c] = frame[c].round(4)
+    names = universe(wide_path)["ticker"].tolist()
+    metas = list(folder.glob("meta_*.json")) if folder.exists() else []
+    slices = max(1, len(metas) or 12)
+    pos = {t: i for i, t in enumerate(names)}
+    by_slice: dict[int, list[str]] = {}
+    for t in frame["Ticker"]:
+        if t in pos:
+            by_slice.setdefault(pos[t] % slices, []).append(t)
+    added, touched = 0, []
+    folder.mkdir(parents=True, exist_ok=True)
+    for sl, tickers in sorted(by_slice.items()):
+        new = frame[frame["Ticker"].isin(tickers)]
+        if new.empty:
+            continue
+        path = folder / f"part_{sl:02d}.csv.gz"
+        old = pd.DataFrame()
+        if path.exists():
+            try:
+                old = pd.read_csv(path, keep_default_na=False, na_values=[""])
+            except (OSError, ValueError):
+                old = pd.DataFrame()
+        if not old.empty and "Ticker" in old.columns:
+            old_t = old["Ticker"].fillna("").astype(str).str.strip().str.upper()
+            old = old[~old_t.isin(tickers)]
+        merged = pd.concat([old, new], ignore_index=True, sort=False) if not old.empty else new
+        tmp = path.with_name(path.name + ".part")
+        merged.to_csv(tmp, index=False, compression="gzip")
+        tmp.replace(path)
+        mpath = folder / f"meta_{sl:02d}.json"
+        try:
+            meta = json.loads(mpath.read_text()) if mpath.exists() else {}
+        except (OSError, ValueError):
+            meta = {}
+        meta.setdefault("slice", sl)
+        meta.setdefault("total", len(slice_of(names, sl, slices)))
+        meta.setdefault("done", meta["total"])
+        meta.setdefault("finished", True)
+        meta["audited"] = int(len(merged))
+        meta["failed"] = sorted(t for t in meta.get("failed", []) if t not in tickers)
+        meta["saved_utc"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        mtmp = mpath.with_name(mpath.name + ".part")
+        mtmp.write_text(json.dumps(meta, indent=2) + "\n")
+        mtmp.replace(mpath)
+        added += len(new)
+        touched.append(sl)
+    return {"added": int(added), "slices": sorted(touched)}
 
 
 def merge(parts_dir: Path | None = None, out_path: Path | None = None,
@@ -362,6 +450,28 @@ def _check() -> int:
         got2 = merge(empty, out, st, rep, wide)
         if got2["written"] or len(pd.read_csv(out)) != 2:
             errs.append("an empty merge overwrote the saved scan")
+        if missing_names(wide, pd_dir) != ["CCC"]:
+            errs.append("missing names were not read from the parts")
+        got3 = add_rows([{"Ticker": "CCC", "Price": 3.0, "Composite Score": 60.0,
+                         "Status": "WATCH", "Test Breakdown": tb}],
+                        parts_dir=pd_dir, wide_path=wide)
+        if got3["added"] != 1 or missing_names(wide, pd_dir):
+            errs.append("add_rows did not fill the missing name")
+        else:
+            merge(pd_dir, out, st, rep, wide)
+            if len(pd.read_csv(out)) != 3 or json.loads(st.read_text())["missing"] != 0:
+                errs.append("a filled missing name was not in the merged scan")
+        wide_na = tmpd / "wide_na.csv"
+        pd.DataFrame({"ticker": ["AAA", "NA"], "name": ["A", "Nano Labs"],
+                      "cik": ["1", "2"]}).to_csv(wide_na, index=False)
+        na_dir = tmpd / "na_parts"
+        save_part([{"Ticker": "NA", "Price": 5.0, "Composite Score": 40.0,
+                    "Status": "WATCH", "Test Breakdown": tb}],
+                  slice_no=0, total=1, done=1, finished=True, parts_dir=na_dir)
+        merge(na_dir, tmpd / "na.csv.gz", tmpd / "na.json", tmpd / "na.md", wide_na)
+        na_back = pd.read_csv(tmpd / "na.csv.gz", keep_default_na=False)
+        if "NA" not in set(na_back["Ticker"].astype(str)):
+            errs.append("the NA ticker was dropped in the merge")
     if errs:
         print("whole_market --check: FAIL: " + "; ".join(errs))
         return 1
@@ -373,6 +483,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--merge", action="store_true", help="merge the saved slice parts")
     ap.add_argument("--status", action="store_true", help="print the saved status")
+    ap.add_argument("--missing", action="store_true", help="list the names with no audit yet")
     ap.add_argument("--check", action="store_true", help="run the self-test")
     args = ap.parse_args()
     if args.check:
@@ -390,6 +501,12 @@ def main() -> int:
             print("no whole-market status file yet")
             return 1
         print(STATUS.read_text())
+        return 0
+    if args.missing:
+        miss = missing_names()
+        print(f"{len(miss)} missing names")
+        if miss:
+            print(", ".join(miss))
         return 0
     ap.print_help()
     return 0

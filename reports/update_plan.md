@@ -101,6 +101,14 @@ as a displayed price to other users. Keep that rule if a public view is added.
 - **Not changed:** `whole_market_scan.yml`, `data-check.yml`, `scheduled_scan.yml`
   and `free-price-archive.yml` keep their times. `whole_market_scan.yml` also has
   a push trigger on its own file, so editing it would start an extra full scan.
+- **Missing-name retry:** `WHOLE_MARKET_MISSING=1 python android_scanner_app.py
+  --whole-market` audits only the names with no saved row and writes each filled
+  row into the slice part that owns its ticker, so a later full scan replaces it
+  in place. `tools/whole_market.py --missing` lists the gaps. On 2026-12-15 this
+  retry raised coverage from 6,494 to 6,496 of 6,609 names: AEAE was added and
+  NA (Nano Labs) returned, after a reader fix that had treated the ticker "NA"
+  as a missing value. The 113 still missing gave no quote (mostly foreign OTC
+  tickers) or are partnerships the scan skips.
 
 ## Tavily: ready when the credits come back
 
@@ -111,11 +119,13 @@ as a displayed price to other users. Keep that rule if a public view is added.
 - The free plan has 1,000 credits a month and they reset on the **first day of
   the month**, whatever the signup date. When the credits are gone, requests
   stop until the reset; nothing bills the owner on the free plan.
-- A separate worker is adding `tools/tavily_budget.py` (status and budget guard
-  for the month) and `reports/tavily_budget.md`. The app worker wires the guard
-  into the lookup. The guard must record the credits each reply says it used,
-  show "budget used — back on the 1st" when the cap is reached, and allow calls
-  again automatically on the 1st without a code change.
+- `tools/tavily_budget.py` is in place and the app uses it in the lookup: it
+  records only the credits Tavily reports, shows "Tavily monthly budget: ..."
+  with the reset date, pauses when the month is full, and resumes on the 1st
+  with no code change. `reports/tavily_budget.md` holds the plan and the tests.
+- December 2026 is marked used up in `data/tavily_usage.json` (950 of 950 used),
+  so the app skips Tavily requests until 2027-01-01 (UTC). On that day the month
+  key changes, the count starts at 0, and the first lookup works again.
 - To be ready on the 1st: keep the `TAVILY_API_KEY` secret in Streamlit Cloud
   (it is not needed in any GitHub job), leave the daily cache in place, and
   confirm the first lookup of the month shows the credits used and the

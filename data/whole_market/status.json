@@ -1,11 +1,10 @@
 {
-  "built_utc": "2026-12-15T05:08:02Z",
+  "built_utc": "2026-12-15T09:24:31Z",
   "universe": 6609,
-  "audited": 6494,
-  "missing": 115,
+  "audited": 6496,
+  "missing": 113,
   "missing_sample": [
     "AB",
-    "AEAE",
     "AERGP",
     "ALDWF",
     "ALSWF",
@@ -33,7 +32,8 @@
     "ESBA",
     "ET",
     "ET-PI",
-    "FFLY"
+    "FFLY",
+    "FGPR"
   ],
   "buy_zone": 170,
   "median_score": 24.7,
@@ -141,10 +141,10 @@
       "slice": 11,
       "total": 550,
       "done": 550,
-      "audited": 541,
+      "audited": 542,
       "finished": true,
-      "failed_count": 9,
-      "saved_utc": "2026-12-15T05:01:49Z"
+      "failed_count": 8,
+      "saved_utc": "2026-12-15T09:22:55Z"
     }
   ]
 }
