@@ -1,0 +1,571 @@
+{
+ "sa_SGST": {
+  "url": "https://stockanalysis.com/stocks/sgst/",
+  "status": 404,
+  "len": 0,
+  "secs": 0.09,
+  "summary": {
+   "title": "",
+   "first_text": "HTTP Error 404: Not Found",
+   "dollar_samples": [],
+   "has_price_word": false,
+   "text_len": 25
+  }
+ },
+ "sa_QFNHF": {
+  "url": "https://stockanalysis.com/stocks/qfnhf/",
+  "status": 404,
+  "len": 0,
+  "secs": 0.06,
+  "summary": {
+   "title": "",
+   "first_text": "HTTP Error 404: Not Found",
+   "dollar_samples": [],
+   "has_price_word": false,
+   "text_len": 25
+  }
+ },
+ "sa_FVGPY": {
+  "url": "https://stockanalysis.com/stocks/fvgpy/",
+  "status": 404,
+  "len": 0,
+  "secs": 0.07,
+  "summary": {
+   "title": "",
+   "first_text": "HTTP Error 404: Not Found",
+   "dollar_samples": [],
+   "has_price_word": false,
+   "text_len": 25
+  }
+ },
+ "sa_ZHIHF": {
+  "url": "https://stockanalysis.com/stocks/zhihf/",
+  "status": 404,
+  "len": 0,
+  "secs": 0.14,
+  "summary": {
+   "title": "",
+   "first_text": "HTTP Error 404: Not Found",
+   "dollar_samples": [],
+   "has_price_word": false,
+   "text_len": 25
+  }
+ },
+ "sa_KNIH": {
+  "url": "https://stockanalysis.com/stocks/knih/",
+  "status": 404,
+  "len": 0,
+  "secs": 0.08,
+  "summary": {
+   "title": "",
+   "first_text": "HTTP Error 404: Not Found",
+   "dollar_samples": [],
+   "has_price_word": false,
+   "text_len": 25
+  }
+ },
+ "sa_LGSP": {
+  "url": "https://stockanalysis.com/stocks/lgsp/",
+  "status": 404,
+  "len": 0,
+  "secs": 0.07,
+  "summary": {
+   "title": "",
+   "first_text": "HTTP Error 404: Not Found",
+   "dollar_samples": [],
+   "has_price_word": false,
+   "text_len": 25
+  }
+ },
+ "sa_PMVC": {
+  "url": "https://stockanalysis.com/stocks/pmvc/",
+  "status": 404,
+  "len": 0,
+  "secs": 0.06,
+  "summary": {
+   "title": "",
+   "first_text": "HTTP Error 404: Not Found",
+   "dollar_samples": [],
+   "has_price_word": false,
+   "text_len": 25
+  }
+ },
+ "sa_ROSS": {
+  "url": "https://stockanalysis.com/stocks/ross/",
+  "status": 404,
+  "len": 0,
+  "secs": 0.09,
+  "summary": {
+   "title": "",
+   "first_text": "HTTP Error 404: Not Found",
+   "dollar_samples": [],
+   "has_price_word": false,
+   "text_len": 25
+  }
+ },
+ "sa_AMJB": {
+  "url": "https://stockanalysis.com/stocks/amjb/",
+  "status": 200,
+  "len": 103786,
+  "secs": 0.14,
+  "summary": {
+   "title": "AMJB ETF Stock Price &amp; Overview",
+   "first_text": " AMJB ETF Stock Price &amp; Overview Skip to main content Help Log In Sign Up Home Watchlist Stocks Stock Screener Stock Exchanges By Country Comparison Tool Earnings Calendar Earnings Calls New By Industry Stock Lists Top Stocks Corporate Actions IPOs Recent ",
+   "dollar_samples": [
+    "$774.15",
+    "$1.01",
+    "$0.50",
+    "$0.50",
+    "$0.50"
+   ],
+   "has_price_word": true,
+   "text_len": 4931
+  }
+ },
+ "sa_FGPR": {
+  "status": 200,
+  "len": 152349,
+  "secs": 0.06,
+  "url": "https://stockanalysis.com/quote/otc/FGPR/",
+  "summary": {
+   "title": "Ferrellgas Partners (FGPR) Stock Price, Chart &amp; News",
+   "first_text": " Ferrellgas Partners (FGPR) Stock Price, Chart &amp; News Skip to main content Help Log In Sign Up Home Watchlist Stocks Stock Screener Stock Exchanges By Country Comparison Tool Earnings Calendar Earnings Calls New By Industry Stock Lists Top Stocks Corporate",
+   "dollar_samples": [
+    "$1.86",
+    "$1.94",
+    "$101.76"
+   ],
+   "has_price_word": true,
+   "text_len": 9878
+  }
+ },
+ "sec_AMJB": {
+  "status": 200,
+  "len": 4628256,
+  "secs": 0.05,
+  "summary": {
+   "name": "JPMORGAN CHASE & CO",
+   "tickers": [
+    "JPM",
+    "JPM-PC",
+    "AMJB",
+    "JPM-PD",
+    "JPM-PJ",
+    "JPM-PK",
+    "JPM-PL",
+    "JPM-PM",
+    "VYLD"
+   ],
+   "exchanges": [
+    "NYSE",
+    "NYSE",
+    "NYSE",
+    "NYSE",
+    "NYSE",
+    "NYSE",
+    "NYSE",
+    "NYSE",
+    "NYSE"
+   ],
+   "recent": [
+    [
+     "424B2",
+     "2026-12-15"
+    ],
+    [
+     "424B2",
+     "2026-12-15"
+    ],
+    [
+     "424B2",
+     "2026-12-15"
+    ],
+    [
+     "424B2",
+     "2026-12-15"
+    ],
+    [
+     "424B2",
+     "2026-12-14"
+    ]
+   ],
+   "annual": [
+    [
+     "10-K",
+     "2026-02-13"
+    ]
+   ],
+   "count_recent": 26432
+  }
+ },
+ "sec_FGPR": {
+  "status": 200,
+  "len": 167192,
+  "secs": 0.15,
+  "summary": {
+   "name": "FERRELLGAS PARTNERS L P",
+   "tickers": [
+    "FGPR"
+   ],
+   "exchanges": [
+    "OTC"
+   ],
+   "recent": [
+    [
+     "10-Q",
+     "2026-12-11"
+    ],
+    [
+     "8-K",
+     "2026-12-11"
+    ],
+    [
+     "8-K",
+     "2026-12-09"
+    ],
+    [
+     "8-K",
+     "2026-11-02"
+    ],
+    [
+     "4",
+     "2026-09-25"
+    ]
+   ],
+   "annual": [
+    [
+     "10-K",
+     "2026-09-25"
+    ],
+    [
+     "10-K",
+     "2025-10-15"
+    ],
+    [
+     "10-K",
+     "2024-09-27"
+    ]
+   ],
+   "count_recent": 1000
+  }
+ },
+ "sec_CORE": {
+  "status": 200,
+  "len": 2207,
+  "secs": 0.07,
+  "summary": {
+   "name": "Core Specialty Insurance Holdings, Inc.",
+   "tickers": [],
+   "exchanges": [],
+   "recent": [
+    [
+     "S-1",
+     "2026-11-16"
+    ],
+    [
+     "DRS/A",
+     "2026-10-16"
+    ],
+    [
+     "DRS/A",
+     "2026-08-10"
+    ],
+    [
+     "DRS",
+     "2026-06-23"
+    ],
+    [
+     "D/A",
+     "2021-03-17"
+    ]
+   ],
+   "annual": [],
+   "count_recent": 6
+  }
+ },
+ "sec_SGST": {
+  "status": 200,
+  "len": 30844,
+  "secs": 0.22,
+  "summary": {
+   "name": "Strategic Storage Trust VI, Inc.",
+   "tickers": [
+    "SGST"
+   ],
+   "exchanges": [
+    "OTC"
+   ],
+   "recent": [
+    [
+     "8-K",
+     "2026-12-09"
+    ],
+    [
+     "D/A",
+     "2026-12-03"
+    ],
+    [
+     "8-K",
+     "2026-11-19"
+    ],
+    [
+     "10-Q",
+     "2026-11-10"
+    ],
+    [
+     "8-K",
+     "2026-11-02"
+    ]
+   ],
+   "annual": [
+    [
+     "10-K",
+     "2026-03-24"
+    ],
+    [
+     "10-K",
+     "2025-03-31"
+    ],
+    [
+     "10-K",
+     "2024-03-29"
+    ]
+   ],
+   "count_recent": 175
+  }
+ },
+ "sec_QFNHF": {
+  "status": 200,
+  "len": 44865,
+  "secs": 0.03,
+  "summary": {
+   "name": "Qfin Holdings, Inc.",
+   "tickers": [
+    "QFIN",
+    "QFNHF"
+   ],
+   "exchanges": [
+    "Nasdaq",
+    "OTC"
+   ],
+   "recent": [
+    [
+     "6-K",
+     "2026-11-24"
+    ],
+    [
+     "6-K",
+     "2026-11-12"
+    ],
+    [
+     "SCHEDULE 13G",
+     "2026-11-09"
+    ],
+    [
+     "4",
+     "2026-09-29"
+    ],
+    [
+     "144",
+     "2026-09-28"
+    ]
+   ],
+   "annual": [
+    [
+     "20-F",
+     "2026-04-27"
+    ],
+    [
+     "20-F",
+     "2025-03-25"
+    ],
+    [
+     "20-F",
+     "2024-04-26"
+    ]
+   ],
+   "count_recent": 269
+  }
+ },
+ "sec_ZHIHF": {
+  "status": 200,
+  "len": 56056,
+  "secs": 0.19,
+  "summary": {
+   "name": "Zhihu Inc.",
+   "tickers": [
+    "ZH",
+    "ZHIHF"
+   ],
+   "exchanges": [
+    "NYSE",
+    "OTC"
+   ],
+   "recent": [
+    [
+     "6-K",
+     "2026-12-14"
+    ],
+    [
+     "6-K",
+     "2026-12-07"
+    ],
+    [
+     "6-K",
+     "2026-11-25"
+    ],
+    [
+     "6-K",
+     "2026-11-23"
+    ],
+    [
+     "6-K",
+     "2026-11-16"
+    ]
+   ],
+   "annual": [
+    [
+     "20-F",
+     "2026-04-17"
+    ],
+    [
+     "20-F",
+     "2025-04-15"
+    ],
+    [
+     "20-F",
+     "2024-04-26"
+    ]
+   ],
+   "count_recent": 329
+  }
+ },
+ "sec_PMVC": {
+  "status": 200,
+  "len": 17496,
+  "secs": 0.2,
+  "summary": {
+   "name": "PMV Consumer Acquisition Corp.",
+   "tickers": [
+    "PMVC",
+    "PMVCW"
+   ],
+   "exchanges": [
+    "OTC",
+    "OTC"
+   ],
+   "recent": [
+    [
+     "10-Q",
+     "2026-11-12"
+    ],
+    [
+     "10-Q",
+     "2026-08-14"
+    ],
+    [
+     "10-Q",
+     "2026-05-14"
+    ],
+    [
+     "10-K",
+     "2026-03-30"
+    ],
+    [
+     "10-Q",
+     "2025-11-07"
+    ]
+   ],
+   "annual": [
+    [
+     "10-K",
+     "2026-03-30"
+    ],
+    [
+     "10-K",
+     "2025-03-27"
+    ],
+    [
+     "10-K",
+     "2024-03-28"
+    ]
+   ],
+   "count_recent": 92
+  }
+ },
+ "sec_ROSS": {
+  "status": 200,
+  "len": 23123,
+  "secs": 0.12,
+  "summary": {
+   "name": "BPGC Acquisition Corp.",
+   "tickers": [
+    "ROSS"
+   ],
+   "exchanges": [
+    null
+   ],
+   "recent": [
+    [
+     "8-K",
+     "2026-09-18"
+    ],
+    [
+     "10-Q",
+     "2026-09-14"
+    ],
+    [
+     "DEF 14A",
+     "2026-08-17"
+    ],
+    [
+     "NT 10-Q",
+     "2026-08-17"
+    ],
+    [
+     "PRE 14A",
+     "2026-08-07"
+    ]
+   ],
+   "annual": [
+    [
+     "10-K",
+     "2026-03-31"
+    ],
+    [
+     "10-K",
+     "2025-11-28"
+    ],
+    [
+     "10-K",
+     "2023-04-06"
+    ]
+   ],
+   "count_recent": 130
+  }
+ },
+ "yahoo_AMJB": {
+  "status": 200,
+  "len": 1740,
+  "secs": 0.07,
+  "summary": {
+   "symbol": "AMJB",
+   "exchangeName": "PCX",
+   "fullExchangeName": "NYSEArca",
+   "instrumentType": "ETF",
+   "regularMarketPrice": 32.29
+  }
+ },
+ "yahoo_FGPR": {
+  "status": 200,
+  "len": 1610,
+  "secs": 0.06,
+  "summary": {
+   "symbol": "FGPR",
+   "exchangeName": "OID",
+   "fullExchangeName": "OTC Markets OTCID",
+   "instrumentType": "EQUITY",
+   "regularMarketPrice": 15.71
+  }
+ }
+}

@@ -79,7 +79,7 @@ ALLOWED_COLUMNS: dict[str, tuple[str, str]] = {
     "Moat Pillars (/5)": ("num", "moat checks passed, out of 5"),
     "F-Score (0-9)": ("num", "Piotroski's nine checks"),
     "Altman Z": ("num", "bankruptcy test; above 3 is safe"),
-    "Ohlson O": ("num", "bankruptcy test; below -3 is safe"),
+    "Ohlson O": ("num", "bankruptcy test; below -3.2 is safe"),
     "Beneish M-Score": ("num", "earnings-manipulation test; below -2.2 is clean"),
     "ROE %": ("num", "return on equity, in percent"),
     "ROIC Spread %": ("num", "return above the cost of money, in percent"),

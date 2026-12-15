@@ -71,15 +71,40 @@ than the saved one wins.
 
 ## What is already saved
 
+Checked live on 2026-12-15. All keys below are saved as project secrets; the
+value is never written to a file or shown.
+
 | Secret | State | Used for |
 |---|---|---|
-| `TIINGO_API_KEY` | saved | Delisted prices, 396 of 873 names still to fetch |
-| `TWELVEDATA_API_KEY` | saved | Fourth price source |
-| `NASDAQ_DATA_LINK_KEY` | not saved | The 1962-2018 price archive |
-| `KAGGLE_USERNAME`, `KAGGLE_KEY` | **saved 2026-12-15** | The same archive, from the Kaggle copy. The import wrote 603 price files |
+| `TIINGO_API_KEY` | saved, works | Delisted prices; 396 of 873 names still to fetch |
+| `TWELVEDATA_API_KEY` | saved, works | Fourth price source |
+| `MASSIVE_API_KEY` | saved, works | OTC grouped daily; adds little for the missing names |
+| `KAGGLE_USERNAME`, `KAGGLE_KEY` | saved, works | The old price archive; the import wrote 603 price files |
+| `FMP_API_KEY` | **saved, works 2026-12-15** | App analyst panel: quotes, estimates, targets, ratings for listed stocks. Free plan blocks OTC/special symbols (HTTP 402) and the old `/api/v3` endpoints |
+| `ALPHAVANTAGE_API_KEY` | **saved, works 2026-12-15** | App Market Tools: Earnings surprise test. `GLOBAL_QUOTE` gives a price for listed and some OTC names. Limit is 25 calls a day and 5 a minute |
+| `BUSINESSQUANT_API_KEY` | **saved, works 2026-12-15** | App analyst panel. Free plan returns only an AAPL preview; other tickers answer `plan_required` |
+| `TAVILY_API_KEY` | saved, new key works 2026-12-15 | App single-stock missing-data research. Tavily reports 1 of 1,000 credits used; the local count is reset to 1 |
+| `GEMINI_API_KEY` | saved, works 2026-12-15 | Used on 2026-12-15 for a one-time research brainstorm (model `gemini-3.1-flash-lite`; the older `gemini-2.5-flash` name now answers 404). The app and jobs do not call Gemini, and no score uses it |
+| `NASDAQ_DATA_LINK_KEY` | not saved | The 1962-2018 price archive. Not needed: the Kaggle copy already wrote 603 price files |
 
 No other key is needed to finish the free work. The SEC needs no account; it
 only asks for a name and an email in the request header, which the tools send.
+
+For the hosted Streamlit app, save the keys it should use in **Streamlit Cloud
+Secrets** with the same names: `FMP_API_KEY`, `ALPHAVANTAGE_API_KEY`,
+`BUSINESSQUANT_API_KEY`, `TAVILY_API_KEY` and `TIINGO_API_KEY`. Project secrets
+reach my commands here, but they do not reach the Streamlit Cloud app by
+themselves.
+
+### What the new keys can and cannot do for the 72 missing names
+
+- **FMP free plan:** listed symbols work (AAPL, MSFT), but OTC/special symbols
+  such as ROSS answer HTTP 402. It does not close the 72-name gap.
+- **Alpha Vantage free plan:** a quote works for ROSS (a missing name), but the
+  free daily history is short (100 bars) and the limit is 25 calls a day. It
+  cannot supply the 3-year history the audit needs.
+- **Business Quant free plan:** AAPL only.
+- **Gemini:** works for model listing. One research prompt was run on 2026-12-15; the app has no call to it and no score uses it.
 
 ## What a key cannot buy
 

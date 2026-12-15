@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-15 09:27. 61 pass, 3 warn, 0 fail.
+Run 2026-12-15 16:26. 61 pass, 3 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -16,9 +16,9 @@ Run 2026-12-15 09:27. 61 pass, 3 warn, 0 fail.
 | prices x2 | PASS | largest total gap DHR +576.7 pts over 203 months, but its worst single year is 62.7 pts: the gap builds from dividends or a spin-off, not from one broken year |
 | prices x2 | PASS | monthly returns match on 179 names: worst correlation 0.992; 3 month(s) skipped on 3 name(s) for a one-day gap over 20%, which is a spin-off or a special dividend: DELL, DHR, XRX |
 | prices x3 | PASS | Nasdaq close against Tiingo adjusted close: 152 names; HON is the only one under 0.99 (0.880) and the gap is one month, 2026-06 43 pts, its spin-off; the other 149 agree at 0.99 or better |
-| short | PASS | 1,839,379 reports, 0 duplicate (ticker, date) rows, 29613 tickers |
-| short | PASS | reports per year: 2017:1, 2018:22, 2019:24, 2020:24, 2021:22, 2022:23, 2023:24, 2024:22, 2025:24, 2026:21 (the first year, 2017, holds one report because the test starts in Dec 2017) |
-| short | PASS | 324,180 rows hold 999.99, FINRA's no-volume placeholder; the one report that ranks days to cover drops them first, so the real range is 1.00 to 998.98 |
+| short | PASS | 1,849,900 reports, 0 duplicate (ticker, date) rows, 29700 tickers |
+| short | PASS | reports per year: 2017:1, 2018:22, 2019:24, 2020:24, 2021:22, 2022:23, 2023:24, 2024:22, 2025:24, 2026:22 (the first year, 2017, holds one report because the test starts in Dec 2017) |
+| short | PASS | 326,011 rows hold 999.99, FINRA's no-volume placeholder; the one report that ranks days to cover drops them first, so the real range is 1.00 to 998.98 |
 | insider | PASS | 320,250 rows, 0 duplicate (ticker, month), 13204 tickers, 2006-01 to 2026-09 |
 | insider | PASS | 0 negative dollar amounts |
 | insider | PASS | quarters marked done: 67, last 2026q3 |
@@ -42,13 +42,13 @@ Run 2026-12-15 09:27. 61 pass, 3 warn, 0 fail.
 | panel | PASS | every signal is filled on at least half the rows |
 | panel | PASS | dates 2010-07-01 to 2025-07-01, 0 unreadable or in the future |
 | panel | PASS | 79 sampled forward returns recomputed from the price files, 0 differ |
-| sec | PASS | 1286 cached filings, 3 of the first 5 parsed a balance sheet |
+| sec | PASS | 1802 cached filings, 3 of the first 5 parsed a balance sheet |
 | app | PASS | filing metrics on 3 cached names: altman_z 3/3, ohlson_o 3/3, gp_assets_pct 3/3 |
 | weights | PASS | 14 signals, and one frozen four-signal mix the same in 3 files |
-| sources | PASS | 1472 Yahoo names, 1286 SEC files, 6840 panel rows; thin signals: facts_source, shares_basis |
+| sources | PASS | 1472 Yahoo names, 1802 SEC files, 6840 panel rows; thin signals: facts_source, shares_basis |
 | scans | PASS | 2 scans, all readable, row counts match |
 | scan cols | PASS | 2026-12-15_034413_slot1.csv.gz holds all 4 frozen columns |
-| whole market | PASS | 6,496 names audited of 6,609 in the wide list (98%), one row a ticker, all 16 test columns in 0/1/2, score in 0-100 |
+| whole market | PASS | 6,537 names audited of 6,609 in the wide list (99%), one row a ticker, all 16 test columns in 0/1/2, score in 0-100 |
 | fscore | PASS | 3 hand-worked companies: all nine passes each rule, and the ROA and gross-margin traps each cost one point |
 | math | PASS | scoring: scoring_check: PASS |
 | math | PASS | backtest: selftest: 11/11 pass |
@@ -64,7 +64,7 @@ Run 2026-12-15 09:27. 61 pass, 3 warn, 0 fail.
 | math | PASS | price refresh: refresh_small_prices: PASS (row replace, old rows kept, zero and NaN dropped) |
 | math | PASS | tavily budget: tavily_budget --check: PASS (month keys, reset dates, record, cap guard, mark_exhausted, rollover, damaged file, status  |
 | math | PASS | whole market: whole_market --check: PASS (slices, flatten, dedupe merge, status, empty merge keeps old) |
-| page | PASS | cold page and a saved scan both draw; 951 draws, 18 tabs |
+| page | PASS | cold page and a saved scan both draw; 957 draws, 19 tabs |
 | segments | PASS | 13 rules hold on a document built to trap them (double tag, subtotal, bookkeeping member, country code) |
 | figures | PASS | 40 headline numbers match their sources, from 11 files |
 | figures doc | PASS | 40 keys in both the JSON and figures.md |

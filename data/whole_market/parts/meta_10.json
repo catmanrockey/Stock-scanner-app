@@ -2,15 +2,13 @@
   "slice": 10,
   "total": 550,
   "done": 550,
-  "audited": 544,
+  "audited": 546,
   "failed": [
-    "CAPL",
-    "CQP",
     "HGIT",
     "LGSP",
     "PRXA",
     "TEGO"
   ],
   "finished": true,
-  "saved_utc": "2026-12-15T05:04:14Z"
+  "saved_utc": "2026-12-15T16:15:44Z"
 }

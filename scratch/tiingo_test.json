@@ -1,0 +1,270 @@
+{
+ "APLR": {
+  "meta_status": 200,
+  "exists": true,
+  "name": "Amplara Corp",
+  "exchange": "OTCMKTS",
+  "prices_status": 200,
+  "rows": 0
+ },
+ "BSTT": {
+  "meta_status": 200,
+  "exists": true,
+  "name": "Blackstone Real Estate Income Trust Inc - Class I",
+  "exchange": "PINK",
+  "prices_status": 200,
+  "rows": 485
+ },
+ "BYOP": {
+  "meta_status": 200,
+  "exists": true,
+  "name": "KiNRG Inc",
+  "exchange": "NYSE MKT",
+  "prices_status": 200,
+  "rows": 0
+ },
+ "CORE": {
+  "meta_status": 200,
+  "exists": true,
+  "name": "Core-Mark Hldg Co Inc",
+  "exchange": "NASDAQ",
+  "prices_status": 200,
+  "rows": 0
+ },
+ "CPLX": {
+  "meta_status": 404,
+  "exists": false,
+  "name": null,
+  "exchange": null
+ },
+ "CPTKW": {
+  "meta_status": 200,
+  "exists": true,
+  "name": "Crown PropTech Acquisitions - Warrants (11/03/2027)",
+  "exchange": "OTCMKTS",
+  "prices_status": 200,
+  "rows": 432
+ },
+ "CWLXF": {
+  "meta_status": 404,
+  "exists": false,
+  "name": null,
+  "exchange": null
+ },
+ "FFLY": {
+  "meta_status": 200,
+  "exists": true,
+  "name": "FireFly Robotics Inc",
+  "exchange": "NASDAQ",
+  "prices_status": 200,
+  "rows": 0
+ },
+ "GCGJ": {
+  "meta_status": 200,
+  "exists": true,
+  "name": "Guochun International Inc",
+  "exchange": "OTCMKTS",
+  "prices_status": 200,
+  "rows": 345
+ },
+ "GLEI": {
+  "meta_status": 200,
+  "exists": true,
+  "name": "Galaxy Enterprises Inc",
+  "exchange": "PINK",
+  "prices_status": 200,
+  "rows": 0
+ },
+ "GOTV": {
+  "meta_status": 404,
+  "exists": false,
+  "name": null,
+  "exchange": null
+ },
+ "GPOD": {
+  "meta_status": 200,
+  "exists": true,
+  "name": "GPODS Inc",
+  "exchange": "OTCMKTS",
+  "prices_status": 200,
+  "rows": 0
+ },
+ "HAMVF": {
+  "meta_status": 200,
+  "exists": true,
+  "name": "Hamco Ventures Ltd",
+  "exchange": "OTCMKTS",
+  "prices_status": 200,
+  "rows": 0
+ },
+ "HGIT": {
+  "meta_status": 200,
+  "exists": true,
+  "name": "null",
+  "exchange": "PINK",
+  "prices_status": 200,
+  "rows": 163
+ },
+ "ILXP": {
+  "meta_status": 404,
+  "exists": false,
+  "name": null,
+  "exchange": null
+ },
+ "KBGHF": {
+  "meta_status": 200,
+  "exists": true,
+  "name": "KB Global Holdings Ltd",
+  "exchange": "OTCMKTS",
+  "prices_status": 200,
+  "rows": 0
+ },
+ "KNIH": {
+  "meta_status": 200,
+  "exists": true,
+  "name": "Kioni Holdings Ltd",
+  "exchange": "OTCMKTS",
+  "prices_status": 200,
+  "rows": 0
+ },
+ "LGSP": {
+  "meta_status": 404,
+  "exists": false,
+  "name": null,
+  "exchange": null
+ },
+ "LLPS": {
+  "meta_status": 404,
+  "exists": false,
+  "name": null,
+  "exchange": null
+ },
+ "MRCL": {
+  "meta_status": 404,
+  "exists": false,
+  "name": null,
+  "exchange": null
+ },
+ "NYO": {
+  "meta_status": 404,
+  "exists": false,
+  "name": null,
+  "exchange": null
+ },
+ "ODRS": {
+  "meta_status": 200,
+  "exists": true,
+  "name": "Outdoor Specialty Prods Inc",
+  "exchange": "PINK",
+  "prices_status": 200,
+  "rows": 0
+ },
+ "PGIM": {
+  "meta_status": 404,
+  "exists": false,
+  "name": null,
+  "exchange": null
+ },
+ "PRXA": {
+  "meta_status": 404,
+  "exists": false,
+  "name": null,
+  "exchange": null
+ },
+ "PVIT": {
+  "meta_status": 404,
+  "exists": false,
+  "name": null,
+  "exchange": null
+ },
+ "RMGL": {
+  "meta_status": 404,
+  "exists": false,
+  "name": null,
+  "exchange": null
+ },
+ "ROSS": {
+  "meta_status": 200,
+  "exists": true,
+  "name": "Ross Acquisition Corp II - Class A",
+  "exchange": "NYSE",
+  "prices_status": 200,
+  "rows": 485
+ },
+ "RWDMU": {
+  "meta_status": 404,
+  "exists": false,
+  "name": null,
+  "exchange": null
+ },
+ "SCVE": {
+  "meta_status": 200,
+  "exists": true,
+  "name": "Sound Cave Technology Inc",
+  "exchange": "OTCMKTS",
+  "prices_status": 200,
+  "rows": 0
+ },
+ "SEQC": {
+  "meta_status": 404,
+  "exists": false,
+  "name": null,
+  "exchange": null
+ },
+ "SGST": {
+  "meta_status": 404,
+  "exists": false,
+  "name": null,
+  "exchange": null
+ },
+ "SKG": {
+  "meta_status": 404,
+  "exists": false,
+  "name": null,
+  "exchange": null
+ },
+ "TEGO": {
+  "meta_status": 200,
+  "exists": true,
+  "name": "TEG Overseas Inc",
+  "exchange": "PINK",
+  "prices_status": 200,
+  "rows": 42
+ },
+ "TPTI": {
+  "meta_status": 429,
+  "exists": false,
+  "name": null,
+  "exchange": null
+ },
+ "TVCN": {
+  "meta_status": 429,
+  "exists": false,
+  "name": null,
+  "exchange": null
+ },
+ "WNHK": {
+  "meta_status": 429,
+  "exists": false,
+  "name": null,
+  "exchange": null
+ },
+ "XAEIU": {
+  "meta_status": 429,
+  "exists": false,
+  "name": null,
+  "exchange": null
+ },
+ "YTFD": {
+  "meta_status": 429,
+  "exists": false,
+  "name": null,
+  "exchange": null
+ },
+ "ZARE": {
+  "meta_status": 429,
+  "exists": false,
+  "name": null,
+  "exchange": null
+ }
+}

@@ -1,0 +1,1846 @@
+{
+ "multi": {
+  "old_count": 5489,
+  "old_max_passed": 16,
+  "old_ge13": 272,
+  "old_ge14": 98,
+  "old_top15": [
+   {
+    "rank": 1,
+    "Ticker": "URBN",
+    "Composite Score": 85.7,
+    "_passed": 16,
+    "_scored": 16,
+    "is_partner": false
+   },
+   {
+    "rank": 2,
+    "Ticker": "CRCT",
+    "Composite Score": 93.6,
+    "_passed": 15,
+    "_scored": 16,
+    "is_partner": false
+   },
+   {
+    "rank": 3,
+    "Ticker": "AFG",
+    "Composite Score": 87.4,
+    "_passed": 15,
+    "_scored": 15,
+    "is_partner": false
+   },
+   {
+    "rank": 4,
+    "Ticker": "GIC",
+    "Composite Score": 86.8,
+    "_passed": 15,
+    "_scored": 16,
+    "is_partner": false
+   },
+   {
+    "rank": 5,
+    "Ticker": "BBY",
+    "Composite Score": 84.5,
+    "_passed": 15,
+    "_scored": 16,
+    "is_partner": false
+   },
+   {
+    "rank": 6,
+    "Ticker": "MSFT",
+    "Composite Score": 84.0,
+    "_passed": 15,
+    "_scored": 16,
+    "is_partner": false
+   },
+   {
+    "rank": 7,
+    "Ticker": "WEYS",
+    "Composite Score": 83.0,
+    "_passed": 15,
+    "_scored": 16,
+    "is_partner": false
+   },
+   {
+    "rank": 8,
+    "Ticker": "CF",
+    "Composite Score": 82.7,
+    "_passed": 15,
+    "_scored": 16,
+    "is_partner": false
+   },
+   {
+    "rank": 9,
+    "Ticker": "SIG",
+    "Composite Score": 82.6,
+    "_passed": 15,
+    "_scored": 15,
+    "is_partner": false
+   },
+   {
+    "rank": 10,
+    "Ticker": "GNE",
+    "Composite Score": 82.2,
+    "_passed": 15,
+    "_scored": 16,
+    "is_partner": false
+   },
+   {
+    "rank": 11,
+    "Ticker": "SBH",
+    "Composite Score": 81.6,
+    "_passed": 15,
+    "_scored": 16,
+    "is_partner": false
+   },
+   {
+    "rank": 12,
+    "Ticker": "EOG",
+    "Composite Score": 81.2,
+    "_passed": 15,
+    "_scored": 15,
+    "is_partner": false
+   },
+   {
+    "rank": 13,
+    "Ticker": "EME",
+    "Composite Score": 79.4,
+    "_passed": 15,
+    "_scored": 16,
+    "is_partner": false
+   },
+   {
+    "rank": 14,
+    "Ticker": "EZPW",
+    "Composite Score": 78.9,
+    "_passed": 15,
+    "_scored": 15,
+    "is_partner": false
+   },
+   {
+    "rank": 15,
+    "Ticker": "GRMN",
+    "Composite Score": 78.1,
+    "_passed": 15,
+    "_scored": 16,
+    "is_partner": false
+   }
+  ],
+  "combined_count": 5529,
+  "partner_rows": 40,
+  "partner_in_top": {
+   "10": 0,
+   "25": 0,
+   "50": 1,
+   "100": 2,
+   "200": 3
+  },
+  "partners": [
+   {
+    "rank": 50,
+    "Ticker": "WLKP",
+    "_passed": 14,
+    "_scored": 14,
+    "Composite Score": 77.5
+   },
+   {
+    "rank": 56,
+    "Ticker": "ARLP",
+    "_passed": 14,
+    "_scored": 14,
+    "Composite Score": 75.7
+   },
+   {
+    "rank": 161,
+    "Ticker": "SUN",
+    "_passed": 13,
+    "_scored": 14,
+    "Composite Score": 70.1
+   },
+   {
+    "rank": 364,
+    "Ticker": "GLP",
+    "_passed": 12,
+    "_scored": 14,
+    "Composite Score": 63.2
+   },
+   {
+    "rank": 383,
+    "Ticker": "ET",
+    "_passed": 12,
+    "_scored": 15,
+    "Composite Score": 62.1
+   },
+   {
+    "rank": 487,
+    "Ticker": "MPLX",
+    "_passed": 12,
+    "_scored": 15,
+    "Composite Score": 40.4
+   },
+   {
+    "rank": 581,
+    "Ticker": "NRP",
+    "_passed": 11,
+    "_scored": 14,
+    "Composite Score": 63.6
+   },
+   {
+    "rank": 835,
+    "Ticker": "SGU",
+    "_passed": 10,
+    "_scored": 11,
+    "Composite Score": 65.6
+   },
+   {
+    "rank": 848,
+    "Ticker": "UAN",
+    "_passed": 10,
+    "_scored": 12,
+    "Composite Score": 63.3
+   },
+   {
+    "rank": 850,
+    "Ticker": "NMM",
+    "_passed": 10,
+    "_scored": 12,
+    "Composite Score": 63.2
+   },
+   {
+    "rank": 923,
+    "Ticker": "WES",
+    "_passed": 10,
+    "_scored": 14,
+    "Composite Score": 56.9
+   },
+   {
+    "rank": 953,
+    "Ticker": "BSM",
+    "_passed": 10,
+    "_scored": 14,
+    "Composite Score": 54.8
+   },
+   {
+    "rank": 1166,
+    "Ticker": "USAC",
+    "_passed": 10,
+    "_scored": 14,
+    "Composite Score": 33.3
+   },
+   {
+    "rank": 1206,
+    "Ticker": "DMLP",
+    "_passed": 9,
+    "_scored": 10,
+    "Composite Score": 76.3
+   },
+   {
+    "rank": 1272,
+    "Ticker": "ET-PI",
+    "_passed": 9,
+    "_scored": 11,
+    "Composite Score": 54.0
+   },
+   {
+    "rank": 1291,
+    "Ticker": "CQP",
+    "_passed": 9,
+    "_scored": 13,
+    "Composite Score": 51.2
+   },
+   {
+    "rank": 1305,
+    "Ticker": "HESM",
+    "_passed": 9,
+    "_scored": 14,
+    "Composite Score": 50.0
+   },
+   {
+    "rank": 1776,
+    "Ticker": "SPH",
+    "_passed": 8,
+    "_scored": 11,
+    "Composite Score": 42.6
+   },
+   {
+    "rank": 1778,
+    "Ticker": "DLNG",
+    "_passed": 8,
+    "_scored": 14,
+    "Composite Score": 42.4
+   },
+   {
+    "rank": 1830,
+    "Ticker": "CAPL",
+    "_passed": 8,
+    "_scored": 11,
+    "Composite Score": 37.7
+   },
+   {
+    "rank": 1891,
+    "Ticker": "DKL",
+    "_passed": 8,
+    "_scored": 14,
+    "Composite Score": 33.6
+   },
+   {
+    "rank": 2039,
+    "Ticker": "AB",
+    "_passed": 7,
+    "_scored": 10,
+    "Composite Score": 65.5
+   },
+   {
+    "rank": 2066,
+    "Ticker": "PAGP",
+    "_passed": 7,
+    "_scored": 11,
+    "Composite Score": 49.4
+   },
+   {
+    "rank": 2085,
+    "Ticker": "VPRB",
+    "_passed": 7,
+    "_scored": 10,
+    "Composite Score": 45.4
+   },
+   {
+    "rank": 2139,
+    "Ticker": "FGPR",
+    "_passed": 7,
+    "_scored": 8,
+    "Composite Score": 37.7
+   },
+   {
+    "rank": 2212,
+    "Ticker": "MNR",
+    "_passed": 7,
+    "_scored": 12,
+    "Composite Score": 32.2
+   },
+   {
+    "rank": 2321,
+    "Ticker": "GEL",
+    "_passed": 7,
+    "_scored": 13,
+    "Composite Score": 26.9
+   },
+   {
+    "rank": 2584,
+    "Ticker": "NGL",
+    "_passed": 6,
+    "_scored": 9,
+    "Composite Score": 30.8
+   },
+   {
+    "rank": 2585,
+    "Ticker": "NGL-PB",
+    "_passed": 6,
+    "_scored": 9,
+    "Composite Score": 30.8
+   },
+   {
+    "rank": 2586,
+    "Ticker": "NGL-PC",
+    "_passed": 6,
+    "_scored": 9,
+    "Composite Score": 30.8
+   },
+   {
+    "rank": 2770,
+    "Ticker": "ESBA",
+    "_passed": 6,
+    "_scored": 10,
+    "Composite Score": 22.6
+   },
+   {
+    "rank": 2771,
+    "Ticker": "FISK",
+    "_passed": 6,
+    "_scored": 10,
+    "Composite Score": 22.6
+   },
+   {
+    "rank": 2772,
+    "Ticker": "OGCP",
+    "_passed": 6,
+    "_scored": 10,
+    "Composite Score": 22.6
+   },
+   {
+    "rank": 2878,
+    "Ticker": "DLNG-PA",
+    "_passed": 5,
+    "_scored": 7,
+    "Composite Score": 43.0
+   },
+   {
+    "rank": 2999,
+    "Ticker": "MMLP",
+    "_passed": 5,
+    "_scored": 8,
+    "Composite Score": 27.9
+   },
+   {
+    "rank": 3024,
+    "Ticker": "TXO",
+    "_passed": 5,
+    "_scored": 9,
+    "Composite Score": 26.3
+   },
+   {
+    "rank": 3179,
+    "Ticker": "XIFR",
+    "_passed": 5,
+    "_scored": 12,
+    "Composite Score": 21.5
+   },
+   {
+    "rank": 3761,
+    "Ticker": "KNOP",
+    "_passed": 4,
+    "_scored": 12,
+    "Composite Score": 17.0
+   },
+   {
+    "rank": 3898,
+    "Ticker": "AMJB",
+    "_passed": 3,
+    "_scored": 4,
+    "Composite Score": 56.4
+   },
+   {
+    "rank": 4665,
+    "Ticker": "UGA",
+    "_passed": 2,
+    "_scored": 2,
+    "Composite Score": 75.0
+   }
+  ]
+ },
+ "per_test": {
+  "Buffett Moat": {
+   "old_passed": 1260,
+   "new_passed": 23,
+   "old_scored": 5448,
+   "new_scored": 35,
+   "partner_in_top25": 0,
+   "partner_in_top100": 3,
+   "first_partner_rank": 50,
+   "top10": [
+    {
+     "Ticker": "CRCT",
+     "Test Pts": 2.0,
+     "Composite Score": 93.6,
+     "is_partner": false
+    },
+    {
+     "Ticker": "UVE",
+     "Test Pts": 2.0,
+     "Composite Score": 92.9,
+     "is_partner": false
+    },
+    {
+     "Ticker": "AII",
+     "Test Pts": 2.0,
+     "Composite Score": 90.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "BUKS",
+     "Test Pts": 2.0,
+     "Composite Score": 89.5,
+     "is_partner": false
+    },
+    {
+     "Ticker": "IBEX",
+     "Test Pts": 2.0,
+     "Composite Score": 89.1,
+     "is_partner": false
+    },
+    {
+     "Ticker": "SLDE",
+     "Test Pts": 2.0,
+     "Composite Score": 87.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "AFG",
+     "Test Pts": 2.0,
+     "Composite Score": 87.4,
+     "is_partner": false
+    },
+    {
+     "Ticker": "ITRN",
+     "Test Pts": 2.0,
+     "Composite Score": 87.2,
+     "is_partner": false
+    },
+    {
+     "Ticker": "GIC",
+     "Test Pts": 2.0,
+     "Composite Score": 86.8,
+     "is_partner": false
+    },
+    {
+     "Ticker": "GSL",
+     "Test Pts": 2.0,
+     "Composite Score": 86.0,
+     "is_partner": false
+    }
+   ],
+   "partner_top100_tickers": [
+    "WLKP",
+    "DMLP",
+    "ARLP"
+   ]
+  },
+  "GARP": {
+   "old_passed": 1032,
+   "new_passed": 9,
+   "old_scored": 2337,
+   "new_scored": 21,
+   "partner_in_top25": 0,
+   "partner_in_top100": 2,
+   "first_partner_rank": 58,
+   "top10": [
+    {
+     "Ticker": "CRCT",
+     "Test Pts": 2.0,
+     "Composite Score": 93.6,
+     "is_partner": false
+    },
+    {
+     "Ticker": "UVE",
+     "Test Pts": 2.0,
+     "Composite Score": 92.9,
+     "is_partner": false
+    },
+    {
+     "Ticker": "AII",
+     "Test Pts": 2.0,
+     "Composite Score": 90.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "BUKS",
+     "Test Pts": 2.0,
+     "Composite Score": 89.5,
+     "is_partner": false
+    },
+    {
+     "Ticker": "IBEX",
+     "Test Pts": 2.0,
+     "Composite Score": 89.1,
+     "is_partner": false
+    },
+    {
+     "Ticker": "SLDE",
+     "Test Pts": 2.0,
+     "Composite Score": 87.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "AFG",
+     "Test Pts": 2.0,
+     "Composite Score": 87.4,
+     "is_partner": false
+    },
+    {
+     "Ticker": "ITRN",
+     "Test Pts": 2.0,
+     "Composite Score": 87.2,
+     "is_partner": false
+    },
+    {
+     "Ticker": "GIC",
+     "Test Pts": 2.0,
+     "Composite Score": 86.8,
+     "is_partner": false
+    },
+    {
+     "Ticker": "URBN",
+     "Test Pts": 2.0,
+     "Composite Score": 85.7,
+     "is_partner": false
+    }
+   ],
+   "partner_top100_tickers": [
+    "DMLP",
+    "ARLP"
+   ]
+  },
+  "Piotroski": {
+   "old_passed": 3446,
+   "new_passed": 33,
+   "old_scored": 5619,
+   "new_scored": 37,
+   "partner_in_top25": 0,
+   "partner_in_top100": 0,
+   "first_partner_rank": 138,
+   "top10": [
+    {
+     "Ticker": "CRCT",
+     "Test Pts": 2.0,
+     "Composite Score": 93.6,
+     "is_partner": false
+    },
+    {
+     "Ticker": "UVE",
+     "Test Pts": 2.0,
+     "Composite Score": 92.9,
+     "is_partner": false
+    },
+    {
+     "Ticker": "BUKS",
+     "Test Pts": 2.0,
+     "Composite Score": 89.5,
+     "is_partner": false
+    },
+    {
+     "Ticker": "IBEX",
+     "Test Pts": 2.0,
+     "Composite Score": 89.1,
+     "is_partner": false
+    },
+    {
+     "Ticker": "HRB",
+     "Test Pts": 2.0,
+     "Composite Score": 87.2,
+     "is_partner": false
+    },
+    {
+     "Ticker": "GIC",
+     "Test Pts": 2.0,
+     "Composite Score": 86.8,
+     "is_partner": false
+    },
+    {
+     "Ticker": "URBN",
+     "Test Pts": 2.0,
+     "Composite Score": 85.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "HIG",
+     "Test Pts": 2.0,
+     "Composite Score": 85.3,
+     "is_partner": false
+    },
+    {
+     "Ticker": "MYRG",
+     "Test Pts": 2.0,
+     "Composite Score": 84.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "BBY",
+     "Test Pts": 2.0,
+     "Composite Score": 84.5,
+     "is_partner": false
+    }
+   ],
+   "partner_top100_tickers": []
+  },
+  "Quant Factor": {
+   "old_passed": 876,
+   "new_passed": 17,
+   "old_scored": 2598,
+   "new_scored": 24,
+   "partner_in_top25": 0,
+   "partner_in_top100": 3,
+   "first_partner_rank": 45,
+   "top10": [
+    {
+     "Ticker": "UVE",
+     "Test Pts": 2.0,
+     "Composite Score": 92.9,
+     "is_partner": false
+    },
+    {
+     "Ticker": "AII",
+     "Test Pts": 2.0,
+     "Composite Score": 90.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "BUKS",
+     "Test Pts": 2.0,
+     "Composite Score": 89.5,
+     "is_partner": false
+    },
+    {
+     "Ticker": "IBEX",
+     "Test Pts": 2.0,
+     "Composite Score": 89.1,
+     "is_partner": false
+    },
+    {
+     "Ticker": "SLDE",
+     "Test Pts": 2.0,
+     "Composite Score": 87.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "AFG",
+     "Test Pts": 2.0,
+     "Composite Score": 87.4,
+     "is_partner": false
+    },
+    {
+     "Ticker": "HRB",
+     "Test Pts": 2.0,
+     "Composite Score": 87.2,
+     "is_partner": false
+    },
+    {
+     "Ticker": "ITRN",
+     "Test Pts": 2.0,
+     "Composite Score": 87.2,
+     "is_partner": false
+    },
+    {
+     "Ticker": "GIC",
+     "Test Pts": 2.0,
+     "Composite Score": 86.8,
+     "is_partner": false
+    },
+    {
+     "Ticker": "GSL",
+     "Test Pts": 2.0,
+     "Composite Score": 86.0,
+     "is_partner": false
+    }
+   ],
+   "partner_top100_tickers": [
+    "WLKP",
+    "DMLP",
+    "SUN"
+   ]
+  },
+  "Ben Graham": {
+   "old_passed": 1179,
+   "new_passed": 8,
+   "old_scored": 2786,
+   "new_scored": 24,
+   "partner_in_top25": 1,
+   "partner_in_top100": 2,
+   "first_partner_rank": 24,
+   "top10": [
+    {
+     "Ticker": "SLDE",
+     "Test Pts": 2.0,
+     "Composite Score": 87.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "GSL",
+     "Test Pts": 2.0,
+     "Composite Score": 86.0,
+     "is_partner": false
+    },
+    {
+     "Ticker": "URBN",
+     "Test Pts": 2.0,
+     "Composite Score": 85.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "HIG",
+     "Test Pts": 2.0,
+     "Composite Score": 85.3,
+     "is_partner": false
+    },
+    {
+     "Ticker": "FLXS",
+     "Test Pts": 2.0,
+     "Composite Score": 83.9,
+     "is_partner": false
+    },
+    {
+     "Ticker": "TK",
+     "Test Pts": 2.0,
+     "Composite Score": 83.6,
+     "is_partner": false
+    },
+    {
+     "Ticker": "WEYS",
+     "Test Pts": 2.0,
+     "Composite Score": 83.0,
+     "is_partner": false
+    },
+    {
+     "Ticker": "CF",
+     "Test Pts": 2.0,
+     "Composite Score": 82.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "LRN",
+     "Test Pts": 2.0,
+     "Composite Score": 82.1,
+     "is_partner": false
+    },
+    {
+     "Ticker": "CPF",
+     "Test Pts": 2.0,
+     "Composite Score": 82.1,
+     "is_partner": false
+    }
+   ],
+   "partner_top100_tickers": [
+    "WLKP",
+    "AB"
+   ]
+  },
+  "CAN SLIM": {
+   "old_passed": 1826,
+   "new_passed": 12,
+   "old_scored": 2774,
+   "new_scored": 25,
+   "partner_in_top25": 0,
+   "partner_in_top100": 0,
+   "first_partner_rank": 104,
+   "top10": [
+    {
+     "Ticker": "CRCT",
+     "Test Pts": 2.0,
+     "Composite Score": 93.6,
+     "is_partner": false
+    },
+    {
+     "Ticker": "UVE",
+     "Test Pts": 2.0,
+     "Composite Score": 92.9,
+     "is_partner": false
+    },
+    {
+     "Ticker": "AII",
+     "Test Pts": 2.0,
+     "Composite Score": 90.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "IBEX",
+     "Test Pts": 2.0,
+     "Composite Score": 89.1,
+     "is_partner": false
+    },
+    {
+     "Ticker": "SLDE",
+     "Test Pts": 2.0,
+     "Composite Score": 87.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "AFG",
+     "Test Pts": 2.0,
+     "Composite Score": 87.4,
+     "is_partner": false
+    },
+    {
+     "Ticker": "GIC",
+     "Test Pts": 2.0,
+     "Composite Score": 86.8,
+     "is_partner": false
+    },
+    {
+     "Ticker": "HIG",
+     "Test Pts": 2.0,
+     "Composite Score": 85.3,
+     "is_partner": false
+    },
+    {
+     "Ticker": "BBY",
+     "Test Pts": 2.0,
+     "Composite Score": 84.5,
+     "is_partner": false
+    },
+    {
+     "Ticker": "EXPD",
+     "Test Pts": 2.0,
+     "Composite Score": 83.7,
+     "is_partner": false
+    }
+   ],
+   "partner_top100_tickers": []
+  },
+  "ROIC Spread": {
+   "old_passed": 1305,
+   "new_passed": 4,
+   "old_scored": 5219,
+   "new_scored": 10,
+   "partner_in_top25": 0,
+   "partner_in_top100": 0,
+   "first_partner_rank": 192,
+   "top10": [
+    {
+     "Ticker": "CRCT",
+     "Test Pts": 2.0,
+     "Composite Score": 93.6,
+     "is_partner": false
+    },
+    {
+     "Ticker": "UVE",
+     "Test Pts": 2.0,
+     "Composite Score": 92.9,
+     "is_partner": false
+    },
+    {
+     "Ticker": "AII",
+     "Test Pts": 2.0,
+     "Composite Score": 90.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "BUKS",
+     "Test Pts": 2.0,
+     "Composite Score": 89.5,
+     "is_partner": false
+    },
+    {
+     "Ticker": "IBEX",
+     "Test Pts": 2.0,
+     "Composite Score": 89.1,
+     "is_partner": false
+    },
+    {
+     "Ticker": "SLDE",
+     "Test Pts": 2.0,
+     "Composite Score": 87.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "AFG",
+     "Test Pts": 2.0,
+     "Composite Score": 87.4,
+     "is_partner": false
+    },
+    {
+     "Ticker": "HRB",
+     "Test Pts": 2.0,
+     "Composite Score": 87.2,
+     "is_partner": false
+    },
+    {
+     "Ticker": "ITRN",
+     "Test Pts": 2.0,
+     "Composite Score": 87.2,
+     "is_partner": false
+    },
+    {
+     "Ticker": "GIC",
+     "Test Pts": 2.0,
+     "Composite Score": 86.8,
+     "is_partner": false
+    }
+   ],
+   "partner_top100_tickers": []
+  },
+  "Cash Conv": {
+   "old_passed": 2309,
+   "new_passed": 26,
+   "old_scored": 3246,
+   "new_scored": 27,
+   "partner_in_top25": 0,
+   "partner_in_top100": 3,
+   "first_partner_rank": 66,
+   "top10": [
+    {
+     "Ticker": "CRCT",
+     "Test Pts": 2.0,
+     "Composite Score": 93.6,
+     "is_partner": false
+    },
+    {
+     "Ticker": "UVE",
+     "Test Pts": 2.0,
+     "Composite Score": 92.9,
+     "is_partner": false
+    },
+    {
+     "Ticker": "AII",
+     "Test Pts": 2.0,
+     "Composite Score": 90.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "BUKS",
+     "Test Pts": 2.0,
+     "Composite Score": 89.5,
+     "is_partner": false
+    },
+    {
+     "Ticker": "IBEX",
+     "Test Pts": 2.0,
+     "Composite Score": 89.1,
+     "is_partner": false
+    },
+    {
+     "Ticker": "SLDE",
+     "Test Pts": 2.0,
+     "Composite Score": 87.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "AFG",
+     "Test Pts": 2.0,
+     "Composite Score": 87.4,
+     "is_partner": false
+    },
+    {
+     "Ticker": "HRB",
+     "Test Pts": 2.0,
+     "Composite Score": 87.2,
+     "is_partner": false
+    },
+    {
+     "Ticker": "ITRN",
+     "Test Pts": 2.0,
+     "Composite Score": 87.2,
+     "is_partner": false
+    },
+    {
+     "Ticker": "GSL",
+     "Test Pts": 2.0,
+     "Composite Score": 86.0,
+     "is_partner": false
+    }
+   ],
+   "partner_top100_tickers": [
+    "WLKP",
+    "DMLP",
+    "ARLP"
+   ]
+  },
+  "Margin Stab": {
+   "old_passed": 1630,
+   "new_passed": 24,
+   "old_scored": 4135,
+   "new_scored": 35,
+   "partner_in_top25": 0,
+   "partner_in_top100": 0,
+   "first_partner_rank": 107,
+   "top10": [
+    {
+     "Ticker": "CRCT",
+     "Test Pts": 2.0,
+     "Composite Score": 93.6,
+     "is_partner": false
+    },
+    {
+     "Ticker": "BUKS",
+     "Test Pts": 2.0,
+     "Composite Score": 89.5,
+     "is_partner": false
+    },
+    {
+     "Ticker": "IBEX",
+     "Test Pts": 2.0,
+     "Composite Score": 89.1,
+     "is_partner": false
+    },
+    {
+     "Ticker": "HRB",
+     "Test Pts": 2.0,
+     "Composite Score": 87.2,
+     "is_partner": false
+    },
+    {
+     "Ticker": "ITRN",
+     "Test Pts": 2.0,
+     "Composite Score": 87.2,
+     "is_partner": false
+    },
+    {
+     "Ticker": "GIC",
+     "Test Pts": 2.0,
+     "Composite Score": 86.8,
+     "is_partner": false
+    },
+    {
+     "Ticker": "GSL",
+     "Test Pts": 2.0,
+     "Composite Score": 86.0,
+     "is_partner": false
+    },
+    {
+     "Ticker": "URBN",
+     "Test Pts": 2.0,
+     "Composite Score": 85.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "MYRG",
+     "Test Pts": 2.0,
+     "Composite Score": 84.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "BBY",
+     "Test Pts": 2.0,
+     "Composite Score": 84.5,
+     "is_partner": false
+    }
+   ],
+   "partner_top100_tickers": []
+  },
+  "Low Disrupt": {
+   "old_passed": 2853,
+   "new_passed": 31,
+   "old_scored": 3731,
+   "new_scored": 34,
+   "partner_in_top25": 0,
+   "partner_in_top100": 0,
+   "first_partner_rank": 335,
+   "top10": [
+    {
+     "Ticker": "CRCT",
+     "Test Pts": 2.0,
+     "Composite Score": 93.6,
+     "is_partner": false
+    },
+    {
+     "Ticker": "BUKS",
+     "Test Pts": 2.0,
+     "Composite Score": 89.5,
+     "is_partner": false
+    },
+    {
+     "Ticker": "IBEX",
+     "Test Pts": 2.0,
+     "Composite Score": 89.1,
+     "is_partner": false
+    },
+    {
+     "Ticker": "AFG",
+     "Test Pts": 2.0,
+     "Composite Score": 87.4,
+     "is_partner": false
+    },
+    {
+     "Ticker": "ITRN",
+     "Test Pts": 2.0,
+     "Composite Score": 87.2,
+     "is_partner": false
+    },
+    {
+     "Ticker": "GIC",
+     "Test Pts": 2.0,
+     "Composite Score": 86.8,
+     "is_partner": false
+    },
+    {
+     "Ticker": "GSL",
+     "Test Pts": 2.0,
+     "Composite Score": 86.0,
+     "is_partner": false
+    },
+    {
+     "Ticker": "URBN",
+     "Test Pts": 2.0,
+     "Composite Score": 85.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "MYRG",
+     "Test Pts": 2.0,
+     "Composite Score": 84.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "MSFT",
+     "Test Pts": 2.0,
+     "Composite Score": 84.0,
+     "is_partner": false
+    }
+   ],
+   "partner_top100_tickers": []
+  },
+  "Balance Sheet": {
+   "old_passed": 2138,
+   "new_passed": 10,
+   "old_scored": 3804,
+   "new_scored": 37,
+   "partner_in_top25": 0,
+   "partner_in_top100": 1,
+   "first_partner_rank": 62,
+   "top10": [
+    {
+     "Ticker": "CRCT",
+     "Test Pts": 2.0,
+     "Composite Score": 93.6,
+     "is_partner": false
+    },
+    {
+     "Ticker": "UVE",
+     "Test Pts": 2.0,
+     "Composite Score": 92.9,
+     "is_partner": false
+    },
+    {
+     "Ticker": "AII",
+     "Test Pts": 2.0,
+     "Composite Score": 90.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "BUKS",
+     "Test Pts": 2.0,
+     "Composite Score": 89.5,
+     "is_partner": false
+    },
+    {
+     "Ticker": "IBEX",
+     "Test Pts": 2.0,
+     "Composite Score": 89.1,
+     "is_partner": false
+    },
+    {
+     "Ticker": "SLDE",
+     "Test Pts": 2.0,
+     "Composite Score": 87.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "AFG",
+     "Test Pts": 2.0,
+     "Composite Score": 87.4,
+     "is_partner": false
+    },
+    {
+     "Ticker": "ITRN",
+     "Test Pts": 2.0,
+     "Composite Score": 87.2,
+     "is_partner": false
+    },
+    {
+     "Ticker": "GIC",
+     "Test Pts": 2.0,
+     "Composite Score": 86.8,
+     "is_partner": false
+    },
+    {
+     "Ticker": "HIG",
+     "Test Pts": 2.0,
+     "Composite Score": 85.3,
+     "is_partner": false
+    }
+   ],
+   "partner_top100_tickers": [
+    "DMLP"
+   ]
+  },
+  "Low SBC": {
+   "old_passed": 2418,
+   "new_passed": 27,
+   "old_scored": 3290,
+   "new_scored": 27,
+   "partner_in_top25": 0,
+   "partner_in_top100": 1,
+   "first_partner_rank": 74,
+   "top10": [
+    {
+     "Ticker": "UVE",
+     "Test Pts": 2.0,
+     "Composite Score": 92.9,
+     "is_partner": false
+    },
+    {
+     "Ticker": "AII",
+     "Test Pts": 2.0,
+     "Composite Score": 90.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "BUKS",
+     "Test Pts": 2.0,
+     "Composite Score": 89.5,
+     "is_partner": false
+    },
+    {
+     "Ticker": "SLDE",
+     "Test Pts": 2.0,
+     "Composite Score": 87.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "AFG",
+     "Test Pts": 2.0,
+     "Composite Score": 87.4,
+     "is_partner": false
+    },
+    {
+     "Ticker": "HRB",
+     "Test Pts": 2.0,
+     "Composite Score": 87.2,
+     "is_partner": false
+    },
+    {
+     "Ticker": "GSL",
+     "Test Pts": 2.0,
+     "Composite Score": 86.0,
+     "is_partner": false
+    },
+    {
+     "Ticker": "URBN",
+     "Test Pts": 2.0,
+     "Composite Score": 85.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "HIG",
+     "Test Pts": 2.0,
+     "Composite Score": 85.3,
+     "is_partner": false
+    },
+    {
+     "Ticker": "MYRG",
+     "Test Pts": 2.0,
+     "Composite Score": 84.7,
+     "is_partner": false
+    }
+   ],
+   "partner_top100_tickers": [
+    "ARLP"
+   ]
+  },
+  "Momentum": {
+   "old_passed": 2659,
+   "new_passed": 27,
+   "old_scored": 5909,
+   "new_scored": 40,
+   "partner_in_top25": 0,
+   "partner_in_top100": 4,
+   "first_partner_rank": 56,
+   "top10": [
+    {
+     "Ticker": "CRCT",
+     "Test Pts": 2.0,
+     "Composite Score": 93.6,
+     "is_partner": false
+    },
+    {
+     "Ticker": "UVE",
+     "Test Pts": 2.0,
+     "Composite Score": 92.9,
+     "is_partner": false
+    },
+    {
+     "Ticker": "AII",
+     "Test Pts": 2.0,
+     "Composite Score": 90.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "BUKS",
+     "Test Pts": 2.0,
+     "Composite Score": 89.5,
+     "is_partner": false
+    },
+    {
+     "Ticker": "IBEX",
+     "Test Pts": 2.0,
+     "Composite Score": 89.1,
+     "is_partner": false
+    },
+    {
+     "Ticker": "SLDE",
+     "Test Pts": 2.0,
+     "Composite Score": 87.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "AFG",
+     "Test Pts": 2.0,
+     "Composite Score": 87.4,
+     "is_partner": false
+    },
+    {
+     "Ticker": "HRB",
+     "Test Pts": 2.0,
+     "Composite Score": 87.2,
+     "is_partner": false
+    },
+    {
+     "Ticker": "ITRN",
+     "Test Pts": 2.0,
+     "Composite Score": 87.2,
+     "is_partner": false
+    },
+    {
+     "Ticker": "GIC",
+     "Test Pts": 2.0,
+     "Composite Score": 86.8,
+     "is_partner": false
+    }
+   ],
+   "partner_top100_tickers": [
+    "WLKP",
+    "DMLP",
+    "ARLP",
+    "UGA"
+   ]
+  },
+  "Accruals": {
+   "old_passed": 5663,
+   "new_passed": 41,
+   "old_scored": 6346,
+   "new_scored": 41,
+   "partner_in_top25": 0,
+   "partner_in_top100": 3,
+   "first_partner_rank": 69,
+   "top10": [
+    {
+     "Ticker": "CRCT",
+     "Test Pts": 2.0,
+     "Composite Score": 93.6,
+     "is_partner": false
+    },
+    {
+     "Ticker": "UVE",
+     "Test Pts": 2.0,
+     "Composite Score": 92.9,
+     "is_partner": false
+    },
+    {
+     "Ticker": "AII",
+     "Test Pts": 2.0,
+     "Composite Score": 90.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "BUKS",
+     "Test Pts": 2.0,
+     "Composite Score": 89.5,
+     "is_partner": false
+    },
+    {
+     "Ticker": "IBEX",
+     "Test Pts": 2.0,
+     "Composite Score": 89.1,
+     "is_partner": false
+    },
+    {
+     "Ticker": "SLDE",
+     "Test Pts": 2.0,
+     "Composite Score": 87.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "AFG",
+     "Test Pts": 2.0,
+     "Composite Score": 87.4,
+     "is_partner": false
+    },
+    {
+     "Ticker": "HRB",
+     "Test Pts": 2.0,
+     "Composite Score": 87.2,
+     "is_partner": false
+    },
+    {
+     "Ticker": "ITRN",
+     "Test Pts": 2.0,
+     "Composite Score": 87.2,
+     "is_partner": false
+    },
+    {
+     "Ticker": "GIC",
+     "Test Pts": 2.0,
+     "Composite Score": 86.8,
+     "is_partner": false
+    }
+   ],
+   "partner_top100_tickers": [
+    "WLKP",
+    "DMLP",
+    "ARLP"
+   ]
+  },
+  "Beneish": {
+   "old_passed": 1245,
+   "new_passed": 1,
+   "old_scored": 1450,
+   "new_scored": 1,
+   "partner_in_top25": 0,
+   "partner_in_top100": 1,
+   "first_partner_rank": 38,
+   "top10": [
+    {
+     "Ticker": "CRCT",
+     "Test Pts": 2.0,
+     "Composite Score": 93.6,
+     "is_partner": false
+    },
+    {
+     "Ticker": "HRB",
+     "Test Pts": 2.0,
+     "Composite Score": 87.2,
+     "is_partner": false
+    },
+    {
+     "Ticker": "ITRN",
+     "Test Pts": 2.0,
+     "Composite Score": 87.2,
+     "is_partner": false
+    },
+    {
+     "Ticker": "GIC",
+     "Test Pts": 2.0,
+     "Composite Score": 86.8,
+     "is_partner": false
+    },
+    {
+     "Ticker": "URBN",
+     "Test Pts": 2.0,
+     "Composite Score": 85.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "BBY",
+     "Test Pts": 2.0,
+     "Composite Score": 84.5,
+     "is_partner": false
+    },
+    {
+     "Ticker": "MSFT",
+     "Test Pts": 2.0,
+     "Composite Score": 84.0,
+     "is_partner": false
+    },
+    {
+     "Ticker": "AIT",
+     "Test Pts": 2.0,
+     "Composite Score": 83.9,
+     "is_partner": false
+    },
+    {
+     "Ticker": "FLXS",
+     "Test Pts": 2.0,
+     "Composite Score": 83.9,
+     "is_partner": false
+    },
+    {
+     "Ticker": "DECK",
+     "Test Pts": 2.0,
+     "Composite Score": 83.4,
+     "is_partner": false
+    }
+   ],
+   "partner_top100_tickers": [
+    "WLKP"
+   ]
+  },
+  "Value + Quality": {
+   "old_passed": 3373,
+   "new_passed": 31,
+   "old_scored": 5594,
+   "new_scored": 38,
+   "partner_in_top25": 0,
+   "partner_in_top100": 2,
+   "first_partner_rank": 35,
+   "top10": [
+    {
+     "Ticker": "CRCT",
+     "Test Pts": 2.0,
+     "Composite Score": 93.6,
+     "is_partner": false
+    },
+    {
+     "Ticker": "UVE",
+     "Test Pts": 2.0,
+     "Composite Score": 92.9,
+     "is_partner": false
+    },
+    {
+     "Ticker": "AII",
+     "Test Pts": 2.0,
+     "Composite Score": 90.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "HRB",
+     "Test Pts": 2.0,
+     "Composite Score": 87.2,
+     "is_partner": false
+    },
+    {
+     "Ticker": "GSL",
+     "Test Pts": 2.0,
+     "Composite Score": 86.0,
+     "is_partner": false
+    },
+    {
+     "Ticker": "URBN",
+     "Test Pts": 2.0,
+     "Composite Score": 85.7,
+     "is_partner": false
+    },
+    {
+     "Ticker": "HIG",
+     "Test Pts": 2.0,
+     "Composite Score": 85.3,
+     "is_partner": false
+    },
+    {
+     "Ticker": "MU",
+     "Test Pts": 2.0,
+     "Composite Score": 84.1,
+     "is_partner": false
+    },
+    {
+     "Ticker": "AIT",
+     "Test Pts": 2.0,
+     "Composite Score": 83.9,
+     "is_partner": false
+    },
+    {
+     "Ticker": "FLXS",
+     "Test Pts": 2.0,
+     "Composite Score": 83.9,
+     "is_partner": false
+    }
+   ],
+   "partner_top100_tickers": [
+    "WLKP",
+    "ARLP"
+   ]
+  }
+ },
+ "leader_tests": {
+  "25": {
+   "Value + quality trio": [
+    "SGU"
+   ],
+   "Fama-French value": [],
+   "Graham value": [],
+   "Shareholder yield": [],
+   "Value index blend": [],
+   "Cash machine": [
+    "WLKP"
+   ],
+   "Low accruals": [],
+   "Safe balance sheet": [],
+   "Piotroski F-score": [],
+   "Cheap and profitable": [
+    "VPRB"
+   ],
+   "Quality minus junk": [],
+   "Fama-French profitability (RMW)": [],
+   "Fama-French momentum": [],
+   "Low volatility": [],
+   "Near 52-week high": [],
+   "Magic Formula": [
+    "VPRB"
+   ],
+   "Low asset growth": []
+  },
+  "100": {
+   "Value + quality trio": [
+    "SGU",
+    "UAN",
+    "DLNG"
+   ],
+   "Fama-French value": [],
+   "Graham value": [],
+   "Shareholder yield": [],
+   "Value index blend": [],
+   "Cash machine": [
+    "WLKP"
+   ],
+   "Low accruals": [
+    "GEL"
+   ],
+   "Safe balance sheet": [],
+   "Piotroski F-score": [],
+   "Cheap and profitable": [
+    "VPRB",
+    "SGU"
+   ],
+   "Quality minus junk": [
+    "WLKP"
+   ],
+   "Fama-French profitability (RMW)": [],
+   "Fama-French momentum": [
+    "VPRB"
+   ],
+   "Low volatility": [],
+   "Near 52-week high": [],
+   "Magic Formula": [
+    "VPRB",
+    "SGU"
+   ],
+   "Low asset growth": []
+  }
+ },
+ "investor_methods": {
+  "Berkshire Hathaway \u2014 Buffett & Munger": {
+   "scored": 4316,
+   "passed": 278,
+   "partner_rows_scored": 34,
+   "partner_rows_passed": 2,
+   "partner_in_top25": [],
+   "partner_first_rank": 101
+  },
+  "Benjamin Graham": {
+   "scored": 3282,
+   "passed": 337,
+   "partner_rows_scored": 28,
+   "partner_rows_passed": 3,
+   "partner_in_top25": [],
+   "partner_first_rank": 29
+  },
+  "Peter Lynch": {
+   "scored": 2476,
+   "passed": 1035,
+   "partner_rows_scored": 21,
+   "partner_rows_passed": 9,
+   "partner_in_top25": [],
+   "partner_first_rank": 61
+  },
+  "Joel Greenblatt \u2014 Magic Formula": {
+   "scored": 1759,
+   "passed": 30,
+   "partner_rows_scored": 18,
+   "partner_rows_passed": 0,
+   "partner_in_top25": [],
+   "partner_first_rank": 59
+  },
+  "Joseph Piotroski \u2014 F-score": {
+   "scored": 4556,
+   "passed": 125,
+   "partner_rows_scored": 29,
+   "partner_rows_passed": 1,
+   "partner_in_top25": [],
+   "partner_first_rank": 125
+  },
+  "William O'Neil \u2014 CANSLIM": {
+   "scored": 2590,
+   "passed": 92,
+   "partner_rows_scored": 23,
+   "partner_rows_passed": 0,
+   "partner_in_top25": [],
+   "partner_first_rank": 213
+  },
+  "Jim Cramer": {
+   "scored": 6432,
+   "passed": 115,
+   "partner_rows_scored": 41,
+   "partner_rows_passed": 2,
+   "partner_in_top25": [
+    "ARLP"
+   ],
+   "partner_first_rank": 22
+  },
+  "Vanguard \u2014 factor funds": {
+   "scored": 1831,
+   "passed": 611,
+   "partner_rows_scored": 13,
+   "partner_rows_passed": 9,
+   "partner_in_top25": [],
+   "partner_first_rank": 56
+  },
+  "BlackRock \u2014 factor risk (Aladdin)": {
+   "scored": 3385,
+   "passed": 568,
+   "partner_rows_scored": 28,
+   "partner_rows_passed": 8,
+   "partner_in_top25": [],
+   "partner_first_rank": 38
+  },
+  "Blackstone \u2014 private markets": {
+   "scored": 2574,
+   "passed": 456,
+   "partner_rows_scored": 31,
+   "partner_rows_passed": 0,
+   "partner_in_top25": [],
+   "partner_first_rank": 562
+  },
+  "John Neff": {
+   "scored": 1558,
+   "passed": 22,
+   "partner_rows_scored": 21,
+   "partner_rows_passed": 0,
+   "partner_in_top25": [],
+   "partner_first_rank": 69
+  },
+  "David Dreman": {
+   "scored": 1558,
+   "passed": 173,
+   "partner_rows_scored": 21,
+   "partner_rows_passed": 3,
+   "partner_in_top25": [],
+   "partner_first_rank": 86
+  },
+  "James O'Shaughnessy": {
+   "scored": 3264,
+   "passed": 50,
+   "partner_rows_scored": 28,
+   "partner_rows_passed": 0,
+   "partner_in_top25": [],
+   "partner_first_rank": 83
+  },
+  "Geraldine Weiss \u2014 dividend yield": {
+   "scored": 2103,
+   "passed": 177,
+   "partner_rows_scored": 34,
+   "partner_rows_passed": 2,
+   "partner_in_top25": [
+    "NRP",
+    "DLNG"
+   ],
+   "partner_first_rank": 8
+  },
+  "Fama-French five factors": {
+   "scored": 3041,
+   "passed": 1014,
+   "partner_rows_scored": 15,
+   "partner_rows_passed": 5,
+   "partner_in_top25": [
+    "VPRB"
+   ],
+   "partner_first_rank": 22
+  },
+  "Mohnish Pabrai \u2014 Dhandho": {
+   "scored": 4642,
+   "passed": 1096,
+   "partner_rows_scored": 37,
+   "partner_rows_passed": 10,
+   "partner_in_top25": [],
+   "partner_first_rank": 109
+  },
+  "Martin Zweig \u2014 GARP growth": {
+   "scored": 1937,
+   "passed": 22,
+   "partner_rows_scored": 18,
+   "partner_rows_passed": 0,
+   "partner_in_top25": [],
+   "partner_first_rank": 135
+  },
+  "Tobias Carlisle \u2014 Acquirer's Multiple": {
+   "scored": 2273,
+   "passed": 203,
+   "partner_rows_scored": 34,
+   "partner_rows_passed": 4,
+   "partner_in_top25": [],
+   "partner_first_rank": 46
+  },
+  "Terry Smith \u2014 Fundsmith quality": {
+   "scored": 2154,
+   "passed": 149,
+   "partner_rows_scored": 26,
+   "partner_rows_passed": 0,
+   "partner_in_top25": [],
+   "partner_first_rank": 255
+  },
+  "AAII \u2014 Fundamental Rule of Thumb": {
+   "scored": 1818,
+   "passed": 50,
+   "partner_rows_scored": 25,
+   "partner_rows_passed": 0,
+   "partner_in_top25": [],
+   "partner_first_rank": 114
+  }
+ }
+}

@@ -2,15 +2,13 @@
   "slice": 9,
   "total": 550,
   "done": 550,
-  "audited": 544,
+  "audited": 546,
   "failed": [
     "ALSWF",
-    "ARLP",
     "BYOP",
-    "ESBA",
     "FGRS",
     "TPTI"
   ],
   "finished": true,
-  "saved_utc": "2026-12-15T05:04:58Z"
+  "saved_utc": "2026-12-15T16:15:44Z"
 }

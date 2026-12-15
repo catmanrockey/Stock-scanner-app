@@ -1,4 +1,4 @@
-ticker,cik,name,as_of,price,mom12_1,revenue,rev_growth,net_margin,roe,accruals,debt_equity,ocf,ocf_margin,shares,mkt_cap,pe,ocf_yield,sources
+ticker,cik,name,as_of,price,mom12_1,revenue,rev_growth,net_margin,roe,accruals,liab_equity,ocf,ocf_margin,shares,mkt_cap,pe,ocf_yield,sources
 A,1090872,"AGILENT TECHNOLOGIES, INC.",2026-12-11,176.13,24.7833,6948000000.0,6.7281,18.7536,19.3295,-2.0115,0.888,1559000000.0,22.4381,283498871.0,49932656149.23,38.3213,3.1222,frames+daily
 AA,1675149,Alcoa Corp,2026-12-11,35.73,-12.4668,12831000000.0,7.8689,9.0172,18.9114,-0.1736,1.6239,1185000000.0,9.2354,263839742.0,9426993981.66,8.1478,12.5703,frames+companyfacts+tiingo2
 AAAU,1708646,Goldman Sachs Physical Gold ETF,2026-12-14,36.06,-9.9434,,,,30.8137,30.809,0.0001,0.0,,59804722.0,2156558275.32,2.7527,0.0,frames+yahoo_wide

@@ -608,7 +608,8 @@ def check_fscore() -> None:
 
 def check_whole_market() -> None:
     """The saved whole-market scan: one row a ticker, all 16 test columns in 0/1/2."""
-    from scoring import TEST_NAMES as _tests
+    from scoring import (TEST_NAMES as _tests, MIN_SCORED_TESTS,
+                         MIN_SCORED_TESTS_FIN)
 
     path = DATA / "whole_market_scan.csv.gz"
     wide_path = DATA / "wide_screen.csv"
@@ -647,6 +648,83 @@ def check_whole_market() -> None:
                 bad.append(f"{c} holds a value outside 0, 1 or 2")
     if "Status" in d.columns and d["Status"].isna().any():
         bad.append(f"{int(d['Status'].isna().sum())} rows with no Status")
+    if "Entity Type" in d.columns:
+        allowed = {"Corporation", "Partnership", "Royalty Trust", "Fund",
+                   "Preferred/Secondary", "Uncertain"}
+        seen = set(d["Entity Type"].dropna().astype(str)) - {""}
+        extra = sorted(seen - allowed)
+        if extra:
+            bad.append(f"Entity Type holds unknown values: {', '.join(extra[:3])}")
+        if "Is Partnership" in d.columns:
+            flag = (d["Is Partnership"].astype(str).str.strip().str.lower()
+                    .isin(["true", "1", "yes"]))
+            want = d["Entity Type"].astype(str).isin(["Partnership", "Royalty Trust"])
+            if (flag != want).any():
+                bad.append(f"{int((flag != want).sum())} rows with Is Partnership out of step with Entity Type")
+        if "Applicable Tests" in d.columns:
+            app_cols = [f"Test Applicable: {n}" for n in _tests]
+            miss_app = [c for c in app_cols if c not in d.columns]
+            if miss_app:
+                bad.append(f"{len(miss_app)} of 16 Test Applicable columns missing")
+            else:
+                app = d[app_cols].astype(str).apply(
+                    lambda col: col.str.strip().str.lower().isin(["true", "1", "yes"]))
+                got_n = pd.to_numeric(d["Applicable Tests"], errors="coerce")
+                if (got_n.isna() | (got_n != app.sum(axis=1))).any():
+                    bad.append("Applicable Tests does not equal the number of Test Applicable columns")
+                for n in _tests:
+                    col = f"Test: {n}"
+                    if col in d.columns:
+                        v = pd.to_numeric(d[col], errors="coerce")
+                        if (v.notna() & ~app[f"Test Applicable: {n}"]).any():
+                            bad.append(f"{n} has a value on a row where it is not applicable")
+        if "Status" in d.columns and (d["Entity Type"].astype(str).eq("Partnership")
+                                      & d["Status"].astype(str).str.upper().str.startswith("IN BUY ZONE")).any():
+            bad.append("a partnership row has an IN BUY ZONE status")
+        corp = d["Entity Type"].astype(str).eq("Corporation")
+        sector = d.get("Sector", pd.Series("", index=d.index)).fillna("").astype(str)
+        fin_corp = corp & sector.eq("Financial Services")
+        if "Sector" in d.columns and "Applicable Tests" in d.columns:
+            app_fin = pd.to_numeric(d.loc[fin_corp, "Applicable Tests"], errors="coerce")
+            if (app_fin != 15).any():
+                bad.append(f"{int((app_fin != 15).sum())} financial corporations do not have 15 tests")
+            if "Test Applicable: Beneish" in d.columns:
+                b = d.loc[fin_corp, "Test Applicable: Beneish"].astype(str).str.strip().str.lower()
+                if b.isin(["true", "1", "yes"]).any():
+                    bad.append("a financial corporation has Beneish marked applicable")
+        present_tests = [c for c in test_cols if c in d.columns]
+        if "Status" in d.columns and present_tests:
+            scored = d[present_tests].apply(pd.to_numeric, errors="coerce").notna().sum(axis=1)
+            floor = np.where(fin_corp, MIN_SCORED_TESTS_FIN, MIN_SCORED_TESTS)
+            low_hidden = corp & ~d["Status"].astype(str).str.startswith("Low Data")
+            thin = low_hidden & (scored < floor)
+            if thin.any():
+                bad.append(f"{int(thin.sum())} low-data corporations sit outside Low Data "
+                           f"(e.g. {', '.join(d.loc[thin, 'Ticker'].astype(str).head(3))})")
+        clear_cols = [c for c in ("Composite Score", "Safe Buy / Stop", "Fair Value",
+                                  "Bucket", "Valuation Model", "Action", "Sell Reason",
+                                  "Gates", "Quality Gate", "Test Record") if c in d.columns]
+        if clear_cols:
+            leaked = d.loc[~corp, clear_cols].notna().any(axis=1)
+            if leaked.any():
+                bad.append(f"{int(leaked.sum())} non-corporation rows keep corporate score, "
+                           "valuation or advice fields")
+        # A zero price is missing data, not a real value. A stock below $0.005
+        # used to round to $0.00 and keep a score and a status.
+        if "Price" in d.columns:
+            px = pd.to_numeric(d["Price"], errors="coerce")
+            bad_px = corp & (px.notna() & (px <= 0))
+            if bad_px.any():
+                bad.append(f"{int(bad_px.sum())} corporation rows have a zero or negative price "
+                           f"(e.g. {', '.join(d.loc[bad_px, 'Ticker'].astype(str).head(3))})")
+        # The old audit wrote 9.99 as a fake debt/equity for negative equity.
+        # A real negative-equity row has a blank ratio and a named gate.
+        if "Debt / Equity" in d.columns:
+            de = pd.to_numeric(d["Debt / Equity"], errors="coerce")
+            fake_de = corp & de.round(4).eq(9.99)
+            if fake_de.any():
+                bad.append(f"{int(fake_de.sum())} corporation rows keep the fake 9.99 "
+                           "debt/equity sentinel")
     if bad:
         add("whole market", "FAIL", "; ".join(bad))
         return

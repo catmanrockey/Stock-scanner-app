@@ -229,12 +229,17 @@ def render_method_lab(df: pd.DataFrame) -> None:
 
     # ------------------------------------------------------------------ limit
     with st.expander("Step 1: limits for today's list (optional)", expanded=False):
+        n_all = len(today)
         passed, _, rules, kinds = _limits(today) if not today.empty else (pd.DataFrame(), None, [], {})
         if not today.empty:
             verb = "passes" if len(passed) == 1 else "pass"
-            st.caption(f"{len(passed)} of {len(today)} names {verb} your limits. A name with a "
+            st.caption(f"{len(passed)} of {n_all} names {verb} your limits. A name with a "
                        "missing number fails a limit on that number. Limits shape today's "
                        "list only; the past view keeps every name, so the years stay comparable.")
+            # The limit list must shape the ranked list below; before this the
+            # caption promised limits but the rank still used every scan name.
+            if rules:
+                today = passed
 
     # ----------------------------------------------------------------- method
     st.markdown("#### Step 2: your method")

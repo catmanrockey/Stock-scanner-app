@@ -37,7 +37,8 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-from scoring import TEST_NAMES  # noqa: E402
+from scoring import TEST_NAMES, MIN_SCORED_TESTS, MIN_SCORED_TESTS_FIN  # noqa: E402
+from entity_type import classify_frame as classify_entities  # noqa: E402
 
 DATA = ROOT / "data"
 REPORTS = ROOT / "reports"
@@ -47,11 +48,27 @@ STATUS = DATA / "whole_market" / "status.json"
 OUT = DATA / "whole_market_scan.csv.gz"
 REPORT = REPORTS / "whole_market.md"
 TEST_COLUMNS = [f"Test: {name}" for name in TEST_NAMES]
+# Only these tests are valid for a partnership (MLP / LP / LLC taxed as a
+# partnership). The other 12 assume corporate statements; they are marked not
+# applicable and left blank, never 0 and never a pass.
+PARTNERSHIP_APPLICABLE = ("Momentum", "Margin Stab", "Low SBC", "ROIC Spread")
 # Columns that hold a dict or a list. A CSV cannot keep them, and the audit
 # already carries every score they feed. They are dropped, never turned into text.
 NON_SCALAR = ("Test Breakdown", "Test Detail Breakdown", "Forecaster Breakdown",
               "Institutional Breakdown", "Quant Edge", "Fair Value Methods",
               "Growth Inputs", "_risk", "Quality Parts", "_fundamentals", "_ret_tail")
+# Corporate-only scoring, valuation and advice columns. They are blanked on a
+# fund, preferred line, partnership or uncertain line so an export cannot show
+# a corporate valuation or action that does not apply to it.
+NON_CORP_CLEAR = (
+    "Composite Score", "Pre-Evidence Score", "Evidence Coverage %",
+    "Evidence Adjustment %", "Test Record", "Forecaster", "Action", "Sell Reason",
+    "10-Q Inflection", "8-K Red Flags", "13F Overlap", "Strat Pts (/12)",
+    "Inst Pts (/20)", "Moat Pillars (/5)", "Fair Value", "Analyst Target",
+    "Safe Buy / Stop", "Fair Value Gap %", "Buy Zone Gap %", "Quality Score",
+    "Quality Gate", "Quality Rank %", "Bucket", "Valuation Model", "Gates",
+    "5Y Val Percentile", "Quality Parts",
+)
 
 
 def universe(path: Path | None = None) -> pd.DataFrame:
@@ -103,12 +120,16 @@ def flatten(rows) -> pd.DataFrame:
                 continue
             row[k] = v
         tb = r.get("Test Breakdown") if isinstance(r.get("Test Breakdown"), dict) else {}
+        has_tb = bool(tb)
         for name in TEST_NAMES:
-            v = tb.get(name)
+            col = f"Test: {name}"
+            # A saved flat row has no Test Breakdown dict. Read its existing
+            # Test: column instead of blanking all 16 points on a re-add.
+            v = tb.get(name) if has_tb else r.get(col)
             try:
-                row[f"Test: {name}"] = float(v) if v is not None and v == v else np.nan
+                row[col] = float(v) if v is not None and v == v else np.nan
             except (TypeError, ValueError):
-                row[f"Test: {name}"] = np.nan
+                row[col] = np.nan
         flat.append(row)
     if not flat:
         return pd.DataFrame(columns=TEST_COLUMNS)
@@ -120,6 +141,93 @@ def flatten(rows) -> pd.DataFrame:
     return out
 
 
+def apply_entity_mask(frame: pd.DataFrame) -> pd.DataFrame:
+    """Mark each test applicable or not, and blank the tests that do not apply.
+
+    A corporation keeps all 16 tests. A partnership is scored only on the four
+    tests that are valid for a pass-through entity. A fund, preferred line,
+    secondary line or uncertain line keeps none. The columns `Applicable Tests`
+    and `Test Applicable: <name>` are saved, so a blank cell can be told apart
+    from "does not apply".
+    """
+    if frame is None or frame.empty or "Entity Type" not in frame.columns:
+        return frame
+    out = frame.copy()
+    kind = out["Entity Type"].fillna("").astype(str)
+    corp = kind.eq("Corporation")
+    part = kind.eq("Partnership")
+    sector = (out["Sector"].fillna("").astype(str) if "Sector" in out.columns
+              else pd.Series("", index=out.index))
+    # Financial corporations do not get a Beneish M-score: the score assumes
+    # an industrial income statement and is not valid for a bank, insurer or
+    # broker. Their applicable test count is 15, not 16.
+    fin_corp = corp & sector.eq("Financial Services")
+    app = pd.DataFrame(False, index=out.index, columns=list(TEST_NAMES))
+    app.loc[corp, :] = True
+    app.loc[fin_corp, "Beneish"] = False
+    for name in PARTNERSHIP_APPLICABLE:
+        app.loc[part, name] = True
+    for name in TEST_NAMES:
+        col = f"Test: {name}"
+        if col in out.columns:
+            vals = pd.to_numeric(out[col], errors="coerce")
+            out[col] = vals.where(app[name], np.nan)
+        out[f"Test Applicable: {name}"] = app[name].astype(bool)
+    out["Applicable Tests"] = app.sum(axis=1).astype(int)
+    if "Composite Score" in out.columns:
+        score = pd.to_numeric(out["Composite Score"], errors="coerce")
+        out["Composite Score"] = score.where(corp, np.nan)
+    if "Status" in out.columns:
+        status = out["Status"].astype(str)
+        out["Status"] = status.where(corp | part,
+                                     kind.map(lambda k: f"Not a corporation ({k})"))
+        out.loc[part, "Status"] = "Partnership (reference only)"
+    for col in NON_CORP_CLEAR:
+        if col in out.columns:
+            out.loc[~corp, col] = np.nan
+    # A row with no scored test has no measured composite score. A saved 0.0
+    # would read as a real zero instead of an absence of evidence.
+    if "Composite Score" in out.columns:
+        test_cols = [c for c in TEST_COLUMNS if c in out.columns]
+        scored = (out[test_cols].apply(pd.to_numeric, errors="coerce").notna().sum(axis=1)
+                  if test_cols else pd.Series(0, index=out.index))
+        out.loc[corp & scored.eq(0), "Composite Score"] = np.nan
+    return out
+
+
+def apply_coverage_floor(frame: pd.DataFrame) -> pd.DataFrame:
+    """Enforce the scored-test floor on corporation rows, not only at display.
+
+    At least 9 scored tests are needed, or 8 for a financial corporation
+    (Beneish does not apply there). A row below the floor is marked Low Data and
+    loses its buy-zone line, so a thin row can never sit in the buy-zone total
+    or a leader table.
+    """
+    if frame is None or frame.empty or "Entity Type" not in frame.columns:
+        return frame
+    out = frame.copy()
+    kind = out["Entity Type"].fillna("").astype(str)
+    corp = kind.eq("Corporation")
+    sector = (out["Sector"].fillna("").astype(str) if "Sector" in out.columns
+              else pd.Series("", index=out.index))
+    fin_corp = corp & sector.eq("Financial Services")
+    test_cols = [c for c in TEST_COLUMNS if c in out.columns]
+    scored = (out[test_cols].apply(pd.to_numeric, errors="coerce").notna().sum(axis=1)
+              if test_cols else pd.Series(0, index=out.index))
+    floor = np.where(fin_corp, MIN_SCORED_TESTS_FIN, MIN_SCORED_TESTS)
+    denom = np.where(fin_corp, 15, 16)
+    low = corp & (scored < floor)
+    if low.any():
+        out.loc[low, "Status"] = [
+            f"Low Data ({int(s)}/{int(d)} tests)"
+            for s, d in zip(scored[low], denom[low])
+        ]
+        for col in ("Safe Buy / Stop", "Fair Value Gap %", "Buy Zone Gap %"):
+            if col in out.columns:
+                out.loc[low, col] = np.nan
+    return out
+
+
 def save_part(rows, slice_no: int, total: int, done: int,
               failed: list[str] | None = None, finished: bool = False,
               parts_dir: Path | None = None) -> Path:
@@ -127,10 +235,24 @@ def save_part(rows, slice_no: int, total: int, done: int,
     folder = Path(parts_dir) if parts_dir else PARTS
     folder.mkdir(parents=True, exist_ok=True)
     frame = flatten(rows)
+    path = folder / f"part_{int(slice_no):02d}.csv.gz"
+    # While a slice is still running, keep the rows a previous run saved for
+    # tickers not reached yet. An interrupted rerun must not erase progress.
+    # A finished run replaces the part with its own rows so failed names are
+    # not kept as stale audits.
+    if not finished and path.exists() and "Ticker" in frame.columns:
+        try:
+            old = pd.read_csv(path, keep_default_na=False, na_values=[""])
+        except (OSError, ValueError):
+            old = pd.DataFrame()
+        if not old.empty and "Ticker" in old.columns:
+            frame = pd.concat([old, frame], ignore_index=True, sort=False)
+            frame["Ticker"] = frame["Ticker"].fillna("").astype(str).str.strip().str.upper()
+            frame = frame[frame["Ticker"].ne("") & frame["Ticker"].str.lower().ne("nan")]
+            frame = frame.drop_duplicates("Ticker", keep="last")
     for c in frame.columns:
         if pd.api.types.is_float_dtype(frame[c]):
             frame[c] = frame[c].round(4)
-    path = folder / f"part_{int(slice_no):02d}.csv.gz"
     tmp = folder / (path.name + ".part")
     frame.to_csv(tmp, index=False, compression="gzip")
     tmp.replace(path)
@@ -279,6 +401,15 @@ def merge(parts_dir: Path | None = None, out_path: Path | None = None,
     frame["Ticker"] = frame["Ticker"].fillna("").astype(str).str.strip().str.upper()
     frame = frame[frame["Ticker"].ne("") & frame["Ticker"].str.lower().ne("nan")]
     frame = frame.drop_duplicates("Ticker", keep="last")
+    # Flag each line so the app can keep partnerships, funds and secondary
+    # lines out of the corporate tables. A classifier error must not stop the
+    # merge; the saved scan stays as it was without the flag columns.
+    try:
+        frame = classify_entities(frame)
+        frame = apply_entity_mask(frame)
+        frame = apply_coverage_floor(frame)
+    except Exception:
+        pass
     if "Composite Score" in frame.columns:
         frame["Composite Score"] = pd.to_numeric(frame["Composite Score"], errors="coerce")
         frame = frame.sort_values("Composite Score", ascending=False, na_position="last")
@@ -300,14 +431,33 @@ def merge(parts_dir: Path | None = None, out_path: Path | None = None,
     missing = sorted(all_t - set(frame["Ticker"]))
     status_text = frame.get("Status", pd.Series(dtype=str)).astype(str)
     score = pd.to_numeric(frame.get("Composite Score"), errors="coerce")
+    test_present = [c for c in TEST_COLUMNS if c in frame.columns]
+    points = (frame[test_present].apply(pd.to_numeric, errors="coerce")
+              if test_present else pd.DataFrame(index=frame.index))
+    scored = points.notna().sum(axis=1) if len(points.columns) else pd.Series(0, index=frame.index)
+    passed_n = points.ge(1).sum(axis=1) if len(points.columns) else pd.Series(0, index=frame.index)
+    kind = (frame["Entity Type"].fillna("").astype(str) if "Entity Type" in frame.columns
+            else pd.Series("Corporation", index=frame.index))
+    sector = (frame["Sector"].fillna("").astype(str) if "Sector" in frame.columns
+              else pd.Series("", index=frame.index))
+    corp = kind.eq("Corporation")
+    fin_corp = corp & sector.eq("Financial Services")
+    floor = np.where(fin_corp, MIN_SCORED_TESTS_FIN, MIN_SCORED_TESTS)
+    enough = corp & (scored >= floor) & ~status_text.str.startswith("Low Data")
+    buy_mask = status_text.str.upper().str.startswith("IN BUY ZONE")
+    buy_zone = int((buy_mask & enough).sum())
+    buy_zone_part = int((buy_mask & kind.isin(["Partnership", "Royalty Trust"])).sum())
     status = {
         "built_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "universe": int(len(all_t)),
         "audited": int(len(frame)),
         "missing": int(len(missing)),
         "missing_sample": missing[:30],
-        "buy_zone": int(status_text.str.startswith("IN BUY ZONE").sum()),
-        "median_score": round(float(score.median()), 1) if score.notna().any() else None,
+        "eligible_corporations": int(enough.sum()),
+        "multi_test_winners": int((enough & passed_n.ge(2)).sum()),
+        "buy_zone": buy_zone,
+        "buy_zone_partnerships": buy_zone_part,
+        "median_score": round(float(score[enough].median()), 1) if score[enough].notna().any() else None,
         # The full failed list stays in each meta file; the status keeps the count.
         "slices": [
             {"slice": int(m.get("slice", 0)), "total": int(m.get("total", 0)),
@@ -318,13 +468,19 @@ def merge(parts_dir: Path | None = None, out_path: Path | None = None,
             for m in sorted(metas, key=lambda x: int(x.get("slice", 0)))
         ],
     }
+    if "Entity Type" in frame.columns:
+        counts = frame["Entity Type"].fillna("").astype(str).value_counts().to_dict()
+        status["entity_counts"] = {str(k): int(v) for k, v in counts.items()}
+        flag = frame.get("Is Partnership", pd.Series(False, index=frame.index))
+        status["partnerships"] = int(flag.fillna(False).astype(bool).sum())
     status_path.parent.mkdir(parents=True, exist_ok=True)
     stmp = status_path.with_name(status_path.name + ".part")
     stmp.write_text(json.dumps(status, indent=2) + "\n")
     stmp.replace(status_path)
     write_report(frame, metas, status, report_path)
     got.update({"written": True, "audited": int(len(frame)), "universe": int(len(all_t)),
-                "missing": int(len(missing)), "buy_zone": int(status["buy_zone"])})
+                "missing": int(len(missing)), "buy_zone": int(status["buy_zone"]),
+                "eligible_corporations": int(status.get("eligible_corporations", 0))})
     return got
 
 
@@ -347,7 +503,11 @@ def write_report(frame: pd.DataFrame, metas: list[dict], status: dict,
         "Scan**. Each slice saves what it finishes, so a failed or timed-out slice keeps the "
         "names it already audited. When a slice saved nothing in this run, its row below is the "
         "last part saved for that slice, and the Saved column tells its date. A name with no "
-        "audit either failed to give a quote or a filing, or is a partnership the scan skips.",
+        "audit failed to give a quote or a filing.",
+        "",
+        "Partnerships, funds and secondary lines are flagged in the saved scan. The app keeps "
+        "them out of the corporate test tables and shows partnerships on their own board. The "
+        "16 tests were built for corporations; a partnership score is for reference only.",
         "",
         "The app shows the test and method leaders from this file in the **Whole Market Deep "
         "Scan** section. It is a ranking of today's free-data list. The tested evidence comes "
@@ -374,17 +534,42 @@ def write_report(frame: pd.DataFrame, metas: list[dict], status: dict,
         f"| Names in the wide list | {status['universe']:,} |",
         f"| Names audited | {status['audited']:,} |",
         f"| Missing (no audit saved) | {status['missing']:,} |",
-        f"| In buy zone | {status.get('buy_zone', 0):,} |",
+        f"| Corporations with enough data | {status.get('eligible_corporations', 0):,} |",
+        f"| Passed 2+ score tests (corporations) | {status.get('multi_test_winners', 0):,} |",
+        f"| In buy zone (corporations) | {status.get('buy_zone', 0):,} |",
     ]
     med = status.get("median_score")
-    lines.append(f"| Median composite score | {med if med is not None else 'N/A'} |")
+    lines.append(f"| Median composite score (corporations with enough data) | "
+                 f"{med if med is not None else 'N/A'} |")
+    if status.get("buy_zone_partnerships"):
+        lines.append(f"| In buy zone (partnerships, reference only) | {status['buy_zone_partnerships']:,} |")
     if status.get("missing_sample"):
         tail = " ..." if status["missing"] > len(status["missing_sample"]) else ""
         lines += ["", "First missing names: " + ", ".join(status["missing_sample"]) + tail]
+    counts = status.get("entity_counts") or {}
+    if counts:
+        lines += ["", "## Entity types", "", "| Type | Names |", "| --- | ---: |"]
+        for kind in ("Corporation", "Partnership", "Royalty Trust", "Fund",
+                     "Preferred/Secondary", "Uncertain"):
+            if kind in counts:
+                lines.append(f"| {kind} | {counts[kind]:,} |")
     lines += [
         "",
+        "A corporation enters the corporate tables only with enough scored tests: at "
+        "least 9, or 8 for a financial corporation (Beneish does not apply to "
+        "financials, so they keep 15 applicable tests). A row below the floor is "
+        "marked Low Data and has no buy-zone line.",
+        "",
+        "A partnership keeps only the tests that are valid for it: Momentum, Margin Stab, "
+        "Low SBC and ROIC Spread. The other 12 are marked not applicable and blank. A fund, "
+        "preferred line or uncertain line keeps no test. The app shows partnerships on their "
+        "own board and gives them no buy zone. Corporate score, valuation and advice "
+        "columns are blank on non-corporation rows.",
+        "",
         "The test points are saved as 16 columns named `Test: <test name>` (0, 1 or 2; blank "
-        "when the test had no evidence). A blank cell is a gap in the free data, not a zero.",
+        "when the test had no evidence). `Test Applicable: <name>` marks the tests that apply "
+        "to the entity, and `Applicable Tests` holds the count. A blank cell is a gap in the "
+        "free data or a test that does not apply, not a zero.",
         "",
     ]
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -416,6 +601,9 @@ def _check() -> int:
         errs.append("a dict or list column was kept")
     if float(flat[f"Test: {TEST_NAMES[1]}"].iloc[0]) == float(flat[f"Test: {TEST_NAMES[1]}"].iloc[0]):
         errs.append("a blank test point became a number")
+    again = flatten(flat)
+    if float(again[col].iloc[0]) != 1.0:
+        errs.append("flattening an already flat row lost its test point")
     with tempfile.TemporaryDirectory() as tmp:
         tmpd = Path(tmp)
         pd_dir = tmpd / "parts"
@@ -430,6 +618,24 @@ def _check() -> int:
         save_part([{"Ticker": "BBB", "Price": 2.5, "Composite Score": 75.0,
                     "Status": "IN BUY ZONE", "Test Breakdown": tb}],
                   slice_no=1, total=2, done=1, failed=["CCC"], finished=True, parts_dir=pd_dir)
+        # An unfinished slice rerun must keep the rows the earlier run saved;
+        # a finished slice must replace them with its own fresh rows.
+        prog = tmpd / "progress"
+        save_part([{"Ticker": "AAA", "Price": 1.0, "Composite Score": 50.0,
+                    "Status": "WATCH", "Test Breakdown": tb}],
+                  slice_no=0, total=2, done=1, failed=[], finished=False, parts_dir=prog)
+        save_part([{"Ticker": "BBB", "Price": 2.0, "Composite Score": 60.0,
+                    "Status": "WATCH", "Test Breakdown": tb}],
+                  slice_no=0, total=2, done=1, failed=[], finished=False, parts_dir=prog)
+        kept = pd.read_csv(prog / "part_00.csv.gz", keep_default_na=False)
+        if set(kept["Ticker"].astype(str)) != {"AAA", "BBB"}:
+            errs.append("an unfinished save erased rows from an earlier run")
+        save_part([{"Ticker": "BBB", "Price": 2.2, "Composite Score": 62.0,
+                    "Status": "WATCH", "Test Breakdown": tb}],
+                  slice_no=0, total=2, done=2, failed=[], finished=True, parts_dir=prog)
+        final = pd.read_csv(prog / "part_00.csv.gz", keep_default_na=False)
+        if list(final["Ticker"].astype(str)) != ["BBB"]:
+            errs.append("a finished save kept stale rows from an earlier run")
         out = tmpd / "scan.csv.gz"
         st = tmpd / "status.json"
         rep = tmpd / "report.md"
@@ -494,7 +700,8 @@ def main() -> int:
             print("no slice part to merge; the saved scan was left as it was")
             return 1
         print(f"merged {got['audited']:,} names of {got['universe']:,} "
-              f"({got['missing']:,} missing, {got['buy_zone']:,} in buy zone)")
+              f"({got['missing']:,} missing, {got['eligible_corporations']:,} corporations "
+              f"with enough data, {got['buy_zone']:,} in buy zone)")
         return 0
     if args.status:
         if not STATUS.exists():

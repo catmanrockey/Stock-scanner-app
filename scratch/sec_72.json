@@ -1,0 +1,2088 @@
+[
+ {
+  "t": "AERGP",
+  "name": "APPLIED ENERGETICS, INC.",
+  "cik": 879911,
+  "sec_ticker_exchange": [
+   "AERGP",
+   "OTC"
+  ],
+  "sec_name": "APPLIED ENERGETICS, INC.",
+  "recent_forms": [
+   "8-K",
+   "10-Q",
+   "DEFA14A",
+   "DEF 14A",
+   "8-K",
+   "EFFECT",
+   "S-3/A",
+   "8-K"
+  ],
+  "last_filing": "2026-12-08",
+  "n_10K": 29,
+  "n_10Q": 92,
+  "n_20F": 0,
+  "has_delist": true,
+  "has_W": false,
+  "has_U": false,
+  "end_p": true,
+  "end_f_y": false
+ },
+ {
+  "t": "ALDWF",
+  "name": "Aldel Financial II Inc.",
+  "cik": 2031561,
+  "sec_ticker_exchange": [
+   "ALDWF",
+   "OTC"
+  ],
+  "sec_name": "Aldel Financial II Inc.",
+  "recent_forms": [
+   "25-NSE",
+   "SCHEDULE 13G/A",
+   "SCHEDULE 13G/A",
+   "10-Q",
+   "8-K",
+   "8-K",
+   "8-K",
+   "ARS"
+  ],
+  "last_filing": "2026-12-14",
+  "n_10K": 2,
+  "n_10Q": 7,
+  "n_20F": 0,
+  "has_delist": true,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": true
+ },
+ {
+  "t": "ALSWF",
+  "name": "Alpha Star Acquisition Corp",
+  "cik": 1865111,
+  "sec_ticker_exchange": [
+   "ALSWF",
+   "OTC"
+  ],
+  "sec_name": "Alpha Star Acquisition Corp",
+  "recent_forms": [
+   "10-Q",
+   "8-K",
+   "NT 10-Q",
+   "8-K",
+   "DEF 14A",
+   "PRE 14A",
+   "10-Q",
+   "NT 10-Q"
+  ],
+  "last_filing": "2026-11-17",
+  "n_10K": 5,
+  "n_10Q": 15,
+  "n_20F": 0,
+  "has_delist": true,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": true
+ },
+ {
+  "t": "APLR",
+  "name": "Amplara Corp",
+  "cik": 2093096,
+  "sec_ticker_exchange": [
+   "APLR",
+   "OTC"
+  ],
+  "sec_name": "Amplara Corp",
+  "recent_forms": [
+   "10-K",
+   "10-Q",
+   "10-Q",
+   "EFFECT",
+   "S-1/A",
+   "S-1/A",
+   "S-1/A",
+   "S-1"
+  ],
+  "last_filing": "2026-11-13",
+  "n_10K": 1,
+  "n_10Q": 2,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "BBAAY",
+  "name": "Alibaba Group Holding Ltd",
+  "cik": 1577552,
+  "sec_ticker_exchange": [
+   "BBAAY",
+   "OTC"
+  ],
+  "sec_name": "Alibaba Group Holding Ltd",
+  "recent_forms": [
+   "6-K",
+   "6-K",
+   "SCHEDULE 13D/A",
+   "6-K",
+   "6-K",
+   "13F-HR",
+   "6-K",
+   "6-K"
+  ],
+  "last_filing": "2026-12-04",
+  "n_10K": 0,
+  "n_10Q": 0,
+  "n_20F": 12,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": true
+ },
+ {
+  "t": "BSTT",
+  "name": "Blackstone Real Estate Income Trust, Inc.",
+  "cik": 1662972,
+  "sec_ticker_exchange": [
+   "BSTT",
+   "OTC"
+  ],
+  "sec_name": "Blackstone Real Estate Income Trust, Inc.",
+  "recent_forms": [
+   "8-K",
+   "4",
+   "4",
+   "8-K",
+   "8-K",
+   "424B3",
+   "10-Q",
+   "8-K"
+  ],
+  "last_filing": "2026-12-04",
+  "n_10K": 10,
+  "n_10Q": 31,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "BYOP",
+  "name": "KiNRG, Inc.",
+  "cik": 95572,
+  "sec_ticker_exchange": [
+   "BYOP",
+   "None"
+  ],
+  "sec_name": "KiNRG, Inc.",
+  "recent_forms": [
+   "3",
+   "3",
+   "3",
+   "10-Q",
+   "8-K/A",
+   "8-K",
+   "8-K/A",
+   "8-K"
+  ],
+  "last_filing": "2026-12-02",
+  "n_10K": 9,
+  "n_10Q": 31,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": true,
+  "end_f_y": false
+ },
+ {
+  "t": "CLRWF",
+  "name": "ClimateRock",
+  "cik": 1903392,
+  "sec_ticker_exchange": [
+   "CLRWF",
+   "OTC"
+  ],
+  "sec_name": "ClimateRock",
+  "recent_forms": [
+   "10-Q",
+   "8-K",
+   "425",
+   "8-K/A",
+   "10-Q",
+   "10-Q",
+   "425",
+   "8-K"
+  ],
+  "last_filing": "2026-11-16",
+  "n_10K": 4,
+  "n_10Q": 15,
+  "n_20F": 0,
+  "has_delist": true,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": true
+ },
+ {
+  "t": "CMCWF",
+  "name": "Piermont Valley Acquisition Corp",
+  "cik": 1865248,
+  "sec_ticker_exchange": [
+   "CMCWF",
+   "OTC"
+  ],
+  "sec_name": "Piermont Valley Acquisition Corp",
+  "recent_forms": [
+   "425",
+   "8-K",
+   "425",
+   "8-K",
+   "10-Q",
+   "DEFM14A",
+   "425",
+   "8-K"
+  ],
+  "last_filing": "2026-12-09",
+  "n_10K": 4,
+  "n_10Q": 12,
+  "n_20F": 0,
+  "has_delist": true,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": true
+ },
+ {
+  "t": "CORE",
+  "name": "Core Specialty Insurance Holdings, Inc.",
+  "cik": 1834261,
+  "sec_ticker_exchange": [
+   "CORE",
+   "None"
+  ],
+  "sec_name": "Core Specialty Insurance Holdings, Inc.",
+  "recent_forms": [
+   "S-1",
+   "DRS/A",
+   "DRS/A",
+   "DRS",
+   "D/A",
+   "D"
+  ],
+  "last_filing": "2026-11-16",
+  "n_10K": 0,
+  "n_10Q": 0,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "CPLX",
+  "name": "Certiplex Corp",
+  "cik": 1755347,
+  "sec_ticker_exchange": [
+   "CPLX",
+   "OTC"
+  ],
+  "sec_name": "Certiplex Corp",
+  "recent_forms": [
+   "NT 10-Q",
+   "10-Q",
+   "NT 10-Q",
+   "10-Q",
+   "NT 10-Q",
+   "10-K",
+   "NT 10-K",
+   "10-Q"
+  ],
+  "last_filing": "2026-11-16",
+  "n_10K": 2,
+  "n_10Q": 7,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "CPTKW",
+  "name": "Crown PropTech Acquisitions",
+  "cik": 1827899,
+  "sec_ticker_exchange": [
+   "CRWPF",
+   "OTC"
+  ],
+  "sec_name": "Crown PropTech Acquisitions",
+  "recent_forms": [
+   "425",
+   "425",
+   "8-K",
+   "425",
+   "425",
+   "425",
+   "8-K",
+   "425"
+  ],
+  "last_filing": "2026-12-11",
+  "n_10K": 5,
+  "n_10Q": 18,
+  "n_20F": 0,
+  "has_delist": true,
+  "has_W": true,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "CTSWF",
+  "name": "Cactus Acquisition Corp. 1 Ltd",
+  "cik": 1865861,
+  "sec_ticker_exchange": [
+   "CTSWF",
+   "OTC"
+  ],
+  "sec_name": "Cactus Acquisition Corp. 1 Ltd",
+  "recent_forms": [
+   "10-Q",
+   "8-K",
+   "DEF 14A",
+   "PRE 14A",
+   "10-Q",
+   "10-Q",
+   "NT 10-Q",
+   "10-K"
+  ],
+  "last_filing": "2026-11-16",
+  "n_10K": 5,
+  "n_10Q": 16,
+  "n_20F": 0,
+  "has_delist": true,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": true
+ },
+ {
+  "t": "CWLXF",
+  "name": "C21 Investments Inc.",
+  "cik": 831609,
+  "sec_ticker_exchange": [
+   "CWLXF",
+   "OTC"
+  ],
+  "sec_name": "C21 Investments Inc.",
+  "recent_forms": [
+   "15-12G",
+   "S-8 POS",
+   "S-8 POS",
+   "6-K",
+   "6-K",
+   "6-K",
+   "6-K",
+   "6-K"
+  ],
+  "last_filing": "2026-08-26",
+  "n_10K": 0,
+  "n_10Q": 0,
+  "n_20F": 7,
+  "has_delist": true,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": true
+ },
+ {
+  "t": "EPDU",
+  "name": "ENTERPRISE PRODUCTS PARTNERS L.P.",
+  "cik": 1061219,
+  "sec_ticker_exchange": [
+   "EPDU",
+   "OTC"
+  ],
+  "sec_name": "ENTERPRISE PRODUCTS PARTNERS L.P.",
+  "recent_forms": [
+   "424B5",
+   "8-K",
+   "8-K",
+   "424B5",
+   "FWP",
+   "424B3",
+   "10-Q",
+   "8-K"
+  ],
+  "last_filing": "2026-12-11",
+  "n_10K": 13,
+  "n_10Q": 42,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": true,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "FFLY",
+  "name": "FireFly Robotics, Inc.",
+  "cik": 1660851,
+  "sec_ticker_exchange": [
+   "FFLY",
+   "None"
+  ],
+  "sec_name": "FireFly Robotics, Inc.",
+  "recent_forms": [
+   "S-1/A",
+   "S-1/A",
+   "D",
+   "S-1",
+   "DRS/A",
+   "DRS",
+   "15-15D",
+   "10-Q"
+  ],
+  "last_filing": "2026-11-12",
+  "n_10K": 0,
+  "n_10Q": 1,
+  "n_20F": 0,
+  "has_delist": true,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": true
+ },
+ {
+  "t": "FGRS",
+  "name": "Figure Technology Solutions, Inc.",
+  "cik": 2064124,
+  "sec_ticker_exchange": [
+   "FGRS",
+   "OTC"
+  ],
+  "sec_name": "Figure Technology Solutions, Inc.",
+  "recent_forms": [
+   "4",
+   "4",
+   "4",
+   "4",
+   "SCHEDULE 13G",
+   "144",
+   "SCHEDULE 13G/A",
+   "10-Q"
+  ],
+  "last_filing": "2026-12-14",
+  "n_10K": 1,
+  "n_10Q": 4,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "FIISP",
+  "name": "FINANCIAL INSTITUTIONS INC",
+  "cik": 862831,
+  "sec_ticker_exchange": [
+   "FIISP",
+   "OTC"
+  ],
+  "sec_name": "FINANCIAL INSTITUTIONS INC",
+  "recent_forms": [
+   "4",
+   "4",
+   "4",
+   "8-K",
+   "10-Q",
+   "4",
+   "8-K",
+   "4"
+  ],
+  "last_filing": "2026-12-09",
+  "n_10K": 12,
+  "n_10Q": 36,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": true,
+  "end_f_y": false
+ },
+ {
+  "t": "FSTWF",
+  "name": "FST Corp.",
+  "cik": 2014254,
+  "sec_ticker_exchange": [
+   "FSTWF",
+   "OTC"
+  ],
+  "sec_name": "FST Corp.",
+  "recent_forms": [
+   "6-K",
+   "6-K",
+   "6-K",
+   "6-K",
+   "6-K/A",
+   "6-K",
+   "424B5",
+   "424B5"
+  ],
+  "last_filing": "2026-11-16",
+  "n_10K": 0,
+  "n_10Q": 0,
+  "n_20F": 2,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": true
+ },
+ {
+  "t": "FVGPY",
+  "name": "FinVolution Group",
+  "cik": 1691445,
+  "sec_ticker_exchange": [
+   "FVGPY",
+   "OTC"
+  ],
+  "sec_name": "FinVolution Group",
+  "recent_forms": [
+   "6-K",
+   "SCHEDULE 13G",
+   "6-K",
+   "SCHEDULE 13G/A",
+   "4",
+   "4",
+   "144",
+   "4"
+  ],
+  "last_filing": "2026-11-27",
+  "n_10K": 0,
+  "n_10Q": 0,
+  "n_20F": 9,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": true
+ },
+ {
+  "t": "GCGJ",
+  "name": "GUOCHUN INTERNATIONAL INC.",
+  "cik": 1765048,
+  "sec_ticker_exchange": [
+   "GCGJ",
+   "OTC"
+  ],
+  "sec_name": "GUOCHUN INTERNATIONAL INC.",
+  "recent_forms": [
+   "10-Q",
+   "10-Q",
+   "10-Q",
+   "10-K",
+   "10-Q/A",
+   "NT 10-K",
+   "8-K",
+   "10-Q"
+  ],
+  "last_filing": "2026-11-06",
+  "n_10K": 7,
+  "n_10Q": 24,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "GLEI",
+  "name": "Galaxy Enterprises Inc. /WY/",
+  "cik": 1871890,
+  "sec_ticker_exchange": [
+   "GLEI",
+   "OTC"
+  ],
+  "sec_name": "Galaxy Enterprises Inc. /WY/",
+  "recent_forms": [
+   "10-K",
+   "8-A12G",
+   "10-Q",
+   "10-Q",
+   "EFFECT",
+   "UPLOAD",
+   "10-K/A",
+   "10-K/A"
+  ],
+  "last_filing": "2026-11-05",
+  "n_10K": 6,
+  "n_10Q": 15,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "GOTV",
+  "name": "FullPAC, Inc.",
+  "cik": 2076148,
+  "sec_ticker_exchange": [
+   "GOTV",
+   "None"
+  ],
+  "sec_name": "FullPAC, Inc.",
+  "recent_forms": [
+   "8-K",
+   "QUALIF",
+   "1-A POS",
+   "10-Q",
+   "8-K",
+   "424B3",
+   "EFFECT",
+   "1-SA"
+  ],
+  "last_filing": "2026-12-14",
+  "n_10K": 0,
+  "n_10Q": 1,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "GPOD",
+  "name": "GPODS, INC.",
+  "cik": 1748232,
+  "sec_ticker_exchange": [
+   "GPOD",
+   "OTC"
+  ],
+  "sec_name": "GPODS, INC.",
+  "recent_forms": [
+   "10-Q",
+   "10-Q",
+   "10-K",
+   "NT 10-K",
+   "D/A",
+   "D",
+   "8-A12G",
+   "D"
+  ],
+  "last_filing": "2026-11-03",
+  "n_10K": 8,
+  "n_10Q": 25,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "HAMVF",
+  "name": "Hamco Ventures Ltd",
+  "cik": 2039079,
+  "sec_ticker_exchange": [
+   "HAMVF",
+   "OTC"
+  ],
+  "sec_name": "Hamco Ventures Ltd",
+  "recent_forms": [
+   "20-F",
+   "3",
+   "3",
+   "6-K",
+   "20-F",
+   "424B4",
+   "EFFECT",
+   "CORRESP"
+  ],
+  "last_filing": "2026-10-28",
+  "n_10K": 0,
+  "n_10Q": 0,
+  "n_20F": 2,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": true
+ },
+ {
+  "t": "HCIIP",
+  "name": "HCI Group, Inc.",
+  "cik": 1400810,
+  "sec_ticker_exchange": [
+   "HCIIP",
+   "OTC"
+  ],
+  "sec_name": "HCI Group, Inc.",
+  "recent_forms": [
+   "8-K",
+   "10-Q",
+   "8-K",
+   "4",
+   "4",
+   "4",
+   "4",
+   "10-Q"
+  ],
+  "last_filing": "2026-11-23",
+  "n_10K": 18,
+  "n_10Q": 56,
+  "n_20F": 0,
+  "has_delist": true,
+  "has_W": false,
+  "has_U": false,
+  "end_p": true,
+  "end_f_y": false
+ },
+ {
+  "t": "HGIT",
+  "name": "HINES GLOBAL INCOME TRUST, INC.",
+  "cik": 1585101,
+  "sec_ticker_exchange": [
+   "HGIT",
+   "OTC"
+  ],
+  "sec_name": "HINES GLOBAL INCOME TRUST, INC.",
+  "recent_forms": [
+   "424B3",
+   "10-Q",
+   "8-K",
+   "POS EX",
+   "424B3",
+   "424B3",
+   "8-K",
+   "424B3"
+  ],
+  "last_filing": "2026-11-13",
+  "n_10K": 12,
+  "n_10Q": 37,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "HSPRF",
+  "name": "Horizon Space Acquisition I Corp.",
+  "cik": 1946021,
+  "sec_ticker_exchange": [
+   "HSPWF",
+   "OTC"
+  ],
+  "sec_name": "Horizon Space Acquisition I Corp.",
+  "recent_forms": [
+   "10-Q",
+   "425",
+   "8-K",
+   "10-Q",
+   "8-K",
+   "10-Q",
+   "8-K",
+   "10-K"
+  ],
+  "last_filing": "2026-11-16",
+  "n_10K": 4,
+  "n_10Q": 12,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": true
+ },
+ {
+  "t": "ICRL",
+  "name": "InPoint Commercial Real Estate Income, Inc.",
+  "cik": 1690012,
+  "sec_ticker_exchange": [
+   "ICRP",
+   "OTC"
+  ],
+  "sec_name": "InPoint Commercial Real Estate Income, Inc.",
+  "recent_forms": [
+   "8-K",
+   "8-K",
+   "10-Q",
+   "8-K",
+   "8-K",
+   "8-K",
+   "8-K",
+   "4"
+  ],
+  "last_filing": "2026-11-25",
+  "n_10K": 9,
+  "n_10Q": 29,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "IHETW",
+  "name": "iHeartMedia, Inc.",
+  "cik": 1400891,
+  "sec_ticker_exchange": [
+   "IHETW",
+   "OTC"
+  ],
+  "sec_name": "iHeartMedia, Inc.",
+  "recent_forms": [
+   "10-Q",
+   "8-K",
+   "SCHEDULE 13G/A",
+   "10-Q",
+   "8-K",
+   "4",
+   "4",
+   "4"
+  ],
+  "last_filing": "2026-11-09",
+  "n_10K": 18,
+  "n_10Q": 56,
+  "n_20F": 0,
+  "has_delist": true,
+  "has_W": true,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "ILXP",
+  "name": "ECOMINAS CORP.",
+  "cik": 1115864,
+  "sec_ticker_exchange": [
+   "ILXP",
+   "None"
+  ],
+  "sec_name": "ECOMINAS CORP.",
+  "recent_forms": [
+   "10-Q",
+   "NT 10-Q",
+   "8-K",
+   "8-K",
+   "424B3",
+   "EFFECT",
+   "S-1/A",
+   "S-1/A"
+  ],
+  "last_filing": "2026-11-20",
+  "n_10K": 5,
+  "n_10Q": 3,
+  "n_20F": 0,
+  "has_delist": true,
+  "has_W": false,
+  "has_U": false,
+  "end_p": true,
+  "end_f_y": false
+ },
+ {
+  "t": "INVLQ",
+  "name": "Innventure, Inc.",
+  "cik": 2001557,
+  "sec_ticker_exchange": [
+   "INVLQ",
+   "OTC"
+  ],
+  "sec_name": "Innventure, Inc.",
+  "recent_forms": [
+   "SCHEDULE 13D/A",
+   "8-K",
+   "8-K",
+   "10-Q",
+   "8-K",
+   "8-K",
+   "3",
+   "8-K"
+  ],
+  "last_filing": "2026-12-04",
+  "n_10K": 2,
+  "n_10Q": 7,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "KBGHF",
+  "name": "KB Global Holdings Ltd",
+  "cik": 1897525,
+  "sec_ticker_exchange": [
+   "KBGHF",
+   "OTC"
+  ],
+  "sec_name": "KB Global Holdings Ltd",
+  "recent_forms": [
+   "10-Q",
+   "10-K/A",
+   "10-Q",
+   "10-Q",
+   "10-K",
+   "10-Q",
+   "10-Q",
+   "10-Q"
+  ],
+  "last_filing": "2026-11-13",
+  "n_10K": 4,
+  "n_10Q": 13,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": true
+ },
+ {
+  "t": "KNIH",
+  "name": "Kioni Holdings Ltd",
+  "cik": 2011134,
+  "sec_ticker_exchange": [
+   "KNIH",
+   "OTC"
+  ],
+  "sec_name": "Kioni Holdings Ltd",
+  "recent_forms": [
+   "10-Q",
+   "10-Q",
+   "10-K/A",
+   "10-Q",
+   "RW",
+   "8-A12G",
+   "10-12B",
+   "10-K"
+  ],
+  "last_filing": "2026-11-12",
+  "n_10K": 2,
+  "n_10Q": 9,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "KPHMW",
+  "name": "KIORA PHARMACEUTICALS INC",
+  "cik": 1372514,
+  "sec_ticker_exchange": [
+   "KPHMW",
+   "OTC"
+  ],
+  "sec_name": "KIORA PHARMACEUTICALS INC",
+  "recent_forms": [
+   "SCHEDULE 13G",
+   "SCHEDULE 13G/A",
+   "8-K",
+   "10-Q",
+   "8-K",
+   "4",
+   "3",
+   "SCHEDULE 13G"
+  ],
+  "last_filing": "2026-12-07",
+  "n_10K": 12,
+  "n_10Q": 36,
+  "n_20F": 0,
+  "has_delist": true,
+  "has_W": true,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "LGSP",
+  "name": "LEGEND SPICES, INC.",
+  "cik": 1970129,
+  "sec_ticker_exchange": [
+   "LGSP",
+   "OTC"
+  ],
+  "sec_name": "LEGEND SPICES, INC.",
+  "recent_forms": [
+   "10-Q",
+   "10-Q",
+   "10-Q",
+   "10-K/A",
+   "10-K",
+   "10-Q",
+   "10-Q",
+   "10-Q"
+  ],
+  "last_filing": "2026-11-16",
+  "n_10K": 3,
+  "n_10Q": 11,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": true,
+  "end_f_y": false
+ },
+ {
+  "t": "LLPS",
+  "name": "Limitless Projects Inc.",
+  "cik": 1842167,
+  "sec_ticker_exchange": [
+   "LLPS",
+   "OTC"
+  ],
+  "sec_name": "Limitless Projects Inc.",
+  "recent_forms": [
+   "10-K",
+   "10-Q",
+   "10-Q",
+   "10-Q",
+   "10-K",
+   "10-Q",
+   "10-Q",
+   "10-Q"
+  ],
+  "last_filing": "2026-11-03",
+  "n_10K": 6,
+  "n_10Q": 16,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "MRCL",
+  "name": "Mercalot Inc.",
+  "cik": 2029014,
+  "sec_ticker_exchange": [
+   "MRCL",
+   "OTC"
+  ],
+  "sec_name": "Mercalot Inc.",
+  "recent_forms": [
+   "10-Q",
+   "10-K",
+   "8-K",
+   "3",
+   "3",
+   "10-Q",
+   "8-A12G",
+   "10-Q"
+  ],
+  "last_filing": "2026-10-27",
+  "n_10K": 2,
+  "n_10Q": 6,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "NOTEW",
+  "name": "FiscalNote Holdings, Inc.",
+  "cik": 1823466,
+  "sec_ticker_exchange": [
+   "NOTEW",
+   "OTC"
+  ],
+  "sec_name": "FiscalNote Holdings, Inc.",
+  "recent_forms": [
+   "8-K",
+   "10-Q",
+   "8-K",
+   "4",
+   "4",
+   "4",
+   "4",
+   "8-K"
+  ],
+  "last_filing": "2026-12-04",
+  "n_10K": 6,
+  "n_10Q": 19,
+  "n_20F": 0,
+  "has_delist": true,
+  "has_W": true,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "NWSLL",
+  "name": "NEWS CORP",
+  "cik": 1564708,
+  "sec_ticker_exchange": [
+   "NWSLL",
+   "OTC"
+  ],
+  "sec_name": "NEWS CORP",
+  "recent_forms": [
+   "8-K",
+   "8-K",
+   "8-K",
+   "8-K",
+   "8-K",
+   "8-K",
+   "8-K",
+   "8-K"
+  ],
+  "last_filing": "2026-12-15",
+  "n_10K": 3,
+  "n_10Q": 9,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "NYO",
+  "name": "NeoCryo Inc",
+  "cik": 2134863,
+  "sec_ticker_exchange": [
+   "NYO",
+   "None"
+  ],
+  "sec_name": "NeoCryo Inc",
+  "recent_forms": [
+   "424B3",
+   "425",
+   "EFFECT",
+   "424B3",
+   "F-4/A",
+   "F-4/A",
+   "F-4",
+   "DRS/A"
+  ],
+  "last_filing": "2026-12-14",
+  "n_10K": 0,
+  "n_10Q": 0,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "ODRS",
+  "name": "Outdoor Specialty Products, Inc.",
+  "cik": 1610718,
+  "sec_ticker_exchange": [
+   "ODRS",
+   "OTC"
+  ],
+  "sec_name": "Outdoor Specialty Products, Inc.",
+  "recent_forms": [
+   "8-K",
+   "8-K",
+   "10-Q",
+   "10-Q",
+   "10-Q",
+   "10-K",
+   "10-Q",
+   "10-Q"
+  ],
+  "last_filing": "2026-11-02",
+  "n_10K": 5,
+  "n_10Q": 15,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "PAAPU",
+  "name": "PLAINS ALL AMERICAN PIPELINE LP",
+  "cik": 1070423,
+  "sec_ticker_exchange": [
+   "PAAPU",
+   "OTC"
+  ],
+  "sec_name": "PLAINS ALL AMERICAN PIPELINE LP",
+  "recent_forms": [
+   "10-Q",
+   "8-K",
+   "3",
+   "SCHEDULE 13G/A",
+   "SCHEDULE 13G/A",
+   "4",
+   "8-K",
+   "4"
+  ],
+  "last_filing": "2026-11-09",
+  "n_10K": 15,
+  "n_10Q": 46,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": true,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "PCTBP",
+  "name": "PureCycle Technologies, Inc.",
+  "cik": 1830033,
+  "sec_ticker_exchange": [
+   "PCTTW",
+   "Nasdaq"
+  ],
+  "sec_name": "PureCycle Technologies, Inc.",
+  "recent_forms": [
+   "4",
+   "4",
+   "4",
+   "4",
+   "4",
+   "10-Q",
+   "8-K",
+   "4"
+  ],
+  "last_filing": "2026-12-14",
+  "n_10K": 5,
+  "n_10Q": 18,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": true,
+  "end_f_y": false
+ },
+ {
+  "t": "PGIM",
+  "name": "PGIM Private Credit Fund",
+  "cik": 1923622,
+  "sec_ticker_exchange": [
+   "PGIM",
+   "None"
+  ],
+  "sec_name": "PGIM Private Credit Fund",
+  "recent_forms": [
+   "8-K",
+   "424B3",
+   "10-Q",
+   "8-K",
+   "SC TO-I/A",
+   "SCHEDULE 13D/A",
+   "4",
+   "8-K"
+  ],
+  "last_filing": "2026-11-23",
+  "n_10K": 3,
+  "n_10Q": 12,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "PMVC",
+  "name": "PMV Consumer Acquisition Corp.",
+  "cik": 1807765,
+  "sec_ticker_exchange": [
+   "PMVCW",
+   "OTC"
+  ],
+  "sec_name": "PMV Consumer Acquisition Corp.",
+  "recent_forms": [
+   "10-Q",
+   "10-Q",
+   "10-Q",
+   "10-K",
+   "10-Q",
+   "10-Q",
+   "10-Q",
+   "10-K"
+  ],
+  "last_filing": "2026-11-12",
+  "n_10K": 6,
+  "n_10Q": 19,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "PRXA",
+  "name": "PROCACCIANTI HOTEL REIT, INC.",
+  "cik": 1692345,
+  "sec_ticker_exchange": [
+   "PRXA",
+   "OTC"
+  ],
+  "sec_name": "PROCACCIANTI HOTEL REIT, INC.",
+  "recent_forms": [
+   "8-K",
+   "8-K",
+   "8-K",
+   "8-K",
+   "10-Q",
+   "8-K",
+   "DEF 14A",
+   "8-K"
+  ],
+  "last_filing": "2026-12-08",
+  "n_10K": 8,
+  "n_10Q": 26,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "PVIT",
+  "name": "Palisades Venture Inc.",
+  "cik": 2010982,
+  "sec_ticker_exchange": [
+   "PVIT",
+   "OTC"
+  ],
+  "sec_name": "Palisades Venture Inc.",
+  "recent_forms": [
+   "8-K",
+   "10-Q",
+   "10-Q",
+   "10-Q",
+   "10-K",
+   "10-Q",
+   "8-A12G",
+   "10-Q"
+  ],
+  "last_filing": "2026-12-08",
+  "n_10K": 2,
+  "n_10Q": 8,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "QFNHF",
+  "name": "Qfin Holdings, Inc.",
+  "cik": 1741530,
+  "sec_ticker_exchange": [
+   "QFNHF",
+   "OTC"
+  ],
+  "sec_name": "Qfin Holdings, Inc.",
+  "recent_forms": [
+   "6-K",
+   "6-K",
+   "SCHEDULE 13G",
+   "4",
+   "144",
+   "4",
+   "144",
+   "6-K"
+  ],
+  "last_filing": "2026-11-24",
+  "n_10K": 0,
+  "n_10Q": 0,
+  "n_20F": 8,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": true
+ },
+ {
+  "t": "QSP",
+  "name": "Restaurant Brands International Limited Partnership",
+  "cik": 1618755,
+  "sec_ticker_exchange": [
+   "RSTRF",
+   "OTC"
+  ],
+  "sec_name": "Restaurant Brands International Limited Partnership",
+  "recent_forms": [
+   "8-K",
+   "424B2",
+   "8-K",
+   "FWP",
+   "424B2",
+   "S-3ASR",
+   "10-Q",
+   "8-K"
+  ],
+  "last_filing": "2026-11-24",
+  "n_10K": 12,
+  "n_10Q": 36,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": true,
+  "end_f_y": false
+ },
+ {
+  "t": "RMGL",
+  "name": "Rocky Mountains Group Ltd",
+  "cik": 2034288,
+  "sec_ticker_exchange": [
+   "RMGL",
+   "OTC"
+  ],
+  "sec_name": "Rocky Mountains Group Ltd",
+  "recent_forms": [
+   "10-Q",
+   "8-K",
+   "10-K",
+   "8-A12G",
+   "10-Q",
+   "10-Q",
+   "10-Q",
+   "10-K"
+  ],
+  "last_filing": "2026-09-29",
+  "n_10K": 2,
+  "n_10Q": 5,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "ROSS",
+  "name": "BPGC Acquisition Corp.",
+  "cik": 1841610,
+  "sec_ticker_exchange": [
+   "ROSS",
+   "None"
+  ],
+  "sec_name": "BPGC Acquisition Corp.",
+  "recent_forms": [
+   "8-K",
+   "10-Q",
+   "DEF 14A",
+   "NT 10-Q",
+   "PRE 14A",
+   "10-Q",
+   "8-K",
+   "NT 10-Q"
+  ],
+  "last_filing": "2026-09-18",
+  "n_10K": 4,
+  "n_10Q": 12,
+  "n_20F": 0,
+  "has_delist": true,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "RWDMU",
+  "name": "Redwood Mortgage Investors IX",
+  "cik": 1448038,
+  "sec_ticker_exchange": [
+   "RWDMU",
+   "OTC"
+  ],
+  "sec_name": "Redwood Mortgage Investors IX",
+  "recent_forms": [
+   "10-Q",
+   "10-Q",
+   "10-Q",
+   "NT 10-Q",
+   "8-K",
+   "8-K",
+   "10-K",
+   "NT 10-K"
+  ],
+  "last_filing": "2026-11-16",
+  "n_10K": 17,
+  "n_10Q": 53,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": true,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "SBXWF",
+  "name": "SilverBox Corp IV",
+  "cik": 2015947,
+  "sec_ticker_exchange": [
+   "SBXWF",
+   "OTC"
+  ],
+  "sec_name": "SilverBox Corp IV",
+  "recent_forms": [
+   "SCHEDULE 13G/A",
+   "SCHEDULE 13G/A",
+   "10-Q",
+   "SCHEDULE 13G/A",
+   "SCHEDULE 13G/A",
+   "SCHEDULE 13G/A",
+   "25-NSE",
+   "SCHEDULE 13G"
+  ],
+  "last_filing": "2026-11-16",
+  "n_10K": 2,
+  "n_10Q": 8,
+  "n_20F": 0,
+  "has_delist": true,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": true
+ },
+ {
+  "t": "SCVE",
+  "name": "Sound Cave Technology Inc.",
+  "cik": 1912540,
+  "sec_ticker_exchange": [
+   "SCVE",
+   "OTC"
+  ],
+  "sec_name": "Sound Cave Technology Inc.",
+  "recent_forms": [
+   "10-Q",
+   "NT 10-Q",
+   "10-Q",
+   "10-Q",
+   "10-K",
+   "NT 10-K",
+   "10-Q",
+   "10-Q"
+  ],
+  "last_filing": "2026-11-23",
+  "n_10K": 4,
+  "n_10Q": 15,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "SEQC",
+  "name": "SeeQC, Inc.",
+  "cik": 1779977,
+  "sec_ticker_exchange": [
+   "SEQC",
+   "None"
+  ],
+  "sec_name": "SeeQC, Inc.",
+  "recent_forms": [
+   "S-1/A",
+   "S-1/A",
+   "S-1/A",
+   "15-15D",
+   "S-1/A",
+   "8-K",
+   "10-Q",
+   "S-1/A"
+  ],
+  "last_filing": "2026-11-06",
+  "n_10K": 0,
+  "n_10Q": 1,
+  "n_20F": 0,
+  "has_delist": true,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "SESCW",
+  "name": "SES AI Corp",
+  "cik": 1819142,
+  "sec_ticker_exchange": [
+   "SESCW",
+   "OTC"
+  ],
+  "sec_name": "SES AI Corp",
+  "recent_forms": [
+   "8-K",
+   "DEFA14A",
+   "10-Q",
+   "8-K",
+   "ARS",
+   "DEFA14A",
+   "DEF 14A",
+   "PRE 14A"
+  ],
+  "last_filing": "2026-12-11",
+  "n_10K": 6,
+  "n_10Q": 18,
+  "n_20F": 0,
+  "has_delist": true,
+  "has_W": true,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "SGST",
+  "name": "Strategic Storage Trust VI, Inc.",
+  "cik": 1852575,
+  "sec_ticker_exchange": [
+   "SGST",
+   "OTC"
+  ],
+  "sec_name": "Strategic Storage Trust VI, Inc.",
+  "recent_forms": [
+   "8-K",
+   "D/A",
+   "8-K",
+   "10-Q",
+   "8-K",
+   "EFFECT",
+   "424B3",
+   "424B3"
+  ],
+  "last_filing": "2026-12-09",
+  "n_10K": 4,
+  "n_10Q": 15,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "SHAZW",
+  "name": "SharonAI Holdings Inc.",
+  "cik": 2068385,
+  "sec_ticker_exchange": [
+   "SHAZW",
+   "OTC"
+  ],
+  "sec_name": "SharonAI Holdings Inc.",
+  "recent_forms": [
+   "424B3",
+   "424B3",
+   "424B3",
+   "424B3",
+   "8-K",
+   "SCHEDULE 13G",
+   "SCHEDULE 13G/A",
+   "8-K"
+  ],
+  "last_filing": "2026-11-25",
+  "n_10K": 1,
+  "n_10Q": 3,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": true,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "SKG",
+  "name": "SMART KREATE GROUP Ltd",
+  "cik": 2124478,
+  "sec_ticker_exchange": [
+   "SKG",
+   "None"
+  ],
+  "sec_name": "SMART KREATE GROUP Ltd",
+  "recent_forms": [
+   "F-4/A",
+   "F-4/A",
+   "F-4/A",
+   "F-4/A",
+   "F-4",
+   "DRS/A",
+   "425",
+   "DRS/A"
+  ],
+  "last_filing": "2026-12-09",
+  "n_10K": 0,
+  "n_10Q": 0,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "TDDWW",
+  "name": "TIDEWATER INC",
+  "cik": 98222,
+  "sec_ticker_exchange": [
+   "TDGMW",
+   "OTC"
+  ],
+  "sec_name": "TIDEWATER INC",
+  "recent_forms": [
+   "8-K",
+   "8-K",
+   "10-Q",
+   "8-K/A",
+   "8-K",
+   "8-K",
+   "4/A",
+   "4"
+  ],
+  "last_filing": "2026-12-10",
+  "n_10K": 11,
+  "n_10Q": 35,
+  "n_20F": 0,
+  "has_delist": true,
+  "has_W": true,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "TEGO",
+  "name": "TEG OVERSEAS, INC.",
+  "cik": 1999261,
+  "sec_ticker_exchange": [
+   "TEGO",
+   "OTC"
+  ],
+  "sec_name": "TEG OVERSEAS, INC.",
+  "recent_forms": [
+   "8-K",
+   "10-K",
+   "8-K",
+   "3",
+   "3",
+   "3",
+   "3",
+   "3"
+  ],
+  "last_filing": "2026-12-09",
+  "n_10K": 3,
+  "n_10Q": 7,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "TICAW",
+  "name": "TIC Solutions, Inc.",
+  "cik": 2032966,
+  "sec_ticker_exchange": [
+   "TICAW",
+   "OTC"
+  ],
+  "sec_name": "TIC Solutions, Inc.",
+  "recent_forms": [
+   "4",
+   "4",
+   "8-K",
+   "10-Q",
+   "4",
+   "SCHEDULE 13G/A",
+   "3",
+   "10-Q"
+  ],
+  "last_filing": "2026-12-04",
+  "n_10K": 2,
+  "n_10Q": 6,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": true,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "TOGIW",
+  "name": "TurnOnGreen, Inc.",
+  "cik": 1349706,
+  "sec_ticker_exchange": [
+   "TOGIW",
+   "OTC"
+  ],
+  "sec_name": "TurnOnGreen, Inc.",
+  "recent_forms": [
+   "10-Q",
+   "4",
+   "4",
+   "4",
+   "S-8",
+   "8-K",
+   "8-K",
+   "DEFA14A"
+  ],
+  "last_filing": "2026-11-13",
+  "n_10K": 6,
+  "n_10Q": 21,
+  "n_20F": 0,
+  "has_delist": true,
+  "has_W": true,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "TPTI",
+  "name": "Transit Pro Tech Inc.",
+  "cik": 2016167,
+  "sec_ticker_exchange": [
+   "TPTI",
+   "OTC"
+  ],
+  "sec_name": "Transit Pro Tech Inc.",
+  "recent_forms": [
+   "8-K",
+   "10-Q/A",
+   "10-Q/A",
+   "10-Q",
+   "10-Q",
+   "8-K",
+   "10-Q",
+   "10-K"
+  ],
+  "last_filing": "2026-09-17",
+  "n_10K": 2,
+  "n_10Q": 6,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "TVCN",
+  "name": "TV Channels Network Inc.",
+  "cik": 1952670,
+  "sec_ticker_exchange": [
+   "TVCN",
+   "None"
+  ],
+  "sec_name": "TV Channels Network Inc.",
+  "recent_forms": [
+   "1-A",
+   "10-Q",
+   "NT 10-Q",
+   "8-K",
+   "10-Q",
+   "10-Q",
+   "10-K",
+   "NT 10-K"
+  ],
+  "last_filing": "2026-11-25",
+  "n_10K": 1,
+  "n_10Q": 3,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "VRMWW",
+  "name": "Vroom, Inc.",
+  "cik": 1580864,
+  "sec_ticker_exchange": [
+   "VRMWW",
+   "OTC"
+  ],
+  "sec_name": "Vroom, Inc.",
+  "recent_forms": [
+   "10-Q",
+   "8-K",
+   "4",
+   "4",
+   "4",
+   "8-K",
+   "SCHEDULE 13D/A",
+   "8-K"
+  ],
+  "last_filing": "2026-11-10",
+  "n_10K": 6,
+  "n_10Q": 20,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": true,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "WNHK",
+  "name": "Winning Catering Group, Inc.",
+  "cik": 1503658,
+  "sec_ticker_exchange": [
+   "WNHK",
+   "OTC"
+  ],
+  "sec_name": "Winning Catering Group, Inc.",
+  "recent_forms": [
+   "10-Q",
+   "10-Q",
+   "10-Q",
+   "10-K/A",
+   "10-K",
+   "10-Q",
+   "8-K",
+   "8-K"
+  ],
+  "last_filing": "2026-10-20",
+  "n_10K": 14,
+  "n_10Q": 42,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "XAEIU",
+  "name": "AEI INCOME & GROWTH FUND XXII LTD PARTNERSHIP",
+  "cik": 1023458,
+  "sec_ticker_exchange": [
+   "XAEIU",
+   "OTC"
+  ],
+  "sec_name": "AEI INCOME & GROWTH FUND XXII LTD PARTNERSHIP",
+  "recent_forms": [
+   "10-Q",
+   "10-Q",
+   "10-Q",
+   "10-K",
+   "10-Q",
+   "10-Q",
+   "8-K",
+   "10-Q"
+  ],
+  "last_filing": "2026-11-12",
+  "n_10K": 18,
+  "n_10Q": 57,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": true,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "YTFD",
+  "name": "Yale Transaction Finders, Inc.",
+  "cik": 1311673,
+  "sec_ticker_exchange": [
+   "YTFD",
+   "OTC"
+  ],
+  "sec_name": "Yale Transaction Finders, Inc.",
+  "recent_forms": [
+   "10-Q",
+   "10-Q",
+   "8-K",
+   "10-Q",
+   "10-K",
+   "10-Q",
+   "8-K",
+   "10-Q"
+  ],
+  "last_filing": "2026-11-12",
+  "n_10K": 18,
+  "n_10Q": 56,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "ZARE",
+  "name": "Ares Real Estate Income Trust Inc.",
+  "cik": 1327978,
+  "sec_ticker_exchange": [
+   "ZARE",
+   "OTC"
+  ],
+  "sec_name": "Ares Real Estate Income Trust Inc.",
+  "recent_forms": [
+   "8-K",
+   "8-K",
+   "10-Q",
+   "8-K",
+   "8-K",
+   "8-K",
+   "8-K",
+   "8-K"
+  ],
+  "last_filing": "2026-12-07",
+  "n_10K": 13,
+  "n_10Q": 42,
+  "n_20F": 0,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": false
+ },
+ {
+  "t": "ZHIHF",
+  "name": "Zhihu Inc.",
+  "cik": 1835724,
+  "sec_ticker_exchange": [
+   "ZHIHF",
+   "OTC"
+  ],
+  "sec_name": "Zhihu Inc.",
+  "recent_forms": [
+   "6-K",
+   "6-K",
+   "6-K",
+   "6-K",
+   "6-K",
+   "6-K",
+   "6-K",
+   "6-K"
+  ],
+  "last_filing": "2026-12-14",
+  "n_10K": 0,
+  "n_10Q": 0,
+  "n_20F": 5,
+  "has_delist": false,
+  "has_W": false,
+  "has_U": false,
+  "end_p": false,
+  "end_f_y": true
+ }
+]

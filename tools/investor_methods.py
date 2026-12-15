@@ -183,9 +183,11 @@ def blackrock(df: pd.DataFrame) -> pd.DataFrame:
     d = _derived(df)
     ep = 100.0 / d["pe"]
     z_ep, z_div = _z(ep), _z(d["div"])
-    value = pd.concat([z_ep, z_div], axis=1).mean(axis=1).where(ep.notna())
+    # A missing input must fail the composite, not be averaged away. The old
+    # skipna mean let a name pass with only one half of value or quality.
+    value = pd.concat([z_ep, z_div], axis=1).mean(axis=1, skipna=False)
     roe, de = _n(df, "ROE %"), _n(df, "Debt / Equity")
-    quality = pd.concat([_z(roe), _z(-de)], axis=1).mean(axis=1).where(roe.notna())
+    quality = pd.concat([_z(roe), _z(-de)], axis=1).mean(axis=1, skipna=False)
     momentum = _z(_n(df, "12-1M Mom %"))
     lowvol = _z(-_n(df, "3Y Vol %"))
     comp = _row_mean([value, quality, momentum, lowvol])
@@ -1213,13 +1215,13 @@ def zones(df: pd.DataFrame, ticker: str, market_pe: float | None = None) -> pd.D
     if np.isfinite(eps) and np.isfinite(market_pe):
         out.append({"Investor": "Neff", "Buy zone": _fmt_money(0.60 * market_pe * eps),
                     "Sell / trim": "When the P/E gap to the market closes",
-                    "Basis": "P/E at or below 60% of the scan median P/E."})
+                    "Basis": "P/E at or below 60% of the market median P/E (latest scan or wide screen)."})
     if np.isfinite(eps) and np.isfinite(market_pe) and eps > 0 and market_pe > 0:
         out.append({"Investor": "Zweig",
                     "Buy zone": f"At or below {_fmt_money(eps * 1.5 * market_pe)} "
-                                f"(P/E 1.5x the scan median); P/E floor 5 = {_fmt_money(eps * 5)}",
+                                f"(P/E 1.5x the market median); P/E floor 5 = {_fmt_money(eps * 5)}",
                     "Sell / trim": "No fixed price sell rule in the AAII summary",
-                    "Basis": "AAII Zweig P/E band: more than 5x and less than 1.5x the scan median P/E."})
+                    "Basis": "AAII Zweig P/E band: more than 5x and less than 1.5x the market median P/E."})
     if np.isfinite(ev_ebit) and ev_ebit > 0 and np.isfinite(price) and np.isfinite(net_cash_ps):
         ebit_ps = (price - net_cash_ps) / ev_ebit
         out.append({"Investor": "Carlisle (Acquirer's Multiple)",
@@ -1512,7 +1514,7 @@ def _check() -> int:
     want("Pabrai zone", z.loc["Pabrai (Dhandho)", "Buy zone"], "$60.00")
     want("O'Neil stop", z.loc["O'Neil (CANSLIM)", "Sell / trim"].startswith("Stop $92.50"), True)
     want("Zweig zone", z.loc["Zweig", "Buy zone"],
-         "At or below $300.00 (P/E 1.5x the scan median); P/E floor 5 = $50.00")
+         "At or below $300.00 (P/E 1.5x the market median); P/E floor 5 = $50.00")
     want("Carlisle zone", z.loc["Carlisle (Acquirer's Multiple)", "Buy zone"],
          "At or below $147.50 (12x); below $123.75 at 10x")
 

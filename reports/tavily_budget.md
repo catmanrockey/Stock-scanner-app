@@ -1,7 +1,8 @@
 # Tavily budget and reset plan
 
-Written 2026-12-15 by the `tools/tavily_budget.py` work. No Tavily request was
-made while writing this page: there is no key in this workspace.
+Written 2026-12-15 by the `tools/tavily_budget.py` work. Checked live on
+2026-12-15 after the `TAVILY_API_KEY` secret was replaced: the new key works
+and Tavily reports **1 of 1,000** credits used.
 
 ## What Tavily's own pages say (checked 2026-12-15)
 
@@ -98,13 +99,15 @@ CLI: `python3 tools/tavily_budget.py --status` prints the status line;
 Each guard call sits in a `try/except`, so a damaged count file never breaks a
 lookup.
 
-### December 2026 is marked used up
+### December 2026: new key, count reset
 
-`data/tavily_usage.json` holds
-`{"months": {"2026-12": {"updated_utc": "2026-12-15T05:08:53Z", "used": 950}}}`.
-The December allowance is spent, so the app skips Tavily requests until
-2027-01-01 (UTC). On that day the month key changes to `2027-01`, the new month
-reads 0 used, and the first lookup works again with no code change.
+The first `TAVILY_API_KEY` hit its December cap (950 of 950 used). The owner
+saved a new key on 2026-12-15. A live search returned HTTP 200, and Tavily's
+usage endpoint reports `plan_usage: 1` of `plan_limit: 1,000` (the one search
+made in the key check). `data/tavily_usage.json` now holds
+`{"months": {"2026-12": {"updated_utc": "2026-12-15T14:36:56Z", "used": 1}}}`,
+so the app can use Tavily again right away. The next automatic reset is still
+2027-01-01 (UTC), when the month key changes and the count starts at 0.
 
 **Limitation, stated plainly:** the count file lives on the app's disk.
 Streamlit Community Cloud clears that disk when the app reboots, so the count
@@ -119,6 +122,8 @@ start of each month still resets the count by the month key.
   status line), all in a temp folder; the real `data/tavily_usage.json` is not
   created.
 - `.venv/bin/python tools/tavily_budget.py --status` → `Tavily credits for
-  2026-12: 950 of 950 used, 0 left. The allowance resets on 2027-01-01 (first
+  2026-12: 1 of 950 used, 949 left. The allowance resets on 2027-01-01 (first
   day of the month, UTC).`
-- No live Tavily call was made or tested (no key here).
+- Live call on 2026-12-15: `POST https://api.tavily.com/search` returned HTTP
+  200 with 1 result. `GET https://api.tavily.com/usage` returned
+  `plan_usage: 1`, `plan_limit: 1000`.

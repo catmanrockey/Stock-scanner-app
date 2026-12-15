@@ -2,22 +2,18 @@
   "slice": 6,
   "total": 551,
   "done": 551,
-  "audited": 538,
+  "audited": 542,
   "failed": [
-    "AMJB",
     "BBAAY",
     "CMCWF",
-    "DLNG",
     "EPDU",
-    "ET",
     "GPOD",
     "HCIIP",
-    "MPLX",
     "NWSLL",
     "QSP",
     "TDDWW",
     "TOGIW"
   ],
   "finished": true,
-  "saved_utc": "2026-12-15T05:01:19Z"
+  "saved_utc": "2026-12-15T16:15:44Z"
 }

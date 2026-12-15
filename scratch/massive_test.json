@@ -1,0 +1,728 @@
+{
+ "grouped": {
+  "2026-12-11_no_otc": {
+   "http": 200,
+   "status": "OK",
+   "rows": 12658,
+   "error": null
+  },
+  "2026-12-11_otc": {
+   "http": 200,
+   "status": "OK",
+   "rows": 16872,
+   "extra_vs_no_otc": 4214,
+   "missing72_present": [
+    "CMCWF",
+    "TOGIW"
+   ],
+   "unique39_present": [],
+   "skip41_present_count": 34,
+   "skip41_absent": [
+    "DLNG-PA",
+    "ESBA",
+    "ET-PI",
+    "FGPR",
+    "NGL-PB",
+    "NGL-PC",
+    "OGCP"
+   ],
+   "closes_present": {
+    "CMCWF": 0.0161,
+    "TOGIW": 0.0019
+   }
+  },
+  "2024-12-11_otc": {
+   "http": 403,
+   "error": "{\"status\":\"NOT_AUTHORIZED\",\"request_id\":\"67f1e86f233392d470df2768bb8b3edc\",\"message\":\"Attempted to request data past historical entitlements. Please upgrade your plan at https://polygon.io/pricing\"}"
+  },
+  "2025-01-02_otc": {
+   "http": 200,
+   "status": "OK",
+   "rows": 14969,
+   "hit72": [
+    "ALSWF",
+    "CTSWF",
+    "TOGIW"
+   ],
+   "hit_unique": [],
+   "hit_skip": [
+    "AB",
+    "AMJB",
+    "ARLP",
+    "BSM",
+    "CAPL",
+    "CQP",
+    "DKL",
+    "DLNG",
+    "DMLP",
+    "ESBA",
+    "ET",
+    "FGPR",
+    "GEL",
+    "GLP",
+    "HESM",
+    "IEP",
+    "KNOP",
+    "MMLP",
+    "MNR",
+    "MPLX",
+    "NGL",
+    "NMM",
+    "NRP",
+    "PAGP",
+    "SGU",
+    "SPH",
+    "SUN",
+    "TXO",
+    "UAN",
+    "UGA",
+    "USAC",
+    "VPRB",
+    "WES",
+    "WLKP"
+   ]
+  },
+  "2026-06-01_otc": {
+   "http": 200,
+   "status": "OK",
+   "rows": 16726,
+   "hit72": [
+    "SHAZW",
+    "TOGIW"
+   ],
+   "hit_unique": [],
+   "hit_skip": [
+    "AB",
+    "AMJB",
+    "ARLP",
+    "BSM",
+    "CAPL",
+    "CQP",
+    "DKL",
+    "DLNG",
+    "DMLP",
+    "ESBA",
+    "ET",
+    "FGPR",
+    "GEL",
+    "GLP",
+    "HESM",
+    "IEP",
+    "KNOP",
+    "MMLP",
+    "MNR",
+    "MPLX",
+    "NGL",
+    "NMM",
+    "NRP",
+    "PAGP",
+    "SGU",
+    "SPH",
+    "SUN",
+    "TXO",
+    "UAN",
+    "UGA",
+    "USAC",
+    "VPRB",
+    "WES",
+    "WLKP",
+    "XIFR"
+   ]
+  },
+  "2025-03-03_otc": {
+   "http": 200,
+   "status": "OK",
+   "rows": 15078,
+   "hit72": [
+    "ALSWF",
+    "CTSWF",
+    "TOGIW"
+   ],
+   "hit_unique": []
+  },
+  "2025-09-02_otc": {
+   "http": 200,
+   "status": "OK",
+   "rows": 15575,
+   "hit72": [
+    "TOGIW",
+    "VRMWW"
+   ],
+   "hit_unique": []
+  },
+  "2026-03-02_otc": {
+   "http": 200,
+   "status": "OK",
+   "rows": 16308,
+   "hit72": [
+    "TOGIW"
+   ],
+   "hit_unique": []
+  },
+  "2026-09-01_otc": {
+   "http": 200,
+   "status": "OK",
+   "rows": 16517,
+   "hit72": [
+    "TICAW",
+    "TOGIW"
+   ],
+   "hit_unique": []
+  },
+  "2024-12-16_otc": {
+   "http": 200,
+   "status": "OK",
+   "rows": 15391
+  },
+  "2024-12-30_otc": {
+   "http": 200,
+   "status": "OK",
+   "rows": 15727
+  }
+ },
+ "details": {
+  "ROSS": {
+   "http": 404,
+   "status": null,
+   "error": "{\"status\":\"NOT_FOUND\",\"request_id\":\"86fed6446ffe73da885d7c2a57ef8c92\",\"message\":\"Ticker not found.\"}"
+  },
+  "ZARE": {
+   "http": 200,
+   "status": "OK",
+   "result": {
+    "ticker": "ZARE",
+    "name": "ARES RL EST INC TR REIT E",
+    "market": "otc",
+    "locale": "us",
+    "primary_exchange": "OTC Link",
+    "type": "CS",
+    "active": true,
+    "currency_name": "USD",
+    "cik": null,
+    "composite_figi": "BBG0036K4ML6",
+    "share_class_figi": "BBG0036K4MM5",
+    "last_updated_utc": null,
+    "delisted_utc": null,
+    "list_date": null
+   }
+  },
+  "ALSWF": {
+   "http": 200,
+   "status": "OK",
+   "result": {
+    "ticker": "ALSWF",
+    "name": "ALPHA STAR ACQ CORP WTS",
+    "market": "otc",
+    "locale": "us",
+    "primary_exchange": "OTC Link",
+    "type": "WARRANT",
+    "active": true,
+    "currency_name": "USD",
+    "cik": null,
+    "last_updated_utc": null,
+    "delisted_utc": null,
+    "list_date": null
+   }
+  },
+  "CTSWF": {
+   "http": 200,
+   "status": "OK",
+   "result": {
+    "ticker": "CTSWF",
+    "name": "CACTUS ACQ CORP 1 LTD WTS",
+    "market": "otc",
+    "locale": "us",
+    "primary_exchange": "OTC Link",
+    "type": "WARRANT",
+    "active": true,
+    "currency_name": "USD",
+    "cik": null,
+    "last_updated_utc": null,
+    "delisted_utc": null,
+    "list_date": null
+   }
+  },
+  "SHAZW": {
+   "http": 200,
+   "status": "OK",
+   "result": {
+    "ticker": "SHAZW",
+    "name": "SHARONAI HOLDINGS INC WTS",
+    "market": "otc",
+    "locale": "us",
+    "primary_exchange": "OTC Link",
+    "type": "WARRANT",
+    "active": true,
+    "currency_name": "USD",
+    "cik": null,
+    "last_updated_utc": null,
+    "delisted_utc": null,
+    "list_date": null
+   }
+  },
+  "TICAW": {
+   "http": 200,
+   "status": "OK",
+   "result": {
+    "ticker": "TICAW",
+    "name": "TIC SOLUTIONS, INC WTS 27",
+    "market": "otc",
+    "locale": "us",
+    "primary_exchange": "OTC Link",
+    "type": "WARRANT",
+    "active": true,
+    "currency_name": "USD",
+    "cik": null,
+    "last_updated_utc": null,
+    "delisted_utc": null,
+    "list_date": null
+   }
+  },
+  "TOGIW": {
+   "http": 200,
+   "status": "OK",
+   "result": {
+    "ticker": "TOGIW",
+    "name": "TURNONGREEN WT 28",
+    "market": "otc",
+    "locale": "us",
+    "primary_exchange": "OTC Link",
+    "type": "WARRANT",
+    "active": true,
+    "currency_name": "USD",
+    "cik": null,
+    "last_updated_utc": null,
+    "delisted_utc": null,
+    "list_date": null
+   }
+  },
+  "VRMWW": {
+   "http": 200,
+   "status": "OK",
+   "result": {
+    "ticker": "VRMWW",
+    "name": "VROOM INC WTS",
+    "market": "otc",
+    "locale": "us",
+    "primary_exchange": "OTC Link",
+    "type": "WARRANT",
+    "active": true,
+    "currency_name": "USD",
+    "cik": null,
+    "last_updated_utc": null,
+    "delisted_utc": null,
+    "list_date": null
+   }
+  },
+  "BSTT": {
+   "http": 200,
+   "status": "OK",
+   "result": {
+    "ticker": "BSTT",
+    "name": "BLACKSTONE RL EST CL1",
+    "market": "otc",
+    "primary_exchange": "OTC Link",
+    "type": "CS",
+    "active": true,
+    "cik": null,
+    "delisted_utc": null,
+    "list_date": null
+   }
+  },
+  "GCGJ": {
+   "http": 200,
+   "status": "OK",
+   "result": {
+    "ticker": "GCGJ",
+    "name": "GUOCHUN INTERNATIONAL INC",
+    "market": "otc",
+    "primary_exchange": "OTC Link",
+    "type": "CS",
+    "active": true,
+    "cik": null,
+    "delisted_utc": null,
+    "list_date": null
+   }
+  },
+  "CPTKW": {
+   "http": 200,
+   "status": "OK",
+   "result": {
+    "ticker": "CPTKW",
+    "name": "CROWN PROPTECH ACQ WTS",
+    "market": "otc",
+    "primary_exchange": "OTC Link",
+    "type": "WARRANT",
+    "active": true,
+    "cik": null,
+    "delisted_utc": null,
+    "list_date": null
+   }
+  },
+  "HGIT": {
+   "http": 200,
+   "status": "OK",
+   "result": {
+    "ticker": "HGIT",
+    "name": "HINES GLOBAL INCOME TRUST",
+    "market": "otc",
+    "primary_exchange": "OTC Link",
+    "type": "OS",
+    "active": true,
+    "cik": null,
+    "delisted_utc": null,
+    "list_date": null
+   }
+  },
+  "TEGO": {
+   "http": 200,
+   "status": "OK",
+   "result": {
+    "ticker": "TEGO",
+    "name": "TEG OVERSEAS INC",
+    "market": "otc",
+    "primary_exchange": "OTC Link",
+    "type": "CS",
+    "active": true,
+    "cik": null,
+    "delisted_utc": null,
+    "list_date": null
+   }
+  },
+  "FGPR": {
+   "http": 200,
+   "status": "OK",
+   "result": {
+    "ticker": "FGPR",
+    "name": "FERRELLGAS PARTNRS LP NEW",
+    "market": "otc",
+    "primary_exchange": "OTC Link",
+    "type": "UNIT",
+    "active": true,
+    "cik": null,
+    "delisted_utc": null,
+    "list_date": null
+   }
+  },
+  "ESBA": {
+   "http": 200,
+   "status": "OK",
+   "result": {
+    "ticker": "ESBA",
+    "name": "EMPIRE STATE REALTY OP, L.P.  SERIES ES",
+    "market": "stocks",
+    "primary_exchange": "ARCX",
+    "type": "UNIT",
+    "active": true,
+    "cik": "0001553079",
+    "delisted_utc": null,
+    "list_date": "2013-10-02"
+   }
+  },
+  "DLNG-PA": {
+   "http": 400,
+   "status": null,
+   "error": "{\"status\":\"ERROR\",\"request_id\":\"9b014561b2d39ee648404cb5a4ab3037\",\"error\":\"Invalid ticker: DLNG-PA\"}"
+  },
+  "NGL-PB": {
+   "http": 400,
+   "status": null,
+   "error": "{\"status\":\"ERROR\",\"request_id\":\"b016d12ac2a2450b0ab9c26972644ce5\",\"error\":\"Invalid ticker: NGL-PB\"}"
+  },
+  "ET-PI": {
+   "http": 400,
+   "status": null,
+   "error": "{\"status\":\"ERROR\",\"request_id\":\"8325a0f078d17b81206f87893e9fb87a\",\"error\":\"Invalid ticker: ET-PI\"}"
+  },
+  "OGCP": {
+   "http": 200,
+   "status": "OK",
+   "result": {
+    "ticker": "OGCP",
+    "name": "Empire State Realty OP, L.P. Series 60",
+    "market": "stocks",
+    "primary_exchange": "ARCX",
+    "type": "UNIT",
+    "active": true,
+    "cik": "0001553079",
+    "delisted_utc": null,
+    "list_date": "2013-10-02"
+   }
+  },
+  "CORE": {
+   "http": 404,
+   "status": null,
+   "error": "{\"status\":\"NOT_FOUND\",\"request_id\":\"0f53fc7e779dea5a95ba6d04e3579bac\",\"message\":\"Ticker not found.\"}"
+  },
+  "FFLY": {
+   "http": 404,
+   "status": null,
+   "error": "{\"status\":\"NOT_FOUND\",\"request_id\":\"801db4fa037fb130178c58cd623eb2ba\",\"message\":\"Ticker not found.\"}"
+  },
+  "GLEI": {
+   "http": 200,
+   "status": "OK",
+   "result": {
+    "ticker": "GLEI",
+    "name": "GALAXY ENTERPRISES INC WY",
+    "market": "otc",
+    "primary_exchange": "OTC Link",
+    "type": "CS",
+    "active": true,
+    "cik": null
+   }
+  }
+ },
+ "batch_test": {
+  "http": 400,
+  "error": "{\"status\":\"ERROR\",\"request_id\":\"b691380a8dcb7aa7e40d5a7992f6c1d7\",\"error\":\"Invalid ticker parameter\"}"
+ },
+ "ranges": {
+  "TOGIW": {
+   "http": 200,
+   "status": "OK",
+   "rows": 488,
+   "first": "2025-01-02",
+   "last": "2026-12-11"
+  },
+  "ZARE": {
+   "http": 200,
+   "status": "OK",
+   "error": "{'ticker': 'ZARE', 'queryCount': 0, 'resultsCount': 0, 'adjusted': True, 'status': 'OK', 'request_id': '5b64e4cf371cd0c27a43ddc2c5452a3d'}"
+  },
+  "BSTT": {
+   "http": 200,
+   "status": "OK",
+   "error": "{'ticker': 'BSTT', 'queryCount': 0, 'resultsCount': 0, 'adjusted': True, 'status': 'OK', 'request_id': 'a5f4c370fc70e81fed8a741bb74485f4'}"
+  },
+  "GCGJ": {
+   "http": 200,
+   "status": "OK",
+   "error": "{'ticker': 'GCGJ', 'queryCount': 0, 'resultsCount': 0, 'adjusted': True, 'status': 'OK', 'request_id': '20b94ff3ba1acde823d1d88fd8272caa'}"
+  },
+  "CPTKW": {
+   "http": 200,
+   "status": "OK",
+   "rows": 48,
+   "first": "2025-01-10",
+   "last": "2026-12-08",
+   "last_close": 0.0699
+  },
+  "HGIT": {
+   "http": 200,
+   "status": "OK",
+   "rows": 1,
+   "first": "2026-04-23",
+   "last": "2026-04-23",
+   "last_close": 5.5
+  },
+  "TEGO": {
+   "http": 200,
+   "status": "OK",
+   "error": "{'ticker': 'TEGO', 'queryCount': 0, 'resultsCount': 0, 'adjusted': True, 'status': 'OK', 'request_id': '02d535313f4cf0e3d2f4a26a21e1e038'}"
+  },
+  "APLR": {
+   "http": 200,
+   "status": "OK",
+   "error": "{'ticker': 'APLR', 'queryCount': 0, 'resultsCount': 0, 'adjusted': True, 'status': 'OK', 'request_id': 'e840fb81517a0fcd28f679ffbb6783de'}"
+  },
+  "BYOP": {
+   "http": 200,
+   "status": "OK",
+   "error": "{'ticker': 'BYOP', 'queryCount': 0, 'resultsCount': 0, 'adjusted': True, 'status': 'OK', 'request_id': 'd6d5a97be7b4fa65b2366d2045f45c16'}"
+  },
+  "PGIM": {
+   "http": 200,
+   "status": "OK",
+   "error": "{'ticker': 'PGIM', 'queryCount': 0, 'resultsCount': 0, 'adjusted': True, 'status': 'OK', 'request_id': 'b17cb6ccdf5fc6d16ebab389e888b59d'}"
+  },
+  "PRXA": {
+   "http": 200,
+   "status": "OK",
+   "error": "{'ticker': 'PRXA', 'queryCount': 0, 'resultsCount': 0, 'adjusted': True, 'status': 'OK', 'request_id': '43431b6c0e31e64e2159785834d1dfa1'}"
+  },
+  "SGST": {
+   "http": 200,
+   "status": "OK",
+   "error": "{'ticker': 'SGST', 'queryCount': 0, 'resultsCount': 0, 'adjusted': True, 'status': 'OK', 'request_id': 'c70504bb57617e4662168e126b6ccdc2'}"
+  },
+  "ESBA": {
+   "http": 200,
+   "status": "OK",
+   "rows": 437,
+   "first": "2025-01-02",
+   "last": "2026-12-09"
+  },
+  "OGCP": {
+   "http": 200,
+   "status": "OK",
+   "rows": 220,
+   "first": "2025-01-03",
+   "last": "2026-12-07"
+  },
+  "CORE": {
+   "http": 200,
+   "status": "OK",
+   "error": "{'ticker': 'CORE', 'queryCount': 0, 'resultsCount': 0, 'adjusted': True, 'status': 'OK', 'request_id': 'cfea349acb373a6df53a9d6f67244d96'}"
+  },
+  "FFLY": {
+   "http": 200,
+   "status": "OK",
+   "error": "{'ticker': 'FFLY', 'queryCount': 0, 'resultsCount': 0, 'adjusted': True, 'status': 'OK', 'request_id': '1925782902305e4f64097dc3639d4c4d'}"
+  },
+  "GLEI": {
+   "http": 200,
+   "status": "OK",
+   "error": "{'ticker': 'GLEI', 'queryCount': 0, 'resultsCount': 0, 'adjusted': True, 'status': 'OK', 'request_id': '7a1371edfc537822faa3dc44fcd1de55'}"
+  },
+  "GPOD": {
+   "http": 200,
+   "status": "OK",
+   "error": "{'ticker': 'GPOD', 'queryCount': 0, 'resultsCount': 0, 'adjusted': True, 'status': 'OK', 'request_id': 'ae6f3363f1aa5688551d490bf36708c9'}"
+  },
+  "HAMVF": {
+   "http": 200,
+   "status": "OK",
+   "error": "{'ticker': 'HAMVF', 'queryCount': 0, 'resultsCount': 0, 'adjusted': True, 'status': 'OK', 'request_id': '57dcb3486c36c9393046e45938f80877'}"
+  },
+  "KBGHF": {
+   "http": 200,
+   "status": "OK",
+   "error": "{'ticker': 'KBGHF', 'queryCount': 0, 'resultsCount': 0, 'adjusted': True, 'status': 'OK', 'request_id': '9f6a434dcbc03fc74b6f034424d3254d'}"
+  },
+  "KNIH": {
+   "http": 200,
+   "status": "OK",
+   "error": "{'ticker': 'KNIH', 'queryCount': 0, 'resultsCount': 0, 'adjusted': True, 'status': 'OK', 'request_id': '4e3a915e3b346f8c27fb7ef425fe1d9f'}"
+  },
+  "ODRS": {
+   "http": 200,
+   "status": "OK",
+   "error": "{'ticker': 'ODRS', 'queryCount': 0, 'resultsCount': 0, 'adjusted': True, 'status': 'OK', 'request_id': '92df67627b249f1294a18363c6ed4229'}"
+  },
+  "SCVE": {
+   "http": 200,
+   "status": "OK",
+   "error": "{'ticker': 'SCVE', 'queryCount': 0, 'resultsCount': 0, 'adjusted': True, 'status': 'OK', 'request_id': '18f611b41e7bb6962a7b2d441f7f6b6e'}"
+  },
+  "FGPR": {
+   "http": 200,
+   "status": "OK",
+   "rows": 455,
+   "first": "2025-01-02",
+   "last": "2026-12-10"
+  },
+  "ETpI": {
+   "http": 200,
+   "status": "OK",
+   "rows": 488,
+   "first": "2025-01-02",
+   "last": "2026-12-11"
+  }
+ },
+ "otc_active_count": {
+  "http": 200,
+  "count": 1,
+  "status": "OK"
+ },
+ "snapshot_test": {
+  "http": 403,
+  "status": null,
+  "message": "{\"status\":\"NOT_AUTHORIZED\",\"request_id\":\"cbf4e75d374e8cc376ca5ffd59b41cf6\",\"message\":\"You are not entitled to this data. Please upgrade your plan at https://massive.com/pricing\"}"
+ },
+ "search_energy_transfer": [
+  [
+   "ET",
+   "Energy Transfer LP Common Units",
+   "CS",
+   null
+  ],
+  [
+   "ETpI",
+   "Energy Transfer LP 9.250% Series I Fixed Rate Perpetual Preferred Units",
+   "PFD",
+   null
+  ]
+ ],
+ "summary": {
+  "key_present": true,
+  "test_date": "2026-12-15",
+  "plan_like": "Stocks Basic (grouped daily with include_otc works, ~2y history, no snapshot)",
+  "grouped_2026_12_11_no_otc_rows": 12658,
+  "grouped_2026_12_11_otc_rows": 16872,
+  "grouped_extra_otc_rows": 4214,
+  "history_earliest_ok": "2024-12-16",
+  "history_too_old_403": "2024-12-11",
+  "missing72_sampled_dates_hits": [
+   "ALSWF",
+   "CTSWF",
+   "SHAZW",
+   "TICAW",
+   "TOGIW",
+   "VRMWW"
+  ],
+  "missing72_hits_all_warrants": true,
+  "unique39_grouped_hits": [],
+  "unique39_range_tested": [
+   "BSTT",
+   "GCGJ",
+   "CPTKW",
+   "HGIT",
+   "TEGO",
+   "ZARE",
+   "GLEI",
+   "APLR",
+   "BYOP",
+   "PGIM",
+   "PRXA",
+   "SGST",
+   "GPOD",
+   "HAMVF",
+   "KBGHF",
+   "KNIH",
+   "ODRS",
+   "SCVE",
+   "CORE",
+   "FFLY"
+  ],
+  "unique39_range_rows": {
+   "CPTKW": 48,
+   "HGIT": 1
+  },
+  "tiingo_rows_same_names": {
+   "BSTT": 485,
+   "CPTKW": 432,
+   "GCGJ": 345,
+   "HGIT": 163,
+   "ROSS": 485,
+   "TEGO": 42
+  },
+  "massive_rows_same_names": {
+   "BSTT": 0,
+   "CPTKW": 48,
+   "GCGJ": 0,
+   "HGIT": 1,
+   "ROSS": "404",
+   "TEGO": 0
+  },
+  "skip41_grouped_present": 34,
+  "skip41_grouped_absent": [
+   "DLNG-PA",
+   "ESBA",
+   "ET-PI",
+   "FGPR",
+   "NGL-PB",
+   "NGL-PC",
+   "OGCP"
+  ],
+  "et_preferred_ticker": {
+   "polygon_ticker": "ETpI",
+   "rows": 488,
+   "first": "2025-01-02",
+   "last": "2026-12-11"
+  },
+  "snapshot_http": 403,
+  "batch_ticker_http": 400,
+  "rate_limit_429_seen": false
+ }
+}

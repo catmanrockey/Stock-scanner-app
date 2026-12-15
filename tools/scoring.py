@@ -257,6 +257,7 @@ class Fundamentals:
     total_assets: float = np.nan
     gp_assets_pct: float = np.nan     # gross profit / total assets, percent
     ohlson_o: float = np.nan          # Ohlson O, lower is safer
+    negative_equity: bool = False     # stockholders' equity is zero or below
 
     def pe_val(self) -> float:
         v = _num(self.pe)
@@ -689,18 +690,22 @@ def _common_tests(f: Fundamentals, ctx: dict) -> dict:
     )
 
     # --- Buffett Moat: relative returns on capital, self-funded ------------
+    # Negative equity is known leverage trouble, not a missing value. Score it
+    # as a fail on the leverage tests so it never reads as a pass.
+    neg_eq = bool(getattr(f, "negative_equity", False))
     moat = ctx["moat_count"]
     tests["Buffett Moat"] = _tier2(
-        np.isfinite(rel_roe) and rel_roe >= 1.25 and de < 0.60 and moat >= 3,
-        np.isfinite(rel_roe) and rel_roe >= 1.00 and moat >= 2,
-        np.isfinite(rel_roe) and np.isfinite(de),
+        np.isfinite(rel_roe) and rel_roe >= 1.25 and de < 0.60 and moat >= 3
+             and not neg_eq,
+        np.isfinite(rel_roe) and rel_roe >= 1.00 and moat >= 2 and not neg_eq,
+        np.isfinite(rel_roe) and (np.isfinite(de) or neg_eq),
     )
 
     # --- Low Disrupt: no shared inputs with Moat (was double counted) ------
     tests["Low Disrupt"] = _tier2(
-        mstd <= 3.0 and de < 0.60 and rev_g >= -0.02,
-        (mstd <= 6.0) or (de < 0.80),
-        np.isfinite(mstd) and np.isfinite(de) and np.isfinite(rev_g),
+        mstd <= 3.0 and de < 0.60 and rev_g >= -0.02 and not neg_eq,
+        ((mstd <= 6.0) or (de < 0.80)) and not neg_eq,
+        np.isfinite(mstd) and (np.isfinite(de) or neg_eq) and np.isfinite(rev_g),
     )
 
     ctx.update(rel_roe=rel_roe, rel_om=rel_om, rel_pe=rel_pe,
@@ -760,10 +765,11 @@ def _score_financial(f: Fundamentals):
     # Banks: cash conversion is CFO / net income, the same as everyone else.
     fcf_conv = (cfo / ni) if (np.isfinite(cfo) and np.isfinite(ni) and ni > 0) else np.nan
 
+    neg_eq = bool(getattr(f, "negative_equity", False))
     gates = []
     if np.isfinite(eps) and eps <= 0:
         gates.append("NEG_EARNINGS")
-    if np.isfinite(de) and de > bench["max_de"] * 1.8:
+    if neg_eq or (np.isfinite(de) and de > bench["max_de"] * 1.8):
         gates.append("EXCESS_LEVERAGE")
     dil = _num(f.sec_dilution_cagr)
     if np.isfinite(dil) and dil > 3.5:
@@ -775,8 +781,8 @@ def _score_financial(f: Fundamentals):
     ctx["moat_count"] = _moat_count(f, ctx)
     tests = _common_tests(f, ctx)
     tests["Balance Sheet"] = (
-        None if not np.isfinite(de)
-        else (2 if de <= bench["max_de"] else (1 if de <= bench["max_de"] * 1.4 else 0))
+        0 if neg_eq else (None if not np.isfinite(de)
+        else (2 if de <= bench["max_de"] else (1 if de <= bench["max_de"] * 1.4 else 0)))
     )
     # Beneish is not meaningful for banks / insurers / asset managers.
     tests["Beneish"] = None
@@ -882,6 +888,8 @@ def _score_nonfinancial(f: Fundamentals, sector_pe=None):
     gates = []
     if np.isfinite(altman) and altman < 1.8:
         gates.append("Z<1.8")
+    if bool(getattr(f, "negative_equity", False)):
+        gates.append("NEGATIVE_EQUITY")
     if nd_ebitda > 4.0:
         gates.append("DEBT>4x")
     if np.isfinite(dil) and dil > 3.5:
@@ -920,6 +928,16 @@ def _score_nonfinancial(f: Fundamentals, sector_pe=None):
                 mos=mos, val_model=fv["label"], weights=weights, fv=fv,
                 no_val_basis=not np.isfinite(fair_val),
                 eps_used=_num(f.eps_ttm), norm_roe=roe)
+
+
+def _dip_text(x: float) -> str:
+    """A dip percentage with enough digits that a small need never reads 0%."""
+    v = abs(float(x))
+    if v < 0.05:
+        return "<0.1%"
+    if v < 1.0:
+        return f"{v:.1f}%"
+    return f"{v:.0f}%"
 
 
 def score_stock(f: Fundamentals, sector_pe=None) -> ScoreResult:
@@ -962,9 +980,9 @@ def score_stock(f: Fundamentals, sector_pe=None) -> ScoreResult:
             elif diff_pct >= -8.0:
                 # diff_pct is negative while the price is above the safe buy, so
                 # this is the dip still needed, not one already taken.
-                status = f"Near (needs a {abs(diff_pct):.0f}% dip)"
+                status = f"Near (needs {_dip_text(diff_pct)} dip)"
             else:
-                status = f"Wait ({abs(diff_pct):.0f}% dip still needed)"
+                status = f"Wait ({_dip_text(diff_pct)} dip still needed)"
         else:
             pct_hi = _num(f.pct_from_hi())
             # A missing 52-week range must not read as "at the high".
@@ -974,11 +992,12 @@ def score_stock(f: Fundamentals, sector_pe=None) -> ScoreResult:
                 status = "IN BUY ZONE"
             elif price <= safe_buy:
                 # Cheap but still near the high: say how near, do not claim the high.
-                status = f"Near 52W High ({abs(pct_hi) * 100:.0f}% off)"
+                off = abs(pct_hi) * 100.0
+                status = f"Near 52W High ({off:.0f}% off)" if off >= 1.0 else f"Near 52W High ({off:.1f}% off)"
             elif diff_pct >= -8.0:
-                status = f"Near (needs a {abs(diff_pct):.0f}% dip)"
+                status = f"Near (needs {_dip_text(diff_pct)} dip)"
             else:
-                status = f"Wait ({abs(diff_pct):.0f}% dip still needed)"
+                status = f"Wait ({_dip_text(diff_pct)} dip still needed)"
     else:
         # No buy zone without a margin of safety, and no invented safe buy.
         safe_buy = np.nan

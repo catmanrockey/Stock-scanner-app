@@ -2,17 +2,16 @@
   "slice": 11,
   "total": 550,
   "done": 550,
-  "audited": 542,
+  "audited": 543,
   "failed": [
     "CLRWF",
     "CORE",
     "GCGJ",
     "KNIH",
-    "MNR",
     "PCTBP",
     "RWDMU",
     "ZARE"
   ],
   "finished": true,
-  "saved_utc": "2026-12-15T09:22:55Z"
+  "saved_utc": "2026-12-15T16:15:44Z"
 }

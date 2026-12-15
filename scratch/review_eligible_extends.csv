@@ -1,0 +1,145 @@
+Ticker,Company,CIK,Sector,_scored,_passed,Status
+CENTA,Central Garden & Pet Company,887733,Consumer Defensive,14,11,"Cheap, but not Core Quality"
+BPOPO,"Popular, Inc.",763901,Financial Services,10,10,IN BUY ZONE
+MOVAA,MOVADO GROUP INC,72573,Consumer Cyclical,15,12,"Cheap, but not Core Quality"
+WSO-B,"Watsco, Inc.",105016,Industrials,16,11,Wait (37% dip still needed)
+NEMCL,NEWMONT CORPORATION CDI 1:1,1164727,Basic Materials,13,12,"Cheap, but not Core Quality"
+ZTOEF,ZTO Express (Cayman) Inc.,1677250,Industrials,15,13,"Cheap, but not Core Quality"
+ZIONP,Zions Bancorporation N.A. - Dep,109380,Financial Services,13,12,IN BUY ZONE
+HEI-A,Heico Corporation,46619,Industrials,15,12,Wait (68% dip still needed)
+ACGLN,Arch Capital Group Ltd. - Depos,947484,Financial Services,13,9,IN BUY ZONE
+ACGLO,Arch Capital Group Ltd. - Depos,947484,Financial Services,13,9,IN BUY ZONE
+WLYB,"John Wiley & Sons, Inc.",107140,Communication Services,15,11,"Cheap, but not Core Quality"
+SIGIP,"Selective Insurance Group, Inc.",230557,Financial Services,13,11,IN BUY ZONE
+TROLB,"Tootsie Roll Industries, Inc.",98677,Consumer Defensive,15,10,Tactical (no buy zone)
+GOOGL,Alphabet Inc.,1652044,Communication Services,15,10,IN BUY ZONE
+GEF-B,"Greif, Inc. Corporation",43920,Consumer Cyclical,13,10,"Cheap, but not Core Quality"
+FRMEP,First Merchants Corporation - D,712534,Financial Services,11,8,"Cheap, but not Core Quality"
+HBANL,Huntington Bancshares Incorpora,49196,Financial Services,10,8,Tactical (no buy zone)
+STMEF,STMicroelectronics N.V.,932787,Technology,16,10,Tactical (no buy zone)
+HBANZ,Huntington Bancshares Incorpora,49196,Financial Services,9,7,Tactical (no buy zone)
+NOVTU,Novanta Inc. - Tangible Equity,1076930,Technology,13,7,No Valuation Basis
+POWWP,Outdoor Holding Company - 8.75%,1015383,Industrials,15,9,Tactical (no buy zone)
+JDCMF,"JD.com, Inc.",1549802,Consumer Cyclical,15,10,Tactical (no buy zone)
+NWSA,News Corporation,1564708,Communication Services,13,9,Tactical (no buy zone)
+FOXA,Fox Corporation,1754301,Communication Services,13,10,Tactical (no buy zone)
+BIO-B,"Bio-Rad Laboratories, Inc.",12208,Healthcare,14,11,"Cheap, but not Core Quality"
+HBANP,Huntington Bancshares Incorpora,49196,Financial Services,13,9,Tactical (no buy zone)
+BTSGU,"BrightSpring Health Services, I",1865782,Healthcare,13,11,No Valuation Basis
+SONN,Southern Company (The) 2026 Ser,92122,Utilities,13,12,No Valuation Basis
+UMBFO,UMB Financial Corporation - Dep,101382,Financial Services,10,10,"Cheap, but not Core Quality"
+ATLCP,Atlanticus Holdings Corporation,1464343,Financial Services,13,11,"Cheap, but not Core Quality"
+FVNNU,Future Vision II Acquisition Co,2010653,Financial Services,9,5,Tactical (no buy zone)
+HVT-A,"Haverty Furniture Companies, In",216085,Consumer Cyclical,13,9,Tactical (no buy zone)
+AERTW,"Aeries Technology, Inc.",1853044,Other,9,7,No Valuation Basis
+WTFCN,Wintrust Financial Corporation ,1015328,Financial Services,10,10,"Cheap, but not Core Quality"
+SBCWW,SBC Medical Group Holdings Inc,1930313,Other,11,9,No Valuation Basis
+HBANM,Huntington Bancshares Incorpora,49196,Financial Services,13,8,Tactical (no buy zone)
+PGYWW,Pagaya Technologies Ltd. Warran,1883085,Other,11,8,No Valuation Basis
+NTRSO,Northern Trust Corporation - De,73124,Financial Services,13,11,"Cheap, but not Core Quality"
+MKC-V,"McCormick & Company, Incorporat",63754,Consumer Defensive,16,9,IN BUY ZONE
+SOMN,Southern Company (The) 2025 Ser,92122,Utilities,12,11,No Valuation Basis
+FGCPP,FG Communities Holdings Inc. - ,1591890,Financial Services,9,5,Tactical (no buy zone)
+GENVR,Gen Digital Inc. - Contingent V,849399,Other,12,10,No Valuation Basis
+ATROB,Astronics Corp.,8063,Industrials,14,12,Tactical (no buy zone)
+BABAF,Alibaba Group Holding Limited,1577552,Consumer Cyclical,16,10,Tactical (no buy zone)
+PRTHU,"Priority Technology Holdings, I",1653558,Technology,11,10,"Cheap, but not Core Quality"
+FULTP,Fulton Financial Corporation - ,700564,Financial Services,11,7,"Cheap, but not Core Quality"
+ZG,"Zillow Group, Inc.",1617640,Communication Services,11,6,"Cheap, but not Core Quality"
+MNSBP,"MainStreet Bancshares, Inc. - D",1693577,Financial Services,13,7,Tactical (no buy zone)
+SLMBP,SLM Corporation - Floating Rate,1032033,Financial Services,10,5,Wait (48% dip still needed)
+IMPPP,Imperial Petroleum Inc. - 8.75%,1876581,Energy,10,8,No Valuation Basis
+REGCP,Regency Centers Corporation - 6,910606,Real Estate,12,8,No Valuation Basis
+EFSCP,Enterprise Financial Services C,1025835,Financial Services,11,5,"Cheap, but not Core Quality"
+FTAIM,FTAI Aviation Ltd. - 9.500% Fix,1590364,Industrials,9,5,No Valuation Basis
+DUKU,Duke Energy Corporation Corpora,1326160,Utilities,11,9,No Valuation Basis
+LIFX,Life360 Inc.,1581760,Technology,16,10,Tactical (no buy zone)
+REGCO,Regency Centers Corporation - 5,910606,Real Estate,12,7,No Valuation Basis
+HTOEU,H2O America  - Equity,766829,Utilities,14,9,Tactical (no buy zone)
+FMCCG,Freddie Mac,1026214,Financial Services,8,6,Tactical (no buy zone)
+FMCCO,Freddie Mac,1026214,Financial Services,8,6,Tactical (no buy zone)
+FMCCL,Freddie Mac,1026214,Financial Services,8,6,Tactical (no buy zone)
+FMCCT,Freddie Mac,1026214,Financial Services,8,6,Tactical (no buy zone)
+FMCCS,Freddie Mac,1026214,Financial Services,8,6,Tactical (no buy zone)
+FMCCJ,Freddie Mac,1026214,Financial Services,8,6,Tactical (no buy zone)
+FMCCI,Freddie Mac,1026214,Financial Services,8,6,Tactical (no buy zone)
+FMCCH,Freddie Mac,1026214,Financial Services,8,6,Tactical (no buy zone)
+FMCCM,Freddie Mac,1026214,Financial Services,8,6,Tactical (no buy zone)
+FMCCK,Freddie Mac,1026214,Financial Services,8,6,Tactical (no buy zone)
+FMCCN,Freddie Mac,1026214,Financial Services,8,6,Tactical (no buy zone)
+FMCCP,Freddie Mac,1026214,Financial Services,8,6,Tactical (no buy zone)
+CHTRP,"Charter Communications, Inc. - ",1091667,Other,9,6,No Valuation Basis
+CETXP,"Cemtrex, Inc.",1435064,Technology,9,6,No Valuation Basis
+SMCIP,"Super Micro Computer, Inc. - De",1375365,Technology,11,6,No Valuation Basis
+PPLC,PPL Corporation Corporate,922224,Utilities,11,8,No Valuation Basis
+XELLL,Xcel Energy Inc. - 6.25% Junior,72903,Other,12,8,No Valuation Basis
+VNORP,Vornado Realty Trust,899689,Real Estate,11,6,Tactical (no buy zone)
+BWBBP,"Bridgewater Bancshares, Inc. - ",1341317,Financial Services,11,7,"Cheap, but not Core Quality"
+BUSEP,First Busey Corporation - Depos,314489,Financial Services,10,7,Tactical (no buy zone)
+WHLRP,Wheeler Real Estate Investment ,1527541,Real Estate,9,6,No Valuation Basis
+BRKRP,Bruker Corporation - 6.375% Man,1109354,Healthcare,11,7,No Valuation Basis
+FNMAO,Fannie Mae,310522,Financial Services,8,5,Tactical (no buy zone)
+FNMAG,Fannie Mae,310522,Financial Services,8,5,Tactical (no buy zone)
+FNMAS,Fannie Mae,310522,Financial Services,8,5,Tactical (no buy zone)
+FNMAK,Fannie Mae,310522,Financial Services,8,5,Tactical (no buy zone)
+FNMAJ,Fannie Mae,310522,Financial Services,8,5,Tactical (no buy zone)
+FNMAT,Fannie Mae,310522,Financial Services,8,5,Tactical (no buy zone)
+FNMAM,Fannie Mae,310522,Financial Services,8,5,Tactical (no buy zone)
+FNMAH,Fannie Mae,310522,Financial Services,8,5,Tactical (no buy zone)
+FNMAL,Fannie Mae,310522,Financial Services,8,5,Tactical (no buy zone)
+CNOBP,"ConnectOne Bancorp, Inc. - Depo",712771,Financial Services,11,7,"Cheap, but not Core Quality"
+FNMAP,Fannie Mae,310522,Financial Services,8,5,Tactical (no buy zone)
+FNMAI,Fannie Mae,310522,Financial Services,8,5,Tactical (no buy zone)
+FNMAN,Fannie Mae,310522,Financial Services,8,5,Tactical (no buy zone)
+ONBPP,Old National Bancorp - Deposita,707179,Financial Services,11,7,Tactical (no buy zone)
+HOLOW,MicroCloud Hologram Inc.,1841209,Other,10,6,"Foreign Currency (no valuation, CNY reports)"
+MSEXP,Middlesex Water Co.,66004,Other,9,5,No Valuation Basis
+HOVVB,HOVNANIAN ENTERPRISES INC,357294,Consumer Cyclical,11,6,Tactical (no buy zone)
+OPTXW,"SYNTEC OPTICS HOLDINGS, INC.",1866816,Other,9,6,No Valuation Basis
+SLNHP,"Soluna Holdings, Inc. - 9.0% Se",64463,Financial Services,9,5,Tactical (no buy zone)
+CCNEP,CNB Financial Corporation - Dep,736772,Financial Services,13,8,"Cheap, but not Core Quality"
+ONBPO,Old National Bancorp - Deposita,707179,Financial Services,8,5,Tactical (no buy zone)
+RFAIU,RF Acquisition Corp II,2012807,Financial Services,8,3,Tactical (no buy zone)
+UAA,"Under Armour, Inc.",1336917,Consumer Cyclical,10,6,Tactical (no buy zone)
+VSECU,VSE Corporation - Tangible Equi,102752,Industrials,14,8,"Cheap, but not Core Quality"
+GSRFU,GSR IV Acquisition Corp.,2072404,Financial Services,9,4,Tactical (no buy zone)
+MCHPP,Microchip Technology Incorporat,827054,Technology,13,6,No Valuation Basis
+TVAIU,Thayer Ventures Acquisition Cor,1872228,Financial Services,8,4,Tactical (no buy zone)
+TAP-A,Molson Coors Beverage Company,24545,Consumer Defensive,13,6,"Cheap, but not Core Quality"
+FGBIP,"First Guaranty Bancshares, Inc.",1408534,Financial Services,10,4,Tactical (no buy zone)
+VLYPN,Valley National Bancorp - 8.250,714310,Financial Services,8,5,Tactical (no buy zone)
+AGM-A,Federal Agricultural Mortgage C,845877,Financial Services,13,9,"Cheap, but not Core Quality"
+BAERW,"Bridger Aerospace Group Holdings, Inc.",1941536,Other,9,4,No Valuation Basis
+VLYPO,Valley National Bancorp - 5.5% ,714310,Financial Services,11,6,Tactical (no buy zone)
+VLYPP,Valley National Bancorp - 6.25%,714310,Financial Services,11,6,Tactical (no buy zone)
+TACOU,Berto Acquisition Corp.,2033122,Financial Services,8,3,Tactical (no buy zone)
+LEN-B,Lennar Corporation,920760,Consumer Cyclical,15,5,"Cheap, but not Core Quality"
+WHLRD,Wheeler Real Estate Investment ,1527541,Real Estate,9,5,No Valuation Basis
+QETAU,Quetta Acquisition Corporation,1978528,Financial Services,8,3,Tactical (no buy zone)
+IHRTB,IHEARTMEDIA INC,1400891,Communication Services,9,3,"Cheap, but not Core Quality"
+GTN-A,"Gray Media, Inc.",43196,Communication Services,13,4,Tactical (no buy zone)
+FBIOP,"Fortress Biotech, Inc. - 9.375%",1429260,Healthcare,10,4,No Valuation Basis
+DSYWW,Big Tree Cloud Holdings Limited,1999297,Other,10,5,No Valuation Basis
+NIOIF,NIO Inc.,1736541,Consumer Cyclical,11,4,No Valuation Basis
+WVVIP,"Willamette Valley Vineyards, In",838875,Consumer Defensive,11,6,"Cheap, but not Core Quality"
+SSTO,"System1, Inc.",1805833,Industrials,9,3,No Valuation Basis
+UONEK,"Urban One, Inc.",1041657,Communication Services,10,4,"Cheap, but not Core Quality"
+UYSCU,UY Scuti Acquisition Corp.,2036973,Financial Services,9,2,Tactical (no buy zone)
+ORIQU,Origin Investment Corp I,2044523,Financial Services,10,3,Tactical (no buy zone)
+LGNDZ,Ligand Pharmaceuticals Incorpor,886163,Other,10,3,No Valuation Basis
+AIRTP,"Air T, Inc. - Trust Preferred S",353184,Industrials,11,5,Tactical (no buy zone)
+DJTWW,Trump Media & Technology Group ,1849635,Other,9,3,"Cheap, but not Core Quality"
+FSHPU,Flag Ship Acquisition Corp.,1850059,Financial Services,8,3,Tactical (no buy zone)
+AENTW,Adara Acquisition Corp. Redeema,1823584,Other,10,4,No Valuation Basis
+RILYL,"BRC Group Holdings, Inc. - Depo",1464790,Financial Services,8,2,"Cheap, but not Core Quality"
+RILYP,"BRC Group Holdings, Inc. - Depo",1464790,Financial Services,8,2,"Cheap, but not Core Quality"
+BHFAM,"Brighthouse Financial, Inc. - D",1685040,Financial Services,13,4,"Cheap, but not Core Quality"
+BHFAP,"Brighthouse Financial, Inc. - D",1685040,Financial Services,13,4,"Cheap, but not Core Quality"
+BHFAO,"Brighthouse Financial, Inc. - D",1685040,Financial Services,13,4,"Cheap, but not Core Quality"
+BHFAN,"Brighthouse Financial, Inc. - d",1685040,Financial Services,13,4,"Cheap, but not Core Quality"
+DTSQU,DT Cloud Star Acquisition Corpo,2017950,Financial Services,8,2,Tactical (no buy zone)
+NOEMU,CO2 Energy Transition Corp.,1956648,Financial Services,9,2,Tactical (no buy zone)
+KFIIU,K&F Growth Acquisition Corp. II,2029976,Financial Services,9,1,Tactical (no buy zone)
+RHEPZ,"Regional Health Properties, Inc",1004724,Other,9,2,No Valuation Basis
+RHEPA,"Regional Health Properties, Inc",1004724,Healthcare,9,1,No Valuation Basis
+RHEPB,"Regional Health Properties, Inc",1004724,Healthcare,9,1,No Valuation Basis

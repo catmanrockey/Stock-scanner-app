@@ -1,0 +1,4274 @@
+{
+ "ABPWW": {
+  "shortName": null,
+  "longName": "Abpro Holdings, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0115
+ },
+ "ABXL": {
+  "shortName": "Abacus Global Management, Inc. ",
+  "longName": "Abacus Global Management Inc",
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 22.31
+ },
+ "ACGLN": {
+  "shortName": "Arch Capital Group Ltd. - Depos",
+  "longName": "Arch Capital Group Ltd.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 14.3101
+ },
+ "ACGLO": {
+  "shortName": "Arch Capital Group Ltd. - Depos",
+  "longName": "Arch Capital Group Ltd.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 17.275
+ },
+ "ACLEW": {
+  "shortName": "ALTERNUS CLEAN ENERGY INC",
+  "longName": "Aedis Energy Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "OEM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0054
+ },
+ "ACONW": {
+  "shortName": null,
+  "longName": "Aclarion, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0201
+ },
+ "ADAMG": {
+  "shortName": "Adamas Trust, Inc. - 9.125% Sen",
+  "longName": "Adamas Trust, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 23.4201
+ },
+ "ADAMH": {
+  "shortName": "Adamas Trust, Inc. - 9.875% Sen",
+  "longName": "Adamas Trust, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 23.33
+ },
+ "ADAMI": {
+  "shortName": "Adamas Trust, Inc. - 9.125% Sen",
+  "longName": "New York Mortgage Trust, Inc. 9.125% Senior Notes Due 2029",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 24.49
+ },
+ "ADAML": {
+  "shortName": "Adamas Trust, Inc. - 6.875% Ser",
+  "longName": "Adamas Trust, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 18.73
+ },
+ "ADAMM": {
+  "shortName": "Adamas Trust, Inc. - 7.875% Ser",
+  "longName": "Adamas Trust, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 21.59
+ },
+ "ADAMN": {
+  "shortName": "Adamas Trust, Inc. - 8.00% Seri",
+  "longName": "Adamas Trust, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 18.26
+ },
+ "ADAMO": {
+  "shortName": "Adamas Trust, Inc. - 9.250% Sen",
+  "longName": "Adamas Trust, Inc. 9.250% Senior Notes Due 2031",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 22.7
+ },
+ "ADAMZ": {
+  "shortName": "Adamas Trust, Inc. - 7.000% Ser",
+  "longName": "Adamas Trust, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 13.97
+ },
+ "AEAEU": {
+  "shortName": "AltEnergy Acquisition Corp.",
+  "longName": "AltEnergy Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 4.5
+ },
+ "AEAEW": {
+  "shortName": "ALTENERGY ACQUISITION CORP C/WT",
+  "longName": "AltEnergy Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.07
+ },
+ "AENTW": {
+  "shortName": "Adara Acquisition Corp. Redeema",
+  "longName": "Alliance Entertainment Holding Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.09
+ },
+ "AERTW": {
+  "shortName": null,
+  "longName": "Aeries Technology, Inc",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.01
+ },
+ "AFJKR": {
+  "shortName": "Aimei Health Technology Co., Lt",
+  "longName": "Aimei Health Technology Co., Ltd",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.1399
+ },
+ "AFJKU": {
+  "shortName": "Aimei Health Technology Co., Lt",
+  "longName": "Aimei Health Technology Co., Ltd",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 11.01
+ },
+ "AGNCL": {
+  "shortName": "AGNC Investment Corp. - Deposit",
+  "longName": "AGNC Investment Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 23.28
+ },
+ "AGNCM": {
+  "shortName": "AGNC Investment Corp. - Deposit",
+  "longName": "AGNC Investment Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 23.7
+ },
+ "AGNCN": {
+  "shortName": "AGNC Investment Corp. - Deposit",
+  "longName": "AGNC Investment Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 25.0439
+ },
+ "AGNCO": {
+  "shortName": "AGNC Investment Corp. - Deposit",
+  "longName": "AGNC Investment Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 24.9
+ },
+ "AGNCP": {
+  "shortName": "AGNC Investment Corp. - Deposit",
+  "longName": "AGNC Investment Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 24.05
+ },
+ "AGNCZ": {
+  "shortName": "AGNC Investment Corp. - Deposit",
+  "longName": "AGNC Investment Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 23.64
+ },
+ "AHTR": {
+  "shortName": null,
+  "longName": null,
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": 3809115,
+  "regularMarketPrice": 0.5631
+ },
+ "AIIOW": {
+  "shortName": null,
+  "longName": "Robo.ai Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0094
+ },
+ "AIMDW": {
+  "shortName": "AINOS INC C/WTS 29/07/2027 (TO ",
+  "longName": "Ainos, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0598
+ },
+ "AIRJW": {
+  "shortName": null,
+  "longName": "AirJoule Technologies Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.3001
+ },
+ "AIRTP": {
+  "shortName": "Air T, Inc. - Trust Preferred S",
+  "longName": "Air T, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 16.43
+ },
+ "AISPW": {
+  "shortName": null,
+  "longName": "Airship AI Holdings, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.235
+ },
+ "AIZN": {
+  "shortName": "Assurant, Inc. 5.25% Subordinat",
+  "longName": null,
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 16.55
+ },
+ "ALFUU": {
+  "shortName": "Centurion Acquisition Corp.",
+  "longName": "Centurion Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 11.05
+ },
+ "ALFUW": {
+  "shortName": "Centurion Acquisition Corp. War",
+  "longName": "Centurion Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0405
+ },
+ "ALISR": {
+  "shortName": "Calisa Acquisition Corp",
+  "longName": "Calisa Acquisition Corp",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.65
+ },
+ "ALISU": {
+  "shortName": "Calisa Acquisition Corp",
+  "longName": "Calisa Acquisition Corp",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 7.01
+ },
+ "AMODW": {
+  "shortName": null,
+  "longName": "Alpha Modus Holdings, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0095
+ },
+ "APACR": {
+  "shortName": "StoneBridge Acquisition II Corp",
+  "longName": "StoneBridge Acquisition II Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.1
+ },
+ "APACU": {
+  "shortName": "StoneBridge Acquisition II Corp",
+  "longName": "StoneBridge Acquisition II Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 10.4
+ },
+ "APCXW": {
+  "shortName": null,
+  "longName": "AppTech Payments Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.09
+ },
+ "AREBW": {
+  "shortName": "American Rebel Holdings, Inc.",
+  "longName": "American Rebel Holdings, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0016
+ },
+ "ASBPW": {
+  "shortName": null,
+  "longName": "Aspire-Lakewood Holdings, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0102
+ },
+ "ASPCR": {
+  "shortName": "A SPAC III Acquisition Corp.",
+  "longName": "A SPAC III Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.09
+ },
+ "ASPCU": {
+  "shortName": "A SPAC III Acquisition Corp.",
+  "longName": "A SPAC III Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 10.41
+ },
+ "ASPSW": {
+  "shortName": null,
+  "longName": "Altisource Portfolio Solutions S.A.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 0.1586
+ },
+ "ASPSZ": {
+  "shortName": null,
+  "longName": "Altisource Portfolio Solutions S.A.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 0.12
+ },
+ "ATCHW": {
+  "shortName": "Quantum FinTech Acquisition Cor",
+  "longName": "AtlasClear Holdings, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 0.018
+ },
+ "ATHS": {
+  "shortName": "Athene Holding Ltd. 7.250% Fixe",
+  "longName": null,
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 21.35
+ },
+ "ATLCL": {
+  "shortName": "Atlanticus Holdings Corporation",
+  "longName": "Atlanticus Holdings Corporation 6.125% Senior Notes due 2026",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 24.985
+ },
+ "ATLCP": {
+  "shortName": "Atlanticus Holdings Corporation",
+  "longName": "Atlanticus Holdings Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 19.1
+ },
+ "ATLCZ": {
+  "shortName": "Atlanticus Holdings Corporation",
+  "longName": "Atlanticus Holdings Corporation 9.25% Senior Notes due 2029",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 25.06
+ },
+ "AXINR": {
+  "shortName": "Axiom Intelligence Acquisition ",
+  "longName": "Axiom Intelligence Acquisition Corp 1",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.12
+ },
+ "AXINU": {
+  "shortName": "Axiom Intelligence Acquisition ",
+  "longName": "Axiom Intelligence Acquisition Corp 1",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.74
+ },
+ "BACCR": {
+  "shortName": "Blue Acquisition Corp.",
+  "longName": "Blue Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.05
+ },
+ "BACCU": {
+  "shortName": "Blue Acquisition Corp.",
+  "longName": "Blue Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.69
+ },
+ "BACRP": {
+  "shortName": "Bank of America Corp.",
+  "longName": "Bank of America Corporation PFD SER B 7%",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 192.0
+ },
+ "BAERW": {
+  "shortName": null,
+  "longName": "Bridger Aerospace Group Holdings, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0118
+ },
+ "BANFP": {
+  "shortName": "BancFirst Corporation - 7.2% Cu",
+  "longName": "BFC Capital Trust II PFD TR 7.20%",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 26.165
+ },
+ "BCGWW": {
+  "shortName": "Binah Capital Group, Inc. Warra",
+  "longName": "Binah Capital Group, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0701
+ },
+ "BCTXZ": {
+  "shortName": "BriaCell Therapeutics Corp. War",
+  "longName": "BriaCell Therapeutics Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.113
+ },
+ "BDCIU": {
+  "shortName": "BTC Development Corp.",
+  "longName": "BTC Development Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.23
+ },
+ "BDMDW": {
+  "shortName": null,
+  "longName": "Baird Medical Investment Holdings Limited",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0218
+ },
+ "BEAGR": {
+  "shortName": "Bold Eagle Acquisition Corp.",
+  "longName": "Bold Eagle Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.2231
+ },
+ "BEAGU": {
+  "shortName": "Bold Eagle Acquisition Corp.",
+  "longName": "Bold Eagle Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 11.4
+ },
+ "BETRW": {
+  "shortName": null,
+  "longName": "Better Home & Finance Holding Company",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0899
+ },
+ "BFRGW": {
+  "shortName": "Bullfrog AI Holdings, Inc. Warr",
+  "longName": "Bullfrog AI Holdings, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0609
+ },
+ "BGMSP": {
+  "shortName": "Bio Green Med Solution Inc.",
+  "longName": "Bio Green Med Solution, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 1.19
+ },
+ "BHFAL": {
+  "shortName": "Brighthouse Financial, Inc. - J",
+  "longName": "Brighthouse Financial, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 14.5601
+ },
+ "BHFAM": {
+  "shortName": "Brighthouse Financial, Inc. - D",
+  "longName": "Brighthouse Financial, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 8.395
+ },
+ "BHFAN": {
+  "shortName": "Brighthouse Financial, Inc. - d",
+  "longName": "Brighthouse Financial, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 9.07
+ },
+ "BHFAO": {
+  "shortName": "Brighthouse Financial, Inc. - D",
+  "longName": "Brighthouse Financial, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 11.1
+ },
+ "BHFAP": {
+  "shortName": "Brighthouse Financial, Inc. - D",
+  "longName": "Brighthouse Financial, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 10.9001
+ },
+ "BIAFW": {
+  "shortName": "bioAffinity Technologies, Inc. ",
+  "longName": "bioAffinity Technologies, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.138
+ },
+ "BKD": {
+  "shortName": "Brookdale Senior Living Inc.",
+  "longName": "Brookdale Senior Living Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": 2448203008,
+  "regularMarketPrice": 10.23
+ },
+ "BLUWU": {
+  "shortName": "Blue Water Acquisition Corp. II",
+  "longName": "Blue Water Acquisition Corp. III",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.64
+ },
+ "BLUWW": {
+  "shortName": "Blue Water Acquisition Corp.",
+  "longName": "Blue Water Acquisition Corp. III",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0701
+ },
+ "BNAIW": {
+  "shortName": null,
+  "longName": "Brand Engagement Network, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0975
+ },
+ "BNCWW": {
+  "shortName": null,
+  "longName": "BNB Standard Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.00359
+ },
+ "BODYW": {
+  "shortName": "The Beachbody Company, Inc.",
+  "longName": "The Beachbody Company, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 0.0007
+ },
+ "BPACR": {
+  "shortName": "Blueport Acquisition Ltd",
+  "longName": "Blueport Acquisition Ltd",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.16
+ },
+ "BPACU": {
+  "shortName": "Blueport Acquisition Ltd",
+  "longName": "Blueport Acquisition Ltd",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 10.41
+ },
+ "BPOPM": {
+  "shortName": "Popular, Inc. - Popular Capital",
+  "longName": "Popular Capital Trust II PFD GTD 6.125%",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 25.13
+ },
+ "BPOPO": {
+  "shortName": "Popular, Inc.",
+  "longName": "Popular, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 25.13
+ },
+ "BRKRP": {
+  "shortName": "Bruker Corporation - 6.375% Man",
+  "longName": "Bruker Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 387.09
+ },
+ "BRLSW": {
+  "shortName": null,
+  "longName": "Borealis Foods Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0128
+ },
+ "BSAAR": {
+  "shortName": "BEST SPAC I Acquisition Corp.",
+  "longName": "BEST SPAC I Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0604
+ },
+ "BSAAU": {
+  "shortName": "BEST SPAC I Acquisition Corp.",
+  "longName": "BEST SPAC I Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 10.51
+ },
+ "BTSGU": {
+  "shortName": "BrightSpring Health Services, I",
+  "longName": "BrightSpring Health Services, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 226.49
+ },
+ "BURUW": {
+  "shortName": null,
+  "longName": "Nuburu, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 0.1199
+ },
+ "BUSEP": {
+  "shortName": "First Busey Corporation - Depos",
+  "longName": "First Busey Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 24.85
+ },
+ "BWBBP": {
+  "shortName": "Bridgewater Bancshares, Inc. - ",
+  "longName": "Bridgewater Bancshares, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 17.765
+ },
+ "BYNOU": {
+  "shortName": "byNordic Acquisition Corporatio",
+  "longName": "byNordic Acquisition Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 12.0
+ },
+ "BYNOW": {
+  "shortName": "byNordic Acquisition Corporatio",
+  "longName": "byNordic Acquisition Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.138
+ },
+ "BZ": {
+  "shortName": "KANZHUN LIMITED - American Depo",
+  "longName": "Kanzhun Limited",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": 6467239936,
+  "regularMarketPrice": 15.165
+ },
+ "BZFDW": {
+  "shortName": null,
+  "longName": "BuzzFeed, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0028
+ },
+ "CAPNR": {
+  "shortName": "Cayson Acquisition Corp",
+  "longName": "Cayson Acquisition Corp",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.05
+ },
+ "CAPNU": {
+  "shortName": "Cayson Acquisition Corp",
+  "longName": "Cayson Acquisition Corp",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 11.41
+ },
+ "CCAQU": {
+  "shortName": "Collective Acquisition Corp.",
+  "longName": "Collective Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.59
+ },
+ "CCAQW": {
+  "shortName": null,
+  "longName": "Collective Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.13
+ },
+ "CCIIU": {
+  "shortName": "Cohen Circle Acquisition Corp. ",
+  "longName": "Cohen Circle Acquisition Corp. II",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.46
+ },
+ "CCIIW": {
+  "shortName": "Cohen Circle Acquisition Corp. ",
+  "longName": "Cohen Circle Acquisition Corp. II",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.36
+ },
+ "CCNEP": {
+  "shortName": "CNB Financial Corporation - Dep",
+  "longName": "CNB Financial Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 23.145
+ },
+ "CDIOW": {
+  "shortName": null,
+  "longName": "Cardio Diagnostics Holdings, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0061
+ },
+ "CDTTW": {
+  "shortName": null,
+  "longName": "CDT Equity Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0064
+ },
+ "CEROW": {
+  "shortName": "CERo Therapeutics Holdings, Inc",
+  "longName": "CERo Therapeutics Holdings, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0022
+ },
+ "CETXP": {
+  "shortName": "Cemtrex, Inc.",
+  "longName": "Cemtrex, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "OID",
+  "marketCap": null,
+  "regularMarketPrice": 0.33
+ },
+ "CGABL": {
+  "shortName": "The Carlyle Group Inc. - 4.625%",
+  "longName": "The Carlyle Group Inc. 4.625% Subordinated Notes due 2061",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 14.48
+ },
+ "CHARR": {
+  "shortName": "Charlton Aria Acquisition Corpo",
+  "longName": "Charlton Aria Acquisition Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.2071
+ },
+ "CHARU": {
+  "shortName": "Charlton Aria Acquisition Corpo",
+  "longName": "Charlton Aria Acquisition Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 11.0
+ },
+ "CHECU": {
+  "shortName": "Chenghe Acquisition III Co.",
+  "longName": "Chenghe Acquisition III Co.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.61
+ },
+ "CHPGR": {
+  "shortName": "ChampionsGate Acquisition Corpo",
+  "longName": "ChampionsGate Acquisition Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.1001
+ },
+ "CHPGU": {
+  "shortName": "ChampionsGate Acquisition Corpo",
+  "longName": "ChampionsGate Acquisition Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.66
+ },
+ "CHSCN": {
+  "shortName": "CHS Inc - Preferred",
+  "longName": "CHS Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 22.055
+ },
+ "CHSCP": {
+  "shortName": "CHS Inc - 8%  Cumulative Redeem",
+  "longName": "CHS Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 25.6247
+ },
+ "CHTRP": {
+  "shortName": "Charter Communications, Inc. - ",
+  "longName": "Charter Communications, Inc. Series A Cumulative Redeemable Preferred Stock",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 20.69
+ },
+ "CIMN": {
+  "shortName": "Chimera Investment Corporation ",
+  "longName": null,
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 23.83
+ },
+ "CIMO": {
+  "shortName": "Chimera Investment Corporation ",
+  "longName": "Chimera Investment Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 23.89
+ },
+ "CIMP": {
+  "shortName": "Chimera Investment Corporation ",
+  "longName": null,
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 23.0
+ },
+ "CLDWW": {
+  "shortName": null,
+  "longName": "Calidi Biotherapeutics, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 0.0054
+ },
+ "CMSA": {
+  "shortName": "CMS Energy Corporation 5.625% J",
+  "longName": "CMS Energy Corporation 5.6% JRSUB NT 78",
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 18.2499
+ },
+ "CMSC": {
+  "shortName": "CMS Energy Corporation 5.875% J",
+  "longName": null,
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 19.1
+ },
+ "CMSD": {
+  "shortName": "CMS Energy Corporation 5.875% J",
+  "longName": null,
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 19.11
+ },
+ "CNDAU": {
+  "shortName": "Concord Acquisition Corp II",
+  "longName": "Concord Acquisition Corp II",
+  "quoteType": "EQUITY",
+  "exchange": "OID",
+  "marketCap": null,
+  "regularMarketPrice": 10.71
+ },
+ "CNDAW": {
+  "shortName": null,
+  "longName": "Concord Acquisition Corp II",
+  "quoteType": "EQUITY",
+  "exchange": "OID",
+  "marketCap": null,
+  "regularMarketPrice": 0.01
+ },
+ "CNOBP": {
+  "shortName": "ConnectOne Bancorp, Inc. - Depo",
+  "longName": "ConnectOne Bancorp, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 25.1301
+ },
+ "COCHW": {
+  "shortName": null,
+  "longName": "Envoy Medical, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0258
+ },
+ "CORZR": {
+  "shortName": "Core Scientific Inc New",
+  "longName": "Core Scientific, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 0.02
+ },
+ "CORZW": {
+  "shortName": "Core Scientific, Inc.",
+  "longName": "Core Scientific, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 3.62
+ },
+ "CORZZ": {
+  "shortName": "Core Scientific, Inc. - Tranche",
+  "longName": "Core Scientific, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 10.85
+ },
+ "CRAQR": {
+  "shortName": "Cal Redwood Acquisition Corp.",
+  "longName": "Cal Redwood Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.039
+ },
+ "CRAQU": {
+  "shortName": "Cal Redwood Acquisition Corp.",
+  "longName": "Cal Redwood Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.56
+ },
+ "CUBB": {
+  "shortName": "Customers Bancorp, Inc 5.375% S",
+  "longName": null,
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 20.88
+ },
+ "CUBWU": {
+  "shortName": "Lionheart Holdings",
+  "longName": "Lionheart Holdings",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 11.0
+ },
+ "CXAIW": {
+  "shortName": null,
+  "longName": "CXApp Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0293
+ },
+ "DAAQU": {
+  "shortName": "Digital Asset Acquisition Corp.",
+  "longName": "Digital Asset Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.54
+ },
+ "DAAQW": {
+  "shortName": null,
+  "longName": "Digital Asset Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.08
+ },
+ "DFLIW": {
+  "shortName": null,
+  "longName": "Dragonfly Energy Holdings Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0083
+ },
+ "DFNSW": {
+  "shortName": null,
+  "longName": "T3 Defense Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0563
+ },
+ "DHCNL": {
+  "shortName": "Diversified Healthcare Trust  -",
+  "longName": "Diversified Healthcare Trust",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 19.4
+ },
+ "DJTWW": {
+  "shortName": "Trump Media & Technology Group ",
+  "longName": "Trump Media & Technology Group Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": 494968736,
+  "regularMarketPrice": 1.55
+ },
+ "DMAAR": {
+  "shortName": "Drugs Made In America Acquisiti",
+  "longName": "Drugs Made In America Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.11
+ },
+ "DMAAU": {
+  "shortName": "Drugs Made In America Acquisiti",
+  "longName": "Drugs Made In America Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.95
+ },
+ "DMIIR": {
+  "shortName": "Drugs Made In America Acquisiti",
+  "longName": "Drugs Made In America Acquisition II Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0497
+ },
+ "DMIIU": {
+  "shortName": "Drugs Made In America Acquisiti",
+  "longName": "Drugs Made In America Acquisition II Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.825
+ },
+ "DRDBU": {
+  "shortName": "Roman DBDR Acquisition Corp. II",
+  "longName": "Roman DBDR Acquisition Corp. II",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 11.2
+ },
+ "DRDBW": {
+  "shortName": "Roman DBDR Acquisition Corp. II",
+  "longName": "Roman DBDR Acquisition Corp. II",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": 1600200,
+  "regularMarketPrice": 0.06
+ },
+ "DSYWW": {
+  "shortName": "Big Tree Cloud Holdings Limited",
+  "longName": "Big Tree Cloud Holdings Limited",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0105
+ },
+ "DTSQR": {
+  "shortName": "DT Cloud Star Acquisition Corpo",
+  "longName": "DT Cloud Star Acquisition Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.1007
+ },
+ "DTSQU": {
+  "shortName": "DT Cloud Star Acquisition Corpo",
+  "longName": "DT Cloud Star Acquisition Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 11.68
+ },
+ "DUKB": {
+  "shortName": "Duke Energy Corporation 5.625% ",
+  "longName": null,
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 19.985
+ },
+ "DUKU": {
+  "shortName": "Duke Energy Corporation Corpora",
+  "longName": "Duke Energy Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 51.07
+ },
+ "EDBLW": {
+  "shortName": "EDIBLE GARDEN AG INC C/WTS (TO ",
+  "longName": "Edible Garden AG Incorporated",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0174
+ },
+ "EFSCP": {
+  "shortName": "Enterprise Financial Services C",
+  "longName": "Enterprise Financial Services Corp",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 14.32
+ },
+ "EGHAR": {
+  "shortName": "EGH Acquisition Corp.",
+  "longName": "EGH Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.15
+ },
+ "EGHAU": {
+  "shortName": "EGH Acquisition Corp.",
+  "longName": "EGH Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.66
+ },
+ "ESLAW": {
+  "shortName": null,
+  "longName": "Estrella Immunopharma, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.05805
+ },
+ "EUDAW": {
+  "shortName": null,
+  "longName": "EUDA Health Holdings Limited",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0122
+ },
+ "EURKR": {
+  "shortName": "Eureka Acquisition Corp",
+  "longName": "Eureka Acquisition Corp",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.2747
+ },
+ "EURKU": {
+  "shortName": "Eureka Acquisition Corp",
+  "longName": "Eureka Acquisition Corp",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 13.29
+ },
+ "EVEXW": {
+  "shortName": null,
+  "longName": "Eve Holding, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 0.001
+ },
+ "EVRLW": {
+  "shortName": null,
+  "longName": "Everli Global Holdings, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0202
+ },
+ "FACTU": {
+  "shortName": "FACT II Acquisition Corp.",
+  "longName": "FACT II Acquisition Corp",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.77
+ },
+ "FACTW": {
+  "shortName": "FACT II Acquisition Corp. Warra",
+  "longName": "FACT II Acquisition Corp",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.09
+ },
+ "FACWW": {
+  "shortName": null,
+  "longName": "Factorial Energy Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.782
+ },
+ "FBIOP": {
+  "shortName": "Fortress Biotech, Inc. - 9.375%",
+  "longName": "Fortress Biotech, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 12.69
+ },
+ "FBYDP": {
+  "shortName": "Falcon's Beyond Global, Inc. - ",
+  "longName": "Falcon's Beyond Global, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 5.53
+ },
+ "FBYDW": {
+  "shortName": "Falcon's Beyond Global, Inc. Wa",
+  "longName": "Falcon's Beyond Global, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.5001
+ },
+ "FDGXU": {
+  "shortName": "First Digital Acquisition Corp ",
+  "longName": "First Digital Acquisition Corp Ltd.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.4
+ },
+ "FDGXW": {
+  "shortName": null,
+  "longName": "First Digital Acquisition Corp Ltd.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.1
+ },
+ "FERAR": {
+  "shortName": "Fifth Era Acquisition Corp I",
+  "longName": "Fifth Era Acquisition Corp I",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.24
+ },
+ "FERAU": {
+  "shortName": "Fifth Era Acquisition Corp I",
+  "longName": "Fifth Era Acquisition Corp I",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.71
+ },
+ "FGBIP": {
+  "shortName": "First Guaranty Bancshares, Inc.",
+  "longName": "First Guaranty Bancshares, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 17.54
+ },
+ "FGCPP": {
+  "shortName": "FG Communities Holdings Inc. - ",
+  "longName": "FG Communities Holdings Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 26.8
+ },
+ "FGN": {
+  "shortName": "F&G Annuities & Life, Inc. 7.95",
+  "longName": null,
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 20.22
+ },
+ "FGSN": {
+  "shortName": "F&G Annuities & Life, Inc. 7.30",
+  "longName": null,
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 16.62
+ },
+ "FMCCG": {
+  "shortName": "Freddie Mac",
+  "longName": "Federal Home Loan Mortgage Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 7.04
+ },
+ "FMCCH": {
+  "shortName": "Freddie Mac",
+  "longName": "Federal Home Loan Mortgage Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 7.82
+ },
+ "FMCCI": {
+  "shortName": "Freddie Mac",
+  "longName": "Federal Home Loan Mortgage Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 6.96
+ },
+ "FMCCJ": {
+  "shortName": "Freddie Mac",
+  "longName": "Federal Home Loan Mortgage Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 7.06
+ },
+ "FMCCK": {
+  "shortName": "Freddie Mac",
+  "longName": "Federal Home Loan Mortgage Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 8.65
+ },
+ "FMCCL": {
+  "shortName": "Freddie Mac",
+  "longName": "Federal Home Loan Mortgage Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 7.08
+ },
+ "FMCCM": {
+  "shortName": "Freddie Mac",
+  "longName": "Federal Home Loan Mortgage Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 7.25
+ },
+ "FMCCN": {
+  "shortName": "Freddie Mac",
+  "longName": "Federal Home Loan Mortgage Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 7.12
+ },
+ "FMCCO": {
+  "shortName": "Freddie Mac",
+  "longName": "Federal Home Loan Mortgage Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 8.52
+ },
+ "FMCCP": {
+  "shortName": "Freddie Mac",
+  "longName": "Federal Home Loan Mortgage Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 8.31
+ },
+ "FMCCS": {
+  "shortName": "Freddie Mac",
+  "longName": "Federal Home Loan Mortgage Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 7.25
+ },
+ "FMCCT": {
+  "shortName": "Freddie Mac",
+  "longName": "Federal Home Loan Mortgage Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 9.15
+ },
+ "FMCKI": {
+  "shortName": "Freddie Mac",
+  "longName": "Federal Home Loan Mortgage Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 4.88
+ },
+ "FMCKJ": {
+  "shortName": "Freddie Mac",
+  "longName": "Federal Home Loan Mortgage Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 6.55
+ },
+ "FMCKK": {
+  "shortName": "Freddie Mac",
+  "longName": "Federal Home Loan Mortgage Corporation PFD",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 8.0
+ },
+ "FMCKL": {
+  "shortName": "Freddie Mac",
+  "longName": "Federal Home Loan Mortgage Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 5.13
+ },
+ "FMCKM": {
+  "shortName": "Freddie Mac",
+  "longName": "Federal Home Loan Mortgage Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 5.35
+ },
+ "FMCKN": {
+  "shortName": "Freddie Mac",
+  "longName": "Federal Home Loan Mortgage Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 5.15
+ },
+ "FMCKO": {
+  "shortName": "Freddie Mac",
+  "longName": "Federal Home Loan Mortgage Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 5.11
+ },
+ "FMCKP": {
+  "shortName": "Freddie Mac",
+  "longName": "Federal Home Loan Mortgage Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 8.33
+ },
+ "FNMAG": {
+  "shortName": "Fannie Mae",
+  "longName": "Federal National Mortgage Association",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 8.4
+ },
+ "FNMAH": {
+  "shortName": "Fannie Mae",
+  "longName": "Federal National Mortgage Association",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 3.93
+ },
+ "FNMAI": {
+  "shortName": "Fannie Mae",
+  "longName": "Federal National Mortgage Association",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 4.91
+ },
+ "FNMAJ": {
+  "shortName": "Fannie Mae",
+  "longName": "Federal National Mortgage Association",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 5.07
+ },
+ "FNMAK": {
+  "shortName": "Fannie Mae",
+  "longName": "Federal National Mortgage Association",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 8.75
+ },
+ "FNMAL": {
+  "shortName": "Fannie Mae",
+  "longName": "Federal National Mortgage Association",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 8.0
+ },
+ "FNMAM": {
+  "shortName": "Fannie Mae",
+  "longName": "Federal National Mortgage Association",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 8.95
+ },
+ "FNMAN": {
+  "shortName": "Fannie Mae",
+  "longName": "Federal National Mortgage Association",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 8.08
+ },
+ "FNMAO": {
+  "shortName": "Fannie Mae",
+  "longName": "Federal National Mortgage Association",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 7.04
+ },
+ "FNMAP": {
+  "shortName": "Fannie Mae",
+  "longName": "Federal National Mortgage Association",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 7.01
+ },
+ "FNMAS": {
+  "shortName": "Fannie Mae",
+  "longName": "Federal National Mortgage Association",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 6.7
+ },
+ "FNMAT": {
+  "shortName": "Fannie Mae",
+  "longName": "Federal National Mortgage Association",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 5.09
+ },
+ "FNMFM": {
+  "shortName": "Fannie Mae",
+  "longName": "Federal National Mortgage Association",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 7.98
+ },
+ "FNMFN": {
+  "shortName": "Fannie Mae",
+  "longName": "Federal National Mortgage Association",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 10.25
+ },
+ "FNMFO": {
+  "shortName": "Fannie Mae",
+  "longName": "Federal National Mortgage Association",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 17250.0
+ },
+ "FOXOW": {
+  "shortName": "FOXO Technologies Inc. Redeemab",
+  "longName": "FOXO Technologies Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 0.0052
+ },
+ "FOXXW": {
+  "shortName": null,
+  "longName": "Foxx Development Holdings Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.038
+ },
+ "FREGP": {
+  "shortName": "Freddie Mac",
+  "longName": "Federal Home Loan Mortgage Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 8.32
+ },
+ "FREJN": {
+  "shortName": "Freddie Mac",
+  "longName": "Federal Home Loan Mortgage Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 8.44
+ },
+ "FREJO": {
+  "shortName": "Freddie Mac",
+  "longName": "Federal Home Loan Mortgage Corporation PFD 5.1% SAL",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 10.49
+ },
+ "FREJP": {
+  "shortName": "Freddie Mac",
+  "longName": "Federal Home Loan Mortgage Corporation PFD 5.30%",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 8.01
+ },
+ "FRMEP": {
+  "shortName": "First Merchants Corporation - D",
+  "longName": "First Merchants Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 24.61
+ },
+ "FSHPR": {
+  "shortName": "Flag Ship Acquisition Corp.",
+  "longName": "Flag Ship Acquisition Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.07
+ },
+ "FSHPU": {
+  "shortName": "Flag Ship Acquisition Corp.",
+  "longName": "Flag Ship Acquisition Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 11.5
+ },
+ "FTAIM": {
+  "shortName": "FTAI Aviation Ltd. - 9.500% Fix",
+  "longName": "FTAI Aviation Ltd.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 26.13
+ },
+ "FULTP": {
+  "shortName": "Fulton Financial Corporation - ",
+  "longName": "Fulton Financial Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 16.06
+ },
+ "FVNNR": {
+  "shortName": "Future Vision II Acquisition Co",
+  "longName": "Future Vision II Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.1101
+ },
+ "FVNNU": {
+  "shortName": "Future Vision II Acquisition Co",
+  "longName": "Future Vision II Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 359.98
+ },
+ "GAINZ": {
+  "shortName": "Gladstone Investment Corporatio",
+  "longName": "Gladstone Investment Corporation 4.875% Notes due 2028",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 24.325
+ },
+ "GECCG": {
+  "shortName": "Great Elm Capital Corp. - 7.75%",
+  "longName": "Great Elm Capital Corp. 7.75% Notes Due 2030",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 24.8399
+ },
+ "GECCI": {
+  "shortName": "Great Elm Capital Corp. - 8.50%",
+  "longName": "Great Elm Capital Corp. 8.50% NOTES DUE 2029",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 25.05
+ },
+ "GEGGL": {
+  "shortName": "Great Elm Group, Inc.  - 7.25% ",
+  "longName": "Great Elm Group, Inc.  7.25% Notes due 2027",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 25.1501
+ },
+ "GENVR": {
+  "shortName": "Gen Digital Inc. - Contingent V",
+  "longName": "Gen Digital Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 3.41
+ },
+ "GFUZW": {
+  "shortName": null,
+  "longName": "General Fusion Group Ltd.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.76
+ },
+ "GIBOW": {
+  "shortName": null,
+  "longName": "GIBO Holdings Limited",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.018
+ },
+ "GOODN": {
+  "shortName": "Gladstone Commercial Corporatio",
+  "longName": "Gladstone Commercial Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 20.1
+ },
+ "GOODO": {
+  "shortName": "Gladstone Commercial Corporatio",
+  "longName": "Gladstone Commercial Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 18.055
+ },
+ "GOOGL": {
+  "shortName": "Alphabet Inc.",
+  "longName": "Alphabet Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": 3291839987712,
+  "regularMarketPrice": 267.7599
+ },
+ "GPATU": {
+  "shortName": "GP-Act III Acquisition Corp.",
+  "longName": "GP-Act III Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 11.55
+ },
+ "GPATW": {
+  "shortName": "GP-Act III Acquisition Corp. Wa",
+  "longName": "GP-Act III Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.09805
+ },
+ "GPMTP": {
+  "shortName": null,
+  "longName": null,
+  "quoteType": "EQUITY",
+  "exchange": "OID",
+  "marketCap": null,
+  "regularMarketPrice": 5.9
+ },
+ "GRMLW": {
+  "shortName": null,
+  "longName": "Greenland Mines Ltd",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.2145
+ },
+ "GROVW": {
+  "shortName": "Grove Collaborative Holdings, I",
+  "longName": "Grove Collaborative Holdings, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 0.0175
+ },
+ "GSHRU": {
+  "shortName": "Gesher Acquisition Corp. II",
+  "longName": "Gesher Acquisition Corp. II",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.7
+ },
+ "GSHRW": {
+  "shortName": null,
+  "longName": "Gesher Acquisition Corp. II",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.14
+ },
+ "GSRFR": {
+  "shortName": "GSR IV Acquisition Corp.",
+  "longName": "GSR IV Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 1.15
+ },
+ "GSRFU": {
+  "shortName": "GSR IV Acquisition Corp.",
+  "longName": "GSR IV Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.5
+ },
+ "GTENU": {
+  "shortName": "Gores Holdings X, Inc.",
+  "longName": "Gores Holdings X, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.5995
+ },
+ "HAVAR": {
+  "shortName": "Harvard Ave Acquisition Corpora",
+  "longName": "Harvard Ave Acquisition Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.125
+ },
+ "HAVAU": {
+  "shortName": "Harvard Ave Acquisition Corpora",
+  "longName": "Harvard Ave Acquisition Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.41
+ },
+ "HBANL": {
+  "shortName": "Huntington Bancshares Incorpora",
+  "longName": "Huntington Bancshares Incorporated",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 23.9244
+ },
+ "HBANM": {
+  "shortName": "Huntington Bancshares Incorpora",
+  "longName": "Huntington Bancshares Incorporated",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 18.05
+ },
+ "HBANP": {
+  "shortName": "Huntington Bancshares Incorpora",
+  "longName": "Huntington Bancshares Incorporated",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 15.01
+ },
+ "HBANZ": {
+  "shortName": "Huntington Bancshares Incorpora",
+  "longName": "Huntington Bancshares Incorporated",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 17.5599
+ },
+ "HCXY": {
+  "shortName": "Hercules Capital, Inc. 6.25% No",
+  "longName": "Hercules Capital, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 24.42
+ },
+ "HDRNW": {
+  "shortName": null,
+  "longName": "Hadron Energy, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.02001
+ },
+ "HGASW": {
+  "shortName": "Global Gas Corporation",
+  "longName": "Global Gas Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.002
+ },
+ "HOLOW": {
+  "shortName": null,
+  "longName": "MicroCloud Hologram Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0191
+ },
+ "HOVNP": {
+  "shortName": "Hovnanian Enterprises Inc - Dep",
+  "longName": "Hovnanian Enterprises, Inc. PFD DEP1/1000A",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 6.25
+ },
+ "HSCSW": {
+  "shortName": "Heart Test Laboratories, Inc. W",
+  "longName": "HeartSciences Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.16865
+ },
+ "HTOEU": {
+  "shortName": "H2O America  - Equity",
+  "longName": "H2O America",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 50.82
+ },
+ "HWCPZ": {
+  "shortName": "Hancock Whitney Corporation - 6",
+  "longName": null,
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 18.0006
+ },
+ "HYMCW": {
+  "shortName": "Hycroft Mining Holding Corporat",
+  "longName": "Hycroft Mining Holding Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0002
+ },
+ "IBACR": {
+  "shortName": "IB Acquisition Corp.",
+  "longName": "IB Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.1
+ },
+ "ICUCW": {
+  "shortName": null,
+  "longName": "SeaStar Medical Holding Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0077
+ },
+ "ILLRW": {
+  "shortName": "Triller Group Inc.",
+  "longName": "Triller Group Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0025
+ },
+ "IMAQR": {
+  "shortName": "International Media Acquisition",
+  "longName": "International Media Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 0.036
+ },
+ "IMAQU": {
+  "shortName": "International Media Acquisition",
+  "longName": "International Media Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 9.11
+ },
+ "IMAQW": {
+  "shortName": null,
+  "longName": "International Media Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.025
+ },
+ "IMPPP": {
+  "shortName": "Imperial Petroleum Inc. - 8.75%",
+  "longName": "Imperial Petroleum Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 25.5
+ },
+ "IMSRW": {
+  "shortName": null,
+  "longName": "Terrestrial Energy Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 0.3502
+ },
+ "INACR": {
+  "shortName": "Indigo Acquisition Corp.",
+  "longName": "Indigo Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0551
+ },
+ "INACU": {
+  "shortName": "Indigo Acquisition Corp.",
+  "longName": "Indigo Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.46
+ },
+ "INBKZ": {
+  "shortName": null,
+  "longName": null,
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 25.13
+ },
+ "INVUP": {
+  "shortName": "Investview Inc.",
+  "longName": "Investview, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 20.5
+ },
+ "IRHOR": {
+  "shortName": "Iron Horse Acquisitions II Corp",
+  "longName": "Iron Horse Acquisitions Corp. II",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.065
+ },
+ "IRHOU": {
+  "shortName": "Iron Horse Acquisitions II Corp",
+  "longName": "Iron Horse Acquisitions Corp. II",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.21
+ },
+ "KCHVR": {
+  "shortName": "Kochav Defense Acquisition Corp",
+  "longName": "Kochav Defense Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.06
+ },
+ "KCHVU": {
+  "shortName": "Kochav Defense Acquisition Corp",
+  "longName": "Kochav Defense Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.8
+ },
+ "KFIIR": {
+  "shortName": "K&F Growth Acquisition Corp. II",
+  "longName": "K&F Growth Acquisition Corp. II",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0826
+ },
+ "KFIIU": {
+  "shortName": "K&F Growth Acquisition Corp. II",
+  "longName": "K&F Growth Acquisition Corp. II",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": 278436608,
+  "regularMarketPrice": 10.78
+ },
+ "KIDZW": {
+  "shortName": "Classover Holdings, Inc. Warran",
+  "longName": "KIDZ AI Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.008
+ },
+ "KITTW": {
+  "shortName": null,
+  "longName": "Nauticus Robotics, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0071
+ },
+ "KKRT": {
+  "shortName": "KKR & Co. Inc. 6.875% Subordina",
+  "longName": null,
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 20.28
+ },
+ "KMPB": {
+  "shortName": "Kemper Corporation 5.875% Fixed",
+  "longName": null,
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 23.9
+ },
+ "LAFAR": {
+  "shortName": "LaFayette Acquisition Corp.",
+  "longName": "LaFayette Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0499
+ },
+ "LAFAU": {
+  "shortName": "LaFayette Acquisition Corp.",
+  "longName": "LaFayette Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.36
+ },
+ "LANDO": {
+  "shortName": "Gladstone Land Corporation - 6.",
+  "longName": "Gladstone Land Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 18.4
+ },
+ "LANDP": {
+  "shortName": "Gladstone Land Corporation - 6.",
+  "longName": "Gladstone Land Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 18.54
+ },
+ "LCCCR": {
+  "shortName": "Lakeshore Acquisition III Corp.",
+  "longName": "Lakeshore Acquisition III Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.1184
+ },
+ "LCCCU": {
+  "shortName": "Lakeshore Acquisition III Corp.",
+  "longName": "Lakeshore Acquisition III Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 11.22
+ },
+ "LGNDZ": {
+  "shortName": "Ligand Pharmaceuticals Incorpor",
+  "longName": "Ligand Pharmaceuticals Incorporated",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 0.0017
+ },
+ "LILAP": {
+  "shortName": "Liberty Latin America Ltd. - 9.",
+  "longName": "Liberty Latin America Ltd.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 19.15
+ },
+ "LKSPR": {
+  "shortName": "Lake Superior Acquisition Corp.",
+  "longName": "Lake Superior Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 1.1
+ },
+ "LKSPU": {
+  "shortName": "Lake Superior Acquisition Corp.",
+  "longName": "Lake Superior Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.51
+ },
+ "LNZAW": {
+  "shortName": null,
+  "longName": "LanzaTech Global, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0075
+ },
+ "LPAAU": {
+  "shortName": "Launch One Acquisition Corp.",
+  "longName": "Launch One Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.87
+ },
+ "LPAAW": {
+  "shortName": "Launch One Acquisition Corp. Wa",
+  "longName": "Launch One Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.059
+ },
+ "LPBBU": {
+  "shortName": "Launch Two Acquisition Corp.",
+  "longName": "Launch Two Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.9
+ },
+ "LPBBW": {
+  "shortName": "Launch Two Acquisition Corp. Wa",
+  "longName": "Launch Two Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.1199
+ },
+ "LUCYW": {
+  "shortName": null,
+  "longName": "Lucyd, Inc",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0127
+ },
+ "LVWRW": {
+  "shortName": null,
+  "longName": "LiveWire Group, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 0.008
+ },
+ "LWACU": {
+  "shortName": "LightWave Acquisition Corp.",
+  "longName": "LightWave Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.45
+ },
+ "LWACW": {
+  "shortName": "Locust Walk Acquisition Corp.",
+  "longName": "LightWave Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.13
+ },
+ "MCAGR": {
+  "shortName": "Mountain Crest Acquisition Corp",
+  "longName": "Mountain Crest Acquisition Corp. V",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 0.8601
+ },
+ "MCAGU": {
+  "shortName": "Mountain Crest Acquisition Corp",
+  "longName": "Mountain Crest Acquisition Corp. V",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 11.11
+ },
+ "MCHPP": {
+  "shortName": "Microchip Technology Incorporat",
+  "longName": "Microchip Technology Incorporated",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 50.93
+ },
+ "MDAIW": {
+  "shortName": null,
+  "longName": "Spectral AI, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.21
+ },
+ "METAM": {
+  "shortName": "Meta Platforms, Inc. - Deposita",
+  "longName": "Meta Platforms, Inc. Depositary Shares representing a 1/20th Interest in a Share of Series A Mandatory Convertible Preferred Stock",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 53.11
+ },
+ "METCI": {
+  "shortName": "Ramaco Resources, Inc. - 8.250%",
+  "longName": "Ramaco Resources, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 24.61
+ },
+ "METCZ": {
+  "shortName": "Ramaco Resources, Inc. - 8.375%",
+  "longName": "Ramaco Resources, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 24.78
+ },
+ "MFAN": {
+  "shortName": "MFA Financial, Inc. 8.875% Seni",
+  "longName": null,
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 24.28
+ },
+ "MFAO": {
+  "shortName": "MFA Financial, Inc. 9.000% Seni",
+  "longName": null,
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 24.24
+ },
+ "MFICL": {
+  "shortName": "MidCap Financial Investment Cor",
+  "longName": "MidCap Financial Investment Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 25.005
+ },
+ "MGTEW": {
+  "shortName": null,
+  "longName": "Marblegate Capital Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 0.025
+ },
+ "MLCIL": {
+  "shortName": "Mount Logan Capital Inc. - 8.00",
+  "longName": "Mount Logan Capital Inc. 8.00% Notes Due 2031",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 20.9901
+ },
+ "MNESP": {
+  "shortName": "MSA SAFETY INC 4.5% PRF USD10",
+  "longName": "MSA Safety Incorporated",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 34.0
+ },
+ "MNSBP": {
+  "shortName": "MainStreet Bancshares, Inc. - D",
+  "longName": "MainStreet Bancshares, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 22.225
+ },
+ "MOBXW": {
+  "shortName": null,
+  "longName": "Mobix Labs, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.064899
+ },
+ "MSAIW": {
+  "shortName": null,
+  "longName": "MultiSensor AI Holdings, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0115
+ },
+ "MSBIP": {
+  "shortName": "Midland States Bancorp, Inc. - ",
+  "longName": "Midland States Bancorp, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 24.18
+ },
+ "MSEXP": {
+  "shortName": "Middlesex Water Co.",
+  "longName": "Middlesex Water Company PFD 7%",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 492.0
+ },
+ "NAKAW": {
+  "shortName": null,
+  "longName": "Nakamoto Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 0.81
+ },
+ "NAMSW": {
+  "shortName": "NewAmsterdam Pharma Company N.V",
+  "longName": "NewAmsterdam Pharma Company N.V.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 12.65
+ },
+ "NBRGR": {
+  "shortName": "Newbridge Acquisition Limited",
+  "longName": "Newbridge Acquisition Limited",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.2975
+ },
+ "NBRGU": {
+  "shortName": "Newbridge Acquisition Limited",
+  "longName": "Newbridge Acquisition Limited",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 10.51
+ },
+ "NCTY": {
+  "shortName": "The9 Limited - American Deposit",
+  "longName": "The9 Limited",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": 46235736,
+  "regularMarketPrice": 2.56
+ },
+ "NEMCL": {
+  "shortName": "NEWMONT CORPORATION CDI 1:1",
+  "longName": "Newmont Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": 107036901376,
+  "regularMarketPrice": 103.0
+ },
+ "NEWTG": {
+  "shortName": "NewtekOne, Inc. - 8.50% Fixed R",
+  "longName": "NewtekOne, Inc. 8.50% Fixed Rate Senior Notes due 2029",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 24.81
+ },
+ "NEWTH": {
+  "shortName": "NewtekOne, Inc. - 8.625% Fixed ",
+  "longName": "NewtekOne, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 24.7
+ },
+ "NEWTI": {
+  "shortName": "NewtekOne, Inc. - 8.00% Fixed R",
+  "longName": "NewtekOne, Inc. 8.00% Fixed Rate Senior Notes due 2028",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 25.09
+ },
+ "NEXRW": {
+  "shortName": null,
+  "longName": "Nexera Technologies Ltd",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0142
+ },
+ "NFEGP": {
+  "shortName": "New Fortress Energy Inc. - Seri",
+  "longName": "New Fortress Energy Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 370.78
+ },
+ "NIOBW": {
+  "shortName": "NioCorp Developments Ltd. Warra",
+  "longName": "NioCorp Developments Ltd.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.385
+ },
+ "NMFCZ": {
+  "shortName": "New Mountain Finance Corporatio",
+  "longName": "New Mountain Finance Corporation 8.250% Notes due 2028",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 25.101
+ },
+ "NMPAR": {
+  "shortName": "NMP Acquisition Corp.",
+  "longName": "NMP Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.175
+ },
+ "NMPAU": {
+  "shortName": "NMP Acquisition Corp.",
+  "longName": "NMP Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.59
+ },
+ "NOEMR": {
+  "shortName": "CO2 Energy Transition Corp.",
+  "longName": "CO2 Energy Transition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.08
+ },
+ "NOEMU": {
+  "shortName": "CO2 Energy Transition Corp.",
+  "longName": "CO2 Energy Transition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 10.69
+ },
+ "NOEMW": {
+  "shortName": "CO2 Energy Transition Corp. War",
+  "longName": "CO2 Energy Transition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.024
+ },
+ "NOVTU": {
+  "shortName": "Novanta Inc. - Tangible Equity",
+  "longName": "Novanta Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 52.55
+ },
+ "NPACU": {
+  "shortName": "New Providence Acquisition Corp",
+  "longName": "New Providence Acquisition Corp. III",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.6
+ },
+ "NPACW": {
+  "shortName": "New Providence Acquisition Corp",
+  "longName": "New Providence Acquisition Corp. III",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.06
+ },
+ "NRSNW": {
+  "shortName": "NEUROSENSE THERAPEUTICS LTD C/W",
+  "longName": "NeuroSense Therapeutics Ltd.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0045
+ },
+ "NSLRL": {
+  "shortName": null,
+  "longName": "SuRo Capital Corp. 6.00% Notes due 2026",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 25.08
+ },
+ "NTRSO": {
+  "shortName": "Northern Trust Corporation - De",
+  "longName": "Northern Trust Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 16.58
+ },
+ "NTWOU": {
+  "shortName": "Newbury Street II Acquisition C",
+  "longName": "Newbury Street II Acquisition Corp",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 11.24
+ },
+ "NTWOW": {
+  "shortName": "Newbury Street II Acquisition C",
+  "longName": "Newbury Street II Acquisition Corp",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.7899
+ },
+ "NUAIW": {
+  "shortName": null,
+  "longName": "New Era Energy & Digital, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 1.73
+ },
+ "NVACW": {
+  "shortName": "NorthView Acquisition Corporati",
+  "longName": "Profusa, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.11
+ },
+ "NXNVW": {
+  "shortName": null,
+  "longName": "NextNav Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 10.2
+ },
+ "OABIW": {
+  "shortName": null,
+  "longName": "OmniAb, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.2655
+ },
+ "OACCU": {
+  "shortName": "Oaktree Acquisition Corp. III L",
+  "longName": "Oaktree Acquisition Corp. III Life Sciences",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.7598
+ },
+ "OACCW": {
+  "shortName": "Oaktree Acquisition Corp. III L",
+  "longName": "Oaktree Acquisition Corp. III Life Sciences",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.88
+ },
+ "OBAWU": {
+  "shortName": "Oxley Bridge Acquisition Limite",
+  "longName": "Oxley Bridge Acquisition Limited",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.48
+ },
+ "OBAWW": {
+  "shortName": "Oxley Bridge Acquisition Limite",
+  "longName": "Oxley Bridge Acquisition Limited",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.1
+ },
+ "OFSSH": {
+  "shortName": "OFS Capital Corporation - 4.95%",
+  "longName": "OFS Capital Corporation 4.95% Notes due 2028",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 23.55
+ },
+ "OFSSO": {
+  "shortName": "OFS Capital Corporation - 7.50%",
+  "longName": "OFS Capital Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 25.69
+ },
+ "OMSW": {
+  "shortName": "Ohmyswift Limited",
+  "longName": "Ohmyswift Limited",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": 39921456,
+  "regularMarketPrice": 1.13
+ },
+ "ONBPO": {
+  "shortName": "Old National Bancorp - Deposita",
+  "longName": "Old National Bancorp",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 21.878193
+ },
+ "ONBPP": {
+  "shortName": "Old National Bancorp - Deposita",
+  "longName": "Old National Bancorp",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 21.75
+ },
+ "ONCHU": {
+  "shortName": "1RT Acquisition Corp.",
+  "longName": "1RT Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.4
+ },
+ "ONFOP": {
+  "shortName": null,
+  "longName": "Onfolio Holdings, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 23.39
+ },
+ "ONMDW": {
+  "shortName": null,
+  "longName": "OneMedNet Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0405
+ },
+ "OPTXW": {
+  "shortName": null,
+  "longName": "Syntec Optics Holdings, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 1.706
+ },
+ "ORIQU": {
+  "shortName": "Origin Investment Corp I",
+  "longName": "Origin Investment Corp I",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": 149031808,
+  "regularMarketPrice": 10.51
+ },
+ "ORIQW": {
+  "shortName": "Origin Investment Corp I Warran",
+  "longName": "Origin Investment Corp I",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.1227
+ },
+ "OSRHW": {
+  "shortName": null,
+  "longName": "OSR Health, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.025
+ },
+ "OXBRW": {
+  "shortName": "Oxbridge Re Holdings Limited",
+  "longName": "Oxbridge Re Holdings Limited",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.09
+ },
+ "OYSER": {
+  "shortName": "Oyster Enterprises II Acquisiti",
+  "longName": "Oyster Enterprises II Acquisition Corp",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0352
+ },
+ "OYSEU": {
+  "shortName": "Oyster Enterprises II Acquisiti",
+  "longName": "Oyster Enterprises II Acquisition Corp",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.52
+ },
+ "PAACU": {
+  "shortName": "Proem Acquisition Corp I",
+  "longName": "Proem Acquisition Corp I",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.575
+ },
+ "PACHU": {
+  "shortName": "Pioneer Acquisition I Corp",
+  "longName": "Pioneer Acquisition I Corp",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.57
+ },
+ "PACHW": {
+  "shortName": "Pioneer Acquisition I Corp Warr",
+  "longName": "Pioneer Acquisition I Corp",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0815
+ },
+ "PARAW": {
+  "shortName": null,
+  "longName": "Parabolic Technologies, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.012
+ },
+ "PCAPU": {
+  "shortName": "ProCap Acquisition Corp",
+  "longName": "ProCap Acquisition Corp",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.52
+ },
+ "PCTTU": {
+  "shortName": "PureCycle Technologies, Inc.",
+  "longName": "PureCycle Technologies, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 1.75
+ },
+ "PCTTW": {
+  "shortName": "PureCycle Technologies, Inc.",
+  "longName": "PureCycle Technologies, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.191
+ },
+ "PFBC": {
+  "shortName": "Preferred Bank",
+  "longName": "Preferred Bank",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": 1040245696,
+  "regularMarketPrice": 87.758
+ },
+ "PFXNZ": {
+  "shortName": "PhenixFIN Corporation  - 5.25% ",
+  "longName": "PhenixFIN Corporation  5.25% Notes due 2028",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 24.2522
+ },
+ "PGACR": {
+  "shortName": "Pantages Capital Acquisition Co",
+  "longName": "Pantages Capital Acquisition Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.19
+ },
+ "PGACU": {
+  "shortName": "Pantages Capital Acquisition Co",
+  "longName": "Pantages Capital Acquisition Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 11.02
+ },
+ "PGYWW": {
+  "shortName": "Pagaya Technologies Ltd. Warran",
+  "longName": "Pagaya Technologies Ltd.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0081
+ },
+ "PIIIW": {
+  "shortName": null,
+  "longName": "P3 Health Partners Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0027
+ },
+ "PLMKU": {
+  "shortName": "Plum Acquisition Corp. IV",
+  "longName": "Plum Acquisition Corp. IV",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.78
+ },
+ "PLMKW": {
+  "shortName": "Plum Acquisition Corp. IV Warra",
+  "longName": "Plum Acquisition Corp. IV",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.23
+ },
+ "PMTU": {
+  "shortName": "PennyMac Mortgage Investment Tr",
+  "longName": null,
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 25.0201
+ },
+ "PMTW": {
+  "shortName": "PennyMac Mortgage Investment Tr",
+  "longName": "PennyMac Mortgage Investment Trust",
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 23.925
+ },
+ "POLEU": {
+  "shortName": "Andretti Acquisition Corp. II",
+  "longName": "Andretti Acquisition Corp. II",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.84
+ },
+ "POLEW": {
+  "shortName": "Andretti Acquisition Corp. II W",
+  "longName": "Andretti Acquisition Corp. II",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.13
+ },
+ "POWWP": {
+  "shortName": "Outdoor Holding Company - 8.75%",
+  "longName": "Outdoor Holding Company",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 24.0
+ },
+ "PRFX": {
+  "shortName": "PRF Technologies Ltd.",
+  "longName": "PRF Technologies Ltd.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": 4163981,
+  "regularMarketPrice": 1.19
+ },
+ "PRHIZ": {
+  "shortName": "Presurance Holdings, Inc. - 9.7",
+  "longName": "Presurance Holdings, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 25.48
+ },
+ "PRTHU": {
+  "shortName": "Priority Technology Holdings, I",
+  "longName": "Priority Technology Holdings, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 5.0
+ },
+ "PSQHW": {
+  "shortName": null,
+  "longName": "PSQ Holdings, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "OID",
+  "marketCap": null,
+  "regularMarketPrice": 0.002
+ },
+ "QETAR": {
+  "shortName": "Quetta Acquisition Corporation",
+  "longName": "Quetta Acquisition Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 0.45
+ },
+ "QETAU": {
+  "shortName": "Quetta Acquisition Corporation",
+  "longName": "Quetta Acquisition Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 12.0
+ },
+ "QSEAR": {
+  "shortName": "Quartzsea Acquisition Corporati",
+  "longName": "Quartzsea Acquisition Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.2451
+ },
+ "QSEAU": {
+  "shortName": "Quartzsea Acquisition Corporati",
+  "longName": "Quartzsea Acquisition Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 11.5
+ },
+ "QTIWW": {
+  "shortName": "GigCapital 5, Inc. Redeemable",
+  "longName": "QT Imaging Holdings, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 0.15
+ },
+ "QUMSR": {
+  "shortName": "Quantumsphere Acquisition Corp.",
+  "longName": "Quantumsphere Acquisition Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.1
+ },
+ "QUMSU": {
+  "shortName": "Quantumsphere Acquisition Corp.",
+  "longName": "Quantumsphere Acquisition Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.51
+ },
+ "RAINW": {
+  "shortName": "Rain Enhancement Technologies H",
+  "longName": "Rain Enhancement Technologies Holdco, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.1
+ },
+ "RANGR": {
+  "shortName": "Range Capital Acquisition Corp.",
+  "longName": "Range Capital Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.16
+ },
+ "RANGU": {
+  "shortName": "Range Capital Acquisition Corp.",
+  "longName": "Range Capital Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 11.0
+ },
+ "RDACR": {
+  "shortName": "Rising Dragon Acquisition Corp.",
+  "longName": "Rising Dragon Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.05
+ },
+ "RDACU": {
+  "shortName": "Rising Dragon Acquisition Corp.",
+  "longName": "Rising Dragon Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 5.7
+ },
+ "RDAGU": {
+  "shortName": "Republic Digital Acquisition Co",
+  "longName": "Republic Digital Acquisition Company",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.6
+ },
+ "RDAGW": {
+  "shortName": "Republic Digital Acquisition Co",
+  "longName": "Republic Digital Acquisition Company",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.1388
+ },
+ "RDZNW": {
+  "shortName": null,
+  "longName": "Roadzen, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.04
+ },
+ "REGCO": {
+  "shortName": "Regency Centers Corporation - 5",
+  "longName": "Regency Centers Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 20.3
+ },
+ "REGCP": {
+  "shortName": "Regency Centers Corporation - 6",
+  "longName": "Regency Centers Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 21.5
+ },
+ "REVBW": {
+  "shortName": null,
+  "longName": "Revelation Biosciences, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0027
+ },
+ "RFAIR": {
+  "shortName": "RF Acquisition Corp II",
+  "longName": "RF Acquisition Corp II",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0975
+ },
+ "RFAIU": {
+  "shortName": "RF Acquisition Corp II",
+  "longName": "RF Acquisition Corp II",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 30.0
+ },
+ "RGBPP": {
+  "shortName": "Regen Biopharma, Inc.",
+  "longName": "Regen BioPharma, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "OID",
+  "marketCap": null,
+  "regularMarketPrice": 0.0009
+ },
+ "RHEPZ": {
+  "shortName": "Regional Health Properties, Inc",
+  "longName": "Regional Health Properties, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": null,
+  "regularMarketPrice": 2.525
+ },
+ "RIBBR": {
+  "shortName": "Ribbon Acquisition Corp",
+  "longName": "Ribbon Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.2
+ },
+ "RIBBU": {
+  "shortName": "Ribbon Acquisition Corp",
+  "longName": "Ribbon Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 15.66
+ },
+ "RILYL": {
+  "shortName": "BRC Group Holdings, Inc. - Depo",
+  "longName": "BRC Group Holdings, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 5.18
+ },
+ "RILYP": {
+  "shortName": "BRC Group Holdings, Inc. - Depo",
+  "longName": "BRC Group Holdings, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 4.875
+ },
+ "RILYZ": {
+  "shortName": "BRC Group Holdings, Inc. - 5.25",
+  "longName": "B. Riley Financial, Inc. 7.50% Senior Notes Due 2027",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 13.01
+ },
+ "RMCOW": {
+  "shortName": null,
+  "longName": "Royalty Management Holding Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0552
+ },
+ "RMSGW": {
+  "shortName": "Real Messenger Corporation Warr",
+  "longName": "Real Messenger Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0244
+ },
+ "RTACU": {
+  "shortName": "Renatus Tactical Acquisition Co",
+  "longName": "Renatus Tactical Acquisition Corp I",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.5744
+ },
+ "RTACW": {
+  "shortName": "Renatus Tactical Acquisition Co",
+  "longName": "Renatus Tactical Acquisition Corp I",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.11
+ },
+ "RUMBW": {
+  "shortName": null,
+  "longName": "RUM Group Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.415
+ },
+ "RVMDW": {
+  "shortName": "Revolution Medicines, Inc. Warr",
+  "longName": "Revolution Medicines, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 8.3
+ },
+ "RWAYL": {
+  "shortName": "Runway Growth Finance Corp. - 7",
+  "longName": "MSCI ACWI exAU/CONSUMER GRTR US",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 25.09
+ },
+ "RWTN": {
+  "shortName": "Redwood Trust, Inc. 9.125% Seni",
+  "longName": null,
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 22.52
+ },
+ "RWTO": {
+  "shortName": "Redwood Trust, Inc. 9.00% Senio",
+  "longName": null,
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 21.6
+ },
+ "RWTP": {
+  "shortName": "Redwood Trust, Inc. 9.125% Seni",
+  "longName": "Redwood Trust, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 21.57
+ },
+ "RWTQ": {
+  "shortName": "Redwood Trust, Inc. 9.500% Seni",
+  "longName": "Redwood Trust, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 19.35
+ },
+ "SAIHW": {
+  "shortName": null,
+  "longName": "SAIHEAT Limited",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.023
+ },
+ "SAJ": {
+  "shortName": "Saratoga Investment Corp 8.00% ",
+  "longName": null,
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 25.0649
+ },
+ "SATLW": {
+  "shortName": "CF Acquisition Corp. V",
+  "longName": "Satellogic Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.017
+ },
+ "SAV": {
+  "shortName": "Saratoga Investment Corp 7.50% ",
+  "longName": null,
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 23.85
+ },
+ "SAY": {
+  "shortName": "Saratoga Investment Corp 8.125%",
+  "longName": null,
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 25.02
+ },
+ "SAZ": {
+  "shortName": "Saratoga Investment Corp 8.50% ",
+  "longName": null,
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 25.25
+ },
+ "SBCWW": {
+  "shortName": null,
+  "longName": "SBC Medical Group Holdings Incorporated",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 1.12
+ },
+ "SBIGW": {
+  "shortName": "SpringBig Holdings, Inc.",
+  "longName": "SBIG Holdings, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 0.0013
+ },
+ "SCCF": {
+  "shortName": "Sachem Capital Corp. 7.125% Not",
+  "longName": null,
+  "quoteType": "EQUITY",
+  "exchange": "ASE",
+  "marketCap": null,
+  "regularMarketPrice": 24.195
+ },
+ "SCLXW": {
+  "shortName": null,
+  "longName": "Scilex Holding Company",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.028
+ },
+ "SDHIR": {
+  "shortName": "Siddhi Acquisition Corp",
+  "longName": "Siddhi Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0611
+ },
+ "SDHIU": {
+  "shortName": "Siddhi Acquisition Corp",
+  "longName": "Siddhi Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 11.1
+ },
+ "SDSTW": {
+  "shortName": null,
+  "longName": "Stardust Power Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0078
+ },
+ "SHFSW": {
+  "shortName": null,
+  "longName": "SHF Holdings, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0058
+ },
+ "SIGIP": {
+  "shortName": "Selective Insurance Group, Inc.",
+  "longName": "Selective Insurance Group, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 14.535
+ },
+ "SIMAU": {
+  "shortName": "SIM Acquisition Corp. I",
+  "longName": "SIM Acquisition Corp. I",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 11.1101
+ },
+ "SKYAW": {
+  "shortName": null,
+  "longName": "SkyAI, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0278
+ },
+ "SLDPW": {
+  "shortName": null,
+  "longName": "Solid Power, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 0.0021
+ },
+ "SLMBP": {
+  "shortName": "SLM Corporation - Floating Rate",
+  "longName": "SLM Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 65.24
+ },
+ "SLNHP": {
+  "shortName": "Soluna Holdings, Inc. - 9.0% Se",
+  "longName": "Soluna Holdings, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 10.465
+ },
+ "SMCIP": {
+  "shortName": "Super Micro Computer, Inc. - De",
+  "longName": "Super Micro Computer, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 37.8
+ },
+ "SMNRW": {
+  "shortName": null,
+  "longName": "Semnur Pharmaceuticals, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 0.0201
+ },
+ "SNDA": {
+  "shortName": "Sonida Senior Living, Inc.",
+  "longName": "Sonida Senior Living, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": 1934660352,
+  "regularMarketPrice": 39.38
+ },
+ "SOARW": {
+  "shortName": null,
+  "longName": "SOAR AI, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 0.03
+ },
+ "SOMN": {
+  "shortName": "Southern Company (The) 2025 Ser",
+  "longName": "The Southern Company",
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 47.715
+ },
+ "SONN": {
+  "shortName": "Southern Company (The) 2026 Ser",
+  "longName": "The Southern Company",
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 50.74
+ },
+ "SOUNW": {
+  "shortName": null,
+  "longName": "SoundHound AI, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.1661
+ },
+ "SPEGR": {
+  "shortName": "Silver Pegasus Acquisition Corp",
+  "longName": "Silver Pegasus Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.07
+ },
+ "SPEGU": {
+  "shortName": "Silver Pegasus Acquisition Corp",
+  "longName": "Silver Pegasus Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.57
+ },
+ "SPWRW": {
+  "shortName": null,
+  "longName": "SunPower Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0203
+ },
+ "SQFTP": {
+  "shortName": "Presidio Property Trust, Inc. -",
+  "longName": "Presidio Property Trust, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 3.64
+ },
+ "SQFTW": {
+  "shortName": "Presidio Property Trust, Inc. S",
+  "longName": "Presidio Property Trust, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0052
+ },
+ "SREA": {
+  "shortName": "DBA Sempra 5.750% Junior Subord",
+  "longName": null,
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 17.7341
+ },
+ "SRJN": {
+  "shortName": "Spire Inc. 6.375% Junior Subord",
+  "longName": null,
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 19.87
+ },
+ "SSEAR": {
+  "shortName": "Starry Sea Acquisition Corp",
+  "longName": "Starry Sea Acquisition Corp",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0714
+ },
+ "SSEAU": {
+  "shortName": "Starry Sea Acquisition Corp",
+  "longName": "Starry Sea Acquisition Corp",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 10.55
+ },
+ "SSTO": {
+  "shortName": null,
+  "longName": null,
+  "quoteType": "EQUITY",
+  "exchange": "OQB",
+  "marketCap": 1560408,
+  "regularMarketPrice": 0.146
+ },
+ "SSTPW": {
+  "shortName": null,
+  "longName": "System1, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 0.0016
+ },
+ "STRC": {
+  "shortName": "Strategy Inc - Variable Rate Se",
+  "longName": "Strategy Inc",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 92.34
+ },
+ "STRRP": {
+  "shortName": "Star Equity Holdings, Inc. - 10",
+  "longName": "Star Equity Holdings, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 9.36
+ },
+ "STSR": {
+  "shortName": null,
+  "longName": null,
+  "quoteType": "MUTUALFUND",
+  "exchange": "PNK",
+  "marketCap": 34355744,
+  "regularMarketPrice": 2.6249
+ },
+ "SVCCU": {
+  "shortName": "Stellar V Capital Corp.",
+  "longName": "Stellar V Capital Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.81
+ },
+ "SXTPW": {
+  "shortName": "60 Degrees Pharmaceuticals, Inc",
+  "longName": "60 Degrees Pharmaceuticals, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0278
+ },
+ "SZZLR": {
+  "shortName": "Sizzle Acquisition Corp. II",
+  "longName": "Sizzle Acquisition Corp. II",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.14
+ },
+ "SZZLU": {
+  "shortName": "Sizzle Acquisition Corp. II",
+  "longName": "Sizzle Acquisition Corp. II",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.76
+ },
+ "TACHU": {
+  "shortName": "Titan Acquisition Corp.",
+  "longName": "Titan Acquisition Corp",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.79
+ },
+ "TACHW": {
+  "shortName": null,
+  "longName": "Titan Acquisition Corp",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.2489
+ },
+ "TACOU": {
+  "shortName": "Berto Acquisition Corp.",
+  "longName": "Berto Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.74
+ },
+ "TACOW": {
+  "shortName": null,
+  "longName": "Berto Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.2493
+ },
+ "TAVIR": {
+  "shortName": "Tavia Acquisition Corp.",
+  "longName": "Tavia Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.063
+ },
+ "TAVIU": {
+  "shortName": "Tavia Acquisition Corp.",
+  "longName": "Tavia Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 11.29
+ },
+ "TBNRL": {
+  "shortName": "TAMBORAN RES CORP.",
+  "longName": "Tamboran Resources Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": 978880128,
+  "regularMarketPrice": 0.14
+ },
+ "TDACU": {
+  "shortName": "Translational Development Acqui",
+  "longName": "Translational Development Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 11.13
+ },
+ "TDACW": {
+  "shortName": "Trident Acquisitions Corp.",
+  "longName": "Translational Development Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.3
+ },
+ "TDGMW": {
+  "shortName": null,
+  "longName": "Tidewater Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "OQX",
+  "marketCap": null,
+  "regularMarketPrice": 61.0
+ },
+ "TLSIW": {
+  "shortName": null,
+  "longName": "TriSalus Life Sciences, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.448649
+ },
+ "TMSWW": {
+  "shortName": null,
+  "longName": "Teamshares Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.86
+ },
+ "TMUSI": {
+  "shortName": "T-Mobile US, Inc. - 5.500% Seni",
+  "longName": "T-Mobile US, Inc. 5.500% Senior Notes due June 2070",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 18.09
+ },
+ "TMUSL": {
+  "shortName": "T-Mobile US, Inc. - 6.250% Seni",
+  "longName": "T-Mobile US, Inc. 6.250% Senior Notes due 2069",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 20.475
+ },
+ "TMUSZ": {
+  "shortName": "T-Mobile US, Inc. - 5.500% Seni",
+  "longName": "T-Mobile US, Inc. 5.500% Senior Notes due March 2070",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 18.04
+ },
+ "TPGXL": {
+  "shortName": "TPG Inc. - 6.950% Fixed-Rate Ju",
+  "longName": "TPG Operating Group II, L.P. 6.950% Fixed-Rate Junior Subordinated Notes due 2064",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 20.075
+ },
+ "TVACU": {
+  "shortName": "Texas Ventures Acquisition III ",
+  "longName": "Texas Ventures Acquisition III Corp",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.75
+ },
+ "TVACW": {
+  "shortName": "Thayer Ventures Acquisition Cor",
+  "longName": "Texas Ventures Acquisition III Corp",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.1106
+ },
+ "TVAIR": {
+  "shortName": "Thayer Ventures Acquisition Cor",
+  "longName": "Thayer Ventures Acquisition Corporation II",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.06
+ },
+ "TVAIU": {
+  "shortName": "Thayer Ventures Acquisition Cor",
+  "longName": "Thayer Ventures Acquisition Corporation II",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.5001
+ },
+ "TVGNW": {
+  "shortName": "Semper Paratus Acquisition Corp",
+  "longName": "Tevogen Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0301
+ },
+ "TWLVR": {
+  "shortName": "Twelve Seas Investment Company ",
+  "longName": "Twelve Seas Investment Company III",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.078
+ },
+ "TWLVU": {
+  "shortName": "Twelve Seas Investment Company ",
+  "longName": "Twelve Seas Investment Company III",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.2
+ },
+ "UCFIW": {
+  "shortName": null,
+  "longName": "CN Healthy Food Tech Group Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.09
+ },
+ "UMBFO": {
+  "shortName": "UMB Financial Corporation - Dep",
+  "longName": "UMB Financial Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 25.4966
+ },
+ "UNMA": {
+  "shortName": "Unum Group 6.250% Junior Subord",
+  "longName": "Unum Group 6.250% JR NT58",
+  "quoteType": "EQUITY",
+  "exchange": "NYQ",
+  "marketCap": null,
+  "regularMarketPrice": 19.3592
+ },
+ "UYSCR": {
+  "shortName": "UY Scuti Acquisition Corp.",
+  "longName": "UY Scuti Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.17
+ },
+ "UYSCU": {
+  "shortName": "UY Scuti Acquisition Corp.",
+  "longName": "UY Scuti Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 11.03
+ },
+ "VEEAW": {
+  "shortName": null,
+  "longName": "Veea Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0307
+ },
+ "VGASW": {
+  "shortName": null,
+  "longName": "Verde Clean Fuels, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0128
+ },
+ "VLOSU": {
+  "shortName": "Velos Acquisition I Corp.",
+  "longName": "Velos Acquisition I Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 11.12
+ },
+ "VLOSW": {
+  "shortName": null,
+  "longName": "Velos Acquisition I Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.21
+ },
+ "VLYPN": {
+  "shortName": "Valley National Bancorp - 8.250",
+  "longName": "Valley National Bancorp",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 24.615
+ },
+ "VLYPO": {
+  "shortName": "Valley National Bancorp - 5.5% ",
+  "longName": "Valley National Bancorp",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 23.37
+ },
+ "VLYPP": {
+  "shortName": "Valley National Bancorp - 6.25%",
+  "longName": "Valley National Bancorp",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 24.0
+ },
+ "VNMEU": {
+  "shortName": "Vendome Acquisition Corporation",
+  "longName": "Vendome Acquisition Corporation I",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.38
+ },
+ "VNMEW": {
+  "shortName": "Vendome Acquisition Corporation",
+  "longName": "Vendome Acquisition Corporation I",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.2072
+ },
+ "VNORP": {
+  "shortName": "Vornado Realty Trust",
+  "longName": "Vornado Realty Trust",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 52.0
+ },
+ "VSECU": {
+  "shortName": "VSE Corporation - Tangible Equi",
+  "longName": "VSE Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 47.5
+ },
+ "VSEEW": {
+  "shortName": null,
+  "longName": "VSee Health, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.02
+ },
+ "VWAVW": {
+  "shortName": "VisionWave Holdings, Inc. Warra",
+  "longName": "VisionWave Holdings, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.035
+ },
+ "WENNU": {
+  "shortName": "Wen Acquisition Corp",
+  "longName": "Wen Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 10.96
+ },
+ "WFCNP": {
+  "shortName": "WELLS FARGO & COMPANY DIVIDEND ",
+  "longName": "Wells Fargo &amp; Company PFD DIV EQUALIZ",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 2.75
+ },
+ "WHFCL": {
+  "shortName": "WhiteHorse Finance, Inc. - 7.87",
+  "longName": "WhiteHorse Finance, Inc. 7.875% Notes due 2028",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 24.99
+ },
+ "WHLRL": {
+  "shortName": "Wheeler Real Estate Investment ",
+  "longName": "Wheeler Real Estate Investment Trust, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 144.0
+ },
+ "WHLRP": {
+  "shortName": "Wheeler Real Estate Investment ",
+  "longName": "Wheeler Real Estate Investment Trust, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 10.85
+ },
+ "WINVR": {
+  "shortName": "WinVest Acquisition Corp.",
+  "longName": "WinVest Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 0.0412
+ },
+ "WLDSW": {
+  "shortName": "WEARABLE DEVICES LTD C/WTS 29/0",
+  "longName": "Wearable Devices Ltd.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 87.5
+ },
+ "WTFCN": {
+  "shortName": "Wintrust Financial Corporation ",
+  "longName": "Wintrust Financial Corporation",
+  "quoteType": "EQUITY",
+  "exchange": "NMS",
+  "marketCap": null,
+  "regularMarketPrice": 25.64
+ },
+ "WTGUR": {
+  "shortName": "Wintergreen Acquisition Corp.",
+  "longName": "Wintergreen Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.076
+ },
+ "WTGUU": {
+  "shortName": "Wintergreen Acquisition Corp.",
+  "longName": "Wintergreen Acquisition Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 12.45
+ },
+ "WVVIP": {
+  "shortName": "Willamette Valley Vineyards, In",
+  "longName": "Willamette Valley Vineyards, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 2.25
+ },
+ "XAGEW": {
+  "shortName": null,
+  "longName": "Longevity Health Holdings, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.01
+ },
+ "XELLL": {
+  "shortName": "Xcel Energy Inc. - 6.25% Junior",
+  "longName": "Xcel Energy Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 20.2601
+ },
+ "YJ": {
+  "shortName": "Yunji Inc. - American Depositor",
+  "longName": "Yunji Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": 5270328,
+  "regularMarketPrice": 1.07
+ },
+ "ZCARW": {
+  "shortName": "Zoomcar Holdings, Inc.",
+  "longName": "Zoomcar Holdings, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.0019
+ },
+ "ZEOWW": {
+  "shortName": null,
+  "longName": "Zeo Energy Corp.",
+  "quoteType": "EQUITY",
+  "exchange": "NCM",
+  "marketCap": null,
+  "regularMarketPrice": 0.029
+ },
+ "ZIONP": {
+  "shortName": "Zions Bancorporation N.A. - Dep",
+  "longName": "Zions Bancorporation, National Association",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 15.89
+ },
+ "ZNOGW": {
+  "shortName": "Zion Oil",
+  "longName": "Zion Oil & Gas, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "PNK",
+  "marketCap": null,
+  "regularMarketPrice": 4.97
+ },
+ "ZPTAW": {
+  "shortName": "Zapata Computing Holdings Inc.",
+  "longName": "Zapata Quantum, Inc.",
+  "quoteType": "EQUITY",
+  "exchange": "NGM",
+  "marketCap": null,
+  "regularMarketPrice": 0.24
+ }
+}

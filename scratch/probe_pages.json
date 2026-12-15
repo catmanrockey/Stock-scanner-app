@@ -1,0 +1,164 @@
+{
+ "sa_stocks_et": {
+  "status": 200,
+  "len": 154854,
+  "secs": 0.09,
+  "ctype": "text/html",
+  "body": "<!doctype html> <html lang=\"en\"> \t<head> \t\t<meta charset=\"utf-8\" /> \t\t<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" /> \t\t<!-- Stop iOS Safari turning numbers into phone links: it rewrites the server HTML before Svelte \t\t     hydrates it, a hydration mismatch (STO-3675) --> \t\t<m",
+  "hints": [
+   "Energy Transfer",
+   "Symbol"
+  ]
+ },
+ "sa_stocks_arlp": {
+  "status": 200,
+  "len": 151604,
+  "secs": 0.07,
+  "ctype": "text/html",
+  "body": "<!doctype html> <html lang=\"en\"> \t<head> \t\t<meta charset=\"utf-8\" /> \t\t<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" /> \t\t<!-- Stop iOS Safari turning numbers into phone links: it rewrites the server HTML before Svelte \t\t     hydrates it, a hydration mismatch (STO-3675) --> \t\t<m",
+  "hints": [
+   "Alliance Resource",
+   "Symbol"
+  ]
+ },
+ "sa_quote_otc_bbaay": {
+  "status": 404,
+  "len": 0,
+  "secs": 0.07,
+  "body": "\u001f\ufffd\b\u0000\u0000\u0000\u0000\u0000\u0000\ufffd\ufffd}k\ufffd\ufffd6\ufffd\ufffd\ufffd\ufffd\ufffd\ufffdp\ufffdl\ufffd\r\ufffdoQ\ufffdVg\u001d'\u0019\ufffd^w\ufffdI{\ufffd\ufffd\ufffd\ufffd\ufffdHHd\u001a|\f\t\ufffd\ufffd\ufffd\u001f\ufffd\u007fc\u007f\u065e\u0002H\ufffd\ufffd\ufffd\ufffd\ufffd3\ufffd\u001d\ufffd\ufffd)\u0002\ufffd\u001bU\ufffd\ufffdB\u0001u\ufffdU\ufffd\ufffdrSp\ufffde*\ufffd\ufffd\ufffd\u000f\b\ufffd\ufffd'\u0006\u03cc\ufffd{'g1g\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffdK\u0006a\ufffd\u028a\u02c9\ufffd\ufffd3\u0012\u00180\ufffd~\ufffdX\ufffd'\ufffd2\ufffd\"/\ufffd\u0001a\ufffdI\ufffd\u0249\ufffdJ\"\u0019O\"\ufffdLBNT\ufffd\u0014\ufffd,\ufffd\t\u0013\ufffd \ufffd\ufffd\u0013\ufffd)\ufffd+B\ufffdR\ufffd\u0005$?_\ufffd%\ufffd\ufffd2\u0001\ufffd(\ufffd$\ufffdC\ufffdH\ufffd\ufffd\ufffd \ufffdd\u000eE\ufffdg\u001cD\ufffd]UcH$\ufffd|U&\ufffdW c\u000e\u0015/\ufffd\ufffd\ufffd\ufffd\ufffd.\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\u000b\ufffd\uf75c\u0000\ufffd\ufffd7Q\ufffd0u\"O\ufffd\ufffd\ufffd$\ufffd M\ufffd\ufffd\ufffd0\ufffd\ufffd\ufffd\ufffd~&\ufffd?\ufffd\u001e\u0000!\ufffd}\ufffd\ufffde\ufffd$\ufffd\ufffd\ufffd!f\ufffd\ufffdUr\ufffdU\ufffd&Y\ufffd\ufffde\ufffd",
+  "hints": []
+ },
+ "sa_quote_otc_vprb": {
+  "status": 200,
+  "len": 112274,
+  "secs": 0.09,
+  "ctype": "text/html",
+  "body": "<!doctype html> <html lang=\"en\"> \t<head> \t\t<meta charset=\"utf-8\" /> \t\t<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" /> \t\t<!-- Stop iOS Safari turning numbers into phone links: it rewrites the server HTML before Svelte \t\t     hydrates it, a hydration mismatch (STO-3675) --> \t\t<m",
+  "hints": [
+   "VPR Brands",
+   "VPRB",
+   "Symbol"
+  ]
+ },
+ "sa_quote_otc_aldwf": {
+  "status": 200,
+  "len": 82043,
+  "secs": 0.07,
+  "ctype": "text/html",
+  "body": "<!doctype html> <html lang=\"en\"> \t<head> \t\t<meta charset=\"utf-8\" /> \t\t<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" /> \t\t<!-- Stop iOS Safari turning numbers into phone links: it rewrites the server HTML before Svelte \t\t     hydrates it, a hydration mismatch (STO-3675) --> \t\t<m",
+  "hints": [
+   "Aldel"
+  ]
+ },
+ "sa_stocks_zare": {
+  "status": 404,
+  "len": 0,
+  "secs": 0.05,
+  "body": "\u001f\ufffd\b\u0000\u0000\u0000\u0000\u0000\u0000\ufffd\ufffd}i\ufffd\ufffd8\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\u07b2g\u0013\u0010oQ\ufffdz\ufffd\\\ufffdv\ufffd\ufffdU\ufffdN\ufffd\ufffd\ufffd\ufffd\ufffdHHd%x4\t]\ufffd\ufffd\u000f\u06bf1\ufffdl^\u0000$EJ\ufffdt\ufffd,\ufffdv\ufffd9)\u0002\u010d\ufffd@D \ufffd8\ufffd&\ufffdC\ufffd-8\ufffd2\u0015\ufffd{g\ufffd\u0003\ufffde\ufffd\ufffd\ufffd3cz\ufffd\ufffd,\ufffd,\ufffd\ufffd;99K\ufffdd\u0010\u01ac\ufffd\ufffd\ufffd\u0018K9'\ufffd\u0001\ufffd\u0767\ufffd\ufffd|b\ufffd\u0012\ufffd.\ufffdR\u001a\u0010\ufffd\u465c\u0018\ufffd$\ufffd\ufffd$\ufffd$\ufffdD\u0005N!\ufffd\u0012\ufffd0A\ufffd\ufffd\t>\ufffd\ufffd\ufffd\ufffd!\u0004.d^@\ufffd\ufffd\u0005\\\ufffd9+\u0013\ufffd\ufffd2K\ufffd\u0005d\ufffdt\ufffd\ufffd \ufffdL\ufffdP\ufffdy\ufffdA$\ufffde5\ufffdDB\ufffd\ufffde\"y\u00052\ufffdP\ufffdr\ufffdKx\ufffd\ufffd\ufffd\u0013\ufffd\ufffdy^r\ufffdXq!\ufffd\ufffd\ufffd\u0013\ufffd\u007f\ufffd6*\u0019\ufffdN\ufffd)\ufffd:\ufffd\ufffd\u0019\ufffdI\ufffd2\u0019\ufffdp\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\u0003 d\ufffd\ufffd\ufffdL\ufffd$\u0011\ufffd<\ufffdl\ufffd\ufffdJ.\ufffdj\ufffd$\ufffd;\ufffd\ufffd\ufffd\u007f",
+  "hints": []
+ },
+ "sa_stocks_core": {
+  "status": 200,
+  "len": 80798,
+  "secs": 0.08,
+  "ctype": "text/html",
+  "body": "<!doctype html> <html lang=\"en\"> \t<head> \t\t<meta charset=\"utf-8\" /> \t\t<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" /> \t\t<!-- Stop iOS Safari turning numbers into phone links: it rewrites the server HTML before Svelte \t\t     hydrates it, a hydration mismatch (STO-3675) --> \t\t<m",
+  "hints": [
+   "Core Specialty",
+   "Symbol"
+  ]
+ },
+ "sa_stocks_uga": {
+  "status": 200,
+  "len": 99201,
+  "secs": 0.15,
+  "ctype": "text/html",
+  "body": "<!doctype html> <html lang=\"en\"> \t<head> \t\t<meta charset=\"utf-8\" /> \t\t<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" /> \t\t<!-- Stop iOS Safari turning numbers into phone links: it rewrites the server HTML before Svelte \t\t     hydrates it, a hydration mismatch (STO-3675) --> \t\t<m",
+  "hints": [
+   "United States Gasoline"
+  ]
+ },
+ "sa_quote_otc_seqc": {
+  "status": 404,
+  "len": 0,
+  "secs": 0.09,
+  "body": "\u001f\ufffd\b\u0000\u0000\u0000\u0000\u0000\u0000\ufffd\ufffd}i\ufffd\ufffd8\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffdl\ufffdo\u000b\u0010oQ\ufffdR\u037a\ufffd\ufffdq\ufffd\ufffd\ufffd\ufffdL\ufffd=\ufffd\ufffd\ufffdHHd\u0017x\f\t]\ufffd\ufffd\u001f\ufffd\u007fc\u007f\ufffdF\u0002$EJ\ufffdr\ufffdl\u05ce\u001c.\ufffd\u0000q#3\ufffd\ufffdH \u03fe\ufffd\ufffdPn \u000e\ufffdL\ufffd\ufffd\ufffd3\ufffd\u0001\ufffd\ufffd\ufffd\ufffd\ufffd\ufffdq~\ufffd\ufffd,\ufffd,:\ufffdwrr\ufffdr\ufffd \ufffdYYq91\u0016rF\u0002\u0003\u0006\ufffdO\u0019K\ufffd\ufffdX&|U\ufffd4 \ufffd3\ufffd391VI$\ufffdI\u0117I\u0209 \ufffdB\ufffd%2a\ufffdT!\u0013|b5\u0005}C\b\\\u02bc\ufffd\ufffd\ufffdK\ufffdd3V& \u0017e\ufffdds\ufffd\u0016\u9517\u0015$\ufffd\u0321\ufffd\ufffdH\ufffd\ufffdj\f\ufffd\ufffd\ufffd\ufffd\ufffdD\ufffd d\u0321\ufffd\u5497\ufffd\ufffd\ufffd\ufffdS\ufffd\ufffdY^r\ufffd\\r!\ufffd\ufffd\ufffd\u0013\ufffd\u007f\ufffd&*\u0019\ufffdN\ufffd)\ufffd:\ufffd\ufffd\u0019\ufffdI\ufffd2\u0019\ufffdp\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\u0003 d\ufffd\ufffd\ufffd\ufffdL\ufffd$\u0011\ufffd<\ufffdl\ufffd\ufffdJ.\ufffdj\ufffd$\ufffd;\ufffd\ufffd\ufffd\u007f\u0173ML\ufffd",
+  "hints": []
+ },
+ "otc_overview_vprb": {
+  "status": 403,
+  "len": 0,
+  "secs": 0.03,
+  "body": "<HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1>   You don't have permission to access \"http&#58;&#47;&#47;www&#46;otcmarkets&#46;com&#47;stock&#47;VPRB&#47;overview\" on this server.<P> Reference&#32;&#35;18&#46;1b13d517&#46;1797337058&#46;3312231a <P>https&#58;&#47;&#4",
+  "hints": [
+   "VPRB"
+  ]
+ },
+ "otc_api_inside_vprb": {
+  "status": 200,
+  "len": 2116,
+  "secs": 0.03,
+  "ctype": "text/html",
+  "body": "<!DOCTYPE html> <html lang=\"en\"> <head> <meta charset=\"UTF-8\"> <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"> <title>OTC Markets \u2013 Temporarily Unavailable</title> <style> *{box-sizing:border-box;margin:0;padding:0} body{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Hel",
+  "hints": []
+ },
+ "otc_api_profile_vprb": {
+  "status": 200,
+  "len": 2116,
+  "secs": 0.18,
+  "ctype": "text/html",
+  "body": "<!DOCTYPE html> <html lang=\"en\"> <head> <meta charset=\"UTF-8\"> <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"> <title>OTC Markets \u2013 Temporarily Unavailable</title> <style> *{box-sizing:border-box;margin:0;padding:0} body{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Hel",
+  "hints": []
+ },
+ "otc_api_inside_aldwf": {
+  "status": 200,
+  "len": 2116,
+  "secs": 0.03,
+  "ctype": "text/html",
+  "body": "<!DOCTYPE html> <html lang=\"en\"> <head> <meta charset=\"UTF-8\"> <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"> <title>OTC Markets \u2013 Temporarily Unavailable</title> <style> *{box-sizing:border-box;margin:0;padding:0} body{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Hel",
+  "hints": []
+ },
+ "mt_et": {
+  "status": 403,
+  "len": 0,
+  "secs": 0.04,
+  "body": "\u001f\ufffd\b\u0000\u0000\u0000\u0000\u0000\u0000\ufffd\ufffdX{\ufffd\ufffd\u0292\ufffd*\\'\ufffd\u063d#\ufffd(\ufffd\ufffdYDTT\ufffd\u0001j\ufffd\u0186Q@\ufffdB(^v\ufffdw\ufffd\ufffd\ufffd\ufffd3\ufffd\ufffd\ufffd=\ufffd\ufffd0\ufffd\ufffd\ufffd\ufffd_&Y\ufffd\ufffdY\ufffd\ufffd\ufffdW\ufffdk\ufffd\ufffdq\ufffd??UO\ufffd\u0007\ufffd5\ufffd\ufffd\ufffd\ufffd)\ufffd\ufffd'\u001b\u0002\ufffd\ufffd\t;\u0607\ufffd\ufffd4\ufffd\u0004 \u0002\u0014\ufffd\u0010?<<<=\ufffd\u045f\u0002\ufffd\u0001ac\u001c\ufffd\ufffd:\u0670\u01a3\u0010\ufffd\u0010\ufffdj\u0019\ufffd\u001a\ufffd\ufffd\ufffd\ufffd5\f\u000b\ufffdX)\u0019\u0010\ufffd\r\ufffd\u0004\ufffd\ufffdN\ufffd\ufffd\ufffd\ufffdo ^\ufffd\u001dG\ufffd(\ufffd\u0000v4\ufffd#\ufffd(\f\u0005\u00c2\u07c4B\u0010\ufffda-F\u001a\ufffd\ufffd\u0007\ufffd\u00109\ufffd\u0001\ufffdF\ufffdL\ufffd\ufffd(\ufffd\ufffd=s`\u001e\ufffd\u0018\u007f\u0010\ufffd\u001d\u0003\ufffdC\u0003f\ufffd\u000e\ufffd[\ufffd\ufffd\u000ev\ufffdO&:\ufffd\ufffd\ufffd;3\ufffd\ufffd\ufffd\u0004\ufffdi\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\u0007\\\u0003\ufffd \ufffd1\ufffd\ufffd:\ufffd\ufffd'\ufffd7\bQ\bo/\u0003\"\ufffdc'\ufffdyH\ufffdd\ufffd`\ufffd\ufffd\ufffd\ufffdL5;\ufffd\ufffdX\ufffd1c4\ufffdo\fol",
+  "hints": []
+ },
+ "mw_et": {
+  "status": 401,
+  "len": 0,
+  "secs": 0.05,
+  "body": "<html lang=\"en\"><head><title>marketwatch.com</title><style>#cmsg{animation: A 1.5s;}@keyframes A{0%{opacity:0;}99%{opacity:0;}100%{opacity:1;}}</style></head><body style=\"margin:0\"><p id=\"cmsg\">Please enable JS and disable any ad blocker</p><script data-cfasync=\"false\">var dd={'rt':'i','cid':'AHrlqA",
+  "hints": [
+   "captcha"
+  ]
+ },
+ "mw_vprb": {
+  "status": 401,
+  "len": 0,
+  "secs": 0.03,
+  "body": "<html lang=\"en\"><head><title>marketwatch.com</title><style>#cmsg{animation: A 1.5s;}@keyframes A{0%{opacity:0;}99%{opacity:0;}100%{opacity:1;}}</style></head><body style=\"margin:0\"><p id=\"cmsg\">Please enable JS and disable any ad blocker</p><script data-cfasync=\"false\">var dd={'rt':'i','cid':'AHrlqA",
+  "hints": [
+   "captcha"
+  ]
+ },
+ "sa_quote_txse_et": {
+  "status": 404,
+  "len": 0,
+  "secs": 0.09,
+  "body": "\u001f\ufffd\b\u0000\u0000\u0000\u0000\u0000\u0000\ufffd\ufffd}k\ufffd\ufffd6\ufffd\ufffd\ufffd\ufffd\ufffd\ufffdp\ufffdl\ufffd\r\ufffdoQ\ufffdV\ufffd:N2\ufffd\u001dw\ufffdM;\ufffd\ufffd\ufffd\ufffd\u000fDB\"\ufffd\ufffdcH\ufffd\ufffd\\\ufffd\ufffd\ufffd\u001b\ufffd\ufffd\ufffd\u0014@R\ufffd\ufffdn\ufffd\ufffdq\ufffd\ufffd\ufffdM\u0011 \u07a8*T\u0015 \ufffd\ufffd\ufffd\ufffd<\ufffd\ufffd\ufffdC,Sq~\ufffd\f\u007f@\ufffdl>1xf\ufffd\ufffd;9\ufffd9\ufffd\ufffd\uf75c\ufffd\ufffd\\2\bcVV\\N\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffdS\ufffdR>1\ufffd\t_\u0015y)\r\b\ufffdL\ufffdLN\ufffdU\u0012\ufffdx\u0012\ufffde\u0012r\ufffd\u0002\ufffd\ufffdd\ufffdL\ufffd U\ufffd\u0004\ufffdXMA_\u0011\u0002\ufffd2/ \ufffd\ufffd\u0012.\u064c\ufffd\t\ufffdE\ufffd%\ufffd\u001c\ufffdE:\ufffde\u0005I&s(\ufffd<\ufffd \ufffd\ufffd\u001aC\"\ufffd\ufffd2\ufffd\ufffd\u0002\u0019s\ufffdx\ufffd\ufffd%<~v\ufffd\u0004\ufffd|\ufffd\ufffd\u001c.\ufffd\\H~\ufffd\ufffd\u0004\ufffd_\ufffd\ufffdJ\ufffd\ufffd\u0013y \ufffd\u000e&y\u0006iR\ufffdL\ufffd1\u073f|\ufffd3q\ufffd\ufffd\ufffd\u0000\b\ufffd\ufffd\ufffd,/S&I\ufffd%\u000f1[\ufffd\ufffd\ufffd\u000b\ufffd\ufffd6\ufffd",
+  "hints": []
+ },
+ "sa_quote_nyse_et": {
+  "status": 200,
+  "len": 127607,
+  "secs": 0.08,
+  "ctype": "text/html",
+  "body": "<!doctype html> <html lang=\"en\"> \t<head> \t\t<meta charset=\"utf-8\" /> \t\t<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" /> \t\t<!-- Stop iOS Safari turning numbers into phone links: it rewrites the server HTML before Svelte \t\t     hydrates it, a hydration mismatch (STO-3675) --> \t\t<m",
+  "hints": [
+   "Energy Transfer",
+   "Symbol"
+  ]
+ }
+}

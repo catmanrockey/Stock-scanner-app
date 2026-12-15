@@ -2,14 +2,12 @@
   "slice": 7,
   "total": 551,
   "done": 551,
-  "audited": 546,
+  "audited": 548,
   "failed": [
-    "DLNG-PA",
-    "ET-PI",
     "HSPRF",
     "SCVE",
     "ZHIHF"
   ],
   "finished": true,
-  "saved_utc": "2026-12-15T05:02:23Z"
+  "saved_utc": "2026-12-15T16:15:44Z"
 }

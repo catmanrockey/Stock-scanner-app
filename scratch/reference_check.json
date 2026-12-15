@@ -1,0 +1,51 @@
+{
+ "missing": 113,
+ "amirtrader_hits": [
+  "ET-PI"
+ ],
+ "amirtrader_errors": {},
+ "hexquant_files": [
+  [
+   "data",
+   0
+  ],
+  [
+   ".gitattributes",
+   2307
+  ],
+  [
+   "README.md",
+   1188
+  ]
+ ],
+ "jan_cols": [
+  "Ticker",
+  "Issuer Name",
+  "SEC Company Name",
+  "Exchange",
+  "Market Tier",
+  "Sector",
+  "Industry (SIC Description)",
+  "SIC Code",
+  "CIK",
+  "Business City",
+  "Business State",
+  "Business Country",
+  "State of Incorporation",
+  "Filer Category",
+  "Entity Type"
+ ],
+ "jan_rows": 5338,
+ "jan_hits": [
+  "HESM",
+  "PAGP",
+  "SGU",
+  "SPH"
+ ],
+ "ql_files": [
+  ".github",
+  "README.md",
+  "data",
+  "history"
+ ]
+}

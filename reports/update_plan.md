@@ -74,18 +74,34 @@ does not start a second writer.
 | Nasdaq quote page | 15 years of daily closes, a cross-check source | `update-nasdaq` | No key. The script waits 1 second between calls and stops after 3 refusals | All saved Nasdaq files once a month (about 10-15 minutes) | 1 second a request | None |
 | Tiingo Starter | Delisted-name daily prices | `backfill-prices` | **500 unique symbols a month, 50 requests an hour, 1,000 a day, 1 GB a month** ([Tiingo limits](https://www.tiingo.com/llms-full.txt), [pricing](https://www.tiingo.com/about/pricing)) | 48 symbols a run, once a day for days 1-10 = **480 a month** | 20 symbols a month, 2 requests an hour | Hourly; daily at midnight EST; symbols and bandwidth on the 1st at midnight EST |
 | Twelve Data Basic | Recent daily closes, a cross-check table | `update-twelvedata` | **8 credits a minute, 800 credits a day** ([pricing](https://twelvedata.com/pricing), [trial details](https://support.twelvedata.com/en/articles/5335783-trial)) | 150 calls a run, Mon/Wed/Fri = 150 of 800 a day | 650 calls a day; the script waits 8 seconds a call | Daily at midnight UTC |
-| Alpha Vantage | Optional single-lookup estimate source | App only, on demand | Free plan: 25 requests a day (reported, not used by any job) | Only when the owner enters a key and uses the lookup | None | Daily |
+| Alpha Vantage | Earnings surprise test in Market Tools; single quote lookup | App only, on demand | Free plan: 25 requests a day and 5 a minute (seen in the live test) | One `EARNINGS` call per button press | None | Daily |
 | Tavily | Missing-data web research in one lookup | App only, on demand | Free plan: **1,000 credits a month** ([pricing](https://www.tavily.com/pricing), [FAQ](https://docs.tavily.com/faq/faq)) | Only when the owner presses the lookup; answers are cached 24 hours | Budget guard in `tools/tavily_budget.py` | **First day of each month**, whatever the signup date |
 | Finnhub | Optional estimate source | App only, on demand | Free plan: 60 calls a minute (reported) | Only when a key is set and the lookup runs | None | Per minute |
-| FMP | Optional estimate source | App only, on demand | Free plan: unknown — kept conservative, no job | Only when a key is set and the lookup runs | None | Unknown |
+| FMP | Analyst panel: quotes, estimates, targets, ratings | App only, on demand | Free plan: 250 calls a day (reported); OTC/special symbols answer HTTP 402 | 3 calls per single-stock lookup, cached 24 hours | None | Daily |
+| Business Quant | Analyst panel EPS estimates and beats | App only, on demand | Free plan: AAPL preview only (the reply names `plan_required` for other tickers) | 1 call per single-stock lookup, cached 24 hours | None | Unknown |
+| Gemini | None yet | Not used | No job and no app call | None | None | Not used |
 | FRED, US Treasury, World Bank | Macro inputs shown at the top of the app | App only, on page load | No key; no quota published | Small CSV/JSON reads when a page loads | None | Per source |
 
 Licence notes: the Tiingo Starter and Twelve Data Basic plans are for personal
 or internal use only. The Twelve Data files are a check table and are not shown
 as a displayed price to other users. Keep that rule if a public view is added.
 
+A wider source hunt on 2026-12-15 is in `reports/data_sources_hunt.md`. It
+checked the 113 missing whole-market names. It found that 41 are skipped by the
+partnership name filter, that Tiingo gave usable rows for 5 of the 39 unique
+no-quote names, and that the other free-key options need a licence check before
+they can be shown in a public app.
+
 ## What changed on 2026-12-15
 
+- **Keys checked live:** `FMP_API_KEY` works for listed stocks (estimates,
+  targets, ratings, quotes; OTC/special symbols answer HTTP 402; old `/api/v3`
+  is closed). `ALPHAVANTAGE_API_KEY` works for quotes and earnings (limit seen:
+  5 calls a minute, 25 a day). `BUSINESSQUANT_API_KEY` works but the free plan
+  returns only an AAPL preview. `TAVILY_API_KEY` was replaced and has credits;
+  the December count was reset to 1. `GEMINI_API_KEY` works; the app does not
+  use it. Tiingo, Twelve Data, Massive and Kaggle keys still work. None of the
+  new keys fills the 72 missing names.
 - **Turned ON, with a steady schedule:** `backfill-prices` (days 1-10 at 05:05),
   `update-twelvedata` (Mon/Wed/Fri 08:00), `update-prices` (Wed 22:30 weekly),
   `update-nasdaq` (first Wednesday 02:00), `update-membership` (Sun 09:00),
@@ -108,9 +124,16 @@ as a displayed price to other users. Keep that rule if a public view is added.
   retry raised coverage from 6,494 to 6,496 of 6,609 names: AEAE was added and
   NA (Nano Labs) returned, after a reader fix that had treated the ticker "NA"
   as a missing value. The 113 still missing gave no quote (mostly foreign OTC
-  tickers) or are partnerships the scan skips.
+  tickers). On 2026-12-15 the 41 skipped partnership names were added from the
+  saved audit: coverage is now **6,537 of 6,609** names and **72** names still
+  have no quote. The saved scan now flags 44 partnerships, 67 funds, 986
+  secondary lines and 2 uncertain lines. Corporate tables use corporations
+  with enough data (Low Data names left out) and partnerships have their own
+  tab. Partnerships keep only the 4 applicable tests (Momentum, Margin Stab,
+  Low SBC, ROIC Spread); the other 12 are marked not applicable and blank, and
+  no partnership shows a buy zone (`reports/partnerships.md`).
 
-## Tavily: ready when the credits come back
+## Tavily: new key, credits available now
 
 - Tavily is **not** on a cron. The app calls it only from the Instant
   Single-Stock Lookup when a key and missing inputs are present, and it keeps
@@ -123,13 +146,13 @@ as a displayed price to other users. Keep that rule if a public view is added.
   records only the credits Tavily reports, shows "Tavily monthly budget: ..."
   with the reset date, pauses when the month is full, and resumes on the 1st
   with no code change. `reports/tavily_budget.md` holds the plan and the tests.
-- December 2026 is marked used up in `data/tavily_usage.json` (950 of 950 used),
-  so the app skips Tavily requests until 2027-01-01 (UTC). On that day the month
-  key changes, the count starts at 0, and the first lookup works again.
-- To be ready on the 1st: keep the `TAVILY_API_KEY` secret in Streamlit Cloud
+- The first key hit its December cap (950 of 950). A new key was saved on
+  2026-12-15. A live search worked and Tavily reports **1 of 1,000** credits
+  used; `data/tavily_usage.json` was reset to match (used = 1), so the app can
+  use Tavily again now. The next reset is 2027-01-01 (UTC).
+- For the hosted app: keep the new `TAVILY_API_KEY` in Streamlit Cloud Secrets
   (it is not needed in any GitHub job), leave the daily cache in place, and
-  confirm the first lookup of the month shows the credits used and the
-  remaining count.
+  check that the next lookup shows the credits used and the remaining count.
 
 ## Other shared limits
 

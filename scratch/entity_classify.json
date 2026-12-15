@@ -1,0 +1,3467 @@
+{
+ "scanned": 6496,
+ "counts": {
+  "Corporation": 6113,
+  "Partnership": 6,
+  "Royalty Trust": 0,
+  "Fund": 60,
+  "Preferred/Secondary": 307,
+  "Uncertain": 10
+ },
+ "partnerships": [
+  {
+   "ticker": "EPD",
+   "company": "Enterprise Products Partners L.",
+   "cik": "0001061219",
+   "entity_type": "Partnership",
+   "is_partnership": true,
+   "confidence": "high",
+   "reasons": "name has LP/MLP/limited partnership"
+  },
+  {
+   "ticker": "KRP",
+   "company": "Kimbell Royalty Partners",
+   "cik": "0001657788",
+   "entity_type": "Partnership",
+   "is_partnership": true,
+   "confidence": "high",
+   "reasons": "name has LP/MLP/limited partnership"
+  },
+  {
+   "ticker": "PAA",
+   "company": "Plains All American Pipeline, L",
+   "cik": "0001070423",
+   "entity_type": "Partnership",
+   "is_partnership": true,
+   "confidence": "high",
+   "reasons": "name has LP/MLP/limited partnership"
+  },
+  {
+   "ticker": "RSTRF",
+   "company": "Restaurant Brands International",
+   "cik": "0001618755",
+   "entity_type": "Partnership",
+   "is_partnership": true,
+   "confidence": "high",
+   "reasons": "name has LP/MLP/limited partnership"
+  },
+  {
+   "ticker": "NEN",
+   "company": "New England Realty Associates L",
+   "cik": "0000746514",
+   "entity_type": "Partnership",
+   "is_partnership": true,
+   "confidence": "high",
+   "reasons": "name has LP/MLP/limited partnership"
+  },
+  {
+   "ticker": "GHI",
+   "company": "Greystone Housing Impact Invest",
+   "cik": "0001059142",
+   "entity_type": "Partnership",
+   "is_partnership": true,
+   "confidence": "high",
+   "reasons": "name has LP/MLP/limited partnership"
+  }
+ ],
+ "royalty_trusts": [],
+ "funds": [
+  {
+   "ticker": "USL",
+   "company": "United States 12 Month Oil",
+   "cik": "0001405528",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "BNO",
+   "company": "United States Brent Oil Fund, L",
+   "cik": "0001472494",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "USO",
+   "company": "United States Oil Fund",
+   "cik": "0001327068",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "SOYB",
+   "company": "Teucrium Soybean Fund ETV",
+   "cik": "0001471824",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "ZCSH",
+   "company": "The Zcash ETF Shares",
+   "cik": "0001720265",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "DBC",
+   "company": "Invesco DB Commodity Index Trac",
+   "cik": "0001328237",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "DBO",
+   "company": "Invesco DB Oil Fund",
+   "cik": "0001383058",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "DBE",
+   "company": "Invesco DB Energy Fund",
+   "cik": "0001383062",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "BWET",
+   "company": "Breakwave Tanker Shipping ETF",
+   "cik": "0001610940",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "BDRY",
+   "company": "Breakwave Dry Bulk Shipping ETF",
+   "cik": "0001610940",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "TAGS",
+   "company": "Teucrium Agricultural Fund ETV",
+   "cik": "0001471824",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "CANE",
+   "company": "Teucrium Sugar Fund ETV",
+   "cik": "0001471824",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "WEAT",
+   "company": "Teucrium Wheat Fund ETV",
+   "cik": "0001471824",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "BTCK",
+   "company": "7RCC Spot Bitcoin and Carbon Cr",
+   "cik": "0001471824",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "UUP",
+   "company": "Invesco DB USD Index Bullish Fu",
+   "cik": "0001383151",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "DBA",
+   "company": "Invesco DB Agriculture Fund",
+   "cik": "0001383082",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "BTCW",
+   "company": "WisdomTree Bitcoin Fund",
+   "cik": "0001850391",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "ETHE",
+   "company": "Grayscale Ethereum Staking ETF",
+   "cik": "0001725210",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "GBTC",
+   "company": "Grayscale Bitcoin Trust (BTC)",
+   "cik": "0001588489",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "BITW",
+   "company": "BITWISE 10 CRYPTO INDEX ETF",
+   "cik": "0001723788",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "ETHW",
+   "company": "Bitwise Ethereum ETF",
+   "cik": "0002013744",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "UNL",
+   "company": "United States 12 Month Natural",
+   "cik": "0001405513",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "UNG",
+   "company": "United States Natural Gas Fund",
+   "cik": "0001376227",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "TRLC",
+   "company": "TRILINC GLOBAL IMPACT FD LLC",
+   "cik": "0001550453",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "FBTC",
+   "company": "Fidelity Wise Origin Bitcoin Fu",
+   "cik": "0001852317",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "BITB",
+   "company": "Bitwise Bitcoin ETF",
+   "cik": "0001763415",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "MSDL",
+   "company": "Morgan Stanley Direct Lending Fund",
+   "cik": "0001782524",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "SVVC",
+   "company": "Firsthand Technology Value Fund",
+   "cik": "0001495584",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "BTCO",
+   "company": "Invesco Galaxy Bitcoin ETF",
+   "cik": "0001855781",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "CORN",
+   "company": "Teucrium Corn Fund ETV",
+   "cik": "0001471824",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "DBB",
+   "company": "Invesco DB Base Metals Fund",
+   "cik": "0001383084",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "MSIF",
+   "company": "MSC Income Fund, Inc.",
+   "cik": "0001535778",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "GXRP",
+   "company": "Grayscale XRP Trust ETF",
+   "cik": "0002037427",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "DBP",
+   "company": "Invesco DB Precious Metals Fund",
+   "cik": "0001383057",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "BTC",
+   "company": "Grayscale Bitcoin Mini Trust (B",
+   "cik": "0002015034",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "HODL",
+   "company": "VanEck Bitcoin Trust",
+   "cik": "0001838028",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "BXSL",
+   "company": "Blackstone Secured Lending Fund",
+   "cik": "0001736035",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "QETH",
+   "company": "Invesco Galaxy Ethereum ETF",
+   "cik": "0001995569",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "TOXR",
+   "company": "21Shares XRP ETF",
+   "cik": "0002028835",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "TETH",
+   "company": "21Shares Ethereum ETF",
+   "cik": "0001992508",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "SGOL",
+   "company": "abrdn Physical Gold Shares ETF",
+   "cik": "0001450923",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "ETHA",
+   "company": "iShares Ethereum Trust ETF",
+   "cik": "0002000638",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "SIVR",
+   "company": "abrdn Physical Silver Shares ET",
+   "cik": "0001450922",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "NCIQ",
+   "company": "Hashdex Nasdaq CME Crypto Index",
+   "cik": "0002031069",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "PALL",
+   "company": "abrdn Physical Palladium Shares",
+   "cik": "0001459862",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "GLNK",
+   "company": "Grayscale Chainlink Trust ETF",
+   "cik": "0001852025",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "GLTR",
+   "company": "abrdn Physical Precious Metals",
+   "cik": "0001483386",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "ETHV",
+   "company": "VanEck Ethereum ETF",
+   "cik": "0001860788",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "ETH",
+   "company": "Grayscale Ethereum Staking Mini",
+   "cik": "0002020455",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "IBIT",
+   "company": "iShares Bitcoin Trust ETF",
+   "cik": "0001980994",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "FETH",
+   "company": "Fidelity Ethereum Fund",
+   "cik": "0002000046",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "GDOG",
+   "company": "Grayscale Dogecoin Trust ETF",
+   "cik": "0002055510",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "AAAU",
+   "company": "Goldman Sachs Physical Gold ETF",
+   "cik": "0001708646",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "GSUI",
+   "company": "Grayscale Sui Staking ETF",
+   "cik": "0002034012",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "PPLT",
+   "company": "abrdn Physical Platinum Shares",
+   "cik": "0001460235",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "ARKB",
+   "company": "ARK 21Shares Bitcoin ETF",
+   "cik": "0001869699",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "UDN",
+   "company": "Invesco DB USD Index Bearish ET",
+   "cik": "0001383149",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "BRRR",
+   "company": "Coinshares Bitcoin ETF",
+   "cik": "0001841175",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "OUNZ",
+   "company": "VanEck Merk Gold ETF",
+   "cik": "0001546652",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  },
+  {
+   "ticker": "GSOL",
+   "company": "Grayscale Solana Staking ETF",
+   "cik": "0001896677",
+   "entity_type": "Fund",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "name or quote type is a fund/ETF/ETN"
+  }
+ ],
+ "secondary_lines": [
+  {
+   "ticker": "GSL-PB",
+   "company": "Global Ship Lease, Inc. Deposit",
+   "cik": "0001430725",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Global Ship Lease, Inc."
+  },
+  {
+   "ticker": "SYF-PB",
+   "company": "Synchrony Financial Depositary",
+   "cik": "0001601712",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Synchrony Financial"
+  },
+  {
+   "ticker": "ALUB-WT",
+   "company": "Alussa Energy Acquisition Corp. II",
+   "cik": "0002041493",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Alussa Energy Acquisition Corp. II"
+  },
+  {
+   "ticker": "INFQ-WT",
+   "company": "Infleqtion, Inc.",
+   "cik": "0002007825",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Infleqtion, Inc."
+  },
+  {
+   "ticker": "SF-PB",
+   "company": "Stifel Financial Corporation De",
+   "cik": "0000720672",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: STIFEL FINANCIAL CORP"
+  },
+  {
+   "ticker": "SF-PD",
+   "company": "Stifel Financial Corporation De",
+   "cik": "0000720672",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: STIFEL FINANCIAL CORP"
+  },
+  {
+   "ticker": "SF-PC",
+   "company": "Stifel Financial Corporation De",
+   "cik": "0000720672",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: STIFEL FINANCIAL CORP"
+  },
+  {
+   "ticker": "SYF-PA",
+   "company": "Synchrony Financial Depositary",
+   "cik": "0001601712",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Synchrony Financial"
+  },
+  {
+   "ticker": "ALL-PJ",
+   "company": "Allstate Corporation (The) Depo",
+   "cik": "0000899051",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: ALLSTATE CORP"
+  },
+  {
+   "ticker": "CFG-PI",
+   "company": "Citizens Financial Group, Inc.",
+   "cik": "0000759944",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: CITIZENS FINANCIAL GROUP INC/RI"
+  },
+  {
+   "ticker": "BOH-PB",
+   "company": "Bank of Hawaii Corporation Depo",
+   "cik": "0000046195",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: BANK OF HAWAII CORP"
+  },
+  {
+   "ticker": "BOH-PA",
+   "company": "Bank of Hawaii Corporation Depo",
+   "cik": "0000046195",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: BANK OF HAWAII CORP"
+  },
+  {
+   "ticker": "ALL-PB",
+   "company": "Allstate Corporation (The) 5.10",
+   "cik": "0000899051",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: ALLSTATE CORP"
+  },
+  {
+   "ticker": "HPE-PC",
+   "company": "Hewlett Packard Enterprise Comp",
+   "cik": "0001645590",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Hewlett Packard Enterprise Co"
+  },
+  {
+   "ticker": "MTB-PL",
+   "company": "M&T Bank Corporation Depositary",
+   "cik": "0000036270",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: M&T BANK CORP"
+  },
+  {
+   "ticker": "CFG-PE",
+   "company": "Citizens Financial Group, Inc.",
+   "cik": "0000759944",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: CITIZENS FINANCIAL GROUP INC/RI"
+  },
+  {
+   "ticker": "USB-PR",
+   "company": "U.S. Bancorp Depositary Shares,",
+   "cik": "0000036104",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: US BANCORP DE"
+  },
+  {
+   "ticker": "CNO-PA",
+   "company": "CNO Financial Group, Inc. 5.125",
+   "cik": "0001224608",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: CNO Financial Group, Inc."
+  },
+  {
+   "ticker": "RF-PC",
+   "company": "Regions Financial Corporation D",
+   "cik": "0001281761",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: REGIONS FINANCIAL CORP"
+  },
+  {
+   "ticker": "RF-PF",
+   "company": "Regions Financial Corporation D",
+   "cik": "0001281761",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: REGIONS FINANCIAL CORP"
+  },
+  {
+   "ticker": "BNY-PK",
+   "company": "The Bank Of New York Mellon Cor",
+   "cik": "0001390777",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Bank of New York Mellon Corp"
+  },
+  {
+   "ticker": "MTB-PJ",
+   "company": "M&T Bank Corporation Depositary",
+   "cik": "0000036270",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: M&T BANK CORP"
+  },
+  {
+   "ticker": "ICR-PA",
+   "company": "InPoint Commercial Real Estate",
+   "cik": "0001690012",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: InPoint Commercial Real Estate Income, Inc."
+  },
+  {
+   "ticker": "CMRE-PC",
+   "company": "Costamare Inc. Perpetual Prefer",
+   "cik": "0001503584",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Costamare Inc."
+  },
+  {
+   "ticker": "CMRE-PB",
+   "company": "Costamare Inc. Perpetual Prefer",
+   "cik": "0001503584",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Costamare Inc."
+  },
+  {
+   "ticker": "CMRE-PD",
+   "company": "Costamare Inc. 8.75% Series D C",
+   "cik": "0001503584",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Costamare Inc."
+  },
+  {
+   "ticker": "ALL-PI",
+   "company": "Allstate Corporation (The) Depo",
+   "cik": "0000899051",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: ALLSTATE CORP"
+  },
+  {
+   "ticker": "BFH-PB",
+   "company": "Bread Financial Holdings, Inc.",
+   "cik": "0001101215",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: BREAD FINANCIAL HOLDINGS, INC."
+  },
+  {
+   "ticker": "JXN-PA",
+   "company": "Jackson Financial Inc. Deposita",
+   "cik": "0001822993",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Jackson Financial Inc."
+  },
+  {
+   "ticker": "FITB-PI",
+   "company": "Fifth Third Bancorp Depositary",
+   "cik": "0000035527",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: FIFTH THIRD BANCORP"
+  },
+  {
+   "ticker": "MTB-PK",
+   "company": "M&T Bank Corporation Depositary",
+   "cik": "0000036270",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: M&T BANK CORP"
+  },
+  {
+   "ticker": "FITB-PM",
+   "company": "Fifth Third Bancorp Depositary",
+   "cik": "0000035527",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: FIFTH THIRD BANCORP"
+  },
+  {
+   "ticker": "RF-PE",
+   "company": "Regions Financial Corporation D",
+   "cik": "0001281761",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: REGIONS FINANCIAL CORP"
+  },
+  {
+   "ticker": "ASB-PF",
+   "company": "Associated Banc-Corp Depositary",
+   "cik": "0000007789",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: ASSOCIATED BANC-CORP"
+  },
+  {
+   "ticker": "ASB-PE",
+   "company": "Associated Banc-Corp Depositary",
+   "cik": "0000007789",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: ASSOCIATED BANC-CORP"
+  },
+  {
+   "ticker": "SB-PC",
+   "company": "Safe Bulkers, Inc Cumulative Re",
+   "cik": "0001434754",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: SAFE BULKERS, INC."
+  },
+  {
+   "ticker": "SB-PD",
+   "company": "Safe Bulkers, Inc Perpetual Pre",
+   "cik": "0001434754",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: SAFE BULKERS, INC."
+  },
+  {
+   "ticker": "BFH-PC",
+   "company": "Bread Financial Holdings, Inc.",
+   "cik": "0001101215",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: BREAD FINANCIAL HOLDINGS, INC."
+  },
+  {
+   "ticker": "ARES-PB",
+   "company": "Ares Management Corporation 6.7",
+   "cik": "0001176948",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Ares Management Corp"
+  },
+  {
+   "ticker": "VOYA-PB",
+   "company": "Voya Financial, Inc. Depositary",
+   "cik": "0001535929",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Voya Financial, Inc."
+  },
+  {
+   "ticker": "WRB-PF",
+   "company": "W.R. Berkley Corporation 5.10%",
+   "cik": "0000011544",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: BERKLEY W R CORP"
+  },
+  {
+   "ticker": "LNC-PD",
+   "company": "Lincoln National Corporation De",
+   "cik": "0000059558",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: LINCOLN NATIONAL CORP"
+  },
+  {
+   "ticker": "MET-PE",
+   "company": "MetLife, Inc. Depositary Shares",
+   "cik": "0001099219",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: METLIFE INC"
+  },
+  {
+   "ticker": "MET-PF",
+   "company": "MetLife, Inc. Depositary Shares",
+   "cik": "0001099219",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: METLIFE INC"
+  },
+  {
+   "ticker": "MET-PA",
+   "company": "MetLife, Inc. Preferred Series",
+   "cik": "0001099219",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: METLIFE INC"
+  },
+  {
+   "ticker": "EPR-PC",
+   "company": "EPR Properties 5.75% Series C C",
+   "cik": "0001045450",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: EPR PROPERTIES"
+  },
+  {
+   "ticker": "TFIN-P",
+   "company": "Triumph Financial, Inc. Deposit",
+   "cik": "0001539638",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Triumph Financial, Inc."
+  },
+  {
+   "ticker": "PSA-PI",
+   "company": "Public Storage Depositary Share",
+   "cik": "0001393311",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Public Storage"
+  },
+  {
+   "ticker": "PSA-PO",
+   "company": "Public Storage Depositary Share",
+   "cik": "0001393311",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Public Storage"
+  },
+  {
+   "ticker": "PSA-PJ",
+   "company": "Public Storage Depositary Share",
+   "cik": "0001393311",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Public Storage"
+  },
+  {
+   "ticker": "PSA-PN",
+   "company": "Public Storage Depositary Share",
+   "cik": "0001393311",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Public Storage"
+  },
+  {
+   "ticker": "PSA-PF",
+   "company": "Public Storage Depositary Share",
+   "cik": "0001393311",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Public Storage"
+  },
+  {
+   "ticker": "PSA-PK",
+   "company": "Public Storage Depositary Share",
+   "cik": "0001393311",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Public Storage"
+  },
+  {
+   "ticker": "PSA-PL",
+   "company": "Public Storage Depositary Share",
+   "cik": "0001393311",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Public Storage"
+  },
+  {
+   "ticker": "PSA-PM",
+   "company": "Public Storage Depositary Share",
+   "cik": "0001393311",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Public Storage"
+  },
+  {
+   "ticker": "PSA-PR",
+   "company": "Public Storage Depositary Share",
+   "cik": "0001393311",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Public Storage"
+  },
+  {
+   "ticker": "FITB-PA",
+   "company": "Fifth Third Bancorp Depositary",
+   "cik": "0000035527",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: FIFTH THIRD BANCORP"
+  },
+  {
+   "ticker": "ANG-PD",
+   "company": "American National Group Inc. De",
+   "cik": "0001039828",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: American National Group Inc."
+  },
+  {
+   "ticker": "FITB-PK",
+   "company": "Fifth Third Bancorp Depositary",
+   "cik": "0000035527",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: FIFTH THIRD BANCORP"
+  },
+  {
+   "ticker": "ORCL-PD",
+   "company": "Oracle Corporation Depositary S",
+   "cik": "0001341439",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: ORACLE CORP"
+  },
+  {
+   "ticker": "EPR-PE",
+   "company": "EPR Properties Series E Cumulat",
+   "cik": "0001045450",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: EPR PROPERTIES"
+  },
+  {
+   "ticker": "WRB-PE",
+   "company": "W.R. Berkley Corporation 5.70%",
+   "cik": "0000011544",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: BERKLEY W R CORP"
+  },
+  {
+   "ticker": "LOB-PB",
+   "company": "Live Oak Bancshares, Inc. Depos",
+   "cik": "0001462120",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Live Oak Bancshares, Inc."
+  },
+  {
+   "ticker": "ATH-PE",
+   "company": "Athene Holding Ltd. Depositary",
+   "cik": "0001527469",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Athene Holding Ltd."
+  },
+  {
+   "ticker": "PBI-PB",
+   "company": "Pitney Bowes Inc 6.70% Notes Du",
+   "cik": "0000078814",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: PITNEY BOWES INC /DE/"
+  },
+  {
+   "ticker": "SCHW-PJ",
+   "company": "The Charles Schwab Corporation",
+   "cik": "0000316709",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: SCHWAB CHARLES CORP"
+  },
+  {
+   "ticker": "SCHW-PD",
+   "company": "The Charles Schwab Corporation",
+   "cik": "0000316709",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: SCHWAB CHARLES CORP"
+  },
+  {
+   "ticker": "SHO-PI",
+   "company": "Sunstone Hotel Investors, Inc.",
+   "cik": "0001295810",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Sunstone Hotel Investors, Inc."
+  },
+  {
+   "ticker": "IIPR-PA",
+   "company": "Innovative Industrial Propertie",
+   "cik": "0001677576",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: INNOVATIVE INDUSTRIAL PROPERTIES INC"
+  },
+  {
+   "ticker": "TFC-PO",
+   "company": "Truist Financial Corporation De",
+   "cik": "0000092230",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: TRUIST FINANCIAL CORP"
+  },
+  {
+   "ticker": "TFC-PI",
+   "company": "Truist Financial Corporation De",
+   "cik": "0000092230",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: TRUIST FINANCIAL CORP"
+  },
+  {
+   "ticker": "TFC-PR",
+   "company": "Truist Financial Corporation De",
+   "cik": "0000092230",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: TRUIST FINANCIAL CORP"
+  },
+  {
+   "ticker": "USB-PA",
+   "company": "U.S. Bancorp Depositary Shares,",
+   "cik": "0000036104",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: US BANCORP DE"
+  },
+  {
+   "ticker": "BC-PC",
+   "company": "Brunswick Corporation 6.375% No",
+   "cik": "0000014930",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: BRUNSWICK CORP"
+  },
+  {
+   "ticker": "TXCP-PB",
+   "company": "Texas Capital Bancshares, Inc.",
+   "cik": "0001077428",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: TEXAS CAPITAL BANCSHARES INC/TX"
+  },
+  {
+   "ticker": "CFTR-PA",
+   "company": "Cantor Fitzgerald Income Trust,",
+   "cik": "0001666244",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Cantor Fitzgerald Income Trust, Inc."
+  },
+  {
+   "ticker": "KEY-PI",
+   "company": "KeyCorp Depositary Shares Each",
+   "cik": "0000091576",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: KEYCORP /NEW/"
+  },
+  {
+   "ticker": "IIPR-PB",
+   "company": "Innovative Industrial Propertie",
+   "cik": "0001677576",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: INNOVATIVE INDUSTRIAL PROPERTIES INC"
+  },
+  {
+   "ticker": "RNR-PF",
+   "company": "RenaissanceRe Holdings Ltd. Dep",
+   "cik": "0000913144",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: RENAISSANCERE HOLDINGS LTD"
+  },
+  {
+   "ticker": "GL-PD",
+   "company": "Globe Life Inc. 4.25% Junior Su",
+   "cik": "0000320335",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: GLOBE LIFE INC."
+  },
+  {
+   "ticker": "WAL-PA",
+   "company": "Western Alliance Bancorporation",
+   "cik": "0001212545",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: WESTERN ALLIANCE BANCORPORATION"
+  },
+  {
+   "ticker": "CFR-PB",
+   "company": "Cullen/Frost Bankers, Inc. Depo",
+   "cik": "0000039263",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: CULLEN/FROST BANKERS, INC."
+  },
+  {
+   "ticker": "ATH-PB",
+   "company": "Athene Holding Ltd. Depositary",
+   "cik": "0001527469",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Athene Holding Ltd."
+  },
+  {
+   "ticker": "ATH-PA",
+   "company": "Athene Holding Ltd. Depositary",
+   "cik": "0001527469",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Athene Holding Ltd."
+  },
+  {
+   "ticker": "MFA-PC",
+   "company": "MFA Financial, Inc. 6.50% Serie",
+   "cik": "0001055160",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: MFA FINANCIAL, INC."
+  },
+  {
+   "ticker": "ATH-PD",
+   "company": "Athene Holding Ltd. Depositary",
+   "cik": "0001527469",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Athene Holding Ltd."
+  },
+  {
+   "ticker": "PNFP-PA",
+   "company": "Pinnacle Financial Partners, In",
+   "cik": "0002082866",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Pinnacle Financial Partners, Inc."
+  },
+  {
+   "ticker": "PNFP-PB",
+   "company": "Pinnacle Financial Partners, In",
+   "cik": "0002082866",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Pinnacle Financial Partners, Inc."
+  },
+  {
+   "ticker": "MER-PK",
+   "company": "Bank of America Corporation Inc",
+   "cik": "0000070858",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: BANK OF AMERICA CORP /DE/"
+  },
+  {
+   "ticker": "FHN-PF",
+   "company": "First Horizon Corporation Depos",
+   "cik": "0000036966",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: FIRST HORIZON CORP"
+  },
+  {
+   "ticker": "FHN-PE",
+   "company": "First Horizon Corporation Depos",
+   "cik": "0000036966",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: FIRST HORIZON CORP"
+  },
+  {
+   "ticker": "XRN-PB",
+   "company": "Chiron Real Estate Inc. 8.00% S",
+   "cik": "0001533615",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Chiron Real Estate Inc."
+  },
+  {
+   "ticker": "XRN-PA",
+   "company": "Chiron Real Estate Inc. Series",
+   "cik": "0001533615",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Chiron Real Estate Inc."
+  },
+  {
+   "ticker": "KIM-PM",
+   "company": "Kimco Realty Corporation Class",
+   "cik": "0000879101",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: KIMCO REALTY CORP"
+  },
+  {
+   "ticker": "KIM-PN",
+   "company": "Kimco Realty Corporation Deposi",
+   "cik": "0000879101",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: KIMCO REALTY CORP"
+  },
+  {
+   "ticker": "KEY-PL",
+   "company": "KeyCorp Depositary Shares each",
+   "cik": "0000091576",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: KEYCORP /NEW/"
+  },
+  {
+   "ticker": "RPT-PC",
+   "company": "Rithm Property Trust Inc. 9.875",
+   "cik": "0001614806",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Rithm Property Trust Inc."
+  },
+  {
+   "ticker": "LOB-PA",
+   "company": "Live Oak Bancshares, Inc. Depos",
+   "cik": "0001462120",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Live Oak Bancshares, Inc."
+  },
+  {
+   "ticker": "KIM-PL",
+   "company": "Kimco Realty Corporation Class",
+   "cik": "0000879101",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: KIMCO REALTY CORP"
+  },
+  {
+   "ticker": "ALUB-UN",
+   "company": "Alussa Energy Acquisition Corp.",
+   "cik": "0002041493",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Alussa Energy Acquisition Corp. II"
+  },
+  {
+   "ticker": "PHXE-P",
+   "company": "Phoenix Energy One, LLC Series",
+   "cik": "0001818643",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Phoenix Energy One, LLC"
+  },
+  {
+   "ticker": "EVAC-WT",
+   "company": "EQV Ventures Acquisition Corp. II",
+   "cik": "0002042902",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: EQV Ventures Acquisition Corp. II"
+  },
+  {
+   "ticker": "MFA-PB",
+   "company": "MFA Financial, Inc. Preferred S",
+   "cik": "0001055160",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: MFA FINANCIAL, INC."
+  },
+  {
+   "ticker": "GRBK-PA",
+   "company": "Green Brick Partners, Inc. Depo",
+   "cik": "0001373670",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Green Brick Partners, Inc."
+  },
+  {
+   "ticker": "MITT-PA",
+   "company": "TPG Mortgage Investment Trust,",
+   "cik": "0001514281",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: TPG Mortgage Investment Trust, Inc."
+  },
+  {
+   "ticker": "MITT-PB",
+   "company": "TPG Mortgage Investment Trust,",
+   "cik": "0001514281",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: TPG Mortgage Investment Trust, Inc."
+  },
+  {
+   "ticker": "KEY-PK",
+   "company": "KeyCorp Depositary Shares, each",
+   "cik": "0000091576",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: KEYCORP /NEW/"
+  },
+  {
+   "ticker": "KEY-PJ",
+   "company": "KeyCorp Depositary Shares each",
+   "cik": "0000091576",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: KEYCORP /NEW/"
+  },
+  {
+   "ticker": "NLY-PJ",
+   "company": "Annaly Capital Management Inc.",
+   "cik": "0001043219",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: ANNALY CAPITAL MANAGEMENT INC"
+  },
+  {
+   "ticker": "RLJ-PA",
+   "company": "RLJ Lodging Trust $1.95 Series",
+   "cik": "0001511337",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: RLJ Lodging Trust"
+  },
+  {
+   "ticker": "KREF-PA",
+   "company": "KKR Real Estate Finance Trust I",
+   "cik": "0001631596",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: KKR Real Estate Finance Trust Inc."
+  },
+  {
+   "ticker": "ALTG-PA",
+   "company": "Alta Equipment Group Inc. Depos",
+   "cik": "0001759824",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: ALTA EQUIPMENT GROUP INC."
+  },
+  {
+   "ticker": "OAK-PA",
+   "company": "Brookfield Oaktree Holdings, LL",
+   "cik": "0001403528",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Brookfield Oaktree Holdings, LLC"
+  },
+  {
+   "ticker": "NEE-PN",
+   "company": "NextEra Energy, Inc. Series N J",
+   "cik": "0000753308",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: NEXTERA ENERGY INC"
+  },
+  {
+   "ticker": "OAK-PB",
+   "company": "Brookfield Oaktree Holdings, LL",
+   "cik": "0001403528",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Brookfield Oaktree Holdings, LLC"
+  },
+  {
+   "ticker": "MITT-PC",
+   "company": "TPG Mortgage Investment Trust,",
+   "cik": "0001514281",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: TPG Mortgage Investment Trust, Inc."
+  },
+  {
+   "ticker": "VNO-PL",
+   "company": "Vornado Realty Trust Pfd Ser L",
+   "cik": "0000899689",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: VORNADO REALTY TRUST"
+  },
+  {
+   "ticker": "VNO-PM",
+   "company": "Vornado Realty Trust 5.25% Seri",
+   "cik": "0000899689",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: VORNADO REALTY TRUST"
+  },
+  {
+   "ticker": "VNO-PO",
+   "company": "Vornado Realty Trust 4.45% Seri",
+   "cik": "0000899689",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: VORNADO REALTY TRUST"
+  },
+  {
+   "ticker": "VNO-PN",
+   "company": "Vornado Realty Trust 5.25% Seri",
+   "cik": "0000899689",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: VORNADO REALTY TRUST"
+  },
+  {
+   "ticker": "COF-PK",
+   "company": "Capital One Financial Corporati",
+   "cik": "0000927628",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: CAPITAL ONE FINANCIAL CORP"
+  },
+  {
+   "ticker": "TRTX-PC",
+   "company": "TPG RE Finance Trust, Inc. 6.25",
+   "cik": "0001630472",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: TPG RE Finance Trust, Inc."
+  },
+  {
+   "ticker": "COF-PL",
+   "company": "Capital One Financial Corporati",
+   "cik": "0000927628",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: CAPITAL ONE FINANCIAL CORP"
+  },
+  {
+   "ticker": "COF-PJ",
+   "company": "Capital One Financial Corporati",
+   "cik": "0000927628",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: CAPITAL ONE FINANCIAL CORP"
+  },
+  {
+   "ticker": "COF-PN",
+   "company": "Capital One Financial Corporati",
+   "cik": "0000927628",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: CAPITAL ONE FINANCIAL CORP"
+  },
+  {
+   "ticker": "COF-PI",
+   "company": "Capital One Financial Corporati",
+   "cik": "0000927628",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: CAPITAL ONE FINANCIAL CORP"
+  },
+  {
+   "ticker": "ADC-PA",
+   "company": "Agree Realty Corporation Deposi",
+   "cik": "0000917251",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: AGREE REALTY CORP"
+  },
+  {
+   "ticker": "HL-PB",
+   "company": "Hecla Mining Company Preferred",
+   "cik": "0000719413",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: HECLA MINING CO/DE/"
+  },
+  {
+   "ticker": "BANC-PF",
+   "company": "Banc of California, Inc. Deposi",
+   "cik": "0001169770",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: BANC OF CALIFORNIA, INC."
+  },
+  {
+   "ticker": "TRTN-PA",
+   "company": "Triton International Limited 8.",
+   "cik": "0001660734",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Triton International Ltd"
+  },
+  {
+   "ticker": "DCOM-P",
+   "company": "Dime Commercial Bancshares, Inc",
+   "cik": "0000846617",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Dime Commercial Bancshares, Inc. /NY/"
+  },
+  {
+   "ticker": "FBRT-PE",
+   "company": "Franklin BSP Realty Trust, Inc.",
+   "cik": "0001562528",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Franklin BSP Realty Trust, Inc."
+  },
+  {
+   "ticker": "FRT-PC",
+   "company": "Federal Realty Investment Trust",
+   "cik": "0000034903",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: FEDERAL REALTY INVESTMENT TRUST"
+  },
+  {
+   "ticker": "TEN-PE",
+   "company": "Tsakos Energy Navigation Ltd Se",
+   "cik": "0001166663",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: TSAKOS ENERGY NAVIGATION LTD"
+  },
+  {
+   "ticker": "TEN-PF",
+   "company": "Tsakos Energy Navigation Ltd Se",
+   "cik": "0001166663",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: TSAKOS ENERGY NAVIGATION LTD"
+  },
+  {
+   "ticker": "PNFP-PC",
+   "company": "Pinnacle Financial Partners, In",
+   "cik": "0002082866",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Pinnacle Financial Partners, Inc."
+  },
+  {
+   "ticker": "CODI-PB",
+   "company": "Compass Diversified Holdings 7.",
+   "cik": "0001345126",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Compass Diversified Holdings"
+  },
+  {
+   "ticker": "CODI-PA",
+   "company": "Compass Diversified Holdings 7.",
+   "cik": "0001345126",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Compass Diversified Holdings"
+  },
+  {
+   "ticker": "CODI-PC",
+   "company": "Compass Diversified Holdings 7.",
+   "cik": "0001345126",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Compass Diversified Holdings"
+  },
+  {
+   "ticker": "NLY-PF",
+   "company": "Annaly Capital Management Inc 6",
+   "cik": "0001043219",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: ANNALY CAPITAL MANAGEMENT INC"
+  },
+  {
+   "ticker": "TRTN-PC",
+   "company": "Triton International Limited 7.",
+   "cik": "0001660734",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Triton International Ltd"
+  },
+  {
+   "ticker": "TRTN-PD",
+   "company": "Triton International Limited 6.",
+   "cik": "0001660734",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Triton International Ltd"
+  },
+  {
+   "ticker": "TRTN-PE",
+   "company": "Triton International Limited 5.",
+   "cik": "0001660734",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Triton International Ltd"
+  },
+  {
+   "ticker": "TRTN-PB",
+   "company": "Triton International Limited 8.",
+   "cik": "0001660734",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Triton International Ltd"
+  },
+  {
+   "ticker": "DLR-PL",
+   "company": "Digital Realty Trust, Inc. 5.20",
+   "cik": "0001297996",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: DIGITAL REALTY TRUST, INC."
+  },
+  {
+   "ticker": "DLR-PK",
+   "company": "Digital Realty Trust, Inc. 5.85",
+   "cik": "0001297996",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: DIGITAL REALTY TRUST, INC."
+  },
+  {
+   "ticker": "DLR-PJ",
+   "company": "Digital Realty Trust, Inc. 5.25",
+   "cik": "0001297996",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: DIGITAL REALTY TRUST, INC."
+  },
+  {
+   "ticker": "DUK-PA",
+   "company": "Duke Energy Corporation Deposit",
+   "cik": "0001326160",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Duke Energy CORP"
+  },
+  {
+   "ticker": "AHL-PD",
+   "company": "Aspen Insurance Holdings Limite",
+   "cik": "0001267395",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: ASPEN INSURANCE HOLDINGS LTD"
+  },
+  {
+   "ticker": "BFS-PE",
+   "company": "Saul Centers, Inc. Depositary s",
+   "cik": "0000907254",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: SAUL CENTERS, INC."
+  },
+  {
+   "ticker": "BFS-PD",
+   "company": "Saul Centers, Inc. Depositary S",
+   "cik": "0000907254",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: SAUL CENTERS, INC."
+  },
+  {
+   "ticker": "EP-PC",
+   "company": "El Paso Corporation Preferred S",
+   "cik": "0001506307",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: KINDER MORGAN, INC."
+  },
+  {
+   "ticker": "CLDT-PA",
+   "company": "Chatham Lodging Trust (REIT) 6.",
+   "cik": "0001476045",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Chatham Lodging Trust"
+  },
+  {
+   "ticker": "AUB-PA",
+   "company": "Atlantic Union Bankshares Corpo",
+   "cik": "0000883948",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Atlantic Union Bankshares Corp"
+  },
+  {
+   "ticker": "C-PN",
+   "company": "Citigroup Capital XIII 7.875% F",
+   "cik": "0000831001",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: CITIGROUP INC"
+  },
+  {
+   "ticker": "SPG-PJ",
+   "company": "Simon Property Group, Inc. Simo",
+   "cik": "0001063761",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: SIMON PROPERTY GROUP INC."
+  },
+  {
+   "ticker": "EQH-PA",
+   "company": "Equitable Holdings, Inc. Deposi",
+   "cik": "0001333986",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Equitable Holdings, Inc."
+  },
+  {
+   "ticker": "EQH-PC",
+   "company": "Equitable Holdings, Inc. Deposi",
+   "cik": "0001333986",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Equitable Holdings, Inc."
+  },
+  {
+   "ticker": "WHR-PA",
+   "company": "Whirlpool Corporation Depositar",
+   "cik": "0000106640",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: WHIRLPOOL CORP /DE/"
+  },
+  {
+   "ticker": "UMH-PD",
+   "company": "UMH Properties, Inc. 6.375% Ser",
+   "cik": "0000752642",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: UMH PROPERTIES, INC."
+  },
+  {
+   "ticker": "AHRT-PA",
+   "company": "AH Realty Trust, Inc. 6.75% Ser",
+   "cik": "0001569187",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: AH Realty Trust, Inc."
+  },
+  {
+   "ticker": "OXY-WT",
+   "company": "OCCIDENTAL PETROLEUM CORP /DE/",
+   "cik": "0000797468",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: OCCIDENTAL PETROLEUM CORP /DE/"
+  },
+  {
+   "ticker": "ABR-PE",
+   "company": "Arbor Realty Trust 6.25% Series",
+   "cik": "0001253986",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: ARBOR REALTY TRUST INC"
+  },
+  {
+   "ticker": "AXS-PE",
+   "company": "Axis Capital Holdings Limited D",
+   "cik": "0001214816",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: AXIS CAPITAL HOLDINGS LTD"
+  },
+  {
+   "ticker": "ABR-PF",
+   "company": "Arbor Realty Trust 6.25% Series",
+   "cik": "0001253986",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: ARBOR REALTY TRUST INC"
+  },
+  {
+   "ticker": "ABR-PD",
+   "company": "Arbor Realty Trust 6.375% Serie",
+   "cik": "0001253986",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: ARBOR REALTY TRUST INC"
+  },
+  {
+   "ticker": "CMS-PC",
+   "company": "CMS Energy Corporation Deposita",
+   "cik": "0000811156",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: CMS ENERGY CORP"
+  },
+  {
+   "ticker": "ALB-PA",
+   "company": "Albemarle Corporation Depositar",
+   "cik": "0000915913",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: ALBEMARLE CORP"
+  },
+  {
+   "ticker": "CTO-PA",
+   "company": "CTO Realty Growth, Inc. 6.375%",
+   "cik": "0000023795",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: CTO Realty Growth, Inc."
+  },
+  {
+   "ticker": "CHMI-PA",
+   "company": "Cherry Hill Mortgage Investment",
+   "cik": "0001571776",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Cherry Hill Mortgage Investment Corp"
+  },
+  {
+   "ticker": "CHMI-PB",
+   "company": "Cherry Hill Mortgage Investment",
+   "cik": "0001571776",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Cherry Hill Mortgage Investment Corp"
+  },
+  {
+   "ticker": "PW-PA",
+   "company": "Power REIT 7.75% Series A Cumul",
+   "cik": "0001532619",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Power REIT"
+  },
+  {
+   "ticker": "SEAL-PA",
+   "company": "Seapeak LLC 9.00% Series A Cumu",
+   "cik": "0001308106",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Seapeak LLC"
+  },
+  {
+   "ticker": "SEAL-PB",
+   "company": "Seapeak LLC 8.50% Series B Fixe",
+   "cik": "0001308106",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Seapeak LLC"
+  },
+  {
+   "ticker": "GS-PC",
+   "company": "Goldman Sachs Group, Inc. (The)",
+   "cik": "0000886982",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: GOLDMAN SACHS GROUP INC"
+  },
+  {
+   "ticker": "AHL-PE",
+   "company": "Aspen Insurance Holdings Limite",
+   "cik": "0001267395",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: ASPEN INSURANCE HOLDINGS LTD"
+  },
+  {
+   "ticker": "TRTN-PF",
+   "company": "Triton International Limited 7.",
+   "cik": "0001660734",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Triton International Ltd"
+  },
+  {
+   "ticker": "BFH-PA",
+   "company": "Bread Financial Holdings, Inc.",
+   "cik": "0001101215",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: BREAD FINANCIAL HOLDINGS, INC."
+  },
+  {
+   "ticker": "EVAC-UN",
+   "company": "EQV Ventures Acquisition Corp.",
+   "cik": "0002042902",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: EQV Ventures Acquisition Corp. II"
+  },
+  {
+   "ticker": "LFT-PA",
+   "company": "Lument Finance Trust, Inc. 7.87",
+   "cik": "0001547546",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Lument Finance Trust, Inc."
+  },
+  {
+   "ticker": "AHL-PF",
+   "company": "Aspen Insurance Holdings Limite",
+   "cik": "0001267395",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: ASPEN INSURANCE HOLDINGS LTD"
+  },
+  {
+   "ticker": "NE-WT",
+   "company": "Noble Corp plc",
+   "cik": "0001895262",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Noble Corp plc"
+  },
+  {
+   "ticker": "NREF-PA",
+   "company": "NexPoint Real Estate Finance, I",
+   "cik": "0001786248",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: NexPoint Real Estate Finance, Inc."
+  },
+  {
+   "ticker": "GS-PD",
+   "company": "Goldman Sachs Group, Inc. (The)",
+   "cik": "0000886982",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: GOLDMAN SACHS GROUP INC"
+  },
+  {
+   "ticker": "GS-PA",
+   "company": "Goldman Sachs Group, Inc. (The)",
+   "cik": "0000886982",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: GOLDMAN SACHS GROUP INC"
+  },
+  {
+   "ticker": "PINE-PA",
+   "company": "Alpine Income Property Trust, I",
+   "cik": "0001786117",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Alpine Income Property Trust, Inc."
+  },
+  {
+   "ticker": "MS-PE",
+   "company": "Morgan Stanley DEPOSITARY SHARE",
+   "cik": "0000895421",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: MORGAN STANLEY"
+  },
+  {
+   "ticker": "FOUR-PA",
+   "company": "Shift4 Payments, Inc. 6.00% Ser",
+   "cik": "0001794669",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Shift4 Payments, Inc."
+  },
+  {
+   "ticker": "BHR-PD",
+   "company": "Braemar Hotels & Resorts Inc. 8",
+   "cik": "0001574085",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Braemar Hotels & Resorts Inc."
+  },
+  {
+   "ticker": "JACS-UN",
+   "company": "Jackson Acquisition Company II",
+   "cik": "0002039058",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Jackson Acquisition Co II"
+  },
+  {
+   "ticker": "DSX-PB",
+   "company": "Diana Shipping Inc. Perpetual P",
+   "cik": "0001318885",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: DIANA SHIPPING INC."
+  },
+  {
+   "ticker": "WFC-PA",
+   "company": "Wells Fargo & Company Depositar",
+   "cik": "0000072971",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: WELLS FARGO & COMPANY/MN"
+  },
+  {
+   "ticker": "WFC-PD",
+   "company": "Wells Fargo & Company Depositar",
+   "cik": "0000072971",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: WELLS FARGO & COMPANY/MN"
+  },
+  {
+   "ticker": "IVR-PC",
+   "company": "INVESCO MORTGAGE CAPITAL INC 7.",
+   "cik": "0001437071",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Invesco Mortgage Capital Inc."
+  },
+  {
+   "ticker": "GCTS-WT",
+   "company": "GCT Semiconductor Holding, Inc.",
+   "cik": "0001851961",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: GCT Semiconductor Holding, Inc."
+  },
+  {
+   "ticker": "AGM-PE",
+   "company": "Federal Agricultural Mortgage C",
+   "cik": "0000845877",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: FEDERAL AGRICULTURAL MORTGAGE CORP"
+  },
+  {
+   "ticker": "AGM-PD",
+   "company": "Federal Agricultural Mortgage C",
+   "cik": "0000845877",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: FEDERAL AGRICULTURAL MORTGAGE CORP"
+  },
+  {
+   "ticker": "AGM-PF",
+   "company": "Federal Agricultural Mortgage C",
+   "cik": "0000845877",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: FEDERAL AGRICULTURAL MORTGAGE CORP"
+  },
+  {
+   "ticker": "CDR-PC",
+   "company": "Cedar Realty Trust, Inc. 6.50%",
+   "cik": "0000761648",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: CEDAR REALTY TRUST, INC."
+  },
+  {
+   "ticker": "CDR-PB",
+   "company": "Cedar Realty Trust, Inc. 7.25%",
+   "cik": "0000761648",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: CEDAR REALTY TRUST, INC."
+  },
+  {
+   "ticker": "PSEC-PA",
+   "company": "Prospect Capital Corporation 5.",
+   "cik": "0001287032",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: PROSPECT CAPITAL CORP"
+  },
+  {
+   "ticker": "AMPX-WT",
+   "company": "Amprius Technologies, Inc.",
+   "cik": "0001899287",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Amprius Technologies, Inc."
+  },
+  {
+   "ticker": "ACR-PC",
+   "company": "ACRES Commercial Realty Corp. 8",
+   "cik": "0001332551",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: ACRES Commercial Realty Corp."
+  },
+  {
+   "ticker": "ACR-PD",
+   "company": "ACRES Commercial Realty Corp. 7",
+   "cik": "0001332551",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: ACRES Commercial Realty Corp."
+  },
+  {
+   "ticker": "FLG-PA",
+   "company": "Flagstar Bank, N.A. Depositary",
+   "cik": "0000910073",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: FLAGSTAR BANK, NATIONAL ASSOCIATION"
+  },
+  {
+   "ticker": "BML-PJ",
+   "company": "Bank of America Corporation Dep",
+   "cik": "0000070858",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: BANK OF AMERICA CORP /DE/"
+  },
+  {
+   "ticker": "DSX-WT",
+   "company": "DIANA SHIPPING INC.",
+   "cik": "0001318885",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: DIANA SHIPPING INC."
+  },
+  {
+   "ticker": "REXR-PB",
+   "company": "Rexford Industrial Realty, Inc.",
+   "cik": "0001571283",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Rexford Industrial Realty, Inc."
+  },
+  {
+   "ticker": "REXR-PC",
+   "company": "Rexford Industrial Realty, Inc.",
+   "cik": "0001571283",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Rexford Industrial Realty, Inc."
+  },
+  {
+   "ticker": "SLG-PI",
+   "company": "SL Green Realty Corporation Pre",
+   "cik": "0001040971",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: SL GREEN REALTY CORP"
+  },
+  {
+   "ticker": "PEB-PF",
+   "company": "Pebblebrook Hotel Trust 6.3% Se",
+   "cik": "0001474098",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Pebblebrook Hotel Trust"
+  },
+  {
+   "ticker": "PEB-PE",
+   "company": "Pebblebrook Hotel Trust 6.375%",
+   "cik": "0001474098",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Pebblebrook Hotel Trust"
+  },
+  {
+   "ticker": "GPMT-PA",
+   "company": "Granite Point Mortgage Trust In",
+   "cik": "0001703644",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Granite Point Mortgage Trust Inc."
+  },
+  {
+   "ticker": "CIM-PC",
+   "company": "Chimera Investment Corporation",
+   "cik": "0001409493",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: CHIMERA INVESTMENT CORP"
+  },
+  {
+   "ticker": "CIM-PA",
+   "company": "Chimera Investment Corporation",
+   "cik": "0001409493",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: CHIMERA INVESTMENT CORP"
+  },
+  {
+   "ticker": "CIM-PB",
+   "company": "Chimera Investment Corporation",
+   "cik": "0001409493",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: CHIMERA INVESTMENT CORP"
+  },
+  {
+   "ticker": "CIM-PD",
+   "company": "Chimera Investment Corporation",
+   "cik": "0001409493",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: CHIMERA INVESTMENT CORP"
+  },
+  {
+   "ticker": "T-PC",
+   "company": "AT&T Inc. Depositary Shares, ea",
+   "cik": "0000732717",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: AT&T INC."
+  },
+  {
+   "ticker": "T-PA",
+   "company": "AT&T Inc. Depositary Shares, ea",
+   "cik": "0000732717",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: AT&T INC."
+  },
+  {
+   "ticker": "RC-PE",
+   "company": "Ready Capital Corporation 6.50%",
+   "cik": "0001527590",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Ready Capital Corp"
+  },
+  {
+   "ticker": "MS-PF",
+   "company": "Morgan Stanley Dep Shs Rpstg 1/",
+   "cik": "0000895421",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: MORGAN STANLEY"
+  },
+  {
+   "ticker": "RC-PC",
+   "company": "Ready Capital Corporation 6.25%",
+   "cik": "0001527590",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Ready Capital Corp"
+  },
+  {
+   "ticker": "BESS-WT",
+   "company": "Bimergen Energy Corp",
+   "cik": "0001066764",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Bimergen Energy Corp"
+  },
+  {
+   "ticker": "WFC-PC",
+   "company": "Wells Fargo & Company Depositar",
+   "cik": "0000072971",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: WELLS FARGO & COMPANY/MN"
+  },
+  {
+   "ticker": "EFC-PB",
+   "company": "Ellington Financial Inc. 6.250%",
+   "cik": "0001411342",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Ellington Financial Inc."
+  },
+  {
+   "ticker": "F-PB",
+   "company": "Ford Motor Company 6.20% Notes",
+   "cik": "0000037996",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: FORD MOTOR CO"
+  },
+  {
+   "ticker": "SOUL-UN",
+   "company": "Soulpower Acquisition Corporati",
+   "cik": "0002025608",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Soulpower Acquisition Corp."
+  },
+  {
+   "ticker": "F-PD",
+   "company": "Ford Motor Company 6.500% Notes",
+   "cik": "0000037996",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: FORD MOTOR CO"
+  },
+  {
+   "ticker": "F-PC",
+   "company": "Ford Motor Company 6% Notes due",
+   "cik": "0000037996",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: FORD MOTOR CO"
+  },
+  {
+   "ticker": "COPL-UN",
+   "company": "Copley Acquisition Corp",
+   "cik": "0002045473",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Copley Acquisition Corp"
+  },
+  {
+   "ticker": "BHR-PB",
+   "company": "Braemar Hotels & Resorts Inc. 5",
+   "cik": "0001574085",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Braemar Hotels & Resorts Inc."
+  },
+  {
+   "ticker": "DX-PC",
+   "company": "Dynex Capital, Inc. 6.900% Seri",
+   "cik": "0000826675",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: DYNEX CAPITAL INC"
+  },
+  {
+   "ticker": "FLYX-WT",
+   "company": "FLYEXCLUSIVE INC.",
+   "cik": "0001843973",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: FLYEXCLUSIVE INC."
+  },
+  {
+   "ticker": "MS-PL",
+   "company": "Morgan Stanley Depositary Share",
+   "cik": "0000895421",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: MORGAN STANLEY"
+  },
+  {
+   "ticker": "MS-PI",
+   "company": "Morgan Stanley Depository Share",
+   "cik": "0000895421",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: MORGAN STANLEY"
+  },
+  {
+   "ticker": "JPM-PK",
+   "company": "J P Morgan Chase & Co Depositar",
+   "cik": "0000019617",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: JPMORGAN CHASE & CO"
+  },
+  {
+   "ticker": "JPM-PM",
+   "company": "J P Morgan Chase & Co Depositar",
+   "cik": "0000019617",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: JPMORGAN CHASE & CO"
+  },
+  {
+   "ticker": "JPM-PC",
+   "company": "J P Morgan Chase & Co Depositar",
+   "cik": "0000019617",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: JPMORGAN CHASE & CO"
+  },
+  {
+   "ticker": "COPR-WT",
+   "company": "Idaho Copper Corp",
+   "cik": "0001263364",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Idaho Copper Corp"
+  },
+  {
+   "ticker": "JPM-PL",
+   "company": "J P Morgan Chase & Co Depositar",
+   "cik": "0000019617",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: JPMORGAN CHASE & CO"
+  },
+  {
+   "ticker": "MS-PO",
+   "company": "Morgan Stanley Depositary Share",
+   "cik": "0000895421",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: MORGAN STANLEY"
+  },
+  {
+   "ticker": "MS-PA",
+   "company": "Morgan Stanley Dep Shs repstg 1",
+   "cik": "0000895421",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: MORGAN STANLEY"
+  },
+  {
+   "ticker": "JPM-PD",
+   "company": "J P Morgan Chase & Co Depositar",
+   "cik": "0000019617",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: JPMORGAN CHASE & CO"
+  },
+  {
+   "ticker": "MS-PK",
+   "company": "Morgan Stanley Depositary Share",
+   "cik": "0000895421",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: MORGAN STANLEY"
+  },
+  {
+   "ticker": "JPM-PJ",
+   "company": "J P Morgan Chase & Co Depositar",
+   "cik": "0000019617",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: JPMORGAN CHASE & CO"
+  },
+  {
+   "ticker": "SLND-WT",
+   "company": "Southland Holdings, Inc.",
+   "cik": "0001883814",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Southland Holdings, Inc."
+  },
+  {
+   "ticker": "GNL-PA",
+   "company": "Global Net Lease, Inc. 7.25% Se",
+   "cik": "0001526113",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Global Net Lease, Inc."
+  },
+  {
+   "ticker": "NXDT-PA",
+   "company": "NexPoint Diversified Real Estat",
+   "cik": "0001356115",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: NEXPOINT DIVERSIFIED REAL ESTATE TRUST"
+  },
+  {
+   "ticker": "IAUX-WT",
+   "company": "i-80 Gold Corp.",
+   "cik": "0001853962",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: i-80 Gold Corp."
+  },
+  {
+   "ticker": "PMT-PC",
+   "company": "PennyMac Mortgage Investment Tr",
+   "cik": "0001464423",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: PennyMac Mortgage Investment Trust"
+  },
+  {
+   "ticker": "TONT-WT",
+   "company": "Graf Global Corp.",
+   "cik": "0001897463",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Graf Global Corp."
+  },
+  {
+   "ticker": "PMT-PB",
+   "company": "PennyMac Mortgage Investment Tr",
+   "cik": "0001464423",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: PennyMac Mortgage Investment Trust"
+  },
+  {
+   "ticker": "PMT-PA",
+   "company": "PennyMac Mortgage Investment Tr",
+   "cik": "0001464423",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: PennyMac Mortgage Investment Trust"
+  },
+  {
+   "ticker": "TONT-UN",
+   "company": "Graf Global Corp.",
+   "cik": "0001897463",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Graf Global Corp."
+  },
+  {
+   "ticker": "BAC-PN",
+   "company": "Bank of America Corporation Dep",
+   "cik": "0000070858",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: BANK OF AMERICA CORP /DE/"
+  },
+  {
+   "ticker": "BAC-PM",
+   "company": "Bank of America Corporation Dep",
+   "cik": "0000070858",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: BANK OF AMERICA CORP /DE/"
+  },
+  {
+   "ticker": "BAC-PB",
+   "company": "Bank of America Corporation Dep",
+   "cik": "0000070858",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: BANK OF AMERICA CORP /DE/"
+  },
+  {
+   "ticker": "BAC-PE",
+   "company": "Bank of America Corporation Dep",
+   "cik": "0000070858",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: BANK OF AMERICA CORP /DE/"
+  },
+  {
+   "ticker": "BAC-PO",
+   "company": "Bank of America Corporation Dep",
+   "cik": "0000070858",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: BANK OF AMERICA CORP /DE/"
+  },
+  {
+   "ticker": "BML-PL",
+   "company": "Bank of America Corporation Dep",
+   "cik": "0000070858",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: BANK OF AMERICA CORP /DE/"
+  },
+  {
+   "ticker": "BAC-PK",
+   "company": "Bank of America Corporation Dep",
+   "cik": "0000070858",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: BANK OF AMERICA CORP /DE/"
+  },
+  {
+   "ticker": "KKR-PD",
+   "company": "KKR & Co. Inc. 6.25% Series D M",
+   "cik": "0001404912",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: KKR & Co. Inc."
+  },
+  {
+   "ticker": "HPP-PC",
+   "company": "Hudson Pacific Properties, Inc.",
+   "cik": "0001482512",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Hudson Pacific Properties, Inc."
+  },
+  {
+   "ticker": "OCAC-UN",
+   "company": "Ocean Capital Acquisition Corpo",
+   "cik": "0001926314",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Ocean Capital Acquisition Corp"
+  },
+  {
+   "ticker": "DX-PD",
+   "company": "Dynex Capital, Inc. 9.375% Seri",
+   "cik": "0000826675",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: DYNEX CAPITAL INC"
+  },
+  {
+   "ticker": "BW-PA",
+   "company": "Babcock & Wilcox Enterprises, I",
+   "cik": "0001630805",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Babcock & Wilcox Enterprises, Inc."
+  },
+  {
+   "ticker": "NVA-WT",
+   "company": "Nova Minerals Corp",
+   "cik": "0001852551",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Nova Minerals Corp"
+  },
+  {
+   "ticker": "EFC-PC",
+   "company": "Ellington Financial Inc. 8.625%",
+   "cik": "0001411342",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Ellington Financial Inc."
+  },
+  {
+   "ticker": "BA-PA",
+   "company": "Boeing Company (The) Depositary",
+   "cik": "0000012927",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: BOEING CO"
+  },
+  {
+   "ticker": "GNL-PE",
+   "company": "Global Net Lease, Inc. 7.375% S",
+   "cik": "0001526113",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Global Net Lease, Inc."
+  },
+  {
+   "ticker": "GNL-PB",
+   "company": "Global Net Lease, Inc. 6.875% S",
+   "cik": "0001526113",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Global Net Lease, Inc."
+  },
+  {
+   "ticker": "GNL-PD",
+   "company": "Global Net Lease, Inc. 7.50% Se",
+   "cik": "0001526113",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Global Net Lease, Inc."
+  },
+  {
+   "ticker": "OCAC-WT",
+   "company": "Ocean Capital Acquisition Corp",
+   "cik": "0001926314",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Ocean Capital Acquisition Corp"
+  },
+  {
+   "ticker": "QXO-PB",
+   "company": "QXO, Inc.  Depositary Shares, e",
+   "cik": "0001236275",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: QXO, Inc."
+  },
+  {
+   "ticker": "PEW-WT",
+   "company": "GrabAGun Digital Holdings Inc.",
+   "cik": "0002051380",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: GrabAGun Digital Holdings Inc."
+  },
+  {
+   "ticker": "NPWR-WT",
+   "company": "Net Power Inc.",
+   "cik": "0001845437",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Net Power Inc."
+  },
+  {
+   "ticker": "WFC-PL",
+   "company": "Wells Fargo & Company 7.50% Non",
+   "cik": "0000072971",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: WELLS FARGO & COMPANY/MN"
+  },
+  {
+   "ticker": "SACH-PA",
+   "company": "Sachem Capital Corp. 7.75% Seri",
+   "cik": "0001682220",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Sachem Capital Corp."
+  },
+  {
+   "ticker": "ARR-PC",
+   "company": "ARMOUR Residential REIT, Inc. 7",
+   "cik": "0001428205",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Armour Residential REIT, Inc."
+  },
+  {
+   "ticker": "GPUS-PD",
+   "company": "Hyperscale Data, Inc. 13.00% Se",
+   "cik": "0000896493",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Hyperscale Data, Inc."
+  },
+  {
+   "ticker": "AGM-PI",
+   "company": "Federal Agricultural Mortgage C",
+   "cik": "0000845877",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: FEDERAL AGRICULTURAL MORTGAGE CORP"
+  },
+  {
+   "ticker": "INN-PF",
+   "company": "Summit Hotel Properties, Inc. 5",
+   "cik": "0001497645",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Summit Hotel Properties, Inc."
+  },
+  {
+   "ticker": "INN-PE",
+   "company": "Summit Hotel Properties, Inc. 6",
+   "cik": "0001497645",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Summit Hotel Properties, Inc."
+  },
+  {
+   "ticker": "RITM-PC",
+   "company": "Rithm Capital Corp. 6.375% Seri",
+   "cik": "0001556593",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Rithm Capital Corp."
+  },
+  {
+   "ticker": "RITM-PD",
+   "company": "Rithm Capital Corp. 7.00% Fixed",
+   "cik": "0001556593",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Rithm Capital Corp."
+  },
+  {
+   "ticker": "RITM-PA",
+   "company": "Rithm Capital Corp. 7.50% Serie",
+   "cik": "0001556593",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Rithm Capital Corp."
+  },
+  {
+   "ticker": "RITM-PB",
+   "company": "Rithm Capital Corp. 7.125% Seri",
+   "cik": "0001556593",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Rithm Capital Corp."
+  },
+  {
+   "ticker": "RWT-PA",
+   "company": "Redwood Trust, Inc. 10.00% Seri",
+   "cik": "0000930236",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: REDWOOD TRUST INC"
+  },
+  {
+   "ticker": "SRG-PA",
+   "company": "Seritage Growth Properties 7.00",
+   "cik": "0001628063",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Seritage Growth Properties"
+  },
+  {
+   "ticker": "ETI-P",
+   "company": "Entergy Texas Inc 5.375% Series",
+   "cik": "0001427437",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: ENTERGY TEXAS, INC."
+  },
+  {
+   "ticker": "BAC-PL",
+   "company": "Bank of America Corporation Non",
+   "cik": "0000070858",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: BANK OF AMERICA CORP /DE/"
+  },
+  {
+   "ticker": "AHT-PF",
+   "company": "Ashford Hospitality Trust Inc 7",
+   "cik": "0001232582",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: ASHFORD HOSPITALITY TRUST INC"
+  },
+  {
+   "ticker": "EFC-PD",
+   "company": "Ellington Financial Inc. 7.00%",
+   "cik": "0001411342",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Ellington Financial Inc."
+  },
+  {
+   "ticker": "AHT-PI",
+   "company": "Ashford Hospitality Trust Inc 7",
+   "cik": "0001232582",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: ASHFORD HOSPITALITY TRUST INC"
+  },
+  {
+   "ticker": "AHT-PD",
+   "company": "Ashford Hospitality Trust Inc 8",
+   "cik": "0001232582",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: ASHFORD HOSPITALITY TRUST INC"
+  },
+  {
+   "ticker": "EONR-WT",
+   "company": "EON Resources Inc.",
+   "cik": "0001842556",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: EON Resources Inc."
+  },
+  {
+   "ticker": "SKYH-WT",
+   "company": "Sky Harbour Group Corp",
+   "cik": "0001823587",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Sky Harbour Group Corp"
+  },
+  {
+   "ticker": "C-PR",
+   "company": "Citigroup Inc. Depositary Share",
+   "cik": "0000831001",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: CITIGROUP INC"
+  },
+  {
+   "ticker": "RITM-PF",
+   "company": "Rithm Capital Corp. 8.750% Seri",
+   "cik": "0001556593",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Rithm Capital Corp."
+  },
+  {
+   "ticker": "RITM-PE",
+   "company": "Rithm Capital Corp. 8.75% Serie",
+   "cik": "0001556593",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Rithm Capital Corp."
+  },
+  {
+   "ticker": "PCG-PD",
+   "company": "Pacific Gas & Electric Co. 5% 1",
+   "cik": "0000075488",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: PACIFIC GAS & ELECTRIC Co"
+  },
+  {
+   "ticker": "PCG-PA",
+   "company": "Pacific Gas & Electric Co. 6% P",
+   "cik": "0000075488",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: PACIFIC GAS & ELECTRIC Co"
+  },
+  {
+   "ticker": "PCG-PI",
+   "company": "Pacific Gas & Electric Co. 4.36",
+   "cik": "0000075488",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: PACIFIC GAS & ELECTRIC Co"
+  },
+  {
+   "ticker": "PCG-PC",
+   "company": "Pacific Gas & Electric Co. 5% 1",
+   "cik": "0000075488",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: PACIFIC GAS & ELECTRIC Co"
+  },
+  {
+   "ticker": "PCG-PB",
+   "company": "Pacific Gas & Electric Co. 5 1/",
+   "cik": "0000075488",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: PACIFIC GAS & ELECTRIC Co"
+  },
+  {
+   "ticker": "PCG-PE",
+   "company": "Pacific Gas & Electric Co. 5% 1",
+   "cik": "0000075488",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: PACIFIC GAS & ELECTRIC Co"
+  },
+  {
+   "ticker": "COPL-WT",
+   "company": "Copley Acquisition Corp",
+   "cik": "0002045473",
+   "entity_type": "Preferred/Secondary",
+   "is_partnership": false,
+   "confidence": "high",
+   "reasons": "ticker has a preferred/unit suffix; name: Copley Acquisition Corp"
+  }
+ ],
+ "uncertain": [
+  {
+   "ticker": "SUNC",
+   "company": "SunocoCorp LLC",
+   "cik": "0002089661",
+   "entity_type": "Uncertain",
+   "is_partnership": false,
+   "confidence": "low",
+   "reasons": "LLC; tax status is not known from the name"
+  },
+  {
+   "ticker": "KANP",
+   "company": "Kaanapali Land LLC",
+   "cik": "0001230058",
+   "entity_type": "Uncertain",
+   "is_partnership": false,
+   "confidence": "low",
+   "reasons": "LLC; tax status is not known from the name"
+  },
+  {
+   "ticker": "WBI",
+   "company": "WaterBridge Infrastructure LLC",
+   "cik": "0002064947",
+   "entity_type": "Uncertain",
+   "is_partnership": false,
+   "confidence": "low",
+   "reasons": "LLC; tax status is not known from the name"
+  },
+  {
+   "ticker": "FPH",
+   "company": "Five Point Holdings, LLC",
+   "cik": "0001574197",
+   "entity_type": "Uncertain",
+   "is_partnership": false,
+   "confidence": "low",
+   "reasons": "LLC; tax status is not known from the name"
+  },
+  {
+   "ticker": "PWP",
+   "company": "Perella Weinberg Partners",
+   "cik": "0001777835",
+   "entity_type": "Uncertain",
+   "is_partnership": false,
+   "confidence": "low",
+   "reasons": "name has Partners but no LP or corporate suffix"
+  },
+  {
+   "ticker": "MDBH",
+   "company": "MDB Capital Holdings, LLC",
+   "cik": "0001934642",
+   "entity_type": "Uncertain",
+   "is_partnership": false,
+   "confidence": "low",
+   "reasons": "LLC; tax status is not known from the name"
+  },
+  {
+   "ticker": "OZ",
+   "company": "Belpointe PREP, LLC",
+   "cik": "0001807046",
+   "entity_type": "Uncertain",
+   "is_partnership": false,
+   "confidence": "low",
+   "reasons": "LLC; tax status is not known from the name"
+  },
+  {
+   "ticker": "GBLI",
+   "company": "Global Indemnity Group, LLC",
+   "cik": "0001494904",
+   "entity_type": "Uncertain",
+   "is_partnership": false,
+   "confidence": "low",
+   "reasons": "LLC; tax status is not known from the name"
+  },
+  {
+   "ticker": "SDSYA",
+   "company": "SOUTH DAKOTA SOYBEAN PROCESSORS",
+   "cik": "0001163609",
+   "entity_type": "Uncertain",
+   "is_partnership": false,
+   "confidence": "low",
+   "reasons": "LLC; tax status is not known from the name"
+  },
+  {
+   "ticker": "LBRA",
+   "company": "1847 Holdings, LLC",
+   "cik": "0001599407",
+   "entity_type": "Uncertain",
+   "is_partnership": false,
+   "confidence": "low",
+   "reasons": "LLC; tax status is not known from the name"
+  }
+ ]
+}

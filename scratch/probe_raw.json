@@ -1,0 +1,887 @@
+{
+ "ET": {
+  "stooq_et": {
+   "status": 200,
+   "len": 796,
+   "secs": 0.53,
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex,nofollow\"></head><body><noscript>This site requires JavaScript to verify your browser. Please enable JavaScript and reload.</noscript><script nonce=\"ho8dpz5LoBBBSdrGrOuROQ\">\n(async()=>{const c=\"AAAAAGshLxD4PetbLL_lFblLSNCIt0BVA1wq748GRhH2KUapviBCHiJXxLM\",d=4,t=\"0\".repeat(d),e=new TextEncoder;let n=0;while(1){const h=await crypto.subtle.digest(\"SHA-256\",e.encode(c+n)),x=Array.from(new Uint8Array(h)).map(b=>b.toS",
+   "lines": 4,
+   "tail": [
+    "(async()=>{const c=\"AAAAAGshLxD4PetbLL_lFblLSNCIt0BVA1wq748GRhH2KUapviBCHiJXxLM\",d=4,t=\"0\".repeat(d),e=new TextEncoder;let n=0;while(1){const h=await crypto.subtle.digest(\"SHA-256\",e.encode(c+n)),x=Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,\"0\")).join(\"\");if(x.startsWith(t))break;n++}const r=await fetch(\"/__verify\",{method:\"POST\",headers:{\"Content-Type\":\"application/x-www-form-urlencoded\"},body:\"c=\"+encodeURIComponent(c)+\"&n=\"+n,credentials:\"same-origin\"});if(r.ok)location.reload()})();",
+    "</script></body></html>"
+   ]
+  },
+  "quote_ET_info_assetclass=stocks": {
+   "status": 200,
+   "len": 142,
+   "secs": 2.13,
+   "body": "{\"data\":null,\"message\":null,\"status\":{\"rCode\":400,\"bCodeMessage\":[{\"code\":1001,\"errorMessage\":\"Symbol not exists.\"}],\"developerMessage\":null}}"
+  },
+  "quote_ET_historical_assetclass=stocks&fr": {
+   "status": 200,
+   "len": 142,
+   "secs": 3.13,
+   "body": "{\"data\":null,\"message\":null,\"status\":{\"rCode\":400,\"bCodeMessage\":[{\"code\":1001,\"errorMessage\":\"Symbol not exists.\"}],\"developerMessage\":null}}"
+  },
+  "sec_companyfacts": {
+   "status": 200,
+   "len": 5084305,
+   "secs": 0.44,
+   "summary": {
+    "entity": "Energy Transfer LP",
+    "tags": {
+     "dei": 2,
+     "us-gaap": 714,
+     "srt": 1,
+     "ffd": 6
+    },
+    "total_tags": 723
+   }
+  },
+  "sec_submissions": {
+   "status": 200,
+   "len": 160775,
+   "secs": 0.09,
+   "summary": {
+    "name": "Energy Transfer LP",
+    "annual_forms": [
+     [
+      "10-Q",
+      "2026-11-05"
+     ],
+     [
+      "10-Q",
+      "2026-08-06"
+     ],
+     [
+      "10-Q",
+      "2026-05-07"
+     ],
+     [
+      "10-K",
+      "2026-02-19"
+     ],
+     [
+      "10-Q",
+      "2025-11-06"
+     ]
+    ],
+    "count_annual": 60,
+    "count_recent": 1001
+   }
+  },
+  "yahoo_chart": {
+   "status": 200,
+   "len": 1749,
+   "secs": 0.08,
+   "body": "{\"chart\":{\"result\":[{\"meta\":{\"currency\":\"USD\",\"symbol\":\"ET\",\"exchangeName\":\"TEX\",\"isCMEFuture\":false,\"fullExchangeName\":\"TXSE\",\"instrumentType\":\"EQUITY\",\"firstTradeDate\":1138977000,\"regularMarketTime\":1797282000,\"hasPrePostMarketData\":false,\"gmtoffset\":-18000,\"timezone\":\"EST\",\"exchangeTimezoneName\":\"America/New_York\",\"regularMarketPrice\":18.73,\"regularMarketChangePercent\":0.053,\"fulldayPrice\":18.7"
+  }
+ },
+ "ARLP": {
+  "stooq_arlp": {
+   "status": 200,
+   "len": 796,
+   "secs": 0.59,
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex,nofollow\"></head><body><noscript>This site requires JavaScript to verify your browser. Please enable JavaScript and reload.</noscript><script nonce=\"_5LrC6uxs5X9LLKIX1zroA\">\n(async()=>{const c=\"AAAAAGshLx3SSRY4rtdBlwzMMKzQQIj1A1wq77tRCuvHCoN1ExEEdU4yve0\",d=4,t=\"0\".repeat(d),e=new TextEncoder;let n=0;while(1){const h=await crypto.subtle.digest(\"SHA-256\",e.encode(c+n)),x=Array.from(new Uint8Array(h)).map(b=>b.toS",
+   "lines": 4,
+   "tail": [
+    "(async()=>{const c=\"AAAAAGshLx3SSRY4rtdBlwzMMKzQQIj1A1wq77tRCuvHCoN1ExEEdU4yve0\",d=4,t=\"0\".repeat(d),e=new TextEncoder;let n=0;while(1){const h=await crypto.subtle.digest(\"SHA-256\",e.encode(c+n)),x=Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,\"0\")).join(\"\");if(x.startsWith(t))break;n++}const r=await fetch(\"/__verify\",{method:\"POST\",headers:{\"Content-Type\":\"application/x-www-form-urlencoded\"},body:\"c=\"+encodeURIComponent(c)+\"&n=\"+n,credentials:\"same-origin\"});if(r.ok)location.reload()})();",
+    "</script></body></html>"
+   ]
+  },
+  "quote_ARLP_info_assetclass=stocks": {
+   "status": 200,
+   "len": 1158,
+   "secs": 2.25,
+   "body": "{\"data\":{\"symbol\":\"ARLP\",\"companyName\":\"Alliance Resource Partners, L.P. Common Units representing Limited Partners Interests\",\"stockType\":\"Common Units Representing Limited Partnership Interests\",\"exchange\":\"NASDAQ-GS\",\"isNasdaqListed\":true,\"isNasdaq100\":false,\"isHeld\":false,\"primaryData\":{\"lastSalePrice\":\"$22.70\",\"netChange\":\"+0.33\",\"percentageChange\":\"+1.48%\",\"deltaIndicator\":\"up\",\"lastTradeTimestamp\":\"Dec 14, 2026 7:30 PM ET\",\"isRealTime\":true,\"bidPrice\":\"N/A\",\"askPrice\":\"N/A\",\"bidSize\":\"N/A\",\"askSize\":\"N/A\",\"volume\":\"487,558.007319\",\"currency\":null},\"secondaryData\":{\"lastSalePrice\":\"$22.785\",\"netChange\":\"+0.415\",\"percentageChange\":\"+1.86%\",\"deltaIndicator\":\"up\",\"lastTradeTimestamp\":\"Closed at Dec 14, 2026 4:00 PM ET\",\"isRealTime\":false,\"bidPrice\":\"\",\"askPrice\":\"\",\"bidSize\":\"\",\"askSize"
+  },
+  "quote_ARLP_historical_assetclass=stocks&fr": {
+   "status": 200,
+   "len": 795,
+   "secs": 2.18,
+   "body": "{\"data\":{\"symbol\":\"ARLP\",\"totalRecords\":10,\"tradesTable\":{\"asOf\":null,\"headers\":{\"date\":\"Date\",\"close\":\"Close/Last\",\"volume\":\"Volume\",\"open\":\"Open\",\"high\":\"High\",\"low\":\"Low\"},\"rows\":[{\"date\":\"12/14/2026\",\"close\":\"$22.79\",\"volume\":\"487,558\",\"open\":\"$22.32\",\"high\":\"$23.05\",\"low\":\"$22.32\"},{\"date\":\"12/11/2026\",\"close\":\"$22.37\",\"volume\":\"294,781\",\"open\":\"$22.28\",\"high\":\"$22.695\",\"low\":\"$22.20\"},{\"date\":\"12/10/2026\",\"close\":\"$22.495\",\"volume\":\"578,390\",\"open\":\"$22.37\",\"high\":\"$22.55\",\"low\":\"$22.19\"},{\"date\":\"12/09/2026\",\"close\":\"$22.45\",\"volume\":\"545,595\",\"open\":\"$22.10\",\"high\":\"$22.52\",\"low\":\"$22.05\"},{\"date\":\"12/08/2026\",\"close\":\"$22.17\",\"volume\":\"431,546\",\"open\":\"$22.56\",\"high\":\"$22.56\",\"low\":\"$22.16\"}]}},\"message\":null,\"status\":{\"rCode\":200,\"bCodeMessage\":null,\"developerMessage\":null}}"
+  },
+  "sec_companyfacts": {
+   "status": 200,
+   "len": 3298399,
+   "secs": 0.36,
+   "summary": {
+    "entity": "ALLIANCE RESOURCE PARTNERS LP",
+    "tags": {
+     "dei": 2,
+     "us-gaap": 543,
+     "srt": 1,
+     "rxp": 1
+    },
+    "total_tags": 547
+   }
+  },
+  "sec_submissions": {
+   "status": 200,
+   "len": 154946,
+   "secs": 0.05,
+   "summary": {
+    "name": "ALLIANCE RESOURCE PARTNERS LP",
+    "annual_forms": [
+     [
+      "10-Q",
+      "2026-11-06"
+     ],
+     [
+      "10-Q",
+      "2026-08-06"
+     ],
+     [
+      "10-Q",
+      "2026-05-08"
+     ],
+     [
+      "10-K",
+      "2026-02-26"
+     ],
+     [
+      "10-Q",
+      "2025-11-07"
+     ]
+    ],
+    "count_annual": 57,
+    "count_recent": 1001
+   }
+  },
+  "yahoo_chart": {
+   "status": 200,
+   "len": 1765,
+   "secs": 0.08,
+   "body": "{\"chart\":{\"result\":[{\"meta\":{\"currency\":\"USD\",\"symbol\":\"ARLP\",\"exchangeName\":\"NMS\",\"isCMEFuture\":false,\"fullExchangeName\":\"NasdaqGS\",\"instrumentType\":\"EQUITY\",\"firstTradeDate\":934896600,\"regularMarketTime\":1797282000,\"hasPrePostMarketData\":true,\"gmtoffset\":-18000,\"timezone\":\"EST\",\"exchangeTimezoneName\":\"America/New_York\",\"regularMarketPrice\":22.79,\"regularMarketChangePercent\":1.878,\"fulldayPrice\":"
+  }
+ },
+ "BSM": {
+  "stooq_bsm": {
+   "status": 200,
+   "len": 796,
+   "secs": 0.53,
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex,nofollow\"></head><body><noscript>This site requires JavaScript to verify your browser. Please enable JavaScript and reload.</noscript><script nonce=\"Yi0ygBd90calPN4jbLgWrw\">\n(async()=>{const c=\"AAAAAGshLypyurOGeyOcTh7OuQZAKgqpA1wq79A4FCSj-0SZLvVfcEbDIHI\",d=4,t=\"0\".repeat(d),e=new TextEncoder;let n=0;while(1){const h=await crypto.subtle.digest(\"SHA-256\",e.encode(c+n)),x=Array.from(new Uint8Array(h)).map(b=>b.toS",
+   "lines": 4,
+   "tail": [
+    "(async()=>{const c=\"AAAAAGshLypyurOGeyOcTh7OuQZAKgqpA1wq79A4FCSj-0SZLvVfcEbDIHI\",d=4,t=\"0\".repeat(d),e=new TextEncoder;let n=0;while(1){const h=await crypto.subtle.digest(\"SHA-256\",e.encode(c+n)),x=Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,\"0\")).join(\"\");if(x.startsWith(t))break;n++}const r=await fetch(\"/__verify\",{method:\"POST\",headers:{\"Content-Type\":\"application/x-www-form-urlencoded\"},body:\"c=\"+encodeURIComponent(c)+\"&n=\"+n,credentials:\"same-origin\"});if(r.ok)location.reload()})();",
+    "</script></body></html>"
+   ]
+  },
+  "quote_BSM_info_assetclass=stocks": {
+   "status": 200,
+   "len": 1133,
+   "secs": 3.24,
+   "body": "{\"data\":{\"symbol\":\"BSM\",\"companyName\":\"Black Stone Minerals, L.P. Common units representing limited partner interests\",\"stockType\":\"Common Units representing Limited Partner Interests\",\"exchange\":\"NYSE\",\"isNasdaqListed\":false,\"isNasdaq100\":false,\"isHeld\":false,\"primaryData\":{\"lastSalePrice\":\"$13.00\",\"netChange\":\"\",\"percentageChange\":\"\",\"deltaIndicator\":\"unch\",\"lastTradeTimestamp\":\"Dec 15, 2026 4:00 AM ET\",\"isRealTime\":true,\"bidPrice\":\"$11.89\",\"askPrice\":\"$14.76\",\"bidSize\":\"100\",\"askSize\":\"100\",\"volume\":\"0.687900\",\"currency\":null},\"secondaryData\":{\"lastSalePrice\":\"$13.00\",\"netChange\":\"-0.05\",\"percentageChange\":\"-0.38%\",\"deltaIndicator\":\"down\",\"lastTradeTimestamp\":\"Closed at Dec 14, 2026 4:00 PM ET\",\"isRealTime\":false,\"bidPrice\":\"\",\"askPrice\":\"\",\"bidSize\":\"\",\"askSize\":\"\",\"volume\":\"\",\"currenc"
+  },
+  "quote_BSM_historical_assetclass=stocks&fr": {
+   "status": 200,
+   "len": 797,
+   "secs": 2.17,
+   "body": "{\"data\":{\"symbol\":\"BSM\",\"totalRecords\":10,\"tradesTable\":{\"asOf\":null,\"headers\":{\"date\":\"Date\",\"close\":\"Close/Last\",\"volume\":\"Volume\",\"open\":\"Open\",\"high\":\"High\",\"low\":\"Low\"},\"rows\":[{\"date\":\"12/14/2026\",\"close\":\"$13.00\",\"volume\":\"431,600\",\"open\":\"$13.07\",\"high\":\"$13.1691\",\"low\":\"$13.00\"},{\"date\":\"12/11/2026\",\"close\":\"$13.05\",\"volume\":\"656,676\",\"open\":\"$13.26\",\"high\":\"$13.27\",\"low\":\"$13.01\"},{\"date\":\"12/10/2026\",\"close\":\"$13.47\",\"volume\":\"614,423\",\"open\":\"$13.38\",\"high\":\"$13.50\",\"low\":\"$13.14\"},{\"date\":\"12/09/2026\",\"close\":\"$13.40\",\"volume\":\"439,412\",\"open\":\"$13.40\",\"high\":\"$13.545\",\"low\":\"$13.3899\"},{\"date\":\"12/08/2026\",\"close\":\"$13.45\",\"volume\":\"434,915\",\"open\":\"$13.36\",\"high\":\"$13.46\",\"low\":\"$13.29\"}]}},\"message\":null,\"status\":{\"rCode\":200,\"bCodeMessage\":null,\"developerMessage\":null}}"
+  },
+  "sec_companyfacts": {
+   "status": 200,
+   "len": 1725230,
+   "secs": 0.21,
+   "summary": {
+    "entity": "Black Stone Minerals, L.P.",
+    "tags": {
+     "dei": 1,
+     "srt": 26,
+     "us-gaap": 223,
+     "ecd": 7
+    },
+    "total_tags": 257
+   }
+  },
+  "sec_submissions": {
+   "status": 200,
+   "len": 145305,
+   "secs": 0.1,
+   "summary": {
+    "name": "Black Stone Minerals, L.P.",
+    "annual_forms": [
+     [
+      "10-Q",
+      "2026-11-03"
+     ],
+     [
+      "10-Q",
+      "2026-08-04"
+     ],
+     [
+      "10-Q",
+      "2026-05-05"
+     ],
+     [
+      "10-K",
+      "2026-02-24"
+     ],
+     [
+      "10-Q",
+      "2025-11-04"
+     ]
+    ],
+    "count_annual": 47,
+    "count_recent": 920
+   }
+  },
+  "yahoo_chart": {
+   "status": 200,
+   "len": 1729,
+   "secs": 0.08,
+   "body": "{\"chart\":{\"result\":[{\"meta\":{\"currency\":\"USD\",\"symbol\":\"BSM\",\"exchangeName\":\"NYQ\",\"isCMEFuture\":false,\"fullExchangeName\":\"NYSE\",\"instrumentType\":\"EQUITY\",\"firstTradeDate\":1430400600,\"regularMarketTime\":1797282002,\"hasPrePostMarketData\":true,\"gmtoffset\":-18000,\"timezone\":\"EST\",\"exchangeTimezoneName\":\"America/New_York\",\"regularMarketPrice\":13.0,\"regularMarketChangePercent\":-0.383,\"fulldayPrice\":13.2"
+  }
+ },
+ "CQP": {
+  "stooq_cqp": {
+   "status": 200,
+   "len": 796,
+   "secs": 0.53,
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex,nofollow\"></head><body><noscript>This site requires JavaScript to verify your browser. Please enable JavaScript and reload.</noscript><script nonce=\"KRyIGWJ7eQcjw0OYgp071A\">\n(async()=>{const c=\"AAAAAGshLzhc4VL4-2y8RcRy0p-_fL8yA1wq75FaOx9yzyshUwsuWDBtTr8\",d=4,t=\"0\".repeat(d),e=new TextEncoder;let n=0;while(1){const h=await crypto.subtle.digest(\"SHA-256\",e.encode(c+n)),x=Array.from(new Uint8Array(h)).map(b=>b.toS",
+   "lines": 4,
+   "tail": [
+    "(async()=>{const c=\"AAAAAGshLzhc4VL4-2y8RcRy0p-_fL8yA1wq75FaOx9yzyshUwsuWDBtTr8\",d=4,t=\"0\".repeat(d),e=new TextEncoder;let n=0;while(1){const h=await crypto.subtle.digest(\"SHA-256\",e.encode(c+n)),x=Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,\"0\")).join(\"\");if(x.startsWith(t))break;n++}const r=await fetch(\"/__verify\",{method:\"POST\",headers:{\"Content-Type\":\"application/x-www-form-urlencoded\"},body:\"c=\"+encodeURIComponent(c)+\"&n=\"+n,credentials:\"same-origin\"});if(r.ok)location.reload()})();",
+    "</script></body></html>"
+   ]
+  },
+  "quote_CQP_info_assetclass=stocks": {
+   "status": 200,
+   "len": 1064,
+   "secs": 2.13,
+   "body": "{\"data\":{\"symbol\":\"CQP\",\"companyName\":\"Cheniere Energy Partners, LP Common Units\",\"stockType\":\"Common Units\",\"exchange\":\"NYSE\",\"isNasdaqListed\":false,\"isNasdaq100\":false,\"isHeld\":false,\"primaryData\":{\"lastSalePrice\":\"$59.36\",\"netChange\":\"+0.86\",\"percentageChange\":\"+1.47%\",\"deltaIndicator\":\"up\",\"lastTradeTimestamp\":\"Dec 14, 2026 7:30 PM ET\",\"isRealTime\":true,\"bidPrice\":\"N/A\",\"askPrice\":\"N/A\",\"bidSize\":\"N/A\",\"askSize\":\"N/A\",\"volume\":\"158,669.477425\",\"currency\":null},\"secondaryData\":{\"lastSalePrice\":\"$59.36\",\"netChange\":\"+0.86\",\"percentageChange\":\"+1.47%\",\"deltaIndicator\":\"up\",\"lastTradeTimestamp\":\"Closed at Dec 14, 2026 4:00 PM ET\",\"isRealTime\":false,\"bidPrice\":\"\",\"askPrice\":\"\",\"bidSize\":\"\",\"askSize\":\"\",\"volume\":\"\",\"currency\":null},\"marketStatus\":\"Global Trading Session\",\"assetClass\":\"STOCKS"
+  },
+  "quote_CQP_historical_assetclass=stocks&fr": {
+   "status": 200,
+   "len": 796,
+   "secs": 2.15,
+   "body": "{\"data\":{\"symbol\":\"CQP\",\"totalRecords\":10,\"tradesTable\":{\"asOf\":null,\"headers\":{\"date\":\"Date\",\"close\":\"Close/Last\",\"volume\":\"Volume\",\"open\":\"Open\",\"high\":\"High\",\"low\":\"Low\"},\"rows\":[{\"date\":\"12/14/2026\",\"close\":\"$59.36\",\"volume\":\"158,669\",\"open\":\"$58.55\",\"high\":\"$60.415\",\"low\":\"$58.305\"},{\"date\":\"12/11/2026\",\"close\":\"$58.50\",\"volume\":\"123,364\",\"open\":\"$59.00\",\"high\":\"$59.00\",\"low\":\"$57.60\"},{\"date\":\"12/10/2026\",\"close\":\"$59.50\",\"volume\":\"154,636\",\"open\":\"$60.23\",\"high\":\"$60.475\",\"low\":\"$59.50\"},{\"date\":\"12/09/2026\",\"close\":\"$60.28\",\"volume\":\"258,226\",\"open\":\"$60.00\",\"high\":\"$61.05\",\"low\":\"$59.51\"},{\"date\":\"12/08/2026\",\"close\":\"$60.37\",\"volume\":\"223,409\",\"open\":\"$60.755\",\"high\":\"$61.40\",\"low\":\"$59.94\"}]}},\"message\":null,\"status\":{\"rCode\":200,\"bCodeMessage\":null,\"developerMessage\":null}}"
+  },
+  "sec_companyfacts": {
+   "status": 200,
+   "len": 2266425,
+   "secs": 0.36,
+   "summary": {
+    "entity": "Cheniere Energy Partners, L.P.",
+    "tags": {
+     "dei": 3,
+     "us-gaap": 309
+    },
+    "total_tags": 312
+   }
+  },
+  "sec_submissions": {
+   "status": 200,
+   "len": 158594,
+   "secs": 0.04,
+   "summary": {
+    "name": "Cheniere Energy Partners, L.P.",
+    "annual_forms": [
+     [
+      "10-Q",
+      "2026-10-29"
+     ],
+     [
+      "10-Q",
+      "2026-08-06"
+     ],
+     [
+      "10-Q",
+      "2026-05-07"
+     ],
+     [
+      "10-K",
+      "2026-02-26"
+     ],
+     [
+      "10-Q",
+      "2025-10-30"
+     ]
+    ],
+    "count_annual": 79,
+    "count_recent": 939
+   }
+  },
+  "yahoo_chart": {
+   "status": 200,
+   "len": 1671,
+   "secs": 0.08,
+   "body": "{\"chart\":{\"result\":[{\"meta\":{\"currency\":\"USD\",\"symbol\":\"CQP\",\"exchangeName\":\"NYQ\",\"isCMEFuture\":false,\"fullExchangeName\":\"NYSE\",\"instrumentType\":\"EQUITY\",\"firstTradeDate\":1174483800,\"regularMarketTime\":1797282002,\"hasPrePostMarketData\":true,\"gmtoffset\":-18000,\"timezone\":\"EST\",\"exchangeTimezoneName\":\"America/New_York\",\"regularMarketPrice\":59.36,\"regularMarketChangePercent\":1.47,\"fulldayPrice\":59.36"
+  }
+ },
+ "UGA": {
+  "stooq_uga": {
+   "status": 200,
+   "len": 796,
+   "secs": 0.52,
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex,nofollow\"></head><body><noscript>This site requires JavaScript to verify your browser. Please enable JavaScript and reload.</noscript><script nonce=\"btM2GMOsftlrckvVVWaGFA\">\n(async()=>{const c=\"AAAAAGshL0Vd7mOoLS19qyBo2naMbjMTA1wq7wvw84TJZ5_V_rE_Vzfm6hA\",d=4,t=\"0\".repeat(d),e=new TextEncoder;let n=0;while(1){const h=await crypto.subtle.digest(\"SHA-256\",e.encode(c+n)),x=Array.from(new Uint8Array(h)).map(b=>b.toS",
+   "lines": 4,
+   "tail": [
+    "(async()=>{const c=\"AAAAAGshL0Vd7mOoLS19qyBo2naMbjMTA1wq7wvw84TJZ5_V_rE_Vzfm6hA\",d=4,t=\"0\".repeat(d),e=new TextEncoder;let n=0;while(1){const h=await crypto.subtle.digest(\"SHA-256\",e.encode(c+n)),x=Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,\"0\")).join(\"\");if(x.startsWith(t))break;n++}const r=await fetch(\"/__verify\",{method:\"POST\",headers:{\"Content-Type\":\"application/x-www-form-urlencoded\"},body:\"c=\"+encodeURIComponent(c)+\"&n=\"+n,credentials:\"same-origin\"});if(r.ok)location.reload()})();",
+    "</script></body></html>"
+   ]
+  },
+  "quote_UGA_info_assetclass=stocks": {
+   "status": 200,
+   "len": 142,
+   "secs": 3.29,
+   "body": "{\"data\":null,\"message\":null,\"status\":{\"rCode\":400,\"bCodeMessage\":[{\"code\":1001,\"errorMessage\":\"Symbol not exists.\"}],\"developerMessage\":null}}"
+  },
+  "quote_UGA_historical_assetclass=stocks&fr": {
+   "status": 200,
+   "len": 142,
+   "secs": 1.08,
+   "body": "{\"data\":null,\"message\":null,\"status\":{\"rCode\":400,\"bCodeMessage\":[{\"code\":1001,\"errorMessage\":\"Symbol not exists.\"}],\"developerMessage\":null}}"
+  },
+  "sec_companyfacts": {
+   "status": 200,
+   "len": 1149470,
+   "secs": 0.31,
+   "summary": {
+    "entity": "United States Gasoline Fund, LP",
+    "tags": {
+     "dei": 2,
+     "us-gaap": 89
+    },
+    "total_tags": 91
+   }
+  },
+  "sec_submissions": {
+   "status": 200,
+   "len": 89900,
+   "secs": 0.31,
+   "summary": {
+    "name": "United States Gasoline Fund, LP",
+    "annual_forms": [
+     [
+      "10-Q",
+      "2026-11-09"
+     ],
+     [
+      "10-Q",
+      "2026-08-07"
+     ],
+     [
+      "10-Q",
+      "2026-05-08"
+     ],
+     [
+      "10-K",
+      "2026-02-27"
+     ],
+     [
+      "10-Q",
+      "2025-11-07"
+     ]
+    ],
+    "count_annual": 75,
+    "count_recent": 524
+   }
+  },
+  "yahoo_chart": {
+   "status": 200,
+   "len": 1775,
+   "secs": 0.07,
+   "body": "{\"chart\":{\"result\":[{\"meta\":{\"currency\":\"USD\",\"symbol\":\"UGA\",\"exchangeName\":\"PCX\",\"isCMEFuture\":false,\"fullExchangeName\":\"NYSEArca\",\"instrumentType\":\"ETF\",\"firstTradeDate\":1204209000,\"regularMarketTime\":1797282000,\"hasPrePostMarketData\":true,\"gmtoffset\":-18000,\"timezone\":\"EST\",\"exchangeTimezoneName\":\"America/New_York\",\"regularMarketPrice\":110.2,\"regularMarketChangePercent\":0.164,\"fulldayPrice\":110"
+  }
+ },
+ "AB": {
+  "stooq_ab": {
+   "status": 200,
+   "len": 796,
+   "secs": 0.53,
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex,nofollow\"></head><body><noscript>This site requires JavaScript to verify your browser. Please enable JavaScript and reload.</noscript><script nonce=\"DkUlY39COOJT6O3xq6JO_Q\">\n(async()=>{const c=\"AAAAAGshL1I4RvAqXpKjTddE3V2UrWNPA1wq743fUrd3mG7v-iF5Ir1yo2I\",d=4,t=\"0\".repeat(d),e=new TextEncoder;let n=0;while(1){const h=await crypto.subtle.digest(\"SHA-256\",e.encode(c+n)),x=Array.from(new Uint8Array(h)).map(b=>b.toS",
+   "lines": 4,
+   "tail": [
+    "(async()=>{const c=\"AAAAAGshL1I4RvAqXpKjTddE3V2UrWNPA1wq743fUrd3mG7v-iF5Ir1yo2I\",d=4,t=\"0\".repeat(d),e=new TextEncoder;let n=0;while(1){const h=await crypto.subtle.digest(\"SHA-256\",e.encode(c+n)),x=Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,\"0\")).join(\"\");if(x.startsWith(t))break;n++}const r=await fetch(\"/__verify\",{method:\"POST\",headers:{\"Content-Type\":\"application/x-www-form-urlencoded\"},body:\"c=\"+encodeURIComponent(c)+\"&n=\"+n,credentials:\"same-origin\"});if(r.ok)location.reload()})();",
+    "</script></body></html>"
+   ]
+  },
+  "quote_AB_info_assetclass=stocks": {
+   "status": 200,
+   "len": 1131,
+   "secs": 1.14,
+   "body": "{\"data\":{\"symbol\":\"AB\",\"companyName\":\"AllianceBernstein Holding L.P.  Units\",\"stockType\":\"units representing assignments of beneficial ownership of limited partnership interests\",\"exchange\":\"NYSE\",\"isNasdaqListed\":false,\"isNasdaq100\":false,\"isHeld\":false,\"primaryData\":{\"lastSalePrice\":\"$31.06\",\"netChange\":\"+0.74\",\"percentageChange\":\"+2.44%\",\"deltaIndicator\":\"up\",\"lastTradeTimestamp\":\"Dec 15, 2026 6:19 AM ET\",\"isRealTime\":true,\"bidPrice\":\"$27.43\",\"askPrice\":\"$33.43\",\"bidSize\":\"100\",\"askSize\":\"100\",\"volume\":\"1\",\"currency\":null},\"secondaryData\":{\"lastSalePrice\":\"$30.3309\",\"netChange\":\"+1.0909\",\"percentageChange\":\"+3.73%\",\"deltaIndicator\":\"up\",\"lastTradeTimestamp\":\"Closed at Dec 14, 2026 4:00 PM ET\",\"isRealTime\":false,\"bidPrice\":\"\",\"askPrice\":\"\",\"bidSize\":\"\",\"askSize\":\"\",\"volume\":\"\",\"currency\""
+  },
+  "quote_AB_historical_assetclass=stocks&fr": {
+   "status": 200,
+   "len": 796,
+   "secs": 2.19,
+   "body": "{\"data\":{\"symbol\":\"AB\",\"totalRecords\":10,\"tradesTable\":{\"asOf\":null,\"headers\":{\"date\":\"Date\",\"close\":\"Close/Last\",\"volume\":\"Volume\",\"open\":\"Open\",\"high\":\"High\",\"low\":\"Low\"},\"rows\":[{\"date\":\"12/14/2026\",\"close\":\"$30.32\",\"volume\":\"1,023,459\",\"open\":\"$30.25\",\"high\":\"$31.49\",\"low\":\"$30.00\"},{\"date\":\"12/11/2026\",\"close\":\"$29.24\",\"volume\":\"694,266\",\"open\":\"$29.51\",\"high\":\"$30.1799\",\"low\":\"$29.21\"},{\"date\":\"12/10/2026\",\"close\":\"$28.86\",\"volume\":\"499,381\",\"open\":\"$29.53\",\"high\":\"$29.75\",\"low\":\"$28.85\"},{\"date\":\"12/09/2026\",\"close\":\"$29.68\",\"volume\":\"758,299\",\"open\":\"$29.50\",\"high\":\"$29.80\",\"low\":\"$29.31\"},{\"date\":\"12/08/2026\",\"close\":\"$29.70\",\"volume\":\"789,310\",\"open\":\"$29.78\",\"high\":\"$29.835\",\"low\":\"$28.96\"}]}},\"message\":null,\"status\":{\"rCode\":200,\"bCodeMessage\":null,\"developerMessage\":null}}"
+  },
+  "sec_companyfacts": {
+   "status": 200,
+   "len": 1784222,
+   "secs": 0.24,
+   "summary": {
+    "entity": "ALLIANCEBERNSTEIN HOLDING L.P.",
+    "tags": {
+     "dei": 2,
+     "us-gaap": 165,
+     "ecd": 7
+    },
+    "total_tags": 174
+   }
+  },
+  "sec_submissions": {
+   "status": 200,
+   "len": 175137,
+   "secs": 0.06,
+   "summary": {
+    "name": "ALLIANCEBERNSTEIN HOLDING L.P.",
+    "annual_forms": [
+     [
+      "10-Q",
+      "2026-10-29"
+     ],
+     [
+      "10-Q",
+      "2026-07-31"
+     ],
+     [
+      "10-Q",
+      "2026-05-01"
+     ],
+     [
+      "10-K",
+      "2026-02-12"
+     ],
+     [
+      "10-Q",
+      "2025-10-23"
+     ]
+    ],
+    "count_annual": 62,
+    "count_recent": 1000
+   }
+  },
+  "yahoo_chart": {
+   "status": 200,
+   "len": 1734,
+   "secs": 0.1,
+   "body": "{\"chart\":{\"result\":[{\"meta\":{\"currency\":\"USD\",\"symbol\":\"AB\",\"exchangeName\":\"NYQ\",\"isCMEFuture\":false,\"fullExchangeName\":\"NYSE\",\"instrumentType\":\"EQUITY\",\"firstTradeDate\":577027800,\"regularMarketTime\":1797282003,\"hasPrePostMarketData\":true,\"gmtoffset\":-18000,\"timezone\":\"EST\",\"exchangeTimezoneName\":\"America/New_York\",\"regularMarketPrice\":30.32,\"regularMarketChangePercent\":3.694,\"fulldayPrice\":30.55,"
+  }
+ },
+ "CORE": {
+  "stooq_core": {
+   "status": 200,
+   "len": 796,
+   "secs": 0.55,
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex,nofollow\"></head><body><noscript>This site requires JavaScript to verify your browser. Please enable JavaScript and reload.</noscript><script nonce=\"3WEvXRhpSU8oW6LR5pCodQ\">\n(async()=>{const c=\"AAAAAGshL14z8wnvTpYhBnKmiMtdZBMLA1wq7wil7TM94G3LYMOL3y8wjC0\",d=4,t=\"0\".repeat(d),e=new TextEncoder;let n=0;while(1){const h=await crypto.subtle.digest(\"SHA-256\",e.encode(c+n)),x=Array.from(new Uint8Array(h)).map(b=>b.toS",
+   "lines": 4,
+   "tail": [
+    "(async()=>{const c=\"AAAAAGshL14z8wnvTpYhBnKmiMtdZBMLA1wq7wil7TM94G3LYMOL3y8wjC0\",d=4,t=\"0\".repeat(d),e=new TextEncoder;let n=0;while(1){const h=await crypto.subtle.digest(\"SHA-256\",e.encode(c+n)),x=Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,\"0\")).join(\"\");if(x.startsWith(t))break;n++}const r=await fetch(\"/__verify\",{method:\"POST\",headers:{\"Content-Type\":\"application/x-www-form-urlencoded\"},body:\"c=\"+encodeURIComponent(c)+\"&n=\"+n,credentials:\"same-origin\"});if(r.ok)location.reload()})();",
+    "</script></body></html>"
+   ]
+  },
+  "quote_CORE_info_assetclass=stocks": {
+   "status": 200,
+   "len": 142,
+   "secs": 2.16,
+   "body": "{\"data\":null,\"message\":null,\"status\":{\"rCode\":400,\"bCodeMessage\":[{\"code\":1001,\"errorMessage\":\"Symbol not exists.\"}],\"developerMessage\":null}}"
+  },
+  "quote_CORE_historical_assetclass=stocks&fr": {
+   "status": 200,
+   "len": 142,
+   "secs": 1.14,
+   "body": "{\"data\":null,\"message\":null,\"status\":{\"rCode\":400,\"bCodeMessage\":[{\"code\":1001,\"errorMessage\":\"Symbol not exists.\"}],\"developerMessage\":null}}"
+  },
+  "sec_companyfacts": {
+   "status": 200,
+   "len": 1083,
+   "secs": 0.29,
+   "summary": {
+    "entity": "Core Specialty Insurance Holdings, Inc.",
+    "tags": {
+     "ffd": 5
+    },
+    "total_tags": 5
+   }
+  },
+  "sec_submissions": {
+   "status": 200,
+   "len": 2207,
+   "secs": 0.11,
+   "summary": {
+    "name": "Core Specialty Insurance Holdings, Inc.",
+    "annual_forms": [],
+    "count_annual": 0,
+    "count_recent": 6
+   }
+  },
+  "yahoo_chart": {
+   "status": 404,
+   "len": 0,
+   "secs": 0.07,
+   "body": "{\"chart\":{\"result\":null,\"error\":{\"code\":\"Not Found\",\"description\":\"No data found, symbol may be delisted\"}}}"
+  }
+ },
+ "ALDWF": {
+  "stooq_aldwf": {
+   "status": 200,
+   "len": 796,
+   "secs": 0.54,
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex,nofollow\"></head><body><noscript>This site requires JavaScript to verify your browser. Please enable JavaScript and reload.</noscript><script nonce=\"oz9ulEgrg_VJaMIDMOiqlA\">\n(async()=>{const c=\"AAAAAGshL2o79Q760uAAsR8ETTprd-sxA1wq79SY5aABZn2Yw3Oc2INGn0A\",d=4,t=\"0\".repeat(d),e=new TextEncoder;let n=0;while(1){const h=await crypto.subtle.digest(\"SHA-256\",e.encode(c+n)),x=Array.from(new Uint8Array(h)).map(b=>b.toS",
+   "lines": 4,
+   "tail": [
+    "(async()=>{const c=\"AAAAAGshL2o79Q760uAAsR8ETTprd-sxA1wq79SY5aABZn2Yw3Oc2INGn0A\",d=4,t=\"0\".repeat(d),e=new TextEncoder;let n=0;while(1){const h=await crypto.subtle.digest(\"SHA-256\",e.encode(c+n)),x=Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,\"0\")).join(\"\");if(x.startsWith(t))break;n++}const r=await fetch(\"/__verify\",{method:\"POST\",headers:{\"Content-Type\":\"application/x-www-form-urlencoded\"},body:\"c=\"+encodeURIComponent(c)+\"&n=\"+n,credentials:\"same-origin\"});if(r.ok)location.reload()})();",
+    "</script></body></html>"
+   ]
+  },
+  "quote_ALDWF_info_assetclass=stocks": {
+   "status": 200,
+   "len": 142,
+   "secs": 3.17,
+   "body": "{\"data\":null,\"message\":null,\"status\":{\"rCode\":400,\"bCodeMessage\":[{\"code\":1001,\"errorMessage\":\"Symbol not exists.\"}],\"developerMessage\":null}}"
+  },
+  "quote_ALDWF_historical_assetclass=stocks&fr": {
+   "status": 200,
+   "len": 142,
+   "secs": 3.07,
+   "body": "{\"data\":null,\"message\":null,\"status\":{\"rCode\":400,\"bCodeMessage\":[{\"code\":1001,\"errorMessage\":\"Symbol not exists.\"}],\"developerMessage\":null}}"
+  },
+  "sec_companyfacts": {
+   "status": 200,
+   "len": 100740,
+   "secs": 0.13,
+   "summary": {
+    "entity": "ALDEL FINANCIAL II\u00a0INC.",
+    "tags": {
+     "dei": 2,
+     "us-gaap": 55
+    },
+    "total_tags": 57
+   }
+  },
+  "sec_submissions": {
+   "status": 200,
+   "len": 13778,
+   "secs": 0.04,
+   "summary": {
+    "name": "Aldel Financial II Inc.",
+    "annual_forms": [
+     [
+      "10-Q",
+      "2026-11-03"
+     ],
+     [
+      "10-Q",
+      "2026-07-21"
+     ],
+     [
+      "10-Q",
+      "2026-05-08"
+     ],
+     [
+      "10-K",
+      "2026-03-25"
+     ],
+     [
+      "10-Q",
+      "2025-10-27"
+     ]
+    ],
+    "count_annual": 9,
+    "count_recent": 74
+   }
+  },
+  "yahoo_chart": {
+   "status": 404,
+   "len": 0,
+   "secs": 0.06,
+   "body": "{\"chart\":{\"result\":null,\"error\":{\"code\":\"Not Found\",\"description\":\"No data found, symbol may be delisted\"}}}"
+  }
+ },
+ "BBAAY": {
+  "stooq_bbaay": {
+   "status": 200,
+   "len": 796,
+   "secs": 0.32,
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex,nofollow\"></head><body><noscript>This site requires JavaScript to verify your browser. Please enable JavaScript and reload.</noscript><script nonce=\"uwlcIWRZRTF49oCNubsAFg\">\n(async()=>{const c=\"AAAAAGshL3g-Py54lyh1mo9Q482ThrMBA1wq76hDXFEQWl6PanR_7_s1m7E\",d=4,t=\"0\".repeat(d),e=new TextEncoder;let n=0;while(1){const h=await crypto.subtle.digest(\"SHA-256\",e.encode(c+n)),x=Array.from(new Uint8Array(h)).map(b=>b.toS",
+   "lines": 4,
+   "tail": [
+    "(async()=>{const c=\"AAAAAGshL3g-Py54lyh1mo9Q482ThrMBA1wq76hDXFEQWl6PanR_7_s1m7E\",d=4,t=\"0\".repeat(d),e=new TextEncoder;let n=0;while(1){const h=await crypto.subtle.digest(\"SHA-256\",e.encode(c+n)),x=Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,\"0\")).join(\"\");if(x.startsWith(t))break;n++}const r=await fetch(\"/__verify\",{method:\"POST\",headers:{\"Content-Type\":\"application/x-www-form-urlencoded\"},body:\"c=\"+encodeURIComponent(c)+\"&n=\"+n,credentials:\"same-origin\"});if(r.ok)location.reload()})();",
+    "</script></body></html>"
+   ]
+  },
+  "quote_BBAAY_info_assetclass=stocks": {
+   "status": 200,
+   "len": 142,
+   "secs": 3.17,
+   "body": "{\"data\":null,\"message\":null,\"status\":{\"rCode\":400,\"bCodeMessage\":[{\"code\":1001,\"errorMessage\":\"Symbol not exists.\"}],\"developerMessage\":null}}"
+  },
+  "quote_BBAAY_historical_assetclass=stocks&fr": {
+   "status": 200,
+   "len": 142,
+   "secs": 3.19,
+   "body": "{\"data\":null,\"message\":null,\"status\":{\"rCode\":400,\"bCodeMessage\":[{\"code\":1001,\"errorMessage\":\"Symbol not exists.\"}],\"developerMessage\":null}}"
+  },
+  "sec_companyfacts": {
+   "status": 200,
+   "len": 1398174,
+   "secs": 0.08,
+   "summary": {
+    "entity": "Alibaba Group Holding Ltd",
+    "tags": {
+     "dei": 2,
+     "us-gaap": 358,
+     "ffd": 4
+    },
+    "total_tags": 364
+   }
+  },
+  "sec_submissions": {
+   "status": 200,
+   "len": 110376,
+   "secs": 0.05,
+   "summary": {
+    "name": "Alibaba Group Holding Ltd",
+    "annual_forms": [
+     [
+      "6-K",
+      "2026-12-04"
+     ],
+     [
+      "6-K",
+      "2026-12-01"
+     ],
+     [
+      "6-K",
+      "2026-11-23"
+     ],
+     [
+      "6-K",
+      "2026-11-19"
+     ],
+     [
+      "6-K",
+      "2026-11-10"
+     ]
+    ],
+    "count_annual": 371,
+    "count_recent": 683
+   }
+  },
+  "yahoo_chart": {
+   "status": 404,
+   "len": 0,
+   "secs": 0.06,
+   "body": "{\"chart\":{\"result\":null,\"error\":{\"code\":\"Not Found\",\"description\":\"No data found, symbol may be delisted\"}}}"
+  }
+ },
+ "ZARE": {
+  "stooq_zare": {
+   "status": 200,
+   "len": 796,
+   "secs": 0.54,
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex,nofollow\"></head><body><noscript>This site requires JavaScript to verify your browser. Please enable JavaScript and reload.</noscript><script nonce=\"chbgUxdz-BRyDV5HvGIthA\">\n(async()=>{const c=\"AAAAAGshL4e12x1QPTC5xlbAFxwJsikHA1wq76pvNXcx-KsVvA8AidtWS7I\",d=4,t=\"0\".repeat(d),e=new TextEncoder;let n=0;while(1){const h=await crypto.subtle.digest(\"SHA-256\",e.encode(c+n)),x=Array.from(new Uint8Array(h)).map(b=>b.toS",
+   "lines": 4,
+   "tail": [
+    "(async()=>{const c=\"AAAAAGshL4e12x1QPTC5xlbAFxwJsikHA1wq76pvNXcx-KsVvA8AidtWS7I\",d=4,t=\"0\".repeat(d),e=new TextEncoder;let n=0;while(1){const h=await crypto.subtle.digest(\"SHA-256\",e.encode(c+n)),x=Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,\"0\")).join(\"\");if(x.startsWith(t))break;n++}const r=await fetch(\"/__verify\",{method:\"POST\",headers:{\"Content-Type\":\"application/x-www-form-urlencoded\"},body:\"c=\"+encodeURIComponent(c)+\"&n=\"+n,credentials:\"same-origin\"});if(r.ok)location.reload()})();",
+    "</script></body></html>"
+   ]
+  },
+  "quote_ZARE_info_assetclass=stocks": {
+   "status": 200,
+   "len": 142,
+   "secs": 2.09,
+   "body": "{\"data\":null,\"message\":null,\"status\":{\"rCode\":400,\"bCodeMessage\":[{\"code\":1001,\"errorMessage\":\"Symbol not exists.\"}],\"developerMessage\":null}}"
+  },
+  "quote_ZARE_historical_assetclass=stocks&fr": {
+   "status": 200,
+   "len": 142,
+   "secs": 2.27,
+   "body": "{\"data\":null,\"message\":null,\"status\":{\"rCode\":400,\"bCodeMessage\":[{\"code\":1001,\"errorMessage\":\"Symbol not exists.\"}],\"developerMessage\":null}}"
+  },
+  "sec_companyfacts": {
+   "status": 200,
+   "len": 3181179,
+   "secs": 1.42,
+   "summary": {
+    "entity": "ARES REAL ESTATE INCOME TRUST INC.",
+    "tags": {
+     "dei": 2,
+     "invest": 1,
+     "srt": 2,
+     "us-gaap": 492
+    },
+    "total_tags": 497
+   }
+  },
+  "sec_submissions": {
+   "status": 200,
+   "len": 170861,
+   "secs": 0.36,
+   "summary": {
+    "name": "Ares Real Estate Income Trust Inc.",
+    "annual_forms": [
+     [
+      "10-Q",
+      "2026-11-12"
+     ],
+     [
+      "10-Q",
+      "2026-08-12"
+     ],
+     [
+      "10-Q",
+      "2026-05-13"
+     ],
+     [
+      "10-K",
+      "2026-03-06"
+     ],
+     [
+      "10-Q",
+      "2025-11-10"
+     ]
+    ],
+    "count_annual": 55,
+    "count_recent": 1001
+   }
+  },
+  "yahoo_chart": {
+   "status": 404,
+   "len": 0,
+   "secs": 0.06,
+   "body": "{\"chart\":{\"result\":null,\"error\":{\"code\":\"Not Found\",\"description\":\"No data found, symbol may be delisted\"}}}"
+  }
+ },
+ "VPRB": {
+  "stooq_vprb": {
+   "status": 200,
+   "len": 796,
+   "secs": 0.41,
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex,nofollow\"></head><body><noscript>This site requires JavaScript to verify your browser. Please enable JavaScript and reload.</noscript><script nonce=\"42iJinFeN-frT3snl71ivQ\">\n(async()=>{const c=\"AAAAAGshL5VkU7oYB4eCr-GUIgkBJbGoA1wq76NL_ZiQAqawMnfyXn4v01s\",d=4,t=\"0\".repeat(d),e=new TextEncoder;let n=0;while(1){const h=await crypto.subtle.digest(\"SHA-256\",e.encode(c+n)),x=Array.from(new Uint8Array(h)).map(b=>b.toS",
+   "lines": 4,
+   "tail": [
+    "(async()=>{const c=\"AAAAAGshL5VkU7oYB4eCr-GUIgkBJbGoA1wq76NL_ZiQAqawMnfyXn4v01s\",d=4,t=\"0\".repeat(d),e=new TextEncoder;let n=0;while(1){const h=await crypto.subtle.digest(\"SHA-256\",e.encode(c+n)),x=Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,\"0\")).join(\"\");if(x.startsWith(t))break;n++}const r=await fetch(\"/__verify\",{method:\"POST\",headers:{\"Content-Type\":\"application/x-www-form-urlencoded\"},body:\"c=\"+encodeURIComponent(c)+\"&n=\"+n,credentials:\"same-origin\"});if(r.ok)location.reload()})();",
+    "</script></body></html>"
+   ]
+  },
+  "quote_VPRB_info_assetclass=stocks": {
+   "status": 200,
+   "len": 142,
+   "secs": 2.1,
+   "body": "{\"data\":null,\"message\":null,\"status\":{\"rCode\":400,\"bCodeMessage\":[{\"code\":1001,\"errorMessage\":\"Symbol not exists.\"}],\"developerMessage\":null}}"
+  },
+  "quote_VPRB_historical_assetclass=stocks&fr": {
+   "status": 200,
+   "len": 142,
+   "secs": 1.15,
+   "body": "{\"data\":null,\"message\":null,\"status\":{\"rCode\":400,\"bCodeMessage\":[{\"code\":1001,\"errorMessage\":\"Symbol not exists.\"}],\"developerMessage\":null}}"
+  },
+  "sec_companyfacts": {
+   "status": 200,
+   "len": 1368464,
+   "secs": 0.28,
+   "summary": {
+    "entity": "VPR Brands, LP.",
+    "tags": {
+     "dei": 2,
+     "us-gaap": 426
+    },
+    "total_tags": 428
+   }
+  },
+  "sec_submissions": {
+   "status": 200,
+   "len": 44895,
+   "secs": 1.01,
+   "summary": {
+    "name": "VPR Brands, LP.",
+    "annual_forms": [
+     [
+      "10-Q",
+      "2026-11-18"
+     ],
+     [
+      "10-Q",
+      "2026-08-14"
+     ],
+     [
+      "10-Q",
+      "2026-05-18"
+     ],
+     [
+      "10-K",
+      "2026-03-31"
+     ],
+     [
+      "10-Q",
+      "2025-11-14"
+     ]
+    ],
+    "count_annual": 74,
+    "count_recent": 253
+   }
+  },
+  "yahoo_chart": {
+   "status": 200,
+   "len": 1789,
+   "secs": 0.06,
+   "body": "{\"chart\":{\"result\":[{\"meta\":{\"currency\":\"USD\",\"symbol\":\"VPRB\",\"exchangeName\":\"OQB\",\"isCMEFuture\":false,\"fullExchangeName\":\"OTC Markets OTCQB\",\"instrumentType\":\"EQUITY\",\"firstTradeDate\":1389105000,\"regularMarketTime\":1797282000,\"hasPrePostMarketData\":false,\"gmtoffset\":-18000,\"timezone\":\"EST\",\"exchangeTimezoneName\":\"America/New_York\",\"regularMarketPrice\":0.105,\"regularMarketChangePercent\":0.0,\"fulld"
+  }
+ },
+ "SEQC": {
+  "stooq_seqc": {
+   "status": 200,
+   "len": 796,
+   "secs": 0.34,
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex,nofollow\"></head><body><noscript>This site requires JavaScript to verify your browser. Please enable JavaScript and reload.</noscript><script nonce=\"Myx-5UtyTJqDvgY97viYjg\">\n(async()=>{const c=\"AAAAAGshL6H5WeRZGMGLIA2zyNne_1j4A1wq71NYmIp8VWaF-G1MbsFZ0NM\",d=4,t=\"0\".repeat(d),e=new TextEncoder;let n=0;while(1){const h=await crypto.subtle.digest(\"SHA-256\",e.encode(c+n)),x=Array.from(new Uint8Array(h)).map(b=>b.toS",
+   "lines": 4,
+   "tail": [
+    "(async()=>{const c=\"AAAAAGshL6H5WeRZGMGLIA2zyNne_1j4A1wq71NYmIp8VWaF-G1MbsFZ0NM\",d=4,t=\"0\".repeat(d),e=new TextEncoder;let n=0;while(1){const h=await crypto.subtle.digest(\"SHA-256\",e.encode(c+n)),x=Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,\"0\")).join(\"\");if(x.startsWith(t))break;n++}const r=await fetch(\"/__verify\",{method:\"POST\",headers:{\"Content-Type\":\"application/x-www-form-urlencoded\"},body:\"c=\"+encodeURIComponent(c)+\"&n=\"+n,credentials:\"same-origin\"});if(r.ok)location.reload()})();",
+    "</script></body></html>"
+   ]
+  },
+  "quote_SEQC_info_assetclass=stocks": {
+   "status": 200,
+   "len": 142,
+   "secs": 2.29,
+   "body": "{\"data\":null,\"message\":null,\"status\":{\"rCode\":400,\"bCodeMessage\":[{\"code\":1001,\"errorMessage\":\"Symbol not exists.\"}],\"developerMessage\":null}}"
+  },
+  "quote_SEQC_historical_assetclass=stocks&fr": {
+   "status": 200,
+   "len": 142,
+   "secs": 1.11,
+   "body": "{\"data\":null,\"message\":null,\"status\":{\"rCode\":400,\"bCodeMessage\":[{\"code\":1001,\"errorMessage\":\"Symbol not exists.\"}],\"developerMessage\":null}}"
+  },
+  "sec_companyfacts": {
+   "status": 200,
+   "len": 380976,
+   "secs": 0.18,
+   "summary": {
+    "entity": "SeeQC, Inc.",
+    "tags": {
+     "ffd": 5,
+     "us-gaap": 158,
+     "dei": 1
+    },
+    "total_tags": 164
+   }
+  },
+  "sec_submissions": {
+   "status": 200,
+   "len": 5193,
+   "secs": 0.13,
+   "summary": {
+    "name": "SeeQC, Inc.",
+    "annual_forms": [
+     [
+      "10-Q",
+      "2026-08-28"
+     ]
+    ],
+    "count_annual": 1,
+    "count_recent": 23
+   }
+  },
+  "yahoo_chart": {
+   "status": 404,
+   "len": 0,
+   "secs": 0.07,
+   "body": "{\"chart\":{\"result\":null,\"error\":{\"code\":\"Not Found\",\"description\":\"No data found, symbol may be delisted\"}}}"
+  }
+ }
+}

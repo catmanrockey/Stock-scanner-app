@@ -1,0 +1,52 @@
+{
+ "ET": {
+  "status": "ok",
+  "rows": 5000,
+  "last": "2026-12-14"
+ },
+ "AB": {
+  "status": "ok",
+  "rows": 5000,
+  "last": "2026-12-14"
+ },
+ "MPLX": {
+  "status": "ok",
+  "rows": 3552,
+  "last": "2026-12-14"
+ },
+ "BSM": {
+  "status": "ok",
+  "rows": 2924,
+  "last": "2026-12-14"
+ },
+ "CQP": {
+  "status": "ok",
+  "rows": 4966,
+  "last": "2026-12-14"
+ },
+ "UGA": {
+  "status": "ok",
+  "rows": 4729,
+  "last": "2026-12-14"
+ },
+ "ALDWF": {
+  "status": "skip",
+  "rows": 0,
+  "last": null
+ },
+ "BBAAY": {
+  "status": "skip",
+  "rows": 0,
+  "last": null
+ },
+ "ZARE": {
+  "status": "skip",
+  "rows": 0,
+  "last": null
+ },
+ "VPRB": {
+  "status": "ok",
+  "rows": 3246,
+  "last": "2026-12-14"
+ }
+}

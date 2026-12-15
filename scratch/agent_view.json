@@ -1,0 +1,1 @@
+{"error":{"code":"not_available","message":"This app does not serve the agent API. Its operator can turn it on with `server.enableAgentApi`."}}

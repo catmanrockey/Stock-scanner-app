@@ -105,7 +105,7 @@ INSTANT_TAGS = {
 SHARES_TAG = "EntityCommonStockSharesOutstanding"
 
 COLUMNS = ["ticker", "cik", "name", "as_of", "price", "mom12_1", "revenue", "rev_growth",
-           "net_margin", "roe", "accruals", "debt_equity", "ocf", "ocf_margin", "shares",
+           "net_margin", "roe", "accruals", "liab_equity", "ocf", "ocf_margin", "shares",
            "mkt_cap", "pe", "ocf_yield", "sources"]
 NUMERIC = [c for c in COLUMNS if c not in ("ticker", "name", "as_of", "sources")]
 MATCH_DAYS = 45
@@ -501,7 +501,9 @@ def rows_for(cur: dict, prev: dict, now: dict, table: dict[str, tuple[int, str]]
             "net_margin": over(f["ni"], f["revenue"], 100.0),
             "roe": over(f["ni"], f["equity"], 100.0),
             "accruals": over(f["ni"] - f["ocf"], f["assets"], 100.0),
-            "debt_equity": over(f["liab"], f["equity"]),
+            # This is total liabilities / equity, not interest-bearing debt /
+            # equity. The old column name "debt_equity" overstated leverage.
+            "liab_equity": over(f["liab"], f["equity"]),
             "ocf": f["ocf"], "ocf_margin": over(f["ocf"], f["revenue"], 100.0),
             "shares": f["shares"], "mkt_cap": mkt_cap,
             "pe": over(mkt_cap, f["ni"]),

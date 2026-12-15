@@ -1,0 +1,692 @@
+{
+ "tested_at": "2026-12-15",
+ "files": {
+  "scan": "data/whole_market_scan.csv.gz",
+  "wide": "data/wide_screen.csv",
+  "titles": "cache/company_tickers.json",
+  "facts": "cache/facts_*.json",
+  "skipped_list": "scratch/listed_probe.json"
+ },
+ "counts": {
+  "scan_rows": 6496,
+  "wide_rows": 6609,
+  "lp_rows": 11,
+  "lp_operating": 6,
+  "lp_funds": 5,
+  "llc_rows": 16,
+  "llc_partnership": 9,
+  "llc_corporation": 4,
+  "llc_unknown": 3,
+  "royalty_trusts": 0,
+  "fund_like_rows": 116,
+  "duplicate_cik_rows": 1891,
+  "preferred_ticker_rows": 332,
+  "skipped_41": 41,
+  "skipped_operating": 33,
+  "skipped_preferred": 4,
+  "skipped_extra_class": 2,
+  "skipped_fund": 1,
+  "skipped_etn": 1,
+  "operating_partnerships_total": 44
+ },
+ "lp_rows": [
+  {
+   "ticker": "USL",
+   "title": "United States 12 Month Oil Fund, LP",
+   "company": "United States 12 Month Oil",
+   "cik": 1405528,
+   "sector": "Other",
+   "industry": "General",
+   "class": "Fund/ETF",
+   "passed": 2,
+   "scored": 2,
+   "composite": 75.0,
+   "multi_rank": 4623,
+   "status": "Low Data (2/16 tests)",
+   "evidence": "Current SEC title has LP/MLP/limited partnership; Yahoo short name in the scan drops or truncates it."
+  },
+  {
+   "ticker": "BNO",
+   "title": "United States Brent Oil Fund, LP",
+   "company": "United States Brent Oil Fund, L",
+   "cik": 1472494,
+   "sector": "Other",
+   "industry": "General",
+   "class": "Fund/ETF",
+   "passed": 2,
+   "scored": 2,
+   "composite": 75.0,
+   "multi_rank": 4623,
+   "status": "Low Data (2/16 tests)",
+   "evidence": "Current SEC title has LP/MLP/limited partnership; Yahoo short name in the scan drops or truncates it."
+  },
+  {
+   "ticker": "USO",
+   "title": "United States Oil Fund, LP",
+   "company": "United States Oil Fund",
+   "cik": 1327068,
+   "sector": "Other",
+   "industry": "General",
+   "class": "Fund/ETF",
+   "passed": 2,
+   "scored": 2,
+   "composite": 75.0,
+   "multi_rank": 4623,
+   "status": "Low Data (2/16 tests)",
+   "evidence": "Current SEC title has LP/MLP/limited partnership; Yahoo short name in the scan drops or truncates it."
+  },
+  {
+   "ticker": "EPD",
+   "title": "ENTERPRISE PRODUCTS PARTNERS L.P.",
+   "company": "Enterprise Products Partners L.",
+   "cik": 1061219,
+   "sector": "Energy",
+   "industry": "Oil & Gas Midstream",
+   "class": "Operating partnership",
+   "passed": 12,
+   "scored": 14,
+   "composite": 70.1,
+   "multi_rank": 312,
+   "status": "Wait (20% dip still needed)",
+   "evidence": "Current SEC title has LP/MLP/limited partnership; Yahoo short name in the scan drops or truncates it."
+  },
+  {
+   "ticker": "KRP",
+   "title": "Kimbell Royalty Partners, LP",
+   "company": "Kimbell Royalty Partners",
+   "cik": 1657788,
+   "sector": "Energy",
+   "industry": "Oil & Gas E&P",
+   "class": "Operating partnership",
+   "passed": 8,
+   "scored": 14,
+   "composite": 53.0,
+   "multi_rank": 1640,
+   "status": "Tactical (no buy zone)",
+   "evidence": "Current SEC title has LP/MLP/limited partnership; Yahoo short name in the scan drops or truncates it."
+  },
+  {
+   "ticker": "PAA",
+   "title": "PLAINS ALL AMERICAN PIPELINE LP",
+   "company": "Plains All American Pipeline, L",
+   "cik": 1070423,
+   "sector": "Energy",
+   "industry": "Oil & Gas Midstream",
+   "class": "Operating partnership",
+   "passed": 8,
+   "scored": 14,
+   "composite": 52.7,
+   "multi_rank": 1644,
+   "status": "Tactical (no buy zone)",
+   "evidence": "Current SEC title has LP/MLP/limited partnership; Yahoo short name in the scan drops or truncates it."
+  },
+  {
+   "ticker": "UNL",
+   "title": "United States 12 Month Natural Gas Fund, LP",
+   "company": "United States 12 Month Natural ",
+   "cik": 1405513,
+   "sector": "Other",
+   "industry": "General",
+   "class": "Fund/ETF",
+   "passed": 1,
+   "scored": 2,
+   "composite": 33.3,
+   "multi_rank": 5514,
+   "status": "Low Data (2/16 tests)",
+   "evidence": "Current SEC title has LP/MLP/limited partnership; Yahoo short name in the scan drops or truncates it."
+  },
+  {
+   "ticker": "UNG",
+   "title": "United States Natural Gas Fund, LP",
+   "company": "United States Natural Gas Fund ",
+   "cik": 1376227,
+   "sector": "Other",
+   "industry": "General",
+   "class": "Fund/ETF",
+   "passed": 1,
+   "scored": 2,
+   "composite": 33.3,
+   "multi_rank": 5514,
+   "status": "Low Data (2/16 tests)",
+   "evidence": "Current SEC title has LP/MLP/limited partnership; Yahoo short name in the scan drops or truncates it."
+  },
+  {
+   "ticker": "RSTRF",
+   "title": "Restaurant Brands International Limited Partnership",
+   "company": "Restaurant Brands International",
+   "cik": 1618755,
+   "sector": "Consumer Cyclical",
+   "industry": "Restaurants",
+   "class": "Operating partnership",
+   "passed": 11,
+   "scored": 15,
+   "composite": 31.4,
+   "multi_rank": 808,
+   "status": "Cheap, but not Core Quality",
+   "evidence": "Current SEC title has LP/MLP/limited partnership; Yahoo short name in the scan drops or truncates it."
+  },
+  {
+   "ticker": "NEN",
+   "title": "NEW ENGLAND REALTY ASSOCIATES LIMITED PARTNERSHIP",
+   "company": "New England Realty Associates L",
+   "cik": 746514,
+   "sector": "Real Estate",
+   "industry": "Real Estate Services",
+   "class": "Operating partnership",
+   "passed": 3,
+   "scored": 7,
+   "composite": 16.3,
+   "multi_rank": 4275,
+   "status": "Low Data (7/16 tests)",
+   "evidence": "Current SEC title has LP/MLP/limited partnership; Yahoo short name in the scan drops or truncates it."
+  },
+  {
+   "ticker": "GHI",
+   "title": "Greystone Housing Impact Investors LP",
+   "company": "Greystone Housing Impact Invest",
+   "cik": 1059142,
+   "sector": "Financial Services",
+   "industry": "Mortgage Finance",
+   "class": "Operating partnership",
+   "passed": 2,
+   "scored": 10,
+   "composite": 8.8,
+   "multi_rank": 5389,
+   "status": "Cheap, but not Core Quality",
+   "evidence": "Current SEC title has LP/MLP/limited partnership; Yahoo short name in the scan drops or truncates it."
+  }
+ ],
+ "llc_rows": [
+  {
+   "ticker": "PHXE-P",
+   "title": "Phoenix Energy One, LLC",
+   "cik": 1818643,
+   "class": "Partnership (preferred line)",
+   "evidence": "The Company is a limited liability company and has elected to be treated as a partnership for income tax purposes.",
+   "passed": 7,
+   "scored": 10,
+   "composite": 36.4,
+   "multi_rank": 2128,
+   "status": "No Valuation Basis"
+  },
+  {
+   "ticker": "SUNC",
+   "title": "SunocoCorp LLC",
+   "cik": 2089661,
+   "class": "Corporation",
+   "evidence": "SunocoCorp became a publicly traded entity classified as a corporation for U.S. federal income tax purposes.",
+   "passed": 8,
+   "scored": 12,
+   "composite": 34.8,
+   "multi_rank": 1844,
+   "status": "Cheap, but not Core Quality"
+  },
+  {
+   "ticker": "KANP",
+   "title": "KAANAPALI LAND LLC",
+   "cik": 1230058,
+   "class": "Corporation",
+   "evidence": "The Company has elected to be treated as a corporation for federal and state income tax purposes.",
+   "passed": 7,
+   "scored": 12,
+   "composite": 34.1,
+   "multi_rank": 2155,
+   "status": "Cheap, but not Core Quality"
+  },
+  {
+   "ticker": "WBI",
+   "title": "WaterBridge Infrastructure LLC",
+   "cik": 2064947,
+   "class": "Corporation",
+   "evidence": "The Company has elected to be treated as a corporation for U.S. federal income tax purposes.",
+   "passed": 7,
+   "scored": 12,
+   "composite": 33.9,
+   "multi_rank": 2158,
+   "status": "Tactical (no buy zone)"
+  },
+  {
+   "ticker": "OAK-PA",
+   "title": "Brookfield Oaktree Holdings, LLC",
+   "cik": 1403528,
+   "class": "Partnership (preferred line)",
+   "evidence": "The Company is a publicly traded partnership ... it is taxed as a partnership.",
+   "passed": 4,
+   "scored": 6,
+   "composite": 33.4,
+   "multi_rank": 3329,
+   "status": "Low Data (6/16 tests)"
+  },
+  {
+   "ticker": "OAK-PB",
+   "title": "Brookfield Oaktree Holdings, LLC",
+   "cik": 1403528,
+   "class": "Partnership (preferred line)",
+   "evidence": "The Company is a publicly traded partnership ... it is taxed as a partnership.",
+   "passed": 4,
+   "scored": 6,
+   "composite": 33.4,
+   "multi_rank": 3329,
+   "status": "Low Data (6/16 tests)"
+  },
+  {
+   "ticker": "TRLC",
+   "title": "TriLinc Global Impact Fund LLC",
+   "cik": 1550453,
+   "class": "Partnership fund",
+   "evidence": "We intend to be treated as a partnership (other than a publicly traded partnership) for U.S. federal income tax purposes.",
+   "passed": 3,
+   "scored": 5,
+   "composite": 32.3,
+   "multi_rank": 3898,
+   "status": "Low Data (5/15 tests)"
+  },
+  {
+   "ticker": "FPH",
+   "title": "Five Point Holdings, LLC",
+   "cik": 1574197,
+   "class": "Corporation",
+   "evidence": "We have elected to be treated as a corporation for U.S. federal income tax purposes.",
+   "passed": 5,
+   "scored": 10,
+   "composite": 29.2,
+   "multi_rank": 2922,
+   "status": "Cheap, but not Core Quality"
+  },
+  {
+   "ticker": "SEAL-PA",
+   "title": "Seapeak LLC",
+   "cik": 1308106,
+   "class": "Unknown",
+   "evidence": "No 10-K or 20-F found in the recent filings; tax status not checked.",
+   "passed": 6,
+   "scored": 11,
+   "composite": 26.7,
+   "multi_rank": 2634,
+   "status": "No Valuation Basis"
+  },
+  {
+   "ticker": "SEAL-PB",
+   "title": "Seapeak LLC",
+   "cik": 1308106,
+   "class": "Unknown",
+   "evidence": "No 10-K or 20-F found in the recent filings; tax status not checked.",
+   "passed": 6,
+   "scored": 11,
+   "composite": 26.7,
+   "multi_rank": 2634,
+   "status": "No Valuation Basis"
+  },
+  {
+   "ticker": "MDBH",
+   "title": "MDB Capital Holdings, LLC",
+   "cik": 1934642,
+   "class": "Operating partnership",
+   "evidence": "We should be treated, for U.S. federal income tax purposes, as a partnership and not as a corporation.",
+   "passed": 2,
+   "scored": 5,
+   "composite": 18.8,
+   "multi_rank": 4816,
+   "status": "Low Data (5/15 tests)"
+  },
+  {
+   "ticker": "OZ",
+   "title": "Belpointe PREP, LLC",
+   "cik": 1807046,
+   "class": "Operating partnership",
+   "evidence": "We have been treated as a partnership for U.S. federal income tax purposes since our tax year ended December 31, 2020.",
+   "passed": 2,
+   "scored": 5,
+   "composite": 17.3,
+   "multi_rank": 4861,
+   "status": "Low Data (5/16 tests)"
+  },
+  {
+   "ticker": "GBLI",
+   "title": "Global Indemnity Group, LLC",
+   "cik": 1494904,
+   "class": "Operating partnership",
+   "evidence": "Global Indemnity Group, LLC is a publicly traded partnership for U.S. federal income tax purposes.",
+   "passed": 3,
+   "scored": 13,
+   "composite": 15.6,
+   "multi_rank": 4303,
+   "status": "Cheap, but not Core Quality"
+  },
+  {
+   "ticker": "AHMA",
+   "title": "AMBITIONS ENTERPRISE MANAGEMENT CO. L.L.C",
+   "cik": 2010959,
+   "class": "Unknown",
+   "evidence": "No 10-K found in the recent filings; tax status not checked.",
+   "passed": 4,
+   "scored": 9,
+   "composite": 15.5,
+   "multi_rank": 3792,
+   "status": "No Valuation Basis"
+  },
+  {
+   "ticker": "SDSYA",
+   "title": "SOUTH DAKOTA SOYBEAN PROCESSORS LLC",
+   "cik": 1163609,
+   "class": "Operating partnership",
+   "evidence": "As a limited liability company, we are taxed as a partnership for U.S. tax purposes.",
+   "passed": 6,
+   "scored": 14,
+   "composite": 12.2,
+   "multi_rank": 2817,
+   "status": "Cheap, but not Core Quality"
+  },
+  {
+   "ticker": "LBRA",
+   "title": "1847 Holdings LLC",
+   "cik": 1599407,
+   "class": "Operating partnership",
+   "evidence": "Our company is classified as a partnership for U.S. federal income tax purposes.",
+   "passed": 3,
+   "scored": 9,
+   "composite": 9.1,
+   "multi_rank": 4601,
+   "status": "No Valuation Basis"
+  }
+ ],
+ "skipped_41": [
+  {
+   "ticker": "AB",
+   "title": "ALLIANCEBERNSTEIN HOLDING L.P.",
+   "class": "Operating partnership",
+   "wide": "ALLIANCEBERNSTEIN HOLDING L.P.",
+   "hist": 751
+  },
+  {
+   "ticker": "AMJB",
+   "title": "JPMORGAN CHASE & CO",
+   "class": "ETN (JPMorgan)",
+   "wide": "JPMORGAN CHASE & CO",
+   "hist": 723
+  },
+  {
+   "ticker": "ARLP",
+   "title": "ALLIANCE RESOURCE PARTNERS LP",
+   "class": "Operating partnership",
+   "wide": "ALLIANCE RESOURCE PARTNERS LP",
+   "hist": 751
+  },
+  {
+   "ticker": "BSM",
+   "title": "Black Stone Minerals, L.P.",
+   "class": "Operating partnership",
+   "wide": "Black Stone Minerals, L.P.",
+   "hist": 751
+  },
+  {
+   "ticker": "CAPL",
+   "title": "CrossAmerica Partners LP",
+   "class": "Operating partnership",
+   "wide": "CrossAmerica Partners LP",
+   "hist": 751
+  },
+  {
+   "ticker": "CQP",
+   "title": "Cheniere Energy Partners, L.P.",
+   "class": "Operating partnership",
+   "wide": "Cheniere Energy Partners, L.P.",
+   "hist": 751
+  },
+  {
+   "ticker": "DKL",
+   "title": "Delek Logistics Partners, LP",
+   "class": "Operating partnership",
+   "wide": "Delek Logistics Partners, LP",
+   "hist": 751
+  },
+  {
+   "ticker": "DLNG",
+   "title": "Dynagas LNG Partners LP",
+   "class": "Operating partnership",
+   "wide": "Dynagas LNG Partners LP",
+   "hist": 751
+  },
+  {
+   "ticker": "DLNG-PA",
+   "title": "Dynagas LNG Partners LP",
+   "class": "Preferred/secondary line",
+   "wide": "Dynagas LNG Partners LP",
+   "hist": 751
+  },
+  {
+   "ticker": "DMLP",
+   "title": "DORCHESTER MINERALS, L.P.",
+   "class": "Operating partnership",
+   "wide": "DORCHESTER MINERALS, L.P.",
+   "hist": 751
+  },
+  {
+   "ticker": "ESBA",
+   "title": "Empire State Realty OP, L.P.",
+   "class": "Operating partnership",
+   "wide": "Empire State Realty OP, L.P.",
+   "hist": 751
+  },
+  {
+   "ticker": "ET",
+   "title": "Energy Transfer LP",
+   "class": "Operating partnership",
+   "wide": "Energy Transfer LP",
+   "hist": 751
+  },
+  {
+   "ticker": "ET-PI",
+   "title": "Energy Transfer LP",
+   "class": "Preferred/secondary line",
+   "wide": "Energy Transfer LP",
+   "hist": 1
+  },
+  {
+   "ticker": "FGPR",
+   "title": "FERRELLGAS PARTNERS L P",
+   "class": "Operating partnership",
+   "wide": "FERRELLGAS PARTNERS L P",
+   "hist": 751
+  },
+  {
+   "ticker": "FISK",
+   "title": "Empire State Realty OP, L.P.",
+   "class": "Extra share class",
+   "wide": "Empire State Realty OP, L.P.",
+   "hist": 751
+  },
+  {
+   "ticker": "GEL",
+   "title": "GENESIS ENERGY LP",
+   "class": "Operating partnership",
+   "wide": "GENESIS ENERGY LP",
+   "hist": 751
+  },
+  {
+   "ticker": "GLP",
+   "title": "GLOBAL PARTNERS LP",
+   "class": "Operating partnership",
+   "wide": "GLOBAL PARTNERS LP",
+   "hist": 751
+  },
+  {
+   "ticker": "HESM",
+   "title": "Hess Midstream LP",
+   "class": "Operating partnership",
+   "wide": "Hess Midstream LP",
+   "hist": 751
+  },
+  {
+   "ticker": "IEP",
+   "title": "ICAHN ENTERPRISES L.P.",
+   "class": "Operating partnership",
+   "wide": "ICAHN ENTERPRISES L.P.",
+   "hist": 751
+  },
+  {
+   "ticker": "KNOP",
+   "title": "KNOT Offshore Partners LP",
+   "class": "Operating partnership",
+   "wide": "KNOT Offshore Partners LP",
+   "hist": 751
+  },
+  {
+   "ticker": "MMLP",
+   "title": "MARTIN MIDSTREAM PARTNERS L.P.",
+   "class": "Operating partnership",
+   "wide": "MARTIN MIDSTREAM PARTNERS L.P.",
+   "hist": 751
+  },
+  {
+   "ticker": "MNR",
+   "title": "MACH NATURAL RESOURCES LP",
+   "class": "Operating partnership",
+   "wide": "MACH NATURAL RESOURCES LP",
+   "hist": 751
+  },
+  {
+   "ticker": "MPLX",
+   "title": "MPLX LP",
+   "class": "Operating partnership",
+   "wide": "MPLX LP",
+   "hist": 751
+  },
+  {
+   "ticker": "NGL",
+   "title": "NGL Energy Partners LP",
+   "class": "Operating partnership",
+   "wide": "NGL Energy Partners LP",
+   "hist": 751
+  },
+  {
+   "ticker": "NGL-PB",
+   "title": "NGL Energy Partners LP",
+   "class": "Preferred/secondary line",
+   "wide": "NGL Energy Partners LP",
+   "hist": 751
+  },
+  {
+   "ticker": "NGL-PC",
+   "title": "NGL Energy Partners LP",
+   "class": "Preferred/secondary line",
+   "wide": "NGL Energy Partners LP",
+   "hist": 751
+  },
+  {
+   "ticker": "NMM",
+   "title": "Navios Maritime Partners L.P.",
+   "class": "Operating partnership",
+   "wide": "Navios Maritime Partners L.P.",
+   "hist": 751
+  },
+  {
+   "ticker": "NRP",
+   "title": "NATURAL RESOURCE PARTNERS LP",
+   "class": "Operating partnership",
+   "wide": "NATURAL RESOURCE PARTNERS LP",
+   "hist": 751
+  },
+  {
+   "ticker": "OGCP",
+   "title": "Empire State Realty OP, L.P.",
+   "class": "Extra share class",
+   "wide": "Empire State Realty OP, L.P.",
+   "hist": 751
+  },
+  {
+   "ticker": "PAGP",
+   "title": "PLAINS GP HOLDINGS LP",
+   "class": "Operating partnership",
+   "wide": "PLAINS GP HOLDINGS LP",
+   "hist": 751
+  },
+  {
+   "ticker": "SGU",
+   "title": "STAR GROUP, L.P.",
+   "class": "Operating partnership",
+   "wide": "STAR GROUP, L.P.",
+   "hist": 751
+  },
+  {
+   "ticker": "SPH",
+   "title": "SUBURBAN PROPANE PARTNERS LP",
+   "class": "Operating partnership",
+   "wide": "SUBURBAN PROPANE PARTNERS LP",
+   "hist": 751
+  },
+  {
+   "ticker": "SUN",
+   "title": "Sunoco LP",
+   "class": "Operating partnership",
+   "wide": "Sunoco LP",
+   "hist": 751
+  },
+  {
+   "ticker": "TXO",
+   "title": "TXO Partners, L.P.",
+   "class": "Operating partnership",
+   "wide": "TXO Partners, L.P.",
+   "hist": 751
+  },
+  {
+   "ticker": "UAN",
+   "title": "CVR PARTNERS, LP",
+   "class": "Operating partnership",
+   "wide": "CVR PARTNERS, LP",
+   "hist": 751
+  },
+  {
+   "ticker": "UGA",
+   "title": "United States Gasoline Fund, LP",
+   "class": "Fund/ETF",
+   "wide": "United States Gasoline Fund, LP",
+   "hist": 751
+  },
+  {
+   "ticker": "USAC",
+   "title": "USA Compression Partners, LP",
+   "class": "Operating partnership",
+   "wide": "USA Compression Partners, LP",
+   "hist": 751
+  },
+  {
+   "ticker": "VPRB",
+   "title": "VPR Brands, LP.",
+   "class": "Operating partnership",
+   "wide": "VPR Brands, LP.",
+   "hist": 751
+  },
+  {
+   "ticker": "WES",
+   "title": "Western Midstream Partners, LP",
+   "class": "Operating partnership",
+   "wide": "Western Midstream Partners, LP",
+   "hist": 751
+  },
+  {
+   "ticker": "WLKP",
+   "title": "Westlake Chemical Partners LP",
+   "class": "Operating partnership",
+   "wide": "Westlake Chemical Partners LP",
+   "hist": 751
+  },
+  {
+   "ticker": "XIFR",
+   "title": "XPLR Infrastructure, LP",
+   "class": "Operating partnership",
+   "wide": "XPLR Infrastructure, LP",
+   "hist": 751
+  }
+ ],
+ "rule": [
+  "Use the current SEC title from cache/company_tickers.json, not the Yahoo short name.",
+  "Partnership if the title matches LP/MLP/limited partnership, including the spaced form 'L P'.",
+  "For an LLC, read the latest 10-K or 20-F tax sentence. Partnership if it says treated, classified or taxed as a partnership, or publicly traded partnership. Corporation if it says elected to be treated as a corporation. Unknown if no filing.",
+  "Fund/ETF/ETN is a separate class, not a partnership.",
+  "Preferred, warrant, unit, rights and extra share classes are secondary lines, not partnerships.",
+  "Royalty trust is a separate class.",
+  "Keep corporations with 'Partners' in the name, REITs, and KKR/Carlyle/Ares as corporations.",
+  "Save Entity Type and Partnership Flag in the scan CSV; exclude flagged rows from the corporate tables and show partnership and fund boards."
+ ]
+}
