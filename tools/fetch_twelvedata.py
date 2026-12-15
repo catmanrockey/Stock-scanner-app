@@ -82,7 +82,13 @@ def main() -> None:
     limit = numbers[0] if numbers else 10 ** 6
     names = members()
     if refresh:
-        todo = [t for t in names if (CACHE / f"td_{t}.csv").exists()][:limit]
+        # Fill missing names first, then refresh the oldest saved files first.
+        # This rotates the whole table over a few runs instead of refreshing
+        # the same first N names every time.
+        missing = [t for t in names if not (CACHE / f"td_{t}.csv").exists()]
+        saved = sorted((t for t in names if (CACHE / f"td_{t}.csv").exists()),
+                       key=lambda t: (CACHE / f"td_{t}.csv").stat().st_mtime)
+        todo = (missing + saved)[:limit]
     else:
         todo = [t for t in names if not (CACHE / f"td_{t}.csv").exists()][:limit]
     print(f"{len(todo)} to fetch of {len(names)} live members", flush=True)

@@ -56,7 +56,8 @@ except Exception:                     # tool not present, or its table missing
 MEMBERSHIP = ROOT / "sp500_membership.csv"
 OUT = ROOT / "data" / "panel.csv"
 FRAME_DIR = Path(os.environ.get("PANEL_FRAME_DIR", "/tmp/panel_frames"))
-HEADERS = {"User-Agent": "StockScanner research@example.com"}
+CONTACT = os.environ.get("SEC_CONTACT_EMAIL", "").strip() or "research@example.com"
+HEADERS = {"User-Agent": f"StockScanner {CONTACT}"}
 
 FIRST_YEAR, LAST_YEAR = 2010, 2025
 

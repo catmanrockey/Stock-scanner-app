@@ -4,10 +4,12 @@ name: Refresh research
 # aged, and the app kept quoting them. This job rebuilds the whole chain once a
 # week, then the figure file, so the record and the panels stay on the same page.
 on:
-  # OFF with the weekday scans, 2026-12-13: a rebuild fetches prices and filings,
-  # so it spends the same free limits. Uncomment the two lines to turn it back on.
-  # schedule:
-  #   - cron: "0 5 * * 0"        # Sundays, 05:00 UTC
+  # ON 2026-12-15 again: one rebuild a week. It reads the saved files and the
+  # SEC XBRL frames endpoint (no key, same 10 requests/second fair-access rule),
+  # so it spends no paid quota. Saturday 04:00 UTC is before the Saturday price
+  # refresh at 06:20 and the monthly whole-market scan. See reports/update_plan.md.
+  schedule:
+    - cron: "0 4 * * 6"        # Saturdays, 04:00 UTC
   workflow_dispatch:
 
 permissions:
@@ -34,6 +36,8 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Rebuild the panels and every report
+        env:
+          SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
         run: |
           python tools/build_panel.py
           python tools/build_panel_mid.py

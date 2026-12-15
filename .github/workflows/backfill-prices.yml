@@ -1,13 +1,16 @@
 name: Backfill prices
 
-# TURNED OFF 2026-12-14: Tiingo monthly symbol limit is used up. See
-# reports/jobs_off.md. Run it by hand with workflow_dispatch, or uncomment the
-# schedule lines when the next month's symbols are available.
+# BACK ON 2026-12-15 with a monthly plan: Tiingo Starter allows 500 different
+# symbols a month, 50 requests an hour, 1,000 a day, and 1 GB of bandwidth.
+# The symbols reset on the first day of each month at midnight EST. One batch
+# of 48 symbols runs at 05:05 UTC (00:05 EST) on days 1-10: ten batches are 480
+# symbols, under the vendor cap of 500 and the worker's own cap of 480. A batch
+# takes about two minutes and stays under the 50-an-hour limit. The worker
+# stops itself cleanly on a 429 and never spends past its local caps. See
+# reports/update_plan.md.
 
 # Free Tiingo allows about 50 calls an hour, so this job fetches one batch of 48
-# names each hour and commits them with the repository token. That is the same
-# work as running tools/tiingo_worker.py by hand, but it needs no open laptop and
-# no push credential of its own.
+# names each day and commits them with the repository token.
 #
 # Three of every four slots go to a delisted name, which has no price file yet.
 # The rest go to a live name that already has a Yahoo file, so the two sources
@@ -17,11 +20,10 @@ name: Backfill prices
 # (Settings > Secrets and variables > Actions > New repository secret).
 
 on:
-  # OFF 2026-12-14: the free Tiingo monthly symbol limit is used up, so the
-  # vendor answers every new symbol with an error until the month resets. The
-  # hourly cron is commented, not deleted, so it can be turned back on.
-  # schedule:
-  #   - cron: "5 * * * *"
+  # ON 2026-12-15: the first ten days of each month at 05:05 UTC. The counter
+  # in cache/tiingo_calls_<month>.json stops the run at 480 symbols a month.
+  schedule:
+    - cron: "5 5 1-10 * *"
   workflow_dispatch:
 
 permissions:

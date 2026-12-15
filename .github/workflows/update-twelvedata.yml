@@ -5,14 +5,18 @@ name: Update Twelve Data prices
 # tools/data_check.py uses to check the newer Yahoo and Nasdaq rows.
 #
 # Needs one repository secret: TWELVEDATA_API_KEY.
-# A run takes 150 names, about 20 minutes, so four days cover the whole index.
+# A run takes 150 names, about 20 minutes, so a few runs cover the whole index.
+# The free Basic plan is for personal or internal use only: these files are a
+# cross-check table, never shown to another user as a price.
 
 on:
-  # OFF 2026-12-13, with the weekday scans: every one of these jobs spends a
-  # free data-source limit, and the user asked to keep the limits until the
-  # data work is done. Uncomment the two lines below to turn it back on.
-  # schedule:
-  #    - cron: "10 7 * * *"
+  # ON 2026-12-15 again: Monday, Wednesday and Friday at 08:00 UTC, after the
+  # daily data job at 06:20 has normally finished. One run is 150 names at 8
+  # seconds a call: 150 of the 800 daily credits, under the 8-a-minute cap. It
+  # fills the live members that have no td file yet, then tops up new members.
+  # See reports/update_plan.md.
+  schedule:
+    - cron: "0 8 * * 1,3,5"
   workflow_dispatch:
 
 permissions:
@@ -48,10 +52,10 @@ jobs:
           fi
           echo "TWELVEDATA_API_KEY is set (${#TWELVEDATA_API_KEY} characters)."
 
-      - name: Fetch recent prices for 150 names
+      - name: Fetch or refresh recent prices for 150 names
         env:
           TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
-        run: python tools/fetch_twelvedata.py 150
+        run: python tools/fetch_twelvedata.py refresh 150
 
       - name: Save the price files
         if: always()

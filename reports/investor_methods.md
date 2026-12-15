@@ -2,7 +2,7 @@
 
 Built from the saved scan `2026-12-15_034413_slot1.csv.gz (saved 2026-12-15T03:44:13Z)`: **505 names**. The app runs the same screens on today's live scan. A name needs every number a rule asks for; a missing number fails its check and is never filled in.
 
-These screens filter today's list. They are not backtests. The project's measured tests of factor mixes on 2010-2025 data are in `reports/factor_lab.md` and `reports/preset_methods.md`.
+These screens filter today's list. They are not backtests. The project's measured tests of factor mixes on 2010-2025 data are in `reports/factor_lab.md` and `reports/preset_methods.md`; `reports/decisions.md` freezes new searches on that panel. New screens are measured only by the forward paper record in `reports/investor_forward.md`.
 
 ## What the saved scan passes
 
@@ -24,6 +24,10 @@ These screens filter today's list. They are not backtests. The project's measure
 | Geraldine Weiss — dividend yield | Not in this data | 335 | 29 |
 | Fama-French five factors | Part in this data | 330 | 111 |
 | Mohnish Pabrai — Dhandho | Applied | 505 | 31 |
+| Martin Zweig — GARP growth | Part in this data | 382 | 4 |
+| Tobias Carlisle — Acquirer's Multiple | Part in this data | 386 | 18 |
+| Terry Smith — Fundsmith quality | Part in this data | 369 | 31 |
+| AAII — Fundamental Rule of Thumb | Part in this data | 313 | 50 |
 | Howard Marks, Seth Klarman, Philip Fisher, John Templeton | No numeric screen | 0 | - |
 
 A scored count of 0 means the saved scan does not hold a number the screen needs (this file was saved before the EPS growth and debt/equity columns were added), so no name could be scored. The live scan fills those columns.
@@ -320,6 +324,82 @@ A scored count of 0 means the saved scan does not hold a number the screen needs
 - **Needs:** your own intrinsic value; the app's fair value is the median of its models
 - **Source:** The Dhandho Investor; Pabrai interviews
 
+### Martin Zweig — GARP growth
+
+**Who:** Martin Zweig, Winning on Wall Street. **What they look for:** Strong earnings and sales growth at a P/E that is not too low and not too high, with positive price strength and moderate debt.
+
+| Rule | Number or test | Source |
+|---|---|---|
+| Earnings growth | Same-quarter EPS growth positive for four quarters and 3-year annualized EPS growth of at least 15%; the last quarter's growth should also be at least 30% or above the 3-year rate. The scan holds one EPS growth number, so 30% or more is the floor used. | AAII Zweig screen; Winning on Wall Street (1997) |
+| Sales growth | Annualized sales growth of at least 15% over the last three fiscal years. | AAII Zweig screen |
+| P/E band | P/E above 5.0 and below 1.5 times the median P/E of the stock universe. The scan's own median P/E is the universe here. | AAII Zweig screen |
+| Relative price strength | Positive relative strength against the S&P 500 over the last 26 weeks. Stand-in: 12-1 price momentum above zero. | AAII Zweig screen |
+| Exclusions | No ADR or ADS, and no REIT or closed-end fund. The scan checks Is International = No and the Sector/Industry label for REIT. | AAII Zweig screen |
+| Debt and liquidity | Debt moderate against industry norms, volume in the top 75% of the universe and no heavy insider selling. Stand-in: Debt/Equity at or below the scan median; volume and insider selling are not checked. | AAII Zweig screen |
+
+- **Status in this app:** Part in this data.
+- **What 'pass' means here:** 6 of 6 checks (EPS growth >= 30%, 3-year sales growth >= 15%, P/E band, momentum, ADR/REIT exclusion, debt at or below the scan median).
+- **Buy zone:** Passes all six checks; the P/E ceiling is 1.5 times the scan median P/E times EPS.
+- **Sell rule:** No fixed price sell rule in the AAII summary; it is a monthly re-ranked list. A momentum turn negative fails a check.
+- **Needs:** four quarters of EPS and sales growth, 3-year EPS growth, 26-week relative strength against the S&P 500, average trading volume and insider selling data
+- **Source:** AAII Journal, 'Martin Zweig's Winning Approach to Investing in Long-Term Growth Stocks' (May 2008); Martin Zweig, Winning on Wall Street (1997)
+
+### Tobias Carlisle — Acquirer's Multiple
+
+**Who:** Tobias Carlisle, The Acquirer's Multiple. **What they look for:** Buy the whole business cheap: enterprise value against operating earnings, with cash-backed earnings, modest debt and no financials.
+
+| Rule | Number or test | Source |
+|---|---|---|
+| Acquirer's Multiple | Enterprise value / operating earnings. The scan holds EV / EBIT, which is close but uses reported EBIT rather than operating earnings built from the income statement. | The Acquirer's Multiple (2017); acquirersmultiple.com |
+| Cheapness | Carlisle's site screen used a multiple below 12x in its November 2026 update; in a 2019 podcast interview he said he likes to buy below 10x. | acquirersmultiple.com screen update (Nov 2026); DIY Investing podcast (2019) |
+| Cash and debt | Positive free cash flow yield and debt/equity below 50%, from the site's filters. He also asks for solvency and liquid assets, with earnings backed by cash. | acquirersmultiple.com screen update (Nov 2026); The Acquirer's Multiple |
+| Universe | Financial companies are left out because debt is part of how they operate, so enterprise value is not comparable. | acquirersmultiple.com FAQ |
+| 5-year return on assets | The site includes five-year average return on assets above 15%. The scan holds one year of ROE, not five-year ROA, so this check is not run. | acquirersmultiple.com screen update (Nov 2026) |
+
+- **Status in this app:** Part in this data.
+- **What 'pass' means here:** 4 of 4 checks (EV/EBIT under 12, positive FCF yield, Debt/Equity under 0.50, not a financial company).
+- **Buy zone:** EV/EBIT below 12x (he prefers below 10x), positive free cash flow yield, debt/equity under 0.50, and not a financial company.
+- **Sell rule:** No fixed sell rule in the book. In the 2019 podcast he said he may sell as the multiple moves to 15-20x.
+- **Needs:** operating earnings built from the income statement and five-year average return on assets; EV/EBIT is the app's stand-in
+- **Source:** Tobias Carlisle, The Acquirer's Multiple (2017); acquirersmultiple.com FAQ, formula page and November 2026 screen update; DIY Investing podcast (2019)
+
+### Terry Smith — Fundsmith quality
+
+**Who:** Terry Smith, Fundsmith. **What they look for:** Own high-quality businesses that earn high returns on capital in cash, need little debt, and grow at a price that is not too high.
+
+| Rule | Number or test | Source |
+|---|---|---|
+| Return on capital | High return on operating capital employed, in cash. The Stockopedia Fundsmith screen asks for ROCE above 14%; the scan holds ROE, which is the stand-in. | Fundsmith Owner's Manual; Stockopedia Terry Smith screen |
+| Valuation | Attractive free cash flow valuation: the Stockopedia screen asks for price/free cash flow below 30, which is a free cash flow yield of at least 3.3%. | Stockopedia Terry Smith screen; Fundsmith Owner's Manual |
+| Leverage | No significant leverage: interest cover above 10x and net debt below 5 times net profit in the screen. Net debt per share is minus the scan's net cash per share; net profit is EPS from P/E times shares. | Fundsmith Owner's Manual; Stockopedia Terry Smith screen |
+| Sectors | The Stockopedia screen covers consumer, technology, communication, healthcare and industrial companies. Fundsmith also excludes several sectors outright (such as tobacco and defence); the scan's sector labels do not map to that list exactly. | Stockopedia Terry Smith screen; Fundsmith fund factsheet |
+| Growth | Growth from reinvesting cash at high returns. The screen asks for five-year free cash flow growth above 0%; the scan holds no five-year cash flow history. | Fundsmith Owner's Manual |
+| Other filters | Market capitalisation above 500 million pounds and operating margin above 15% in the Stockopedia screen; the scan holds neither field. | Stockopedia Terry Smith screen |
+
+- **Status in this app:** Part in this data.
+- **What 'pass' means here:** 5 of 5 checks (ROE >= 14%, FCF yield >= 3.3%, interest cover >= 10x, net debt <= 5x net profit, sector in the screen list).
+- **Buy zone:** All five checks: ROE at or above 14%, FCF yield at or above 3.3%, interest cover at or above 10x, net debt at or below 5 times net profit, and a sector in the screen list.
+- **Sell rule:** Fundsmith is a long-term buy-and-hold fund and publishes no price sell rule. In this app a name leaves the list when a check fails.
+- **Needs:** return on operating capital employed, operating margin, five-year free cash flow growth and the Fundsmith sector exclusion list; ROE and FCF/EV are the app's stand-ins
+- **Source:** Fundsmith Owner's Manual and fund criteria (fundsmith.co.uk); Stockopedia, 'Building a Terry Smith Portfolio with UK Shares' (Dec 2023)
+
+### AAII — Fundamental Rule of Thumb
+
+**Who:** AAII Journal (2004), Fundamental Rule of Thumb screen. **What they look for:** Add the earnings yield, the earnings kept in the business against book value, and the dividend yield; take the highest scores with modest debt.
+
+| Rule | Number or test | Source |
+|---|---|---|
+| Score | Earnings yield (EPS / price) + earnings retained to book value ((EPS - dividends per share) / book per share) + dividend yield. The screen takes the highest 50 scores. | AAII Journal, 'Screening for Value Using the Fundamental Rule of Thumb' (Nov 2004) |
+| Balance sheet | Total liabilities / total assets below the industry median. The scan holds Debt/Equity only, so Debt/Equity at or below the scan median is the stand-in. | AAII Journal (Nov 2004) |
+| Exclusions | No OTC stocks, ADRs, REITs or closed-end funds. The scan checks Is International = No and the Sector/Industry label for REIT; OTC and closed-end fund flags are not checked. | AAII Journal (Nov 2004) |
+
+- **Status in this app:** Part in this data.
+- **What 'pass' means here:** Top 50 scores of today's scan among the eligible names (ADR and REIT excluded, Debt/Equity at or below the scan median).
+- **Buy zone:** Top 50 scores among the names that pass the exclusions and debt check.
+- **Sell rule:** The AAII article gives no sell rule; it tracks a monthly list.
+- **Needs:** total liabilities and total assets by industry, and closed-end fund and OTC flags; only names with a dividend yield on file are scored
+- **Source:** AAII Journal, 'Screening for Value Using the Fundamental Rule of Thumb' (November 2004)
+
 ### Howard Marks, Seth Klarman, Philip Fisher, John Templeton
 
 **Who:** Four more well-known investors. **What they look for:** They publish a process, not a formula. Read them for judgment, not for a threshold.
@@ -352,6 +432,10 @@ A scored count of 0 means the saved scan does not hold a number the screen needs
 | Vanguard and BlackRock optimizers | covariance matrix, size buckets, risk model | The page runs the public factor ranks and Z-scores across one list only. |
 | BlackRock / MSCI quality variability | 5 years of EPS growth | The quality Z uses ROE and leverage only; earnings variability is not in the scan. |
 | Marks, Klarman, Fisher, Templeton | judgment | They publish no numeric screen. |
+| Zweig four-quarter EPS and sales growth, 26-week relative strength vs the S&P 500, volume rank and insider selling | quarterly history, index-relative strength, trading volume, insider trades | The scan holds one EPS growth, one 3-year sales growth and 12-1 momentum. |
+| Carlisle five-year average return on assets | 5 years of ROA per company | The scan holds one year of ROE. EV/EBIT is the app's stand-in for operating earnings. |
+| Fundsmith ROCE, operating margin, five-year free cash flow growth and excluded sectors | ROCE, operating margin, 5-year free cash flow history, exact sector list | The scan holds ROE, FCF/EV and sector labels only. |
+| AAII Rule of Thumb liabilities/assets by industry | total liabilities, total assets and industry medians | The scan holds Debt/Equity only; the scan median Debt/Equity is the stand-in. |
 
 ## How a check is counted
 
@@ -359,3 +443,8 @@ A scored count of 0 means the saved scan does not hold a number the screen needs
 - Graham Number = sqrt(22.5 x EPS x book value per share). EPS and book per share come from the row's own P/E and P/B, so the number needs no extra input.
 - Vanguard, BlackRock, Neff and Dreman compare a name with today's scan list (percentile or Z-score). The list is the S&P 500 scan, not the whole market.
 - Lynch's PEG uses the scan's one-year EPS growth (last quarter against a year earlier, clipped at 60%). It is a rough screen, not his long-term growth rate.
+- Zweig and the AAII Rule of Thumb compare a name with today's scan list: the scan median P/E and the scan median Debt/Equity are their market or industry stand-ins.
+- Zweig's 30% EPS floor uses the scan's single EPS growth number; the 3-year sales growth check uses the scan's own 3Y Revenue Growth % field. Four-quarter persistence, volume rank and insider selling are not in the scan.
+- Carlisle's Acquirer's Multiple uses EV/EBIT as the stand-in for operating earnings. His 5-year ROA filter is not in the scan.
+- Fundsmith's checks follow the published Stockopedia Terry Smith screen: ROCE above 14% (ROE stands in), price/FCF below 30 (FCF yield at least 3.3%), interest cover above 10x, net debt below 5x net profit, and the screen's sector list. Five-year cash flow growth and market cap are not checked.
+- The AAII Rule of Thumb score is in percent: earnings yield + earnings retained to book + dividend yield. A name needs a dividend yield on file to score.

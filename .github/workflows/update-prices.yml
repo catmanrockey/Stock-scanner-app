@@ -1,15 +1,16 @@
 name: Update prices
 
-# Runs every day at 22:30 UTC, after the US close. Refreshes every daily price
-# file in cache/ (1,046 names), which is why the limit below is 50 minutes.
-# Delisted names are left alone: they come from Tiingo and never change.
+# Runs every Wednesday at 22:30 UTC, after the US close. Refreshes every daily
+# price file in cache/ (about 1,472 names), which is why the limit below is
+# 50 minutes. Delisted names are left alone: they come from Tiingo and never
+# change. It is weekly, not daily: yfinance has no published quota, so one
+# refresh a week keeps the saved files fresh without pressing the free endpoint.
 
 on:
-  # OFF 2026-12-13, with the weekday scans: every one of these jobs spends a
-  # free data-source limit, and the user asked to keep the limits until the
-  # data work is done. Uncomment the two lines below to turn it back on.
-  # schedule:
-  #    - cron: "30 22 * * *"
+  # ON 2026-12-15 again, but weekly: Wednesday 22:30 UTC, after the US close.
+  # See reports/update_plan.md for why it is not daily.
+  schedule:
+    - cron: "30 22 * * 3"
   workflow_dispatch:
 
 permissions:

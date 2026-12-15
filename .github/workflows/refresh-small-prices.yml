@@ -5,10 +5,15 @@ name: Refresh saved prices for the names you use
 # MY_HOLDINGS_JSON and MY_WATCHLIST_JSON when those secrets are set, and replaces
 # just those rows in data/wide_prices_summary.csv. No key is used. A ticker with
 # no answer keeps its old saved row.
+#
+# Moved in 2026-12-15 from Saturday 06:20 to Sunday 05:40 UTC: the daily data
+# job already runs at 06:20, and Saturday 06:20 put two writers on the same
+# minute. Sunday 05:40 follows the free archive job (04:10-04:40), the monthly
+# Tiingo batch (05:05, about 2-5 minutes), and ends before update-data at 06:20.
 
 on:
   schedule:
-    - cron: "20 6 * * 6"        # Saturdays, 06:20 UTC
+    - cron: "40 5 * * 0"        # Sundays, 05:40 UTC
   workflow_dispatch:
 
 permissions:

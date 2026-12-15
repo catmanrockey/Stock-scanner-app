@@ -441,12 +441,133 @@ def pabrai(df: pd.DataFrame) -> pd.DataFrame:
     return t.sort_values(["Pass", "Discount to fair value %"], ascending=[False, False])
 
 
+def zweig(df: pd.DataFrame) -> pd.DataFrame:
+    """Zweig (AAII approach): strong growth, a P/E band, positive momentum, no ADR/REIT."""
+    d = _derived(df)
+    price, pe, growth = d["price"], d["pe"], d["growth"]
+    rev3 = _n(df, "3Y Revenue Growth %")
+    mom = _n(df, "12-1M Mom %")
+    de = _n(df, "Debt / Equity")
+    med_pe, med_de = pe.median(), de.median()
+    sector, industry = _text(df, "Sector"), _text(df, "Industry")
+    intl = _text(df, "Is International")
+    not_adr = ~intl.str.contains("Yes", case=False, na=False)
+    not_reit = ~(sector.str.contains("Real Estate", case=False, na=False)
+                 | industry.str.contains("REIT", case=False, na=False))
+    t = pd.DataFrame({
+        **_base(df), "Price": price, "EPS Growth %": growth,
+        "3Y Revenue Growth %": rev3, "P/E": pe, "Scan median P/E": med_pe,
+        "12-1M Mom %": mom, "Debt / Equity": de,
+        "Scan median Debt/Equity": med_de,
+    })
+    _checks(t, {
+        "EPS growth >= 30%": growth >= 30,
+        "3Y revenue growth >= 15%": rev3 >= 15,
+        "P/E between 5 and 1.5x scan median": (pe > 5) & (pe < 1.5 * med_pe),
+        "Momentum > 0": mom > 0,
+        "Not an ADR or a REIT": not_adr & not_reit,
+        "Debt/Equity <= scan median": de <= med_de,
+    })
+    t["Pass"] = t["Checks"] == 6
+    t = _finish(t, price.notna() & pe.notna() & growth.notna() & rev3.notna()
+                & mom.notna() & de.notna())
+    return t.sort_values(["Pass", "Checks", "12-1M Mom %", "P/E"],
+                         ascending=[False, False, False, True])
+
+
+def acquirers_multiple(df: pd.DataFrame) -> pd.DataFrame:
+    """Carlisle: the Acquirer's Multiple (EV / operating earnings), with cash and debt floors."""
+    d = _derived(df)
+    price = d["price"]
+    am = _n(df, "EV / EBIT").where(lambda s: s > 0)
+    fcf = _n(df, "FCF/EV %")
+    de = _n(df, "Debt / Equity")
+    sector = _text(df, "Sector")
+    not_fin = ~sector.str.contains("Financ", case=False, na=False)
+    t = pd.DataFrame({**_base(df), "Price": price,
+                      "Acquirer's Multiple (EV/EBIT)": am,
+                      "FCF/EV %": fcf, "Debt / Equity": de,
+                      "Not a financial company": not_fin})
+    _checks(t, {
+        "EV/EBIT < 12": am < 12,
+        "Positive FCF yield": fcf > 0,
+        "Debt/Equity < 0.50": de < 0.50,
+        "Not a financial company": not_fin,
+    })
+    t["Pass"] = t["Checks"] == 4
+    t = _finish(t, price.notna() & am.notna() & fcf.notna() & de.notna())
+    return t.sort_values(["Pass", "Checks", "Acquirer's Multiple (EV/EBIT)"],
+                         ascending=[False, False, True])
+
+
+def fundsmith(df: pd.DataFrame) -> pd.DataFrame:
+    """Fundsmith: high returns on capital, cash-backed, little debt, in the screen's sectors."""
+    d = _derived(df)
+    price, eps = d["price"], d["eps"]
+    roe, fcf = _n(df, "ROE %"), _n(df, "FCF/EV %")
+    ic, net_cash = _n(df, "Interest Cov"), _n(df, "Net Cash / Sh ($)")
+    # Net debt per share is minus net cash per share. Divide by EPS (= price / P/E)
+    # to get net debt against net profit, the same ratio Stockopedia's screen uses.
+    net_debt_to_profit = (-net_cash) / eps.where(eps > 0)
+    sector = _text(df, "Sector")
+    allowed = {"Consumer Cyclical", "Consumer Defensive", "Technology",
+               "Communication Services", "Healthcare", "Industrials"}
+    in_sector = sector.isin(allowed)
+    t = pd.DataFrame({**_base(df), "Price": price,
+                      "ROE % (ROCE stand-in)": roe, "FCF/EV %": fcf,
+                      "Interest Cov": ic,
+                      "Net debt / net profit": net_debt_to_profit,
+                      "Sector in the screen list": in_sector})
+    _checks(t, {
+        "ROE >= 14%": roe >= 14,
+        "FCF/EV >= 3.3%": fcf >= 3.3,
+        "Interest cover >= 10x": ic >= 10,
+        "Net debt <= 5x net profit": net_debt_to_profit <= 5,
+        "Sector in the screen list": in_sector,
+    })
+    t["Pass"] = t["Checks"] == 5
+    t = _finish(t, price.notna() & roe.notna() & fcf.notna() & ic.notna()
+                & net_cash.notna())
+    return t.sort_values(["Pass", "Checks", "FCF/EV %"],
+                         ascending=[False, False, False])
+
+
+def rule_of_thumb(df: pd.DataFrame) -> pd.DataFrame:
+    """AAII Fundamental Rule of Thumb: earnings yield + retained/book + dividend yield."""
+    d = _derived(df)
+    price, pe, pb, div = d["price"], d["pe"], d["pb"], d["div"]
+    eps, bvps = price / pe, price / pb
+    dps = price * div / 100.0
+    ey = 100.0 / pe
+    retained = (eps - dps) / bvps * 100.0
+    score = ey + retained + div
+    de = _n(df, "Debt / Equity")
+    med_de = de.median()
+    sector, industry = _text(df, "Sector"), _text(df, "Industry")
+    intl = _text(df, "Is International")
+    not_adr = ~intl.str.contains("Yes", case=False, na=False)
+    not_reit = ~(sector.str.contains("Real Estate", case=False, na=False)
+                 | industry.str.contains("REIT", case=False, na=False))
+    eligible = not_adr & not_reit & (de <= med_de) & score.notna()
+    rank = score.where(eligible).rank(ascending=False, method="min")
+    t = pd.DataFrame({**_base(df), "Price": price,
+                      "Earnings yield %": ey,
+                      "Earnings retained / book %": retained,
+                      "Div Yield %": div, "Rule of Thumb score": score,
+                      "Debt / Equity": de, "Scan median Debt/Equity": med_de,
+                      "Score rank": rank})
+    t["Pass"] = eligible & (rank <= 50)
+    t = _finish(t, price.notna() & pe.notna() & pb.notna() & div.notna() & de.notna())
+    return t.sort_values(["Pass", "Rule of Thumb score"], ascending=[False, False])
+
+
 EVALUATORS = {
     "buffett": buffett, "graham": graham, "lynch": lynch, "greenblatt": greenblatt,
     "piotroski": piotroski, "oneil": oneil, "cramer": cramer, "vanguard": vanguard,
     "blackrock": blackrock, "blackstone": blackstone, "neff": neff, "dreman": dreman,
     "oshaughnessy": oshaughnessy, "weiss": weiss, "fama_french": fama_french,
-    "pabrai": pabrai,
+    "pabrai": pabrai, "zweig": zweig, "carlisle": acquirers_multiple,
+    "fundsmith": fundsmith, "rule_of_thumb": rule_of_thumb,
 }
 
 
@@ -802,6 +923,144 @@ METHODS: list[dict] = [
         "func": "pabrai",
     },
     {
+        "key": "zweig",
+        "name": "Martin Zweig — GARP growth",
+        "who": "Martin Zweig, Winning on Wall Street",
+        "what": "Strong earnings and sales growth at a P/E that is not too low and not too "
+                "high, with positive price strength and moderate debt.",
+        "status": "Part in this data",
+        "pass": "6 of 6 checks (EPS growth >= 30%, 3-year sales growth >= 15%, P/E band, "
+                "momentum, ADR/REIT exclusion, debt at or below the scan median).",
+        "rules": [
+            ("Earnings growth", "Same-quarter EPS growth positive for four quarters and "
+             "3-year annualized EPS growth of at least 15%; the last quarter's growth should "
+             "also be at least 30% or above the 3-year rate. The scan holds one EPS growth "
+             "number, so 30% or more is the floor used.", "AAII Zweig screen; Winning on Wall Street (1997)"),
+            ("Sales growth", "Annualized sales growth of at least 15% over the last three "
+             "fiscal years.", "AAII Zweig screen"),
+            ("P/E band", "P/E above 5.0 and below 1.5 times the median P/E of the stock "
+             "universe. The scan's own median P/E is the universe here.", "AAII Zweig screen"),
+            ("Relative price strength", "Positive relative strength against the S&P 500 over "
+             "the last 26 weeks. Stand-in: 12-1 price momentum above zero.", "AAII Zweig screen"),
+            ("Exclusions", "No ADR or ADS, and no REIT or closed-end fund. The scan checks "
+             "Is International = No and the Sector/Industry label for REIT.", "AAII Zweig screen"),
+            ("Debt and liquidity", "Debt moderate against industry norms, volume in the top "
+             "75% of the universe and no heavy insider selling. Stand-in: Debt/Equity at or "
+             "below the scan median; volume and insider selling are not checked.", "AAII Zweig screen"),
+        ],
+        "source": "AAII Journal, 'Martin Zweig's Winning Approach to Investing in Long-Term "
+                  "Growth Stocks' (May 2008); Martin Zweig, Winning on Wall Street (1997)",
+        "needs": "four quarters of EPS and sales growth, 3-year EPS growth, 26-week "
+                 "relative strength against the S&P 500, average trading volume and insider selling data",
+        "buy": "Passes all six checks; the P/E ceiling is 1.5 times the scan median P/E times EPS.",
+        "sell": "No fixed price sell rule in the AAII summary; it is a monthly re-ranked list. "
+                "A momentum turn negative fails a check.",
+        "func": "zweig",
+    },
+    {
+        "key": "carlisle",
+        "name": "Tobias Carlisle — Acquirer's Multiple",
+        "who": "Tobias Carlisle, The Acquirer's Multiple",
+        "what": "Buy the whole business cheap: enterprise value against operating earnings, "
+                "with cash-backed earnings, modest debt and no financials.",
+        "status": "Part in this data",
+        "pass": "4 of 4 checks (EV/EBIT under 12, positive FCF yield, Debt/Equity under "
+                "0.50, not a financial company).",
+        "rules": [
+            ("Acquirer's Multiple", "Enterprise value / operating earnings. The scan holds "
+             "EV / EBIT, which is close but uses reported EBIT rather than operating earnings "
+             "built from the income statement.", "The Acquirer's Multiple (2017); acquirersmultiple.com"),
+            ("Cheapness", "Carlisle's site screen used a multiple below 12x in its November "
+             "2026 update; in a 2019 podcast interview he said he likes to buy below 10x.", "acquirersmultiple.com screen update (Nov 2026); DIY Investing podcast (2019)"),
+            ("Cash and debt", "Positive free cash flow yield and debt/equity below 50%, from "
+             "the site's filters. He also asks for solvency and liquid assets, with earnings "
+             "backed by cash.", "acquirersmultiple.com screen update (Nov 2026); The Acquirer's Multiple"),
+            ("Universe", "Financial companies are left out because debt is part of how they "
+             "operate, so enterprise value is not comparable.", "acquirersmultiple.com FAQ"),
+            ("5-year return on assets", "The site includes five-year average return on "
+             "assets above 15%. The scan holds one year of ROE, not five-year ROA, so this "
+             "check is not run.", "acquirersmultiple.com screen update (Nov 2026)"),
+        ],
+        "source": "Tobias Carlisle, The Acquirer's Multiple (2017); acquirersmultiple.com FAQ, "
+                  "formula page and November 2026 screen update; DIY Investing podcast (2019)",
+        "needs": "operating earnings built from the income statement and five-year average "
+                 "return on assets; EV/EBIT is the app's stand-in",
+        "buy": "EV/EBIT below 12x (he prefers below 10x), positive free cash flow yield, "
+               "debt/equity under 0.50, and not a financial company.",
+        "sell": "No fixed sell rule in the book. In the 2019 podcast he said he may sell as "
+                "the multiple moves to 15-20x.",
+        "func": "carlisle",
+    },
+    {
+        "key": "fundsmith",
+        "name": "Terry Smith — Fundsmith quality",
+        "who": "Terry Smith, Fundsmith",
+        "what": "Own high-quality businesses that earn high returns on capital in cash, need "
+                "little debt, and grow at a price that is not too high.",
+        "status": "Part in this data",
+        "pass": "5 of 5 checks (ROE >= 14%, FCF yield >= 3.3%, interest cover >= 10x, "
+                "net debt <= 5x net profit, sector in the screen list).",
+        "rules": [
+            ("Return on capital", "High return on operating capital employed, in cash. The "
+             "Stockopedia Fundsmith screen asks for ROCE above 14%; the scan holds ROE, "
+             "which is the stand-in.", "Fundsmith Owner's Manual; Stockopedia Terry Smith screen"),
+            ("Valuation", "Attractive free cash flow valuation: the Stockopedia screen asks "
+             "for price/free cash flow below 30, which is a free cash flow yield of at least "
+             "3.3%.", "Stockopedia Terry Smith screen; Fundsmith Owner's Manual"),
+            ("Leverage", "No significant leverage: interest cover above 10x and net debt "
+             "below 5 times net profit in the screen. Net debt per share is minus the scan's "
+             "net cash per share; net profit is EPS from P/E times shares.", "Fundsmith Owner's Manual; Stockopedia Terry Smith screen"),
+            ("Sectors", "The Stockopedia screen covers consumer, technology, communication, "
+             "healthcare and industrial companies. Fundsmith also excludes several sectors "
+             "outright (such as tobacco and defence); the scan's sector labels do not map to "
+             "that list exactly.", "Stockopedia Terry Smith screen; Fundsmith fund factsheet"),
+            ("Growth", "Growth from reinvesting cash at high returns. The screen asks for "
+             "five-year free cash flow growth above 0%; the scan holds no five-year cash "
+             "flow history.", "Fundsmith Owner's Manual"),
+            ("Other filters", "Market capitalisation above 500 million pounds and operating "
+             "margin above 15% in the Stockopedia screen; the scan holds neither field.", "Stockopedia Terry Smith screen"),
+        ],
+        "source": "Fundsmith Owner's Manual and fund criteria (fundsmith.co.uk); Stockopedia, "
+                  "'Building a Terry Smith Portfolio with UK Shares' (Dec 2023)",
+        "needs": "return on operating capital employed, operating margin, five-year free cash "
+                 "flow growth and the Fundsmith sector exclusion list; ROE and FCF/EV are the "
+                 "app's stand-ins",
+        "buy": "All five checks: ROE at or above 14%, FCF yield at or above 3.3%, interest "
+               "cover at or above 10x, net debt at or below 5 times net profit, and a sector "
+               "in the screen list.",
+        "sell": "Fundsmith is a long-term buy-and-hold fund and publishes no price sell rule. "
+                "In this app a name leaves the list when a check fails.",
+        "func": "fundsmith",
+    },
+    {
+        "key": "rule_of_thumb",
+        "name": "AAII — Fundamental Rule of Thumb",
+        "who": "AAII Journal (2004), Fundamental Rule of Thumb screen",
+        "what": "Add the earnings yield, the earnings kept in the business against book "
+                "value, and the dividend yield; take the highest scores with modest debt.",
+        "status": "Part in this data",
+        "pass": "Top 50 scores of today's scan among the eligible names (ADR and REIT "
+                "excluded, Debt/Equity at or below the scan median).",
+        "rules": [
+            ("Score", "Earnings yield (EPS / price) + earnings retained to book value "
+             "((EPS - dividends per share) / book per share) + dividend yield. The screen "
+             "takes the highest 50 scores.", "AAII Journal, 'Screening for Value Using the Fundamental Rule of Thumb' (Nov 2004)"),
+            ("Balance sheet", "Total liabilities / total assets below the industry median. "
+             "The scan holds Debt/Equity only, so Debt/Equity at or below the scan median is "
+             "the stand-in.", "AAII Journal (Nov 2004)"),
+            ("Exclusions", "No OTC stocks, ADRs, REITs or closed-end funds. The scan checks "
+             "Is International = No and the Sector/Industry label for REIT; OTC and "
+             "closed-end fund flags are not checked.", "AAII Journal (Nov 2004)"),
+        ],
+        "source": "AAII Journal, 'Screening for Value Using the Fundamental Rule of Thumb' "
+                  "(November 2004)",
+        "needs": "total liabilities and total assets by industry, and closed-end fund and OTC "
+                 "flags; only names with a dividend yield on file are scored",
+        "buy": "Top 50 scores among the names that pass the exclusions and debt check.",
+        "sell": "The AAII article gives no sell rule; it tracks a monthly list.",
+        "func": "rule_of_thumb",
+    },
+    {
         "key": "judgment",
         "name": "Howard Marks, Seth Klarman, Philip Fisher, John Templeton",
         "who": "Four more well-known investors",
@@ -846,6 +1105,18 @@ NOT_IN_DATA = [
      "The quality Z uses ROE and leverage only; earnings variability is not in the scan."),
     ("Marks, Klarman, Fisher, Templeton", "judgment",
      "They publish no numeric screen."),
+    ("Zweig four-quarter EPS and sales growth, 26-week relative strength vs the S&P 500, "
+     "volume rank and insider selling",
+     "quarterly history, index-relative strength, trading volume, insider trades",
+     "The scan holds one EPS growth, one 3-year sales growth and 12-1 momentum."),
+    ("Carlisle five-year average return on assets", "5 years of ROA per company",
+     "The scan holds one year of ROE. EV/EBIT is the app's stand-in for operating earnings."),
+    ("Fundsmith ROCE, operating margin, five-year free cash flow growth and excluded sectors",
+     "ROCE, operating margin, 5-year free cash flow history, exact sector list",
+     "The scan holds ROE, FCF/EV and sector labels only."),
+    ("AAII Rule of Thumb liabilities/assets by industry",
+     "total liabilities, total assets and industry medians",
+     "The scan holds Debt/Equity only; the scan median Debt/Equity is the stand-in."),
 ]
 
 
@@ -900,6 +1171,8 @@ def zones(df: pd.DataFrame, ticker: str, market_pe: float | None = None) -> pd.D
     hi = float(d["hi"].iloc[0]) if pd.notna(d["hi"].iloc[0]) else np.nan
     fv = float(_n(r, "Fair Value").iloc[0]) if pd.notna(_n(r, "Fair Value").iloc[0]) else np.nan
     sb = float(_n(r, "Safe Buy / Stop").iloc[0]) if pd.notna(_n(r, "Safe Buy / Stop").iloc[0]) else np.nan
+    ev_ebit = float(_n(r, "EV / EBIT").iloc[0]) if pd.notna(_n(r, "EV / EBIT").iloc[0]) else np.nan
+    net_cash_ps = float(_n(r, "Net Cash / Sh ($)").iloc[0]) if pd.notna(_n(r, "Net Cash / Sh ($)").iloc[0]) else np.nan
     if market_pe is None:
         pe_scan = _n(df, "P/E").where(lambda s: s > 0)
         market_pe = (float(pe_scan.median())
@@ -941,6 +1214,19 @@ def zones(df: pd.DataFrame, ticker: str, market_pe: float | None = None) -> pd.D
         out.append({"Investor": "Neff", "Buy zone": _fmt_money(0.60 * market_pe * eps),
                     "Sell / trim": "When the P/E gap to the market closes",
                     "Basis": "P/E at or below 60% of the scan median P/E."})
+    if np.isfinite(eps) and np.isfinite(market_pe) and eps > 0 and market_pe > 0:
+        out.append({"Investor": "Zweig",
+                    "Buy zone": f"At or below {_fmt_money(eps * 1.5 * market_pe)} "
+                                f"(P/E 1.5x the scan median); P/E floor 5 = {_fmt_money(eps * 5)}",
+                    "Sell / trim": "No fixed price sell rule in the AAII summary",
+                    "Basis": "AAII Zweig P/E band: more than 5x and less than 1.5x the scan median P/E."})
+    if np.isfinite(ev_ebit) and ev_ebit > 0 and np.isfinite(price) and np.isfinite(net_cash_ps):
+        ebit_ps = (price - net_cash_ps) / ev_ebit
+        out.append({"Investor": "Carlisle (Acquirer's Multiple)",
+                    "Buy zone": f"At or below {_fmt_money(12.0 * ebit_ps + net_cash_ps)} (12x); "
+                                f"below {_fmt_money(10.0 * ebit_ps + net_cash_ps)} at 10x",
+                    "Sell / trim": "No fixed sell rule; the 2019 podcast named 15-20x as a selling range",
+                    "Basis": "EV/EBIT from the row, with its EBIT per share and net cash per share held fixed."})
     out.append({"Investor": "Weiss", "Buy zone": "Not in this data",
                 "Sell / trim": "Not in this data",
                 "Basis": "Needs 7-20 years of dividends and prices per stock."})
@@ -995,7 +1281,9 @@ def write_report(df: pd.DataFrame | None = None) -> Path:
         "",
         "These screens filter today's list. They are not backtests. The project's measured "
         "tests of factor mixes on 2010-2025 data are in `reports/factor_lab.md` and "
-        "`reports/preset_methods.md`.",
+        "`reports/preset_methods.md`; `reports/decisions.md` freezes new searches on that "
+        "panel. New screens are measured only by the forward paper record in "
+        "`reports/investor_forward.md`.",
         "",
         "## What the saved scan passes",
         "",
@@ -1036,6 +1324,19 @@ def write_report(df: pd.DataFrame | None = None) -> Path:
               "(percentile or Z-score). The list is the S&P 500 scan, not the whole market.",
               "- Lynch's PEG uses the scan's one-year EPS growth (last quarter against a year "
               "earlier, clipped at 60%). It is a rough screen, not his long-term growth rate.",
+              "- Zweig and the AAII Rule of Thumb compare a name with today's scan list: the scan "
+              "median P/E and the scan median Debt/Equity are their market or industry stand-ins.",
+              "- Zweig's 30% EPS floor uses the scan's single EPS growth number; the 3-year sales "
+              "growth check uses the scan's own 3Y Revenue Growth % field. Four-quarter persistence, "
+              "volume rank and insider selling are not in the scan.",
+              "- Carlisle's Acquirer's Multiple uses EV/EBIT as the stand-in for operating earnings. "
+              "His 5-year ROA filter is not in the scan.",
+              "- Fundsmith's checks follow the published Stockopedia Terry Smith screen: ROCE above "
+              "14% (ROE stands in), price/FCF below 30 (FCF yield at least 3.3%), interest cover "
+              "above 10x, net debt below 5x net profit, and the screen's sector list. Five-year "
+              "cash flow growth and market cap are not checked.",
+              "- The AAII Rule of Thumb score is in percent: earnings yield + earnings retained "
+              "to book + dividend yield. A name needs a dividend yield on file to score.",
               ""]
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     REPORT.write_text("\n".join(lines), encoding="utf-8")
@@ -1070,6 +1371,10 @@ def _check() -> int:
         "Accruals %": [1.0, 8.0, 2.0],
         "Shareholder Yield %": [4.0, 0.0, 1.0],
         "Net Cash / Sh ($)": [5.0, -10.0, 0.0],
+        "3Y Revenue Growth %": [20.0, 14.0, 16.0],
+        "Is International": ["No", "No", "Yes"],
+        "Sector": ["Technology", "Financial Services", "Consumer Cyclical"],
+        "Industry": ["Software", "Banks", "Retail"],
     }
     df = pd.DataFrame({
         "Ticker": ["AAA", "BBB", "CCC"],
@@ -1164,6 +1469,35 @@ def _check() -> int:
     want("AA Weiss checks", w.loc["AAA", "Checks"], 4)
     want("BB Weiss pass", w.loc["BBB", "Pass"], False)
 
+    zw = zweig(df).set_index("Ticker")
+    want("AA Zweig checks", zw.loc["AAA", "Checks"], 6)
+    want("AA Zweig pass", zw.loc["AAA", "Pass"], True)
+    want("BB Zweig checks", zw.loc["BBB", "Checks"], 1)
+    want("CC Zweig checks", zw.loc["CCC", "Checks"], 3)
+    want("CC Zweig exclusion", zw.loc["CCC", "Not an ADR or a REIT"], False)
+
+    am = acquirers_multiple(df).set_index("Ticker")
+    want("AA Carlisle multiple", am.loc["AAA", "Acquirer's Multiple (EV/EBIT)"], 8.0)
+    want("AA Carlisle checks", am.loc["AAA", "Checks"], 4)
+    want("AA Carlisle pass", am.loc["AAA", "Pass"], True)
+    want("BB Carlisle checks", am.loc["BBB", "Checks"], 0)
+    want("CC Carlisle checks", am.loc["CCC", "Checks"], 2)
+
+    fu = fundsmith(df).set_index("Ticker")
+    want("AA Fundsmith checks", fu.loc["AAA", "Checks"], 5)
+    want("AA Fundsmith pass", fu.loc["AAA", "Pass"], True)
+    want("BB Fundsmith checks", fu.loc["BBB", "Checks"], 1)
+    want("CC Fundsmith net debt", fu.loc["CCC", "Net debt / net profit"], 0.0)
+    want("CC Fundsmith pass", fu.loc["CCC", "Pass"], False)
+
+    rt = rule_of_thumb(df).set_index("Ticker")
+    want("AA Rule of Thumb score", rt.loc["AAA", "Rule of Thumb score"], 20.0)
+    want("BB Rule of Thumb score", rt.loc["BBB", "Rule of Thumb score"], 22.5)
+    want("CC Rule of Thumb retained", rt.loc["CCC", "Earnings retained / book %"], 6.0)
+    want("AA Rule of Thumb pass", rt.loc["AAA", "Pass"], True)
+    want("BB Rule of Thumb pass", rt.loc["BBB", "Pass"], False)
+    want("CC Rule of Thumb pass", rt.loc["CCC", "Pass"], False)
+
     # A missing column must not stop a screen: every name is then unscored.
     blank = pd.DataFrame({"Ticker": ["ZZZ"], "Price": [10.0]})
     for name, func in EVALUATORS.items():
@@ -1177,6 +1511,10 @@ def _check() -> int:
     want("Cramer zone", z.loc["Cramer", "Buy zone"], "$99.00 to $104.50")
     want("Pabrai zone", z.loc["Pabrai (Dhandho)", "Buy zone"], "$60.00")
     want("O'Neil stop", z.loc["O'Neil (CANSLIM)", "Sell / trim"].startswith("Stop $92.50"), True)
+    want("Zweig zone", z.loc["Zweig", "Buy zone"],
+         "At or below $300.00 (P/E 1.5x the scan median); P/E floor 5 = $50.00")
+    want("Carlisle zone", z.loc["Carlisle (Acquirer's Multiple)", "Buy zone"],
+         "At or below $147.50 (12x); below $123.75 at 10x")
 
     sm = summary(df)
     want("summary rows", len(sm), len(METHODS))

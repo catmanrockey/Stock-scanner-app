@@ -332,6 +332,16 @@ def _tavily_request(payload: dict, key: str, timeout: int = 25):
     except requests.RequestException as exc:
         return None, f"Tavily connection error: {exc}"
     if response.status_code != 200:
+        # HTTP 432 and 433: the monthly plan is used up. Mark the month as
+        # exhausted so the app stops sending requests; the month key turns
+        # over on the first of the next month (UTC) and research resumes.
+        if response.status_code in (432, 433):
+            tb = _helper("tavily_budget")
+            if tb is not None:
+                try:
+                    tb.mark_exhausted()
+                except Exception as exc:
+                    _swallow('_tavily_request', exc)
         detail = "Tavily request failed"
         try:
             detail = response.json().get("detail", detail)
@@ -377,9 +387,22 @@ def tavily_research_missing_data(ticker: str, company: str, missing_inputs: str,
     results: list = []
     hidden = 0
     credits = 0
+    tb = _helper("tavily_budget")
     # First try the current-figure sites. If they have no usable page, one more
     # basic search without the domain filter keeps small caps covered.
     for include_domains in (list(TAVILY_FINANCE_DOMAINS), []):
+        # Stop before spending past the monthly cap (950 of 1,000 credits,
+        # keeping a 50-credit reserve). The guard resets on the 1st (UTC).
+        if tb is not None:
+            try:
+                if not tb.can_spend(1):
+                    msg = ("Tavily is paused for this month: " + tb.status_line() +
+                           " No request was sent.")
+                    if results:
+                        break
+                    return {"ok": False, "message": msg, "results": []}
+            except Exception as exc:
+                _swallow('tavily_research_missing_data', exc)
         payload = {"query": query, "topic": "finance", "search_depth": "basic",
                    "max_results": limit * 2 if include_domains else max(limit, 5),
                    "include_answer": False, "include_raw_content": False}
@@ -390,7 +413,13 @@ def tavily_research_missing_data(ticker: str, company: str, missing_inputs: str,
             if results:
                 break
             return {"ok": False, "message": error, "results": []}
-        credits += int((data.get("usage") or {}).get("credits") or 0)
+        got = int((data.get("usage") or {}).get("credits") or 0)
+        credits += got
+        if got > 0 and tb is not None:
+            try:
+                tb.record(got)
+            except Exception as exc:
+                _swallow('tavily_research_missing_data', exc)
         for item in data.get("results", []):
             entry = {
                 "title": str(item.get("title") or "Untitled source")[:240],
@@ -2881,10 +2910,16 @@ def _wide_import_done(got: dict, screener, seq: int) -> None:
             st.error(f"The screen was not rebuilt: {type(exc).__name__}: {exc}")
 
 
-def render_wide_screen() -> None:
-    """Screen every name the free data covers, then audit the best few in full."""
-    with st.container(border=True):
-        st.subheader("🧮 Wide Screen (every name the free data covers)")
+def render_wide_screen(bare: bool = False) -> None:
+    """Screen every name the free data covers, then audit the best few in full.
+
+    bare=True draws it inside a tab of the combined market section (no second
+    border and no second heading). The default keeps the old standalone look.
+    """
+    box = st.container(border=False) if bare else st.container(border=True)
+    with box:
+        if not bare:
+            st.subheader("🧮 Wide Screen (every name the free data covers)")
         frame = wide_screen_frame()
         if frame is None or frame.empty:
             st.caption("No wide screen file yet. Build it once with "
@@ -3091,8 +3126,12 @@ def whole_market_leaders(top_n: int = 100) -> dict:
     Each test is ranked inside the whole saved scan, never against a fixed
     cut-off. A test or method with no numbers returns an empty list and the
     reason, so the page says so instead of showing a blank table as a win.
+    Also returns the names that passed 2 or more score tests, and the names
+    that appear in 2 or more of the top-N leader-test and method lists.
     """
-    out: dict = {"tests": [], "leaders": [], "methods": []}
+    out: dict = {"tests": [], "leaders": [], "methods": [],
+                 "multi": {"rows": pd.DataFrame(), "count": 0},
+                 "overlap": {"rows": pd.DataFrame(), "count": 0}}
     frame = whole_market_scan_frame()
     if frame is None:
         return out
@@ -3109,12 +3148,71 @@ def whole_market_leaders(top_n: int = 100) -> dict:
         out["tests"].append({"name": name, "rows": rows,
                              "passed": int((pts >= 1).sum()),
                              "scored": int(pts.notna().sum())})
+
+    # Names that passed 2 or more of the 16 score tests (1 part, 2 full).
+    test_cols = [f"Test: {t}" for t in TEST_NAMES if f"Test: {t}" in frame.columns]
+    if test_cols:
+        try:
+            pts_all = frame[test_cols].apply(pd.to_numeric, errors="coerce")
+            passed_mask = pts_all.ge(1)
+            n_pass = passed_mask.sum(axis=1)
+            scored_n = pts_all.notna().sum(axis=1)
+            keep = n_pass >= 2
+            if keep.any():
+                rows = frame.loc[keep].copy()
+                rows["_passed"] = n_pass[keep].astype(int)
+                rows["_scored"] = scored_n[keep].astype(int)
+                rows["_which"] = [
+                    ", ".join(t for t in TEST_NAMES
+                              if f"Test: {t}" in passed_mask.columns
+                              and bool(passed_mask.at[i, f"Test: {t}"]))
+                    for i in rows.index
+                ]
+                rows["_score"] = pd.to_numeric(rows.get("Composite Score"), errors="coerce")
+                rows = rows.sort_values(["_passed", "_score"], ascending=[False, False],
+                                        na_position="last").reset_index(drop=True)
+
+                def _c(name, default=np.nan):
+                    if name in rows.columns:
+                        return rows[name]
+                    return pd.Series([default] * len(rows))
+
+                full = pd.DataFrame({
+                    "Ticker": _c("Ticker", ""),
+                    "Tests passed (of 16)": rows["_passed"],
+                    "Which tests": rows["_which"],
+                    "Tests scored (of 16)": rows["_scored"],
+                    "Composite Score": rows["_score"],
+                    "Price": _c("Price"),
+                    "Safe Buy / Stop": _c("Safe Buy / Stop"),
+                    "Status": _c("Status", ""),
+                    "Test Record": _c("Test Record", ""),
+                    "Sector": _c("Sector", ""),
+                    "Company": _c("Company", ""),
+                })
+                out["multi"] = {"rows": full.head(n).reset_index(drop=True),
+                                "count": int(keep.sum())}
+        except Exception as exc:
+            _swallow("whole_market_leaders", exc)
+
     try:
         per_test, _board, _counts = leader_tables(frame, top_n=n)
     except Exception as exc:
         _swallow("whole_market_leaders", exc)
         per_test = []
+    # Put the saved safe-buy price beside each leader-table name when it is missing.
+    if "Safe Buy / Stop" in frame.columns:
+        buy_by = frame.drop_duplicates("Ticker").set_index("Ticker")["Safe Buy / Stop"]
+        for block in per_test:
+            rows = block.get("rows")
+            if rows is None or rows.empty or "Ticker" not in rows.columns:
+                continue
+            if "Safe Buy / Stop" not in rows.columns:
+                rows = rows.copy()
+                rows["Safe Buy / Stop"] = rows["Ticker"].map(buy_by)
+                block["rows"] = rows
     out["leaders"] = per_test
+
     im = _helper("investor_methods")
     if im is not None:
         for m in im.METHODS:
@@ -3149,13 +3247,70 @@ def whole_market_leaders(top_n: int = 100) -> dict:
             show = t.drop(columns=[c for c in ("Scored",) if c in t.columns])
             out["methods"].append({"name": m["name"], "rows": show.head(n),
                                    "scored": scored, "pass": passed, "note": ""})
+
+    # Names that appear in the top-N lists of 2 or more leader tests or methods.
+    try:
+        lists_by_ticker: dict[str, list[str]] = {}
+        for block in out["leaders"]:
+            rows = block.get("rows")
+            if rows is None or rows.empty or "Ticker" not in rows.columns:
+                continue
+            label = f"🏅 {block['name']}"
+            for t in rows["Ticker"].dropna().astype(str):
+                bucket = lists_by_ticker.setdefault(t, [])
+                if label not in bucket:
+                    bucket.append(label)
+        for block in out["methods"]:
+            rows = block.get("rows")
+            if rows is None or rows.empty or "Ticker" not in rows.columns:
+                continue
+            label = f"📚 {block['name']}"
+            for t in rows["Ticker"].dropna().astype(str):
+                bucket = lists_by_ticker.setdefault(t, [])
+                if label not in bucket:
+                    bucket.append(label)
+        picked = {t: names for t, names in lists_by_ticker.items() if len(names) >= 2}
+        if picked:
+            base = frame.drop_duplicates("Ticker").set_index("Ticker")
+            rows = []
+            for t, names in picked.items():
+                if t not in base.index:
+                    continue
+                r = base.loc[t]
+                if isinstance(r, pd.DataFrame):
+                    r = r.iloc[0]
+                shown = ", ".join(names[:6]) + (" …" if len(names) > 6 else "")
+                rows.append({
+                    "Ticker": t,
+                    "Company": r.get("Company", ""),
+                    "Lists": len(names),
+                    "Which lists": shown,
+                    "Price": r.get("Price", np.nan),
+                    "Composite Score": pd.to_numeric(
+                        pd.Series([r.get("Composite Score", np.nan)]), errors="coerce").iloc[0],
+                    "Status": r.get("Status", ""),
+                })
+            if rows:
+                overlap = pd.DataFrame(rows)
+                overlap = overlap.sort_values(["Lists", "Composite Score"],
+                                              ascending=[False, False], na_position="last")
+                out["overlap"] = {"rows": overlap.head(n).reset_index(drop=True),
+                                  "count": int(len(picked))}
+    except Exception as exc:
+        _swallow("whole_market_leaders", exc)
     return out
 
 
-def render_whole_market_scan() -> None:
-    """The deep 16-test scan over every name in the wide list, from its saved file."""
-    with st.container(border=True):
-        st.subheader("🌐 Whole Market Deep Scan (every name in the wide list, same 16 tests)")
+def render_whole_market_scan(bare: bool = False) -> None:
+    """The deep 16-test scan over every name in the wide list, from its saved file.
+
+    bare=True draws it inside a tab of the combined market section (no second
+    border and no second heading). The default keeps the old standalone look.
+    """
+    box = st.container(border=False) if bare else st.container(border=True)
+    with box:
+        if not bare:
+            st.subheader("🌐 Whole Market Deep Scan (every name in the wide list, same 16 tests)")
         scan = whole_market_scan_frame()
         # Only read the saved status when its file is there: a cached copy must not
         # speak for a scan file that is gone.
@@ -3203,17 +3358,61 @@ def render_whole_market_scan() -> None:
         if missing > 0:
             st.caption(f"{missing:,} names in the wide list have no saved audit yet. The next "
                        "run fills them. A failed name is never given a score.")
+        st.caption("For a fresh audit of one name — live price, fair value, filed numbers, "
+                   "investor buy and sell zones, and headlines — paste its symbol into the "
+                   "**🔍 Instant Single-Stock 16-Test Lookup** above.")
         top_n = int(st.number_input("Names in each list (minimum 3)", min_value=3, max_value=100,
                                     value=25, step=1, key="wm_top_n"))
-        page = whole_market_leaders(100)
-        wm_tabs = st.tabs([f"🧪 {len(TEST_NAMES)} score tests",
+        page = whole_market_leaders(top_n)
+        wm_tabs = st.tabs(["⭐ Multi-test winners",
+                           f"🧪 {len(TEST_NAMES)} score tests",
                            f"🏅 {len(LEADER_TESTS)} leader tests",
                            f"📚 {len(page['methods'])} investor methods"])
         with wm_tabs[0]:
+            st.caption("Names that passed at least 2 of the 16 score tests. A test counts as "
+                       "passed when the audit gave it part or full points (1 or 2). Sorted by "
+                       "tests passed, then by composite score.")
+            multi = page.get("multi") or {}
+            mrows = multi.get("rows")
+            mcount = int(multi.get("count", 0) or 0)
+            if mrows is None or mrows.empty:
+                st.caption("No name in the saved scan passed 2 or more tests yet.")
+            else:
+                cols = [c for c in ("Ticker", "Tests passed (of 16)", "Which tests",
+                                    "Tests scored (of 16)", "Composite Score", "Price",
+                                    "Safe Buy / Stop", "Status", "Test Record",
+                                    "Sector", "Company") if c in mrows.columns]
+                st.dataframe(mrows.head(top_n)[cols], width="stretch", hide_index=True,
+                             column_config={
+                                 "Composite Score": st.column_config.NumberColumn(format="%.1f"),
+                                 "Price": st.column_config.NumberColumn(format="$%.2f"),
+                                 "Safe Buy / Stop": st.column_config.NumberColumn(format="$%.2f")})
+                st.caption(f"{mcount:,} names passed 2 or more of the 16 score tests. "
+                           f"Showing the first {min(top_n, len(mrows))}.")
+            st.markdown("#### Names in more than one top list")
+            st.caption("Counts the top lists of the leader tests and the numeric investor "
+                       "methods at the list size above. It counts list appearances; it is not "
+                       "a separate score.")
+            overlap = page.get("overlap") or {}
+            orows = overlap.get("rows")
+            ocount = int(overlap.get("count", 0) or 0)
+            if orows is None or orows.empty:
+                st.caption("No name is in 2 or more top lists at this list size.")
+            else:
+                ocols = [c for c in ("Ticker", "Company", "Lists", "Which lists", "Price",
+                                     "Composite Score", "Status") if c in orows.columns]
+                st.dataframe(orows.head(top_n)[ocols], width="stretch", hide_index=True,
+                             column_config={
+                                 "Price": st.column_config.NumberColumn(format="$%.2f"),
+                                 "Composite Score": st.column_config.NumberColumn(format="%.1f")})
+                st.caption(f"{ocount:,} names appear in 2 or more top lists. Showing the first "
+                           f"{min(top_n, len(orows))}. '…' after the list names means more "
+                           "lists than fit.")
+        with wm_tabs[1]:
             st.caption("Each of the 16 tests ranked inside this whole-market scan. Only names "
                        "that earned part or all of the test are listed; the count in each title "
-                       "is how many names passed it. Each list shows at least 3 names where that "
-                       "many passed.")
+                       "is how many names passed it. `Test Record` is the full 16-test line from "
+                       "the audit.")
             for block in page["tests"]:
                 rows = block["rows"]
                 n_show = min(top_n, len(rows))
@@ -3222,13 +3421,18 @@ def render_whole_market_scan() -> None:
                     if rows.empty:
                         st.caption("No name passed this test in the saved whole-market scan.")
                     else:
-                        cols = [c for c in ("Test Rank", "Ticker", "Price", "Composite Score",
-                                            "Test Rating", "Status", "Industry", "Company")
+                        cols = [c for c in ("Test Rank", "Ticker", "Company", "Price",
+                                            "Composite Score", "Test Rating", "Status",
+                                            "Safe Buy / Stop", "Next Earnings", "Test Record")
                                 if c in rows.columns]
-                        st.dataframe(rows.head(top_n)[cols], width="stretch", hide_index=True)
+                        st.dataframe(rows.head(top_n)[cols], width="stretch", hide_index=True,
+                                     column_config={
+                                         "Composite Score": st.column_config.NumberColumn(format="%.1f"),
+                                         "Price": st.column_config.NumberColumn(format="$%.2f"),
+                                         "Safe Buy / Stop": st.column_config.NumberColumn(format="$%.2f")})
                         st.caption(f"{block['passed']:,} names passed at least part of this test; "
                                    f"{block['scored']:,} names had the numbers needed to score it.")
-        with wm_tabs[1]:
+        with wm_tabs[2]:
             st.caption("The tests from the 🏅 Test Leaders tab, each ranked inside this "
                        "whole-market scan. The proof line is the measured result from our two "
                        "test lists; it does not change with today's names.")
@@ -3241,10 +3445,12 @@ def render_whole_market_scan() -> None:
                     if block.get("proof"):
                         st.caption(f"**How we tested it:** {block['proof']}")
                     if rows is not None and not rows.empty:
+                        cfg = {"Price": st.column_config.NumberColumn(format="$%.2f"),
+                               "Score": st.column_config.NumberColumn(format="%.0f")}
+                        if "Safe Buy / Stop" in rows.columns:
+                            cfg["Safe Buy / Stop"] = st.column_config.NumberColumn(format="$%.2f")
                         st.dataframe(rows.head(top_n), width="stretch", hide_index=True,
-                                     column_config={
-                                         "Price": st.column_config.NumberColumn(format="$%.2f"),
-                                         "Score": st.column_config.NumberColumn(format="%.0f")})
+                                     column_config=cfg)
                     else:
                         st.caption("Not enough names in the saved scan hold the numbers this "
                                    "test needs.")
@@ -3253,7 +3459,7 @@ def render_whole_market_scan() -> None:
                 hidden = [spec["name"] for spec in LEADER_TESTS if spec["name"] not in shown]
                 st.caption("Not shown from this scan: " + ", ".join(hidden) +
                            ". Each needs at least 8 names with its numbers.")
-        with wm_tabs[2]:
+        with wm_tabs[3]:
             st.caption("The investor methods run on the whole-market scan. The list is the "
                        "method's own order. Pass means every check the method can test passed; "
                        "a missing number fails its check and is never filled in.")
@@ -3273,7 +3479,24 @@ def render_whole_market_scan() -> None:
                         st.dataframe(rows.head(top_n), width="stretch", hide_index=True)
 
 
-# ==============================================================================
+def render_market_section() -> None:
+    """One container, two tabs: the whole-market deep scan and the wide table."""
+    with st.container(border=True):
+        st.subheader("🌐 Whole Market Scan")
+        wide_now = wide_screen_frame()
+        n_names = int(len(wide_now)) if wide_now is not None else 0
+        scope = (f"every ticker in the free-data wide list ({n_names:,} names)"
+                 if n_names else "every ticker in the free-data wide list")
+        st.caption(f"This is the main search. It covers {scope}, not only the S&P 500 index "
+                   "list. The 16 tests and the investor rules are the same as the index scan. "
+                   "A blank cell is missing free data, not a zero. Scores rank today's free-data "
+                   "list; the tested evidence comes from the S&P 500 and mid-cap test lists.")
+        mkt_tab_whole, mkt_tab_wide = st.tabs(["🌐 Whole Market Deep Scan (tests & methods)",
+                                                "🧮 Wide Screen (prices & ratios)"])
+        with mkt_tab_whole:
+            render_whole_market_scan(bare=True)
+        with mkt_tab_wide:
+            render_wide_screen(bare=True)# ==============================================================================
 # 5. NOTIFICATION ENGINE (NTFY PUSH + GMAIL EMAIL + EXCEL ATTACHMENT)
 # ==============================================================================
 def dispatch_alerts(
@@ -6882,6 +7105,12 @@ with st.container(border=True):
                 with st.expander("Tavily missing-data research results", expanded=True):
                     render_tavily_estimate(tavily_estimate_score(res, tavily_result))
                     render_tavily_research(tavily_result)
+                tb = _helper("tavily_budget")
+                if tb is not None:
+                    try:
+                        st.caption("Tavily monthly budget: " + tb.status_line())
+                    except Exception as exc:
+                        _swallow('render_ticker_lookup', exc)
             else:
                 st.caption("Tavily auto-research is not configured. Add TAVILY_API_KEY to Streamlit Cloud Secrets to enable it.")
 
@@ -6908,8 +7137,7 @@ with st.container(border=True):
                         st.caption(f"Read at {feed['fetched']} UTC. The answer is cached for 24 "
                                    "hours, so a page refresh asks the feed again only once a day.")
 
-render_wide_screen()
-render_whole_market_scan()
+render_market_section()
 
 with st.expander("📖 What the Words Mean (Glossary)", expanded=False):
     st.caption("Plain meanings for the labels this app uses. The same word is used the "

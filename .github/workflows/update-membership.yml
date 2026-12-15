@@ -1,15 +1,15 @@
 name: Update S&P 500 list
 
-# Runs every Sunday at 08:00 UTC. Adds new S&P 500 members, closes the rows of
+# Runs every Sunday at 09:00 UTC. Adds new S&P 500 members, closes the rows of
 # companies that left, and fills in the SEC CIK. The script writes nothing when
 # the web page looks wrong, so a bad page cannot wipe the history.
 
 on:
-  # OFF 2026-12-13, with the weekday scans: every one of these jobs spends a
-  # free data-source limit, and the user asked to keep the limits until the
-  # data work is done. Uncomment the two lines below to turn it back on.
-  # schedule:
-  #    - cron: "0 8 * * 0"
+  # ON 2026-12-15 again: one Wikipedia page read a week. It needs no key and
+  # spends no paid quota. Sunday 09:00 UTC sits after the weekend jobs and
+  # before Monday's scan. See reports/update_plan.md.
+  schedule:
+    - cron: "0 9 * * 0"
   workflow_dispatch:
 
 permissions:

@@ -1,0 +1,71 @@
+name: Refresh wide screen prices
+
+# The wide screen and the whole-market scan read two saved files:
+#   data/wide_prices_summary.csv  last close, date, 12-1 momentum, 52-week range,
+#                                 200-day line and yearly volatility a ticker
+#   data/wide_screen.csv          yearly SEC facts from the frames endpoint
+# This job refreshes both once a month, on the first Friday at 23:00 UTC, the
+# night before the first-Saturday whole-market deep scan. The prices come from
+# the free Yahoo spark endpoint (20 tickers a request, no key), the same source
+# the weekly refresh of the names you use uses. No Tiingo or Twelve Data call is
+# made.
+#
+# Limits: the spark endpoint has no published quota; 331 requests once a month
+# is small. The SEC frames endpoint answers to the same 10 requests/second
+# fair-access rule as the other SEC jobs; the build sleeps 0.15 s between calls.
+
+on:
+  schedule:
+    - cron: "0 23 1-7 * 5"    # first Friday, 23:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: repo-write
+  cancel-in-progress: false
+
+jobs:
+  refresh-wide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install --quiet pandas numpy requests pyarrow
+
+      - name: Fetch saved prices for every ticker in the wide list
+        run: python tools/prices_online.py --build
+
+      - name: Rebuild the wide screen from the new prices and SEC facts
+        run: python tools/wide_screen.py --build
+
+      - name: Save the saved prices, the wide screen and the reports
+        run: |
+          git config user.name "data bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in data/wide_prices_summary.csv data/wide_screen.csv \
+                   reports/wide_screen.md reports/prices_online.md; do
+            [ -e "$f" ] && git add "$f"
+          done
+          if git diff --staged --quiet; then
+            echo "No wide screen change."
+            exit 0
+          fi
+          git commit -m "Refresh the wide screen prices and SEC facts"
+          for i in 1 2 3; do
+            if git pull --rebase --quiet --autostash origin main && git push; then
+              exit 0
+            fi
+            echo "push attempt $i failed; retrying"
+            sleep 5
+          done
+          echo "::error::could not push the wide screen update after three tries"
+          exit 1

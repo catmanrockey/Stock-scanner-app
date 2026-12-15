@@ -8,11 +8,13 @@ name: Update Nasdaq prices
 # and late corrections. A run stops itself after three refusals from the site.
 
 on:
-  # OFF 2026-12-13, with the weekday scans: every one of these jobs spends a
-  # free data-source limit, and the user asked to keep the limits until the
-  # data work is done. Uncomment the two lines below to turn it back on.
-  # schedule:
-  #    - cron: "20 6 1 * *"
+  # ON 2026-12-15 again: the Nasdaq page needs no key. The script waits one
+  # second between calls and stops after three refusals. It refreshes the saved
+  # files once a month on the first Wednesday at 02:00 UTC (done before the
+  # nightly data check at 03:15), because history changes only with splits or
+  # late corrections. See reports/update_plan.md.
+  schedule:
+    - cron: "0 2 1-7 * 3"
   workflow_dispatch:
 
 permissions:
@@ -37,8 +39,8 @@ jobs:
       - name: Install
         run: pip install --quiet pandas requests
 
-      - name: Fetch the live members that are missing
-        run: python tools/fetch_nasdaq.py
+      - name: Refresh the saved Nasdaq files (missing names are added first)
+        run: python tools/fetch_nasdaq.py refresh
 
       - name: Save the price files
         if: always()
