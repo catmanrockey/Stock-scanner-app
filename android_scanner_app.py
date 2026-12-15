@@ -6174,6 +6174,36 @@ def render_position_sizing(item_data):
         st.caption(f"Expected return is your input. Risk-free rate prefills from the saved 10Y "
                    f"Treasury yield when known. Volatility prefills from {vol_source} when available.")
 
+HOLDING_ACCOUNTS = {"taxable": "taxable", "brokerage": "taxable", "ira": "ira",
+                    "roth": "roth", "roth-ira": "roth"}
+HOLDING_STRATEGIES = {"quality_value": "quality_value", "quality-value": "quality_value",
+                      "core": "quality_value", "value": "quality_value",
+                      "swing": "swing", "tactical": "swing", "pair": "pair",
+                      "pairs": "pair"}
+
+
+def _clean_holding_tax_fields(raw: dict) -> dict:
+    """Optional account, strategy and buy date for the tax-rule columns."""
+    out: dict = {}
+    if not isinstance(raw, dict):
+        return out
+    acc = str(raw.get("account") or raw.get("account_type") or "").strip().lower()
+    if acc in HOLDING_ACCOUNTS:
+        out["account"] = HOLDING_ACCOUNTS[acc]
+    strat = (str(raw.get("strategy") or "").strip().lower()
+             .replace(" ", "_").replace("-", "_"))
+    if strat in HOLDING_STRATEGIES:
+        out["strategy"] = HOLDING_STRATEGIES[strat]
+    bd = str(raw.get("buy_date") or raw.get("purchase_date") or "").strip()[:10]
+    if bd:
+        try:
+            datetime.date.fromisoformat(bd)
+            out["buy_date"] = bd
+        except ValueError:
+            pass
+    return out
+
+
 def parse_holdings_text(text: str) -> tuple[list[dict], list[str]]:
     """Read lines of 'TICKER shares average cost', or a JSON backup. Returns rows and bad lines."""
     raw = str(text or "")
@@ -6197,7 +6227,19 @@ def parse_holdings_text(text: str) -> tuple[list[dict], list[str]]:
         if not ticker or not ticker.replace("-", "").isalnum() or shares <= 0:
             bad.append(line.strip())
             continue
-        rows.append({"ticker": ticker, "shares": shares, "avg_cost": cost})
+        extras: dict = {}
+        for tok in parts[3:]:
+            if "=" in tok:
+                k, v = tok.split("=", 1)
+                extras[k.strip().lower()] = v.strip()
+            elif tok.strip().lower() in HOLDING_ACCOUNTS:
+                extras["account"] = tok.strip().lower()
+            elif tok.strip().lower() in HOLDING_STRATEGIES:
+                extras["strategy"] = tok.strip().lower()
+            else:
+                extras.setdefault("buy_date", tok.strip())
+        rows.append({"ticker": ticker, "shares": shares, "avg_cost": cost,
+                     **_clean_holding_tax_fields(extras)})
     return rows, bad
 
 
@@ -6223,7 +6265,8 @@ def parse_holdings_json(raw: str) -> list[dict]:
         if not np.isfinite(shares) or not np.isfinite(cost) or shares < 0:
             continue
         clean.append({"ticker": str(h["ticker"]).upper().replace(".", "-"),
-                      "shares": shares, "avg_cost": cost})
+                      "shares": shares, "avg_cost": cost,
+                      **_clean_holding_tax_fields(h)})
     return clean
 
 
@@ -6390,8 +6433,11 @@ def cash_cushion_pct(macro: dict) -> float:
     return float(np.clip(base + add, 0.0, 40.0))
 
 
-def evaluate_user_holdings_list(holdings: list[dict], cik_map: dict, macro: dict) -> tuple[pd.DataFrame, list[dict]]:
+def evaluate_user_holdings_list(holdings: list[dict], cik_map: dict, macro: dict,
+                               sales: list[dict] | None = None) -> tuple[pd.DataFrame, list[dict]]:
     cash_pct = cash_cushion_pct(macro)
+    tax = _helper("tax_rules")
+    today_iso = datetime.date.today().isoformat()
     rows = []
     sell_alerts = []
     for h in holdings:
@@ -6437,8 +6483,39 @@ def evaluate_user_holdings_list(holdings: list[dict], cik_map: dict, macro: dict
             "Weight %": np.nan,
             "Action": f"SELL: {action}" if is_sell else action,
             "Reason": reason,
+            "Account check": "Not set",
+            "Holding days": np.nan,
+            "366-day hold": "Not set",
+            "Wash-sale block": "Not checked",
             "_cash_pct": cash_pct,
         })
+        if tax is not None:
+            acct = str(h.get("account") or "").strip().lower()
+            strat = str(h.get("strategy") or "").strip().lower()
+            buy_date = str(h.get("buy_date") or "").strip()[:10]
+            if acct and strat:
+                routed = tax.route_account(strat, acct)
+                if routed.get("ok"):
+                    rows[-1]["Account check"] = (
+                        "Fits" if routed.get("match")
+                        else f"Move to {routed.get('recommended_account', 'other account')}")
+                else:
+                    rows[-1]["Account check"] = "Unknown"
+            if buy_date:
+                wh = tax.winner_hold_ok(buy_date, today_iso)
+                if wh.get("ok"):
+                    rows[-1]["Holding days"] = int(wh.get("days", 0))
+                    rows[-1]["366-day hold"] = "Yes" if wh.get("meets_366_day_rule") else "No"
+                else:
+                    rows[-1]["366-day hold"] = "Bad date"
+                if sales:
+                    wb = tax.wash_sale_blocked(sales, sym, buy_date)
+                    if wb.get("ok"):
+                        rows[-1]["Wash-sale block"] = (
+                            f"Blocked (day {wb.get('days_since_loss_sale')})"
+                            if wb.get("blocked") else "Clear")
+                    else:
+                        rows[-1]["Wash-sale block"] = "Unknown"
     frame = pd.DataFrame(rows)
     if not frame.empty:
         cost_s = pd.to_numeric(frame["Cost ($)"], errors="coerce")
@@ -7818,8 +7895,9 @@ with st.expander("💼 My Real Holdings & Sell-Alert Monitor", expanded=False):
                    "secret in Streamlit Cloud. To restore, paste the JSON into the box below.")
     st.markdown("**Fastest way: paste one line for each holding, then press Save.**")
     st.caption("Write the ticker, the number of shares, and your average cost. "
-               "Example: `PGR 25 180.50`. Commas are fine too. The box also reads a "
-               "JSON backup from the download button above.")
+               "Example: `PGR 25 180.50`. Optional tax fields go after the cost: "
+               "`account=IRA strategy=swing buy_date=2025-01-15`. Commas are fine too. "
+               "The box also reads a JSON backup from the download button above.")
     h_paste = st.text_area("Your holdings, one per line", value="", height=130,
                            placeholder="PGR 25 180.50\nMSFT 10 380\nJPM 40 210.25",
                            key="h_paste_inp")
@@ -7857,15 +7935,48 @@ with st.expander("💼 My Real Holdings & Sell-Alert Monitor", expanded=False):
         h_cost = st.number_input("Avg Cost ($)", min_value=0.0, value=0.0, step=1.0, key="h_cost_inp")
     with hc4:
         if st.button("Add Holding") and h_sym.strip() and h_sh > 0:
-            st.session_state["my_holdings"].append({"ticker": h_sym.strip().upper().replace(".", "-"),
-                                                  "shares": float(h_sh),
-                                                  "avg_cost": float(h_cost)})
+            new_h = {"ticker": h_sym.strip().upper().replace(".", "-"),
+                     "shares": float(h_sh), "avg_cost": float(h_cost)}
+            new_h.update(_clean_holding_tax_fields({
+                "account": st.session_state.get("h_acct_inp", ""),
+                "strategy": st.session_state.get("h_strat_inp", ""),
+                "buy_date": st.session_state.get("h_buy_inp", ""),
+            }))
+            st.session_state["my_holdings"].append(new_h)
             st.session_state["h_flash"] = save_holdings(st.session_state["my_holdings"])
             st.rerun()
+    hc5, hc6, hc7 = st.columns([1, 1, 1.4])
+    with hc5:
+        st.selectbox("Account type (optional)", ["Not set", "taxable", "IRA", "Roth"],
+                     key="h_acct_inp")
+    with hc6:
+        st.selectbox("Strategy (optional)", ["Not set", "quality_value", "swing", "pair"],
+                     key="h_strat_inp")
+    with hc7:
+        st.text_input("Buy date, YYYY-MM-DD (optional)", key="h_buy_inp", placeholder="2025-01-15")
+    st.markdown("**Tax checks (optional, session only).**")
+    st.caption("The account column checks the note rule: swing and pair in IRA/Roth, "
+               "Quality-Value in a taxable account. The 366-day column counts from your "
+               "buy date. Paste a JSON list of loss sales to check the 31-day wash-sale "
+               "block. This is a rule check, not tax advice.")
+    h_sales_txt = st.text_area(
+        "Sale history JSON (optional)", value="", height=80, key="h_sales_inp",
+        placeholder='[{"ticker": "AAPL", "sale_date": "2025-12-01", "loss": true}]')
     if st.session_state["my_holdings"]:
         if st.button("🚨 Audit Holdings & Email Sell Alerts Now"):
             cik_map_h = load_sec_cik_map()
-            h_df, h_sells = evaluate_user_holdings_list(st.session_state["my_holdings"], cik_map_h, macro)
+            sales_rows: list[dict] = []
+            if h_sales_txt.strip():
+                try:
+                    parsed_sales = json.loads(h_sales_txt)
+                    if isinstance(parsed_sales, list):
+                        sales_rows = [r for r in parsed_sales if isinstance(r, dict)]
+                    else:
+                        st.warning("Sale history must be a JSON list.")
+                except Exception:
+                    st.warning("Sale history could not be read as JSON.")
+            h_df, h_sells = evaluate_user_holdings_list(
+                st.session_state["my_holdings"], cik_map_h, macro, sales=sales_rows)
             if not h_df.empty:
                 st.caption(f"Recommended Macro T-Bill Cash Cushion: **{h_df['_cash_pct'].iloc[0]}%**")
                 st.dataframe(h_df.drop(columns=["_cash_pct"]), width="stretch", hide_index=True)

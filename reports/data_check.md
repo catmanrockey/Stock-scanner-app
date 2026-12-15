@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-15 18:01. 74 pass, 3 warn, 0 fail.
+Run 2026-12-15 18:36. 77 pass, 3 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -76,8 +76,11 @@ Run 2026-12-15 18:01. 74 pass, 3 warn, 0 fail.
 | math | PASS | garch: garch: all hand-worked and simulated cases pass |
 | math | PASS | system metrics: system_metrics: all hand-worked cases pass |
 | math | PASS | tax rules: tax_rules: all hand-worked cases pass |
-| math | PASS | framework check: framework_check: 54 items; Have 6, Partial 46, Missing 1, Blocked 1 |
-| page | PASS | cold page and a saved scan both draw; 983 draws, 19 tabs |
+| math | PASS | wisesheets pit: wisesheets_pit: all offline cases pass |
+| math | PASS | eodhd probe: eodhd_probe: all offline cases pass |
+| math | PASS | portfolio rebalance: portfolio_rebalance: all hand-worked cases pass |
+| math | PASS | framework check: framework_check: 54 items; Have 8, Partial 45, Missing 0, Blocked 1 |
+| page | PASS | cold page and a saved scan both draw; 987 draws, 19 tabs |
 | segments | PASS | 13 rules hold on a document built to trap them (double tag, subtotal, bookkeeping member, country code) |
 | figures | PASS | 40 headline numbers match their sources, from 11 files |
 | figures doc | PASS | 40 keys in both the JSON and figures.md |

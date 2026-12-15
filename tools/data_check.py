@@ -773,6 +773,9 @@ def check_math() -> None:
                         ("garch", ["tools/garch.py", "--check"]),
                         ("system metrics", ["tools/system_metrics.py", "--check"]),
                         ("tax rules", ["tools/tax_rules.py", "--check"]),
+                        ("wisesheets pit", ["tools/wisesheets_pit.py", "--check"]),
+                        ("eodhd probe", ["tools/eodhd_probe.py", "--check"]),
+                        ("portfolio rebalance", ["tools/portfolio_rebalance.py", "--check"]),
                         ("framework check", ["tools/framework_check.py", "--check"])):
         try:
             run = subprocess.run([sys.executable] + args, cwd=ROOT, capture_output=True,

@@ -33,46 +33,42 @@ Limit: it is a free third-party API with a daily cap. It is not wired into any
 score or panel. It must pass a bigger coverage and restatement test before it
 can be used to lift the freeze.
 
-## 2. Wisesheets API — free plan, email sign-up, no card
+## 2. Wisesheets API — saved, works on the free plan (live 2026-12-15)
 
-The API docs list a free plan at $0 with 5,000 requests a month, 5 years of
-history, 200 requests a minute and an individual licence. No card is listed.
+`WISESHEETS_API_KEY` is saved and works. The live `/v1/me/` check shows the
+free plan: 5,000 requests a month, 200 a minute, 5 years of history, no card.
+No sign-up step is needed now.
 
-1. Open <https://wisesheets.io/api/signup> on your phone or computer.
-2. Sign up with your email and a password. Use the free plan; do not enter card
-   details.
-3. Confirm your email if a message arrives. Look in spam if it is missing.
-4. Sign in and open your API key or profile page. Copy the key.
-5. In Freebuff, open **Settings → Project settings → Secrets** and add:
-   - Name: `WISESHEETS_API_KEY`
-   - Value: the key you copied
-6. Tell me the secret is saved. I test one request to `/v1/me/` and one to
-   `/v1/statements/AAPL`, then stop. I never print the key.
-
+- Tool: `.venv/bin/python tools/wisesheets_pit.py --status`
+- Report: `reports/wisesheets_probe.md`
+- Raw as-reported facts: `.venv/bin/python tools/wisesheets_pit.py --probe AAPL --metrics revenue,net_income --period 2024..2025`
+- Key facts: `asReported=true` returns `filingDate`, `accession`, `tag`,
+  `isSuperseded` and both old and new filing rows. A range starting in 2021 or
+  2022 is refused; `2023..2025` is accepted. Rolling selectors such as `last5y`
+  are refused with `asReported=true`. The 326-metric catalog has no market cap,
+  enterprise value or forward EPS growth metric.
+- Six known restatement names were tested for 2023-2025: 258 rows, 119 keys
+  with more than one filing, 129 superseded rows, but 0 value changes. The
+  probe can filter by filing date; a real restatement inside the free window is
+  still needed before this counts as a proven point-in-time source. The freeze
+  stays in force.
 - API docs: <https://wisesheets.io/api/docs>
 - Base URL: `https://api.wisesheets.io/v1/`
-- Plan limits are from the docs checked on 2026-12-15. The sign-up itself was
-  not completed here, so I cannot promise what the form asks for. If it asks
-  for a card, close it and tell me; do not enter card details.
 
-## 3. EODHD Free — 20 calls a day, email sign-up, no card
+## 3. EODHD Free — saved, works on the free plan (live 2026-12-15)
 
-EODHD's free plan lists 20 API calls a day and one year of history. This can
-help test some of the 72 names with no saved quote, mostly OTC lines. One year
-is too short for the 3-year audit.
+`EODHD_API_TOKEN` is saved and works. The live `/api/user` check shows the free
+plan: 20 API calls a day, 1 year of history, no payment method on file.
 
-1. Open <https://eodhd.com/register>.
-2. Make a free account with your email and a password. Choose the free plan.
-   No card is listed for the free plan.
-3. Confirm your email.
-4. Open your dashboard, then **Settings → API** (or the API token box on the
-   main page). Copy the token.
-5. In Freebuff, open **Settings → Project settings → Secrets** and add:
-   - Name: `EODHD_API_TOKEN`
-   - Value: the token you copied
-6. Tell me the secret is saved. I spend one call on a known ticker to check it,
-   then tell you how many of the 72 missing names it can serve.
-
+- Tool: `.venv/bin/python tools/eodhd_probe.py --status`
+- Report: `reports/eodhd_probe.md`
+- Probe saved names: `.venv/bin/python tools/eodhd_probe.py --probe FSTWF,ICRL --limit 5`
+- Live test: AAPL.US returned 251 daily bars ending 2026-12-14. Of 14 missing
+  names tested, 2 returned rows (FSTWF 2 rows, ICRL 1 row) and 12 returned no
+  rows or 404. The tool used 15 of the 20 daily calls and now caps new calls at
+  18 a day.
+- One year of history is too short for the 3-year audit. The 72-name gap is
+  not closed.
 - Pricing page: <https://eodhd.com/pricing>
 - Do not paste the token in chat or in a file.
 
@@ -107,13 +103,16 @@ history, so no new account and no card are needed to test that.
 | ORTEX | Paid only |
 | Koyfin, TIKR | Free accounts exist, but APIs are not open and data is not point-in-time; not a fit here |
 
-## What I will do after you save a secret
+## What I do when you save a new secret
 
 1. Read it from Secrets, never from chat.
-2. Send one test request for Wisesheets or EODHD.
+2. Send one low-cost test request.
 3. If it works, write what it returns and what it does not cover.
 4. Add a probe tool only if the source is useful; no score, rank or buy zone
    changes without owner approval and the freeze rule in `reports/decisions.md`.
+
+Wisesheets and EODHD are now saved and tested. See `reports/wisesheets_probe.md`
+and `reports/eodhd_probe.md`.
 
 ## Free Yahoo OHLCV and quotes — no account, no key, no card
 
@@ -142,7 +141,8 @@ snapshot test. The quote is one moment, not a historical spread.
 - Historical bid-ask spreads and true bid/ask cumulative volume delta are not
   saved. The intraday CVD in `zone_analysis.py` is a bar-direction proxy.
 - The whole 6,537-row scan still lacks Net Debt / EBITDA, dollar volume and a
-  true 5-year EPS forecast. Single-stock values work with Yahoo LTG as a proxy.
+  true 5-year EPS forecast. Wisesheets has no market cap, enterprise value or
+  forward EPS growth metric in its catalog, and its free history is 2023-2025.
 - The frozen 2010-2025 panel cannot take new score or weight tests. The QVMT
   composite rank and Top-20% list wait for point-in-time data or the owner's
   decision. See `reports/framework_check.md` for every partial item and why.

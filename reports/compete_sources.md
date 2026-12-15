@@ -60,7 +60,7 @@ the useful part of Koyfin, TIKR, Finviz, Fiscal.ai and Zacks at near-zero cost.
 | Point-in-time fundamentals (the freeze key) | **Sharadar SF1** ($19/mo 5 years, $39/mo full history, reported) or **Tiingo Fundamentals** ($9.99/mo 3 years + $30 base) | As-reported numbers, filing-date history, delisted names; lets us measure and later test without lookahead | Paid; Sharadar is listed-company focused; Tiingo covers 20-F/40-F and limited 6-K |
 | Point-in-time checks for free | SEC companyfacts carry `filed` and `filingDate`; **Figurewell** free API, no key and no card (100 calls/day), live-tested with `tools/figurewell_pit.py` | Live probe: AAPL 2025-10-30 returned only filings accepted by that date; first-reported vs latest values per period | SEC latest tags are restated; vendor is new and needs a larger coverage and restatement test; own ledger needs two years |
 | As-reported API trial | **Wisesheets** free 5,000 calls/month, `asReported=true` | Low-cost trial before paying for Sharadar/Tiingo | PIT vintaging not documented; must test first |
-| 72 names with no quote | **EODHD Free** 20 calls/day (1 year history, OTC codes); Tiingo already gave usable rows for 5 (BSTT, CPTKW, GCGJ, HGIT, ROSS) | Up to 5 names now if audit gets a Tiingo price fallback; more with EODHD paid | EODHD free history is too short for the 3-year audit; no free source fills all 72 |
+| 72 names with no quote | **EODHD Free** live 2026-12-15: 20 calls/day, 1 year history; 14 missing names tested, 2 returned 1-2 rows (FSTWF, ICRL); Tiingo already gave usable rows for 5 (BSTT, CPTKW, GCGJ, HGIT, ROSS) | Up to 5 names now with a Tiingo price fallback; more with EODHD paid | EODHD free history is too short for the 3-year audit; no free source fills all 72 |
 | Daily short / borrow data | **FINRA** twice-monthly free (already saved); **ORTEX** Basic $49/mo, Advanced $149/mo reported | Daily short interest estimates, PIT history, options | FINRA lags about 8 business days; ORTEX is a paid add-on |
 | Transcripts and filing reading | SEC 8-K exhibits free + Gemini briefing now built; **Fiscal.ai Pro** ~$39/mo reported for transcripts | Faster research; search inside filings | Live call audio and full transcript archives are paid; AI text is not a score |
 | Consensus estimates | FMP free key gives current estimates, targets, ratings for listed names (250 calls/day); no PIT history | Context panel today | OTC blocked; no revision history; no PIT |
@@ -108,9 +108,8 @@ paying.
      fallback (read-only, no score change).
 
 3. **Wisesheets** — https://www.wisesheets.io/
-   - Reported free tier: 5,000 calls/month, `asReported=true`.
-   - 30-day test: check whether the API returns a filing date for each value.
-     If it does not, treat it as current data, not point-in-time.
+   - Free key saved and live-tested 2026-12-15: `/v1/me/` shows 5,000 requests/month, 200/minute, 5 years history. `asReported=true` returns raw XBRL facts with `filingDate`, `accession` and `isSuperseded`. See `reports/wisesheets_probe.md` and `tools/wisesheets_pit.py`.
+   - Limit: the free window accepts `2023..2025` and refuses 2021/2022; six names gave 258 rows, 129 superseded rows, 0 value changes; the metric catalog has no market cap, EV or forward EPS growth. A known 2023-2025 restatement is still needed to prove point-in-time behavior; freeze stays in force.
 
 4. **CyberMax / Figurewell SEC XBRL** - live, no key, no card. Free API
    100 calls/day per IP, 10/minute; helper `tools/figurewell_pit.py` caches
@@ -124,9 +123,8 @@ paying.
      the first-filed value on the old date and the restated value later.
 
 5. **EODHD Free** — https://eodhd.com/pricing
-   - Reported free tier: 20 calls/day, 1 year history, US + OTC codes.
-   - Test only for the 72 missing quotes. Free history is too short for the
-     3-year audit; if coverage is wide, price the paid plan before using it.
+   - Token saved and live-tested 2026-12-15: free plan, 20 calls/day, 1 year history. See `reports/eodhd_probe.md` and `tools/eodhd_probe.py`.
+   - 14 of 72 missing names tested; 2 returned 1-2 rows (FSTWF, ICRL), 12 returned no rows or 404; 15 calls used on the test. Free history is too short for the 3-year audit; if coverage is wide, price the paid plan before using it.
 
 ### Tier 3: specialist add-ons, not first buys
 
@@ -147,7 +145,7 @@ A rough name check (not an entity ruling) splits them as follows:
 
 | Group | Count | Examples | Can a free source fill it? |
 | --- | ---: | --- | --- |
-| OTC, foreign or small corporations | 48 | BBAAY (Alibaba ADR line), CWLXF (C21 Investments), FSTWF (FST Corp), CORE (Core Specialty Insurance), non-traded REITs BSTT, HGIT, ICRL, PRXA, SGST, ZARE | Mostly no. Tiingo had usable rows for BSTT and ROSS; EODHD Free may cover some but gives only 1 year. |
+| OTC, foreign or small corporations | 48 | BBAAY (Alibaba ADR line), CWLXF (C21 Investments), FSTWF (FST Corp), CORE (Core Specialty Insurance), non-traded REITs BSTT, HGIT, ICRL, PRXA, SGST, ZARE | Mostly no. Tiingo had usable rows for BSTT and ROSS; EODHD Free tested 14 missing names and gave 1-2 rows for FSTWF and ICRL only, with a 1-year window. |
 | Warrant, unit, right, preferred or secondary line | 15 | APLR, CPTKW, EPDU, IHETW, PAAPU, SESCW, TDDWW, VRMWW | Should stay out of the corporate scan. These are not new companies. |
 | SPAC, blank check or shell | 8 | ALDWF, ALSWF, CLRWF, CMCWF, CTSWF, HSPRF, PMVC | No operating history to audit; keep out until they have a deal and a full year of numbers. |
 | Fund | 1 | PGIM Private Credit Fund | Not a corporation; belongs with funds, not the 16-test scan. |

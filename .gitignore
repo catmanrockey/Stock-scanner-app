@@ -35,6 +35,8 @@ cache/figurewell/
 cache/ohlcv_*.csv
 cache/intraday_*.csv
 cache/quote_*.json
+cache/wisesheets/
+cache/eodhd/
 scratch/yf_cache*/
 scratch/*.log
 

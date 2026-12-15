@@ -80,6 +80,8 @@ value is never written to a file or shown.
 | Secret | State | Used for |
 |---|---|---|
 | `TIINGO_API_KEY` | saved, works | Delisted prices; 396 of 873 names still to fetch |
+| `WISESHEETS_API_KEY` | **saved, works 2026-12-15** | Free plan 5,000 calls/month, 200/min, 5 years history. Raw as-reported facts include filingDate, accession and isSuperseded. Probe: `tools/wisesheets_pit.py`; report `reports/wisesheets_probe.md` |
+| `EODHD_API_TOKEN` | **saved, works 2026-12-15** | Free plan 20 calls/day, 1 year history. 14 missing names tested: 2 gave 1-2 rows. Probe: `tools/eodhd_probe.py`; report `reports/eodhd_probe.md` |
 | `TWELVEDATA_API_KEY` | saved, works | Fourth price source |
 | `MASSIVE_API_KEY` | saved, works | OTC grouped daily; adds little for the missing names |
 | `KAGGLE_USERNAME`, `KAGGLE_KEY` | saved, works | The old price archive; the import wrote 603 price files |
