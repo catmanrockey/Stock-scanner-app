@@ -760,6 +760,8 @@ def check_math() -> None:
                         ("watchlist", ["tools/watchlist.py", "--check"]),
                         ("price refresh", ["tools/refresh_small_prices.py", "--check"]),
                         ("tavily budget", ["tools/tavily_budget.py", "--check"]),
+                        ("market signals", ["tools/market_signals.py", "--check"]),
+                        ("gemini brief", ["tools/gemini_brief.py", "--check"]),
                         ("whole market", ["tools/whole_market.py", "--check"])):
         try:
             run = subprocess.run([sys.executable] + args, cwd=ROOT, capture_output=True,

@@ -96,6 +96,12 @@ It is **point-in-time history plus data that is expensive to collect**.
 | Delisted / full history | Tiingo Starter (already paid key), Sharadar | quotas / cost | Use Tiingo first |
 | Alt data | UN Comtrade, OEC, World Flows (free/broad) | slow, not company-specific enough | Watch only; not a first build |
 
+**Update later on 2026-12-15:** free context is now built into the app (FINRA
+short interest, SEC Form 4 buys/sells, FRED high-yield spread and VIX fallback,
+and an optional facts-only Gemini filing brief). See
+`reports/compete_sources.md` for what changed, live test results and the source
+shortlist.
+
 Key sources for costs and limits: Koyfin pricing and API FAQ; TIKR pricing and
 API article; Fiscal.ai pricing; Finviz Elite; Zacks products; Seeking Alpha
 subscriptions; TradingView pricing; Quiver API pricing; ORTEX and Sharadar

@@ -30,6 +30,7 @@ cache/company_tickers_exchange.json
 logs/
 # Yahoo cookie caches and raw re-audit logs are local runtime state.
 cache/yfinance/
+cache/gemini_brief/
 scratch/yf_cache*/
 scratch/*.log
 

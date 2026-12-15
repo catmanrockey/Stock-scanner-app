@@ -1,6 +1,6 @@
 # What data we have
 
-Written 2026-12-15 03:45 UTC by `tools/source_coverage.py`.
+Written 2026-12-15 16:58 UTC by `tools/source_coverage.py`.
 
 The scan reads only saved files. A field with no saved data stays blank; nothing is filled in. This page shows what is saved, so a gap is visible before it reaches a screen.
 
@@ -11,9 +11,9 @@ The scan reads only saved files. A field with no saved data stays blank; nothing
 | Yahoo daily prices | 1472 | 1,472 | 2026-12-14 | price history |
 | Tiingo prices | 475 | 475 | 2026-12-14 | price history |
 | Nasdaq prices | 491 | 491 | 2026-12-14 | price history |
-| Twelve Data prices | 150 | 150 | 2026-12-14 | price history |
-| SEC company facts | 1094 | 1,094 | 2026-12-15 | filings, ratios, tests |
-| FINRA short interest | 1 | 1,839,379 | 2026-12-14 | short data |
+| Twelve Data prices | 154 | 154 | 2026-12-15 | price history |
+| SEC company facts | 1802 | 1,802 | 2026-12-15 | filings, ratios, tests |
+| FINRA short interest | 1 | 1,849,900 | 2026-12-15 | short data |
 | Insider Form 4 summary | 1 | 320,250 | 2026-12-14 | insider data |
 | Saved panel (S&P 500) | 1 | 6,840 | 2026-12-15 | backtest |
 | Saved panel (MidCap 400) | 1 | 2,700 | 2026-12-15 | backtest |

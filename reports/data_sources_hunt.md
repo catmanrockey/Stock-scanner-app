@@ -34,7 +34,7 @@ Checked 2026-12-15 by the source-hunt workers and the tests below.
 | `ALPHAVANTAGE_API_KEY` | Works: `GLOBAL_QUOTE` for ROSS, MSFT and AAPL; `EARNINGS` for MSFT. A burst of calls returned the free-plan pacing message after about 5 calls. | No (short free history) |
 | `BUSINESSQUANT_API_KEY` | Works, but the free plan reply says `plan_required` and gives only an AAPL preview. | No |
 | `TAVILY_API_KEY` | Replaced 2026-12-15. Live search HTTP 200; usage says 1 of 1,000 credits used. Local December count reset from 950 to 1. | No price data (research text only) |
-| `GEMINI_API_KEY` | Works (model list returns HTTP 200). | No; app does not use it |
+| `GEMINI_API_KEY` | Works (model list returns HTTP 200; now used for the optional AI filing brief in single-stock lookup). | No; AI text only, not a score |
 | `KAGGLE_USERNAME` + `KAGGLE_KEY` | Works (dataset list HTTP 200); 603 price files already imported. | Already used |
 
 ## The 113 missing names in three groups

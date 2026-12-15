@@ -84,7 +84,7 @@ value is never written to a file or shown.
 | `ALPHAVANTAGE_API_KEY` | **saved, works 2026-12-15** | App Market Tools: Earnings surprise test. `GLOBAL_QUOTE` gives a price for listed and some OTC names. Limit is 25 calls a day and 5 a minute |
 | `BUSINESSQUANT_API_KEY` | **saved, works 2026-12-15** | App analyst panel. Free plan returns only an AAPL preview; other tickers answer `plan_required` |
 | `TAVILY_API_KEY` | saved, new key works 2026-12-15 | App single-stock missing-data research. Tavily reports 1 of 1,000 credits used; the local count is reset to 1 |
-| `GEMINI_API_KEY` | saved, works 2026-12-15 | Used on 2026-12-15 for a one-time research brainstorm (model `gemini-3.1-flash-lite`; the older `gemini-2.5-flash` name now answers 404). The app and jobs do not call Gemini, and no score uses it |
+| `GEMINI_API_KEY` | saved, works 2026-12-15 | Used by the app's optional **AI filing brief** in single-stock lookup: facts-only summary of the latest SEC filing, cached 24 hours, labelled AI text, not a score. Model `gemini-3.1-flash-lite`; `gemini-flash-lite-latest` is the fallback. The older 2.5 flash name answers 404 |
 | `NASDAQ_DATA_LINK_KEY` | not saved | The 1962-2018 price archive. Not needed: the Kaggle copy already wrote 603 price files |
 
 No other key is needed to finish the free work. The SEC needs no account; it
@@ -92,9 +92,10 @@ only asks for a name and an email in the request header, which the tools send.
 
 For the hosted Streamlit app, save the keys it should use in **Streamlit Cloud
 Secrets** with the same names: `FMP_API_KEY`, `ALPHAVANTAGE_API_KEY`,
-`BUSINESSQUANT_API_KEY`, `TAVILY_API_KEY` and `TIINGO_API_KEY`. Project secrets
-reach my commands here, but they do not reach the Streamlit Cloud app by
-themselves.
+`BUSINESSQUANT_API_KEY`, `TAVILY_API_KEY`, `TIINGO_API_KEY` and
+`GEMINI_API_KEY`. Project secrets reach my commands here, but they do not reach
+the Streamlit Cloud app by themselves. FRED, SEC, FINRA and the saved insider
+file need no key.
 
 ### What the new keys can and cannot do for the 72 missing names
 
@@ -104,7 +105,9 @@ themselves.
   free daily history is short (100 bars) and the limit is 25 calls a day. It
   cannot supply the 3-year history the audit needs.
 - **Business Quant free plan:** AAPL only.
-- **Gemini:** works for model listing. One research prompt was run on 2026-12-15; the app has no call to it and no score uses it.
+- **Gemini:** works for the AI filing brief (live-tested on the Apple 8-K and
+  exhibit 99.1 on 2026-12-15). No score uses it, and the brief is off unless
+  the user presses the button.
 
 ## What a key cannot buy
 

@@ -868,12 +868,34 @@ def fetch_macro_regime() -> dict:
             w5000 = float(w_hist["Close"].dropna().iloc[-1])
     except Exception as exc:
         _swallow('fetch_macro_regime', exc)
+    vix_source = "Yahoo"
     try:
         v_hist = yf.Ticker("^VIX").history(period="1mo")
         if not v_hist.empty:
             vix_val = float(v_hist["Close"].dropna().iloc[-1])
     except Exception as exc:
         _swallow('fetch_macro_regime', exc)
+
+    # 3b. FRED high-yield spread for context, and FRED VIX only as a fallback
+    # when Yahoo has no VIX value. HY OAS does not enter the regime or cash cushion.
+    hy_oas, hy_oas_chg, hy_oas_date = np.nan, np.nan, ""
+    ms = _helper("market_signals")
+    if ms is not None:
+        try:
+            hy = ms.fetch_fred_latest("BAMLH0A0HYM2")
+            hy_oas = float(hy.get("value"))
+            hy_oas_chg = float(hy.get("change"))
+            hy_oas_date = str(hy.get("date") or "")
+        except Exception as exc:
+            _swallow('fetch_macro_regime', exc)
+        if not np.isfinite(vix_val):
+            try:
+                vx = ms.fetch_fred_latest("VIXCLS")
+                if np.isfinite(float(vx.get("value"))):
+                    vix_val = float(vx["value"])
+                    vix_source = f"FRED ({vx.get('date', '')})"
+            except Exception as exc:
+                _swallow('fetch_macro_regime', exc)
     try:
         hyg_h = yf.Ticker("HYG").history(period="3mo")["Close"].dropna()
         ief_h = yf.Ticker("IEF").history(period="3mo")["Close"].dropna()
@@ -956,6 +978,10 @@ def fetch_macro_regime() -> dict:
         "spread_10_3m": spread_10_3m,
         "curve_status": c_stat,
         "vix": round(vix_val, 1),
+        "vix_source": vix_source,
+        "hy_oas": round(hy_oas, 2) if np.isfinite(hy_oas) else np.nan,
+        "hy_oas_chg": round(hy_oas_chg, 2) if np.isfinite(hy_oas_chg) else np.nan,
+        "hy_oas_date": hy_oas_date,
         "hyg_ief_chg": round(hyg_ief_chg, 2),
         "credit_status": cr_stat,
         "erp_pct": erp_pct,
@@ -1052,7 +1078,8 @@ EIGHT_K_ITEMS = {
 
 @st.cache_data(ttl=43200, show_spinner=False)
 def fetch_sec_sub_8k_and_links(cik: str) -> dict:
-    out = {"k10_url": "", "def14a_url": "", "flags_8k": [], "high_8k": False, "checked": False}
+    out = {"k10_url": "", "def14a_url": "", "flags_8k": [], "high_8k": False, "checked": False,
+           "latest_filing_url": "", "latest_filing_form": "", "latest_filing_date": ""}
     if not cik:
         return out
     try:
@@ -1076,6 +1103,11 @@ def fetch_sec_sub_8k_and_links(cik: str) -> dict:
                 out["k10_url"] = url
             if not out["def14a_url"] and f == "DEF 14A":
                 out["def14a_url"] = url
+            if (not out["latest_filing_url"] and url
+                    and f in ("8-K", "8-K/A", "10-Q", "10-K", "20-F", "6-K")):
+                out["latest_filing_url"] = url
+                out["latest_filing_form"] = f
+                out["latest_filing_date"] = dates[i] if i < len(dates) else ""
             if f in ("8-K", "8-K/A") and i < len(dates) and dates[i] >= cutoff and len(out["flags_8k"]) < 4:
                 raw_items = [x.strip() for x in str(items_list[i] if i < len(items_list) else "").split(",") if x.strip()]
                 matched = [(c, EIGHT_K_ITEMS[c]) for c in raw_items if c in EIGHT_K_ITEMS]
@@ -2703,6 +2735,9 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             "Days to Cover": round(float(short_days), 1) if short_days else np.nan,
             "Next Earnings": next_ern or "TBD",
             "10-K URL": sec_links.get("k10_url", ""),
+            "Latest Filing URL": sec_links.get("latest_filing_url", ""),
+            "Latest Filing Form": sec_links.get("latest_filing_form", ""),
+            "Latest Filing Date": sec_links.get("latest_filing_date", ""),
             # The deep-history block reads these two: the filing, and the share
             # count that turns a dollar amount into a per-share value.
             "CIK": cik,
@@ -5913,6 +5948,23 @@ def render_institutional_audit(item_data):
     if k10 or p14:
         links_md = " · ".join([lbl for lbl in ([f"[Latest 10-K]({k10})" if k10 else "", f"[DEF 14A Proxy]({p14})" if p14 else ""]) if lbl])
         st.markdown(links_md)
+    ms = _helper("market_signals")
+    if ms is not None:
+        tbl_t = item_data.get("Ticker", "")
+        sh_t = item_data.get("Shares Out")
+        try:
+            sig_lines = ms.describe(tbl_t, shares_out=sh_t) if tbl_t else []
+        except Exception as exc:
+            _swallow('render_institutional_audit', exc)
+            sig_lines = []
+        with st.expander("📊 Saved free market signals (FINRA short interest + SEC Form 4)", expanded=False):
+            if sig_lines:
+                for one in sig_lines:
+                    st.markdown("- " + one)
+                st.caption("Saved free data with its date. Context only: these lines do not change "
+                           "the score, rank, bucket or buy zone.")
+            else:
+                st.caption("No saved FINRA short-interest row or SEC Form 4 row for this ticker.")
     qe = item_data.get("Quant Edge") if "Quant Edge" in item_data else None
     if isinstance(qe, dict) and qe:
         st.markdown("##### 🔬 Institutional Quant Edge & Forensic Audit")
@@ -7225,6 +7277,11 @@ with st.expander(f"🌍 Macro Market Forecaster — {macro['regime']} (Buffett {
                   delta_color="inverse" if (np.isfinite(spread_now) and spread_now < 0) else "normal")
         st.metric("Equity Risk Premium", _macro_fmt("erp_pct", "{:+.2f}%"),
                   f"{macro['erp_status']} (SPX {_macro_fmt('sp_vs_dma', '{:+.1f}%')} DMA)")
+    st.metric("High-Yield Spread (FRED · context only)", _macro_fmt("hy_oas", "{:.2f}%"),
+              f"{_macro_fmt('hy_oas_chg', '{:+.2f} pt')} in 1 month · {macro.get('hy_oas_date') or 'N/A'}")
+    st.caption("The high-yield spread is context only. It is not an input to the regime call "
+               "or the cash cushion. Source: FRED BAMLH0A0HYM2 (ICE BofA US High Yield OAS). "
+               f"VIX source: {macro.get('vix_source', 'N/A')}.")
     st.caption(f"**Guidance:** {macro['guidance']} *(US Mkt ~{_macro_fmt('mkt_cap_t', '${:.1f}T')} vs GDP {_macro_fmt('gdp_t', '${:.1f}T')} · as of {macro['as_of']})*")
 
 def render_today_summary(macro: dict) -> None:
@@ -7314,19 +7371,36 @@ with st.container(border=True):
     # TAVILY_API_KEY environment variable). No key entry or checkbox is needed
     # in the app; research runs automatically on ticker audits when configured.
     tavily_api_key = get_secret_default("TAVILY_API_KEY", "").strip()
+    gemini_api_key = get_secret_default("GEMINI_API_KEY", "").strip()
 
     pasted = [t for t in re.split(r"[,\s]+", lookup_ticker.strip().upper()) if t]
     if run_lookup and len(pasted) > 1:
         render_ticker_list(pasted)
-    elif run_lookup and lookup_ticker.strip():
-        with st.spinner(f"Auditing {lookup_ticker.upper()} across SEC EDGAR & Yahoo Finance..."):
-            cik_map = load_sec_cik_map()
-            res = analyze_single_ticker(lookup_ticker, cik_map)
-        if not res:
-            st.error(f"Could not find standard corporation data for '{lookup_ticker.upper()}'. "
-                     "Funds, preferred lines and L.P./MLP partnerships are not scored here; "
-                     "partnerships are on the Partnerships tab.")
+    elif lookup_ticker.strip():
+        # Keep the last rendered audit in this browser session. Without this, a
+        # click on a button inside the result (such as the Gemini filing brief)
+        # reruns the page and the whole audit disappears.
+        sym_now = lookup_ticker.strip().upper().replace(".", "-")
+        if run_lookup:
+            with st.spinner(f"Auditing {lookup_ticker.upper()} across SEC EDGAR & Yahoo Finance..."):
+                cik_map = load_sec_cik_map()
+                res = analyze_single_ticker(lookup_ticker, cik_map)
+            st.session_state["lookup_result"] = res
+            st.session_state["lookup_symbol"] = sym_now
+            st.session_state["lookup_error"] = sym_now if not res else ""
         else:
+            cik_map = load_sec_cik_map()
+            saved_lookup = st.session_state.get("lookup_result")
+            res = (saved_lookup if isinstance(saved_lookup, dict)
+                   and st.session_state.get("lookup_symbol") == sym_now
+                   and str(saved_lookup.get("Ticker", "")).upper() == sym_now else None)
+        if not res:
+            if run_lookup or st.session_state.get("lookup_error") == sym_now:
+                st.error(f"Could not find standard corporation data for '{lookup_ticker.upper()}'. "
+                         "Funds, preferred lines and L.P./MLP partnerships are not scored here; "
+                         "partnerships are on the Partnerships tab.")
+        else:
+            st.session_state["lookup_error"] = ""
             # Use the live sector P/E from the last scan when that sector had enough peers.
             sector_pe_live = _num((st.session_state.get("sector_pe_table") or {}).get(res.get("Sector")))
             if np.isfinite(sector_pe_live):
@@ -7356,6 +7430,53 @@ with st.container(border=True):
             render_peers(res)
             render_forecaster_signals(res)
             render_institutional_audit(res)
+
+            # Optional AI brief of the latest SEC filing. Facts only, cached 24 hours,
+            # labelled as AI text and never used in any score.
+            gem = _helper("gemini_brief")
+            if gem is not None:
+                with st.expander("🧠 AI filing brief (Gemini, facts only)", expanded=False):
+                    st.caption("A short summary of the latest SEC filing text. AI text — not a "
+                               "score, rating or advice. Check the filing before you act.")
+                    latest_url = res.get("Latest Filing URL") or ""
+                    latest_form = res.get("Latest Filing Form") or "SEC filing"
+                    latest_date = res.get("Latest Filing Date") or ""
+                    if not latest_url:
+                        cik_now = str(res.get("CIK") or cik_map.get(res.get("Ticker", "")) or "").zfill(10)
+                        try:
+                            lk = fetch_sec_sub_8k_and_links(cik_now) if cik_now.strip("0") else {}
+                        except Exception as exc:
+                            _swallow('render_ticker_lookup', exc)
+                            lk = {}
+                        latest_url = lk.get("latest_filing_url", "")
+                        latest_form = lk.get("latest_filing_form", "") or latest_form
+                        latest_date = lk.get("latest_filing_date", "") or latest_date
+                    if not gemini_api_key:
+                        st.caption("Add GEMINI_API_KEY to Streamlit Cloud Secrets to enable the "
+                                   "AI filing brief.")
+                    elif not latest_url:
+                        st.caption("No recent SEC filing link was found for this ticker.")
+                    else:
+                        label = f"{latest_form} filed {latest_date}".strip()
+                        bkey = f"gemini_{res.get('Ticker', lookup_ticker)}_{latest_url[-24:]}"
+                        if st.button(f"Summarize latest {label} with Gemini", key=bkey):
+                            with st.spinner("Reading the filing text and writing the brief..."):
+                                brief = gem.summarize_filing(
+                                    res.get("Ticker", lookup_ticker), latest_url, label, gemini_api_key,
+                                )
+                            st.session_state["gemini_brief_result"] = brief
+                        brief = st.session_state.get("gemini_brief_result")
+                        if isinstance(brief, dict) and brief.get("url") == latest_url:
+                            if brief.get("ok"):
+                                st.markdown(brief.get("text", ""))
+                                st.caption(
+                                    f"AI summary of [{label}]({latest_url}). Facts come only from "
+                                    f"the filing text, trimmed to the start of the document. "
+                                    f"Model: {brief.get('model', '')}. Saved: {brief.get('saved_utc', '')}. "
+                                    "Not a score, rating or advice."
+                                )
+                            else:
+                                st.info("Brief unavailable right now: " + str(brief.get("error", "")))
 
             roiic_disp = f"{res['ROIIC %']}%" if pd.notna(res.get("ROIIC %")) else "N/A"
             alt_disp = f"{res['Altman Z']}" if pd.notna(res.get("Altman Z")) else "N/A"

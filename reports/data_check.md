@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-15 16:26. 61 pass, 3 warn, 0 fail.
+Run 2026-12-15 16:52. 63 pass, 3 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -63,8 +63,10 @@ Run 2026-12-15 16:26. 61 pass, 3 warn, 0 fail.
 | math | PASS | watchlist: watchlist: PASS (parse, JSON round trip, hit rules, gap math) |
 | math | PASS | price refresh: refresh_small_prices: PASS (row replace, old rows kept, zero and NaN dropped) |
 | math | PASS | tavily budget: tavily_budget --check: PASS (month keys, reset dates, record, cap guard, mark_exhausted, rollover, damaged file, status  |
+| math | PASS | market signals: market_signals: all hand-worked cases pass |
+| math | PASS | gemini brief: gemini_brief: all offline cases pass |
 | math | PASS | whole market: whole_market --check: PASS (slices, flatten, dedupe merge, status, empty merge keeps old) |
-| page | PASS | cold page and a saved scan both draw; 957 draws, 19 tabs |
+| page | PASS | cold page and a saved scan both draw; 983 draws, 19 tabs |
 | segments | PASS | 13 rules hold on a document built to trap them (double tag, subtotal, bookkeeping member, country code) |
 | figures | PASS | 40 headline numbers match their sources, from 11 files |
 | figures doc | PASS | 40 keys in both the JSON and figures.md |
