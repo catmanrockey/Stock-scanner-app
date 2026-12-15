@@ -32,6 +32,9 @@ logs/
 cache/yfinance/
 cache/gemini_brief/
 cache/figurewell/
+cache/ohlcv_*.csv
+cache/intraday_*.csv
+cache/quote_*.json
 scratch/yf_cache*/
 scratch/*.log
 

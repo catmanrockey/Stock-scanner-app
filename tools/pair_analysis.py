@@ -165,7 +165,7 @@ def pair_stats(prices_a: pd.Series, prices_b: pd.Series,
         "adf": adf, "half_life_days": round(hl, 2) if _fin(hl) else float("nan"),
         "half_life_pass": half_life_pass(hl),
         "spread_z_latest": round(latest_z, 2) if _fin(latest_z) else float("nan"),
-        "liquidity_screen": "Not checked: saved price files hold no volume or bid/ask.",
+        "liquidity_screen": "Not checked in pair_stats: call liquidity_screen() with saved OHLCV and quote.",
         "error": "",
     }
 
@@ -191,6 +191,23 @@ def load_prices(ticker: str) -> pd.Series | None:
         except Exception:
             continue
     return None
+
+
+def liquidity_screen(a: str, b: str, cache_dir=None) -> dict:
+    """ADV > 1M shares and current bid-ask < 0.05% for both saved tickers."""
+    from ohlcv import liquidity_stats
+    sa = liquidity_stats(a, cache_dir)
+    sb = liquidity_stats(b, cache_dir)
+    if not (sa.get("ok") and sb.get("ok")):
+        return {"ok": False, "a": sa, "b": sb,
+                "error": "Missing saved daily OHLCV or quote for one or both tickers. "
+                         "Run tools/ohlcv.py --ticker TICKER --fetch first."}
+    both = bool(sa.get("pass") is True and sb.get("pass") is True)
+    return {"ok": True, "a": sa, "b": sb, "both_pass": both,
+            "adv_rule": "ADV > 1,000,000 shares (20-day average)",
+            "spread_rule": "current bid-ask spread < 0.05%",
+            "note": "Spread is a current quote snapshot, not a historical series.",
+            "error": ""}
 
 
 def self_check() -> bool:
@@ -230,7 +247,8 @@ def self_check() -> bool:
     pa, pb = pd.Series(y, index=idx), pd.Series(x, index=idx).iloc[10:]
     st = pair_stats(pa, pb)
     assert st["ok"] and st["n"] == n - 10 and st["half_life_pass"]
-    assert "no volume" in st["liquidity_screen"]
+    assert "liquidity_screen" in st["liquidity_screen"]
+    assert not liquidity_screen("NOFILE_A", "NOFILE_B")["ok"]
     print("pair_analysis: all hand-worked cases pass")
     return True
 
@@ -242,6 +260,11 @@ if __name__ == "__main__":
         ia, ib = sys.argv.index("--a"), sys.argv.index("--b")
         ta = sys.argv[ia + 1].upper() if len(sys.argv) > ia + 1 else ""
         tb = sys.argv[ib + 1].upper() if len(sys.argv) > ib + 1 else ""
+        if "--fetch" in sys.argv:
+            import ohlcv
+            for _t in (ta, tb):
+                print(ohlcv.fetch_ohlcv(_t))
+                print(ohlcv.fetch_quote(_t))
         pa, pb = load_prices(ta), load_prices(tb)
         if pa is None or pb is None:
             print(f"Missing saved price file for {ta if pa is None else tb}.")
@@ -257,6 +280,15 @@ if __name__ == "__main__":
               f"reject unit root: {adf['reject_5pct']})")
         hl = res["half_life_days"]
         print(f"OU half-life: {hl if _fin(hl) else 'N/A'} days; 1-15 day rule: {res['half_life_pass']}")
-        print(res["liquidity_screen"])
+        liq = liquidity_screen(ta, tb)
+        if liq["ok"]:
+            print(f"Liquidity screen: both pass = {liq['both_pass']} (spread is a current snapshot)")
+            for key in ("a", "b"):
+                s = liq[key]
+                print(f"  {s['ticker']} ADV {s['adv_shares'] / 1e6:.2f}M shares, "
+                      f"spread {s['spread_pct']:.3f}% on {s['as_of']} "
+                      f"(ADV pass {s['adv_pass']}, spread pass {s['spread_pass']})")
+        else:
+            print(liq["error"])
     else:
         print(__doc__)

@@ -91,6 +91,7 @@ history, so no new account and no card are needed to test that.
 
 | Source | What it gives | State |
 |---|---|---|
+| Yahoo Finance via existing `yfinance` | Daily OHLCV, 60 days of 15m/1h bars, current bid/ask quote, long-term growth estimate | Free, no key, no account. Cache with `tools/ohlcv.py --ticker TICKER --fetch --intraday 60m` |
 | SEC EDGAR (`data.sec.gov`, `www.sec.gov`) | Company facts, filings, 8-K and 10-Q text | Used live; no sign-up. Keep a contact User-Agent; the repo does |
 | FRED (St. Louis Fed CSV) | Treasury yields, high-yield OAS, VIX fallback | Used live; no sign-up or key |
 | FINRA short interest | Short interest file with settlement dates | Saved and used; no sign-up |
@@ -114,14 +115,34 @@ history, so no new account and no card are needed to test that.
 4. Add a probe tool only if the source is useful; no score, rank or buy zone
    changes without owner approval and the freeze rule in `reports/decisions.md`.
 
+## Free Yahoo OHLCV and quotes — no account, no key, no card
+
+This uses the `yfinance` package the app already has. It covers current
+tickers, not the 2010-2025 history for delisted names.
+
+1. Cache daily bars for a ticker:
+   `.venv/bin/python tools/ohlcv.py --ticker XOM --fetch`
+2. Add 60 days of hourly bars (and repeat with `--intraday 15m` for 15-minute bars):
+   `.venv/bin/python tools/ohlcv.py --ticker XOM --fetch --intraday 60m`
+3. Run zone research on saved bars:
+   `.venv/bin/python tools/zone_analysis.py --ticker XOM`
+4. Run a pair with liquidity:
+   `.venv/bin/python tools/pair_analysis.py --a XOM --b CVX --fetch`
+
+The cache files are ignored in git. Live tests on 2026-12-15 fetched XOM, CVX
+and AAPL. XOM and CVX passed the ADV and spread screen. AAPL passed ADV but its
+saved quote snapshot showed a wide 2.7% bid-ask spread, so it failed that
+snapshot test. The quote is one moment, not a historical spread.
+
 ## What is still missing no matter which free key you add
 
-- Saved daily prices have only date and adjusted close. The free sources above
-  do not add open, high, low, volume, bid-ask or intraday bars to those files.
-- Pair liquidity, candle zones, ATR, VWAP, CVD and gap-adjusted risk need that
-  price and volume history.
-- Close-only context that needs no new source is in `tools/technical_context.py`:
-  RSI(14), 20-day Z-score, 200-DMA and 50-DMA slope for one saved ticker.
-- QVMT's 5-year expected EPS growth is not in any free source tested.
-- The frozen 2010-2025 panel cannot take new score or weight tests. See
-  `reports/framework_check.md` for every blocked item and why.
+- The long-history panel price files still hold only date and adjusted close.
+  Free Yahoo bars cover current tickers and recent bars only; they cannot fill
+  historical open/high/low/volume or delisted 2010-2025 prices.
+- Historical bid-ask spreads and true bid/ask cumulative volume delta are not
+  saved. The intraday CVD in `zone_analysis.py` is a bar-direction proxy.
+- The whole 6,537-row scan still lacks Net Debt / EBITDA, dollar volume and a
+  true 5-year EPS forecast. Single-stock values work with Yahoo LTG as a proxy.
+- The frozen 2010-2025 panel cannot take new score or weight tests. The QVMT
+  composite rank and Top-20% list wait for point-in-time data or the owner's
+  decision. See `reports/framework_check.md` for every partial item and why.

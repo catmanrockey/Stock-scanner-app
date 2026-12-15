@@ -2325,6 +2325,27 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
 
         mom_12_1m = np.nan
         ret_tail = []
+        avg_dollar_volume_20d = np.nan
+        if len(hist) >= 20 and "Volume" in hist.columns:
+            try:
+                _c20 = pd.to_numeric(hist["Close"].tail(20), errors="coerce")
+                _v20 = pd.to_numeric(hist["Volume"].tail(20), errors="coerce").fillna(0.0)
+                if len(_c20) >= 20 and int((_v20 > 0).sum()) >= 10:
+                    avg_dollar_volume_20d = float((_c20 * _v20).mean())
+            except Exception as exc:
+                _swallow('_cached_audit_ticker', exc)
+        five_year_growth_est_pct = np.nan
+        try:
+            _ge = tk.growth_estimates
+            if _ge is not None and not _ge.empty and "LTG" in _ge.index:
+                for _col in ("stockTrend", "indexTrend"):
+                    if _col in _ge.columns:
+                        _gv = _num(_ge.loc["LTG", _col])
+                        if np.isfinite(_gv):
+                            five_year_growth_est_pct = float(_gv * 100.0 if abs(_gv) <= 2.0 else _gv)
+                            break
+        except Exception as exc:
+            _swallow('_cached_audit_ticker', exc)
         if len(hist) > 60:
             rets = hist["Close"].pct_change().dropna()
             ret_tail = [round(float(x), 5) for x in rets.tail(65).tolist()]
@@ -2803,6 +2824,10 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             "200-DMA": _price_precision(dma_200),
             "200 Trend": trend_200,
             "Up/Dn Vol": up_dn_vol_ratio,
+            "Avg $ Vol 20D": (round(avg_dollar_volume_20d, 0)
+                              if np.isfinite(_num(avg_dollar_volume_20d)) else np.nan),
+            "5Y EPS Growth Est %": (round(five_year_growth_est_pct, 1)
+                                    if np.isfinite(_num(five_year_growth_est_pct)) else np.nan),
             "Insider Signal": f_ins_txt,
             "Beneish M-Score": beneish_res["score"],
             "Beneish Flag": beneish_res["flag"],
@@ -6016,18 +6041,30 @@ def render_qvmt_gate(item_data):
         return
     fund = item_data.get("_fundamentals")
     try:
-        gate = qv.quality_gate(fund if isinstance(fund, dict) else None)
+        dvol = item_data.get("Avg $ Vol 20D")
+        gate = qv.quality_gate(fund if isinstance(fund, dict) else None, dollar_volume=dvol)
+        vg = qv.value_growth(
+            fund if isinstance(fund, dict) else None,
+            five_year_growth_pct=item_data.get("5Y EPS Growth Est %"),
+            dividend_yield_pct=item_data.get("Div Yield %"),
+        )
     except Exception as exc:
         _swallow('render_qvmt_gate', exc)
         return
     with st.expander("🧱 QVMT quality and solvency gate (context only)", expanded=False):
-        st.caption("Four tests from your QVMT notes. Three can use the saved audit values. "
-                   "The fourth needs average daily dollar volume, which the audit does not save. "
+        st.caption("Four quality tests and three value inputs from your QVMT notes. "
+                   "Dollar volume is the live 20-day average from Yahoo history. "
+                   "PEGY growth uses the Yahoo long-term growth estimate as a proxy. "
                    "Context only: no change to score, rank, bucket or buy zone.")
+        st.markdown("**Quality and solvency gates**")
         st.dataframe(pd.DataFrame(gate["rows"]), width="stretch", hide_index=True)
         st.caption(f"Passed {gate['passed']} of {gate['evaluated']} checkable tests. "
                    f"Failed {gate['failed']}. Unknown {gate['unknown']}. "
                    f"Not applicable {gate['not_applicable']}.")
+        st.markdown("**Value-growth inputs (Engine 2)**")
+        st.dataframe(pd.DataFrame(vg["rows"]), width="stretch", hide_index=True)
+        st.caption("No percentile rank or Top-20% list: that needs the whole universe, "
+                   "and the freeze blocks new scores on the 2010-2025 panel.")
 
 def render_position_sizing(item_data):
     """Position size and Quarter-Kelly calculators. Your inputs only; not advice."""
@@ -6051,14 +6088,31 @@ def render_position_sizing(item_data):
         stop_default = round(price * 0.925, 2) if np.isfinite(price) and price > 0 else 0.0
         stop = c3.number_input("Stop price ($)", min_value=0.0, value=stop_default,
                                step=0.01, format="%.2f", key=f"ps_stop_{sym}")
+        gap_pct = None
+        gap_source = ""
+        try:
+            _ol = _helper("ohlcv")
+            if _ol is not None:
+                _df = _ol.load_daily(sym)
+                if _df is not None:
+                    _gap = _ol.max_overnight_gap(_df, 3)
+                    if _gap.get("ok"):
+                        gap_pct = float(_gap["max_gap_pct"])
+                        gap_source = f"saved 3y max overnight gap {gap_pct:.2f}% on {_gap.get('date', '')}"
+        except Exception as exc:
+            _swallow('render_position_sizing', exc)
         if np.isfinite(price) and price > 0:
-            size = ps.stop_based_size(eq, rp, price, stop)
+            size = ps.stop_based_size(eq, rp, price, stop, max_gap_pct=gap_pct)
             if size["ok"]:
                 st.write(f"**{size['shares']:,} shares** at ${price:,.2f} = "
                          f"${size['position_value']:,.2f} ({size['weight_pct']:.1f}% of equity). "
                          f"Risk ${size['risk_dollars']:,.2f} ({size['risk_pct_actual']:.2f}% of equity).")
                 for note in size["notes"]:
                     st.caption(note)
+                if gap_source:
+                    st.caption(f"Gap floor source: {gap_source}. "
+                               f"Stop distance ${size['stop_distance']:.2f}; "
+                               f"gap floor ${size['gap_floor_per_share']:.2f} per share.")
             else:
                 st.info(size["error"])
         else:
@@ -6083,6 +6137,18 @@ def render_position_sizing(item_data):
         rf_default = float(rf_now) if np.isfinite(rf_now) and 0.0 <= rf_now <= 20.0 else 0.0
         vol_now = _num(item_data.get("3Y Vol %"))
         vol_default = float(vol_now) if np.isfinite(vol_now) and 1.0 <= vol_now <= 300.0 else 25.0
+        vol_source = "saved 3-year volatility"
+        try:
+            _g = _helper("garch")
+            if _g is not None:
+                _gv = _g.garch_vol_pct(sym)
+                if _gv.get("ok") and np.isfinite(_num(_gv.get("forecast_vol_annual_pct"))):
+                    _vol = float(_gv["forecast_vol_annual_pct"])
+                    if 1.0 <= _vol <= 300.0:
+                        vol_default = round(_vol, 1)
+                        vol_source = f"GARCH(1,1) from saved closes as of {_gv.get('as_of', '')}"
+        except Exception as exc:
+            _swallow('render_position_sizing', exc)
         c1, c2, c3 = st.columns(3)
         mu = c1.number_input("Expected return (% a year)", min_value=-50.0, max_value=100.0,
                              value=10.0, step=0.5, key=f"ps_mu_{sym}")
@@ -6090,15 +6156,23 @@ def render_position_sizing(item_data):
                              value=round(rf_default, 2), step=0.1, key=f"ps_rf_{sym}")
         vol = c3.number_input("Volatility (% a year)", min_value=1.0, max_value=300.0,
                               value=round(vol_default, 1), step=1.0, key=f"ps_vol_{sym}")
-        kc = ps.quarter_kelly_continuous(mu / 100.0, rf / 100.0, vol / 100.0)
+        spx_vs_dma = _num(macro_now.get("sp_vs_dma")) if isinstance(macro_now, dict) else np.nan
+        spx_above = bool(spx_vs_dma >= 0) if np.isfinite(spx_vs_dma) else None
+        cb = ps.macro_circuit_breaker(spx_above)
+        kc = ps.quarter_kelly_continuous(mu / 100.0, rf / 100.0, vol / 100.0,
+                                         fraction=cb["kelly_fraction"])
         if kc["ok"]:
             cap_txt = " Cut to the 15% cap." if kc["capped"] else ""
             st.write(f"Quarter-Kelly weight: **{kc['weight_pct']:.1f}%** of equity "
                      f"(raw {kc['raw_weight_pct']:.1f}%).{cap_txt}")
+            if cb["known"] and cb["below_200dma"]:
+                st.caption("Macro circuit breaker: SPX is below its 200-DMA. "
+                           "Quarter-Kelly c is cut from 0.25 to 0.10, and the entry Z floor "
+                           "rises from -1.5 to -2.2 (the Z floor is not used in this calculator).")
         else:
             st.info(kc["error"])
-        st.caption("Expected return is your input. Risk-free rate prefills from the saved 10Y "
-                   "Treasury yield when known. Volatility prefills from the saved 3-year volatility.")
+        st.caption(f"Expected return is your input. Risk-free rate prefills from the saved 10Y "
+                   f"Treasury yield when known. Volatility prefills from {vol_source} when available.")
 
 def parse_holdings_text(text: str) -> tuple[list[dict], list[str]]:
     """Read lines of 'TICKER shares average cost', or a JSON backup. Returns rows and bad lines."""

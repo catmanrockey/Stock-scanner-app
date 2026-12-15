@@ -768,6 +768,11 @@ def check_math() -> None:
                         ("pair analysis", ["tools/pair_analysis.py", "--check"]),
                         ("figurewell pit", ["tools/figurewell_pit.py", "--check"]),
                         ("technical context", ["tools/technical_context.py", "--check"]),
+                        ("ohlcv cache", ["tools/ohlcv.py", "--check"]),
+                        ("zone analysis", ["tools/zone_analysis.py", "--check"]),
+                        ("garch", ["tools/garch.py", "--check"]),
+                        ("system metrics", ["tools/system_metrics.py", "--check"]),
+                        ("tax rules", ["tools/tax_rules.py", "--check"]),
                         ("framework check", ["tools/framework_check.py", "--check"])):
         try:
             run = subprocess.run([sys.executable] + args, cwd=ROOT, capture_output=True,

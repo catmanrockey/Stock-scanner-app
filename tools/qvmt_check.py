@@ -100,6 +100,55 @@ def quality_gate(fund: dict | None, dollar_volume=None) -> dict:
     }
 
 
+def value_growth(fund: dict | None, five_year_growth_pct=None,
+                 dividend_yield_pct=None) -> dict:
+    """Engine 2 raw inputs for one company: earnings yield, FCF yield, PEGY.
+
+    No percentile rank is made: a rank needs the whole universe, and the freeze
+    blocks new scores on the 2010-2025 panel. The 5-year growth input is the
+    caller's value (the app passes Yahoo's LTG estimate as a proxy).
+    """
+    f = fund if isinstance(fund, dict) else {}
+    mc, ebit, fcf = _num(f.get("market_cap")), _num(f.get("ebit")), _num(f.get("fcf"))
+    debt, cash = _num(f.get("total_debt")), _num(f.get("total_cash"))
+    pe = _num(f.get("pe"))
+    div_yield = _num(f.get("dividend_yield") if dividend_yield_pct is None else dividend_yield_pct)
+    growth = _num(five_year_growth_pct)
+    rows = []
+    ey = float("nan")
+    if math.isfinite(mc) and math.isfinite(ebit) and mc > 0:
+        ev = mc + (debt if math.isfinite(debt) else 0.0) - (cash if math.isfinite(cash) else 0.0)
+        if ev > 0:
+            ey = ebit / ev * 100.0
+            rows.append(_row("Earnings yield = EBIT / EV", f"{ey:.2f}%", "Shown",
+                             "Higher is better. No fixed cut in the notes."))
+    if not math.isfinite(ey):
+        rows.append(_row("Earnings yield = EBIT / EV", "N/A", "Unknown",
+                         "EBIT, market cap or net debt is missing."))
+    fcfy = (fcf / mc * 100.0) if (math.isfinite(fcf) and math.isfinite(mc) and mc > 0) else float("nan")
+    if math.isfinite(fcfy):
+        rows.append(_row("FCF yield = FCF / market cap", f"{fcfy:.2f}%", "Shown",
+                         "Higher is better. Not FCF / EV."))
+    else:
+        rows.append(_row("FCF yield = FCF / market cap", "N/A", "Unknown",
+                         "FCF or market cap is missing."))
+    pegy = float("nan")
+    if math.isfinite(pe) and pe > 0 and math.isfinite(growth) and math.isfinite(div_yield):
+        denom = growth + div_yield
+        if denom > 0:
+            pegy = pe / denom
+            rows.append(_row("PEGY = P/E / (5Y growth + dividend yield)", f"{pegy:.2f}",
+                             "Pass" if pegy < 1.2 else "Fail",
+                             "Lower is better; target < 1.2. Growth is the Yahoo LTG proxy."))
+    if not math.isfinite(pegy):
+        rows.append(_row("PEGY = P/E / (5Y growth + dividend yield)", "N/A", "Unknown",
+                         "P/E, 5Y growth or dividend yield is missing."))
+    return {"rows": rows, "metrics": {"earnings_yield_pct": ey, "fcf_yield_pct": fcfy,
+                                       "pegy": pegy, "five_year_growth_pct": growth,
+                                       "dividend_yield_pct": div_yield},
+            "error": ""}
+
+
 def self_check() -> bool:
     good = {"roic_pct": 20.0, "fcf": 120.0, "net_income": 100.0,
             "net_debt_ebitda": 1.5, "is_financial": False}
@@ -130,6 +179,24 @@ def self_check() -> bool:
     assert low_adv["rows"][3]["Result"] == "Fail"
     empty = quality_gate(None)
     assert empty["passed"] == 0 and empty["unknown"] == 4
+
+    vg_fund = {"market_cap": 1000.0, "total_debt": 100.0, "total_cash": 50.0,
+               "ebit": 120.0, "fcf": 80.0, "pe": 20.0}
+    vg = value_growth(vg_fund, five_year_growth_pct=10.0, dividend_yield_pct=2.0)
+    m = vg["metrics"]
+    assert abs(m["earnings_yield_pct"] - 120.0 / 1050.0 * 100.0) < 1e-9
+    assert abs(m["fcf_yield_pct"] - 8.0) < 1e-9
+    assert abs(m["pegy"] - 20.0 / 12.0) < 1e-9
+    assert vg["rows"][2]["Result"] == "Fail"
+    vg2 = value_growth(vg_fund, five_year_growth_pct=8.0, dividend_yield_pct=3.0)
+    assert abs(vg2["metrics"]["pegy"] - 20.0 / 11.0) < 1e-9
+    assert vg2["rows"][2]["Result"] == "Fail"
+    vg3 = value_growth(vg_fund, five_year_growth_pct=18.0, dividend_yield_pct=2.0)
+    assert vg3["rows"][2]["Result"] == "Pass"
+    vg_missing = value_growth(vg_fund)
+    assert vg_missing["rows"][2]["Result"] == "Unknown"
+    vg_zero = value_growth(vg_fund, five_year_growth_pct=0.0, dividend_yield_pct=0.0)
+    assert vg_zero["rows"][2]["Result"] == "Unknown"
     print("qvmt_check: all hand-worked cases pass")
     return True
 
