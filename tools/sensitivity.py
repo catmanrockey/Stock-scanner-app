@@ -5,7 +5,7 @@
    6.4 bp a side for US large-cap momentum, so 10 bp was already generous.
 2. A size floor: the same method on names worth at least $500m and $2bn at the
    cut date. A small name is harder to trade than a large one.
-3. A delisting bound: 119 members have no row. A name with no price cannot be
+3. A delisting bound: each member with no row is counted. A name with no price cannot be
    picked, so the pick side is unaffected. The equal-weight member average is
    affected: it leaves the missing names out. The bound adds them back to that
    average at 0% and at -30% (CRSP's fallback for a New York exit) and shows how

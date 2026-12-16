@@ -943,30 +943,43 @@ def annual_facts(cik: int, fiscal_year: int, asof: pd.Timestamp) -> tuple[dict, 
     # (GRMN). It keeps the cover count for AIG 2011, where the weighted count
     # is the prior-year average before the Treasury exchange.
     chosen_shares = fields.get("shares", np.nan)
-    if (not multi_class_total and end is not None
-            and np.isfinite(chosen_shares) and chosen_shares > 0):
-        got, how, when = _cf_weighted_shares(
-            cik, end, asof,
-            allow_quarterly=not np.isfinite(_share_units(chosen_shares)))
-        new_shares, why = _share_choice(
-            chosen_shares, filed_of.get("shares"), got, when,
-            wide_getter=lambda: _wide_outstanding(cik, end, asof))
-        if np.isfinite(new_shares) and new_shares > 0:
-            if why == "weighted":
-                fields["shares"] = float(new_shares)
-                src["shares"] = how + "(unit guard)"
+    if not multi_class_total and end is not None:
+        if np.isfinite(chosen_shares) and chosen_shares > 0:
+            got, how, when = _cf_weighted_shares(
+                cik, end, asof,
+                allow_quarterly=not np.isfinite(_share_units(chosen_shares)))
+            new_shares, why = _share_choice(
+                chosen_shares, filed_of.get("shares"), got, when,
+                wide_getter=lambda: _wide_outstanding(cik, end, asof))
+            if np.isfinite(new_shares) and new_shares > 0:
+                if why == "weighted":
+                    fields["shares"] = float(new_shares)
+                    src["shares"] = how + "(unit guard)"
+                    filed_of["shares"] = when
+                    end_of["shares"] = end
+                else:
+                    if abs(float(new_shares) - float(chosen_shares)) > max(
+                            1.0, 0.001 * abs(float(chosen_shares))):
+                        src["shares"] = (src.get("shares") or "companyfacts") + "(unit guard)"
+                    fields["shares"] = float(new_shares)
+            else:
+                # A placeholder cover count with no usable weighted or wide count
+                # (OI 2011-2015 had 100 shares) is missing, not a real count.
+                fields["shares"] = float("nan")
+                src.pop("shares", None)
+        else:
+            # Some companies file no dei cover count at all, or report a zero
+            # placeholder for every year (TAP, LEN, MKC, STZ, TSN, SPG). Use
+            # the basic weighted count instead of dropping the whole company.
+            got, how, when = _cf_weighted_shares(cik, end, asof, allow_quarterly=True)
+            if np.isfinite(got) and got > 0:
+                fields["shares"] = float(got)
+                src["shares"] = how
                 filed_of["shares"] = when
                 end_of["shares"] = end
             else:
-                if abs(float(new_shares) - float(chosen_shares)) > max(
-                        1.0, 0.001 * abs(float(chosen_shares))):
-                    src["shares"] = (src.get("shares") or "companyfacts") + "(unit guard)"
-                fields["shares"] = float(new_shares)
-        else:
-            # A placeholder cover count with no usable weighted or wide count
-            # (OI 2011-2015 had 100 shares) is missing, not a real count.
-            fields["shares"] = float("nan")
-            src.pop("shares", None)
+                fields["shares"] = float("nan")
+                src.pop("shares", None)
 
     src["_period_end"] = end.date().isoformat() if end is not None else ""
     # The date the share count belongs to, so a split after that date can be

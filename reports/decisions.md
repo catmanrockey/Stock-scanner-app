@@ -14,7 +14,7 @@ Why this one:
 - It was tested before it was chosen. It sits on a list of six methods written
   down in advance, not on the top of a search.
 - It keeps the most usable history. The biggest large-cap spread in the grid,
-  shareholder yield + free cash flow/assets + gross margin at +3.8 points,
+  shareholder yield + free cash flow/assets + gross margin at +3.7 points,
   falls to -2.1 in mid-caps. Piotroski + shareholder yield + low PEG scores
   +0.6 in large caps and +1.3 in mid-caps, but a PEG is filled for only 53% of
   the panel, so half the names cannot be scored. A method that cannot score
@@ -22,19 +22,19 @@ Why this one:
 
 ## What it measured
 
-Measured 2026-12-16 on the corrected panel (6,741 company-years, 659 names).
+Measured 2026-12-16 on the corrected panel (6,824 company-years, 664 names).
 The bootstrap is recomputed on this mix's own yearly spread (2,000 draws, seed
 7). The walk-forward freezes this mix's own weights. The deflated Sharpe is the
 bar for the whole 3,325-method search, scored on the table winner.
 
 | Test | Result | Read |
 |---|---|---|
-| Spread over the average member, after 10 bp a side | **+2.5 points a year** compounded (**+3.0** mean of the 16 yearly gaps), **10 of 16** years (2010-25) | small, and positive |
-| Turnover | 44% of the basket changes a year; the cost is already inside the +2.5 | costs are not the problem |
-| t and p on the six-method short list | t +1.35, p 0.088 one-sided by the normal curve, 0.098 by exact t | not under 5% |
-| p after six chosen tests | **0.528** | does **not** clear the bar |
-| Bootstrap of this mix's own yearly spread, 2,000 draws | **fails**: 91% of resamples keep the frozen mix's own gaps above zero, range -0.5 to +6.0 (the best-of-table robustness recompute gives 92%, -0.4 to +6.1) | not one lucky year, but not proven |
-| Walk-forward, weights frozen | **passes in 0 of 2 windows**: 2017-20 -4.1 (1/4 years), 2021-25 +3.2 (2/5) | fails |
+| Spread over the average member, after 10 bp a side | **+2.5 points a year** compounded (**+3.0** mean of the 16 yearly gaps), **9 of 16** years (2010-25) | small, and positive |
+| Turnover | 45% of the basket changes a year; the cost is already inside the +2.5 | costs are not the problem |
+| t and p on the six-method short list | t +1.38, p 0.084 one-sided by the normal curve, 0.094 by exact t | not under 5% |
+| p after six chosen tests | **0.503** | does **not** clear the bar |
+| Bootstrap of this mix's own yearly spread, 2,000 draws | **fails**: 92% of resamples keep the frozen mix's own gaps above zero, range -0.4 to +6.1 (the best-of-table robustness recompute gives 92%, -0.4 to +6.2) | not one lucky year, but not proven |
+| Walk-forward, weights frozen | **passes in 0 of 2 windows**: 2017-20 -4.1 (1/4 years), 2021-25 +3.3 (2/5) | fails |
 | Deflated Sharpe after 3,325 tries | **fails**: 0.35 against a bar of 0.75, so 3% | fails |
 
 Source: `reports/factor_lab.csv`, `reports/preset_methods.md`,

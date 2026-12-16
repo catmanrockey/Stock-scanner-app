@@ -2,19 +2,19 @@
 
 ## S&P 500 (data/panel.csv)
 
-Run 2026-12-16 02:19. Sources: `sp500_membership.csv` and `panel.csv`. No network.
+Run 2026-12-16 03:04. Sources: `sp500_membership.csv` and `panel.csv`. No network.
 
-659 of 778 names have at least one panel row. 119 have none. Each name appears once, under the first test it fails.
+664 of 778 names have at least one panel row. 114 have none. Each name appears once, under the first test it fails in the older facts cache.
 
 | Reason | Names |
 |---|---|
-| has a panel row | 659 |
+| has a panel row | 664 |
 | no CIK | 6 |
 | no price file | 22 |
 | price window ends early | 42 |
 | no cached filing to test | 15 |
 | filing cache unreadable | 0 |
-| filing has no annual assets, net income and shares | 17 |
+| filing has no annual assets, net income and shares | 12 |
 | filing has fewer than 3 usable years | 5 |
 | other: price and filing look usable | 12 |
 
@@ -26,7 +26,7 @@ Run 2026-12-16 02:19. Sources: `sp500_membership.csv` and `panel.csv`. No networ
 
 **no cached filing to test** (15): AKS, ANF, CXO, DAY, EP, ESV, FRC, GGP, JNS, LO, MIL, MNK, POOL, SEE, SUN
 
-**filing has no annual assets, net income and shares** (17): ANR, BXLT, ERIE, EVHC, LEN, MKC, MTCH, NWS, NWSA, NYT, PCL, SEDG, SKYD, STZ, TAP, TSN, UA
+**filing has no annual assets, net income and shares** (12): ANR, BXLT, ERIE, EVHC, MTCH, NYT, PCL, SEDG, SKYD, STZ, TSN, UA
 
 **filing has fewer than 3 usable years** (5): AYE, GENZ, KFT, NSM, NVLS
 
@@ -34,15 +34,15 @@ Run 2026-12-16 02:19. Sources: `sp500_membership.csv` and `panel.csv`. No networ
 
 ### How to read this
 
-The panel is built from the HF facts layer and cached companyfacts. The reasons that name a cached filing use the older `cache/facts_*.json` cache, so "no cached filing to test" means that cache cannot test it, not that the company has no filing. A name under "other" has a price, a filing and three or more usable years in that older cache; check the current HF layer before calling it a build bug.
+The panel is built from the HF facts layer and cached companyfacts. The reasons that name a cached filing use the older `cache/facts_*.json` cache, so "no cached filing to test" means that cache cannot test it, not that the company has no filing. A name under "other" has a price, a filing and three or more usable years in that older cache; the current panel source may still lack assets, net income or a usable share count, so "other" is a name to check, not proof of a build bug.
 
-The 12 names under "other" are the ones to look at first. They have every file a row needs, yet they have no row, and several entered the index long ago (ITT, ODP, AA, RSH, LLTC). So the gap is not only data availability: the name list in the panel is narrower than the membership file. A rebuild should add them. Until then, the row count is a floor, not the size of the index.
+The 12 names under "other" are worth checking first. They have every file a row needs in the older cache, but the current HF facts layer or price window may still block a row. Several entered the index long ago (ITT, ODP, AA, RSH, LLTC). The row count is a floor against the full membership list, not a statement that every other name can be built.
 
 ## S&P 400 (data/panel_mid.csv)
 
-Run 2026-12-16 02:19. Sources: `sp400_membership.csv` and `panel_mid.csv`. No network.
+Run 2026-12-16 03:04. Sources: `sp400_membership.csv` and `panel_mid.csv`. No network.
 
-472 of 889 names have at least one panel row. 417 have none. Each name appears once, under the first test it fails.
+472 of 889 names have at least one panel row. 417 have none. Each name appears once, under the first test it fails in the older facts cache.
 
 | Reason | Names |
 |---|---|
@@ -72,7 +72,7 @@ Run 2026-12-16 02:19. Sources: `sp400_membership.csv` and `panel_mid.csv`. No ne
 
 ### How to read this
 
-The panel is built from the HF facts layer and cached companyfacts. The reasons that name a cached filing use the older `cache/facts_*.json` cache, so "no cached filing to test" means that cache cannot test it, not that the company has no filing. A name under "other" has a price, a filing and three or more usable years in that older cache; check the current HF layer before calling it a build bug.
+The panel is built from the HF facts layer and cached companyfacts. The reasons that name a cached filing use the older `cache/facts_*.json` cache, so "no cached filing to test" means that cache cannot test it, not that the company has no filing. A name under "other" has a price, a filing and three or more usable years in that older cache; the current panel source may still lack assets, net income or a usable share count, so "other" is a name to check, not proof of a build bug.
 
-The 73 names under "other" are the ones to look at first. They have every file a row needs, yet they have no row, and several entered the index long ago (ACIW, ADS, BCO, BFH, BRO). So the gap is not only data availability: the name list in the panel is narrower than the membership file. A rebuild should add them. Until then, the row count is a floor, not the size of the index.
+The 73 names under "other" are worth checking first. They have every file a row needs in the older cache, but the current HF facts layer or price window may still block a row. Several entered the index long ago (ACIW, ADS, BCO, BFH, BRO). The row count is a floor against the full membership list, not a statement that every other name can be built.
 

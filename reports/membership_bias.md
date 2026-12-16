@@ -8,11 +8,9 @@ A name with no cached price file is left out of both columns.
 
 | Year | Live members | In panel | Return, in panel | Return, not in panel | Gap |
 |---|---|---|---|---|---|
-| 2010 | 484 | 385 | +38.6% | +34.5% | +4.1 pts |
-| 2011 | 488 | 410 | -0.1% | -6.4% | +6.3 pts |
-| 2016 | 501 | 461 | +18.3% | +5.9% | +12.4 pts |
+| 2010 | 484 | 388 | +38.5% | +35.6% | +2.9 pts |
 
-Average gap over 3 years: +7.6 points a year. A positive number means the panel holds the better-returning members.
+Average gap over 1 years: +2.9 points a year. A positive number means the panel holds the better-returning members.
 
 ## S&P 400
 
@@ -37,7 +35,7 @@ Average gap over 14 years: +0.9 points a year. A positive number means the panel
 
 ## Reading
 
-- S&P 500: the panel's names returned +7.6 points a year more than the members it left out, over 3 years. The ranking record describes the names the panel kept, not the whole index.
+- S&P 500: the panel's names returned +2.9 points a year more than the members it left out, over 1 years. The ranking record describes the names the panel kept, not the whole index.
 - S&P 400: the gap is small (+0.9 points over 14 years), so the panel is a fair sample of returns in these years.
 
 This test cannot say which way a *signal* is biased, because it has no

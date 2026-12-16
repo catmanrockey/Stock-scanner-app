@@ -1,11 +1,11 @@
 # Headline figures
 
-Written by `tools/build_figures.py` at 2026-12-16T02:12 UTC (UTC, not local time). The app reads this file instead of keeping its own copy.
+Written by `tools/build_figures.py` at 2026-12-16T03:01 UTC (UTC, not local time). The app reads this file instead of keeping its own copy.
 
 | Key | Value |
 |---|---|
-| `panel_rows` | 6741 |
-| `panel_names` | 659 |
+| `panel_rows` | 6824 |
+| `panel_names` | 664 |
 | `panel_years` | 2010-2025 |
 | `mid_rows` | 2700 |
 | `mid_names` | 472 |
@@ -15,30 +15,30 @@ Written by `tools/build_figures.py` at 2026-12-16T02:12 UTC (UTC, not local time
 | `best_spread_mid` | 3.4 |
 | `best_years_beaten` | 10/16 |
 | `grid_max_method` | shareholder yield + free cash flow/assets + gross margin |
-| `grid_max_spread_big` | 3.8 |
+| `grid_max_spread_big` | 3.7 |
 | `grid_max_spread_mid` | -2.1 |
 | `search_best_method` | shareholder yield + free cash flow/assets + gross margin |
-| `search_best_big` | 3.8 |
+| `search_best_big` | 3.7 |
 | `search_best_mid` | -2.1 |
 | `four_signal_big` | 2.5 |
 | `four_signal_mid` | -0.8 |
 | `six_signal_big` | 0.4 |
 | `six_signal_mid` | -3.7 |
 | `single_best_in_both` | low net operating assets |
-| `single_best_big` | 2.0 |
+| `single_best_big` | 1.9 |
 | `single_best_mid` | 2.7 |
 | `deflated_prob_pct` | 3 |
 | `methods_tried` | 3325 |
 | `walk_forward_windows_passed` | 0 |
 | `walk_forward_windows_total` | 2 |
-| `bootstrap_low` | -0.5 |
-| `bootstrap_high` | 6.0 |
+| `bootstrap_low` | -0.4 |
+| `bootstrap_high` | 6.1 |
 | `four_signal_mean` | 3.0 |
-| `four_signal_mean_years` | 10/16 |
-| `four_signal_p_adj6` | 0.53 |
+| `four_signal_mean_years` | 9/16 |
+| `four_signal_p_adj6` | 0.5 |
 | `index_return_pct` | 14.1 |
 | `four_signal_return` | 17.9 |
-| `alpha_pct` | 1.9 |
+| `alpha_pct` | 2.1 |
 | `pit_rows_checked` | 2213 |
 | `pit_change_5_pct` | 3.3 |
 | `alert_buy_count` | 69 |
@@ -47,16 +47,16 @@ Written by `tools/build_figures.py` at 2026-12-16T02:12 UTC (UTC, not local time
 
 | Source file | Last changed |
 |---|---|
-| factor_lab.csv | 2026-12-16T02:05:14 |
-| factor_lab_mid.csv | 2026-12-16T02:06:29 |
-| robustness.md | 2026-12-16T02:11:49 |
+| factor_lab.csv | 2026-12-16T02:55:36 |
+| factor_lab_mid.csv | 2026-12-16T02:56:40 |
+| robustness.md | 2026-12-16T03:01:09 |
 | alerts.md | 2026-12-15T18:37:16 |
-| factor_lab.md | 2026-12-16T02:05:15 |
-| survivorship.md | 2026-12-16T02:03:46 |
-| factor_check.md | 2026-12-16T02:11:52 |
-| point_in_time.md | 2026-12-16T02:12:12 |
-| preset_methods.md | 2026-12-16T02:12:07 |
-| data/panel.csv | 2026-12-16T02:03:26 |
+| factor_lab.md | 2026-12-16T02:55:36 |
+| survivorship.md | 2026-12-16T02:54:06 |
+| factor_check.md | 2026-12-16T03:01:12 |
+| point_in_time.md | 2026-12-16T03:01:29 |
+| preset_methods.md | 2026-12-16T03:01:24 |
+| data/panel.csv | 2026-12-16T02:53:44 |
 | data/panel_mid.csv | 2026-12-15T18:37:16 |
 
 A stale file is dangerous: the app would quote an old result as today's. `tools/data_check.py` fails the check named "figures" when this file is older than any source above, when a required number is empty, or when a spread here does not match the CSV it came from.

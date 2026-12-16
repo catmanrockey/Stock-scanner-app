@@ -660,7 +660,8 @@ def write_reasons(membership: Path, panel: Path, label: str, path: Path,
              f"Run {pd.Timestamp.now():%Y-%m-%d %H:%M}. Sources: `{membership.name}` and "
              f"`{panel.name}`. No network.", "",
              f"{covered:,} of {total:,} names have at least one panel row. "
-             f"{missing:,} have none. Each name appears once, under the first test it fails.", "",
+             f"{missing:,} have none. Each name appears once, under the first test it "
+             "fails in the older facts cache.", "",
              "| Reason | Names |", "|---|---|",
              f"| has a panel row | {covered:,} |"]
     for reason in REASONS:
@@ -686,15 +687,16 @@ def write_reasons(membership: Path, panel: Path, label: str, path: Path,
               "reasons that name a cached filing use the older `cache/facts_*.json` "
               "cache, so \"no cached filing to test\" means that cache cannot test it, "
               "not that the company has no filing. A name under \"other\" has a price, "
-              "a filing and three or more usable years in that older cache; check the "
-              "current HF layer before calling it a build bug.", ""]
+              "a filing and three or more usable years in that older cache; the current "
+              "panel source may still lack assets, net income or a usable share count, "
+              "so \"other\" is a name to check, not proof of a build bug.", ""]
     if others:
-        lines += [f"The {len(others):,} names under \"other\" are the ones to look at first. "
-                  "They have every file a row needs, yet they have no row, and several "
-                  "entered the index long ago (" + ", ".join(others[:5]) + "). So the gap is not "
-                  "only data availability: the name list in the panel is narrower than the "
-                  "membership file. A rebuild should add them. Until then, the row count is "
-                  "a floor, not the size of the index.", ""]
+        lines += [f"The {len(others):,} names under \"other\" are worth checking first. "
+                  "They have every file a row needs in the older cache, but the current "
+                  "HF facts layer or price window may still block a row. Several entered "
+                  "the index long ago (" + ", ".join(others[:5]) + "). The row count is "
+                  "a floor against the full membership list, not a statement that every "
+                  "other name can be built.", ""]
     if mode == "append" and path.exists():
         text = path.read_text().rstrip("\n") + "\n\n" + "\n".join(lines) + "\n"
     else:

@@ -181,7 +181,7 @@ changes.
 
 **Days 31-60 — PIT trial and research depth**
 1. The panel was rebuilt on 2026-12-16 with the free ZipLime facts layer and
-   cached companyfacts, with no SEC frames: 6,741 rows and 659 tickers. OI
+   cached companyfacts, with no SEC frames: 6,824 rows and 664 tickers. OI
    2011-2015 is dropped because its only cached count was a 100-share
    placeholder. The membership cleanup removed 20 duplicate old-ticker rows, so
    39 duplicate company-years also left the panel. The share-count unit guard gives 0 rows outside 2 million-50

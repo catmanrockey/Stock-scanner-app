@@ -18,7 +18,7 @@ Full reports:
 
 | Gap | Best free source | What it gives | Limit / licence |
 | --- | --- | --- | --- |
-| Point-in-time fundamentals | `ZipLime/company-fundamentals` (already on disk) | 1,775 of 1,916 membership CIKs for 2010-2025; filed dates and restatements; TKO and WDC restatements reproduced | Apache-2.0. No forward estimates. Rebuilt panel (2026-12-16) has 6,741 rows and 0 frames; 6,657 rows rely on the companyfacts snapshot; 20 duplicate old-ticker membership rows removed |
+| Point-in-time fundamentals | `ZipLime/company-fundamentals` (already on disk) | 1,775 of 1,916 membership CIKs for 2010-2025; filed dates and restatements; TKO and WDC restatements reproduced | Apache-2.0. No forward estimates. Rebuilt panel (2026-12-16) has 6,824 rows and 0 frames; 6,740 rows rely on the companyfacts snapshot; 20 duplicate old-ticker membership rows removed |
 | Old and delisted prices, 2010-2018-03 | Kaggle Quandl WIKI mirror | 15.4M rows, 3,199 tickers, 1962 to 2018-03-27; 94 of 131 missing report names; 590 of 666 panel names; full windows for 2,586 of 2,719 panel rows in 2010-2016 | Kaggle says `Unknown`; verify before public display. Not a 2018-2025 source |
 | Current listed names, full history | Yahoo chart API with `period1=2010` | 4,013 daily OHLCV bars for AAPL/MSFT/XOM/JPM/CVX; full OHLCV for current panel names | Unofficial, personal research. Old delisted tickers return 404; reused tickers need a check |
 | Fundamentals API backup | Figurewell / CyberMax | SEC XBRL at filing time; AAPL 10-K history from 2009 and BABA 20-F from 2015 in one call each | No key, 100 calls/day. New vendor; needs a larger coverage and restatement test |
@@ -69,11 +69,13 @@ Full reports:
 ## What is now built
 
 1. **Point-in-time rebuild:** `data/panel.csv` was rebuilt on 2026-12-16
-   with `--facts hf` and no `frames`: 6,741 rows and 659 tickers, with 0 rows
-   using frames. OI 2011-2015 is dropped (100-share placeholder); 148 old rows
-   are lost (109 from the first rebuild plus 39 duplicate company-years) and 49
-   rows are new. The membership cleanup removed 20 duplicate old-ticker rows and
-   fixed 3 stale end dates; July 2019 has 505 members, not 524. The share-count unit guard gives 0 rows outside
+   with `--facts hf` and no `frames`: 6,824 rows and 664 tickers, with 0 rows
+   using frames. OI 2011-2015 is dropped (100-share placeholder). A weighted-share
+   fallback adds 83 rows and 5 names (TAP, MKC, LEN, NWS, NWSA); against the old
+   6,840-row panel, 148 old rows are lost (109 from the first rebuild plus 39
+   duplicate company-years) and 132 rows are new. The membership cleanup removed
+   20 duplicate old-ticker rows and fixed 3 stale end dates; July 2019 has 505
+   members, not 524. The share-count unit guard gives 0 rows outside
    2 million-50 billion and 0 rows above 1e12 shares. BRK-B 2010-2025 uses the
    official 10-K cover totals from `data/multiclass_shares.csv` (2.470 billion
    in 2010 to 2.157 billion in 2025). Placeholders of 1, 100 and 1,000 no

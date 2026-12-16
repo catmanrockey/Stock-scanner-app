@@ -1,8 +1,8 @@
 # S&P 500 members with no panel row
 
-Measured 2026-12-16 from `sp500_membership.csv`, `cache/` and `data/panel.csv`. **119** members have no row; **22** of them have no price file at all.
+Measured 2026-12-16 from `sp500_membership.csv`, `cache/` and `data/panel.csv`. **114** members have no row; **22** of them have no price file at all.
 
-All 119 have a membership year in 2010-2025, so a row is possible only after the missing file is found.
+All 114 have a membership year in 2010-2025, so a row is possible only after the missing file is found.
 
 A renamed company is not listed when its price history is under the new
 symbol; `data/ticker_changes.csv` records each change.
@@ -11,8 +11,8 @@ symbol; `data/ticker_changes.csv` records each change.
 |---|---|
 | price window ends early | 42 |
 | no price file | 22 |
-| filing has no annual assets, net income and shares | 17 |
 | no cached filing to test | 15 |
+| filing has no annual assets, net income and shares | 12 |
 | other: price and filing look usable | 12 |
 | no CIK | 6 |
 | filing has fewer than 3 usable years | 5 |
@@ -28,17 +28,12 @@ symbol; `data/ticker_changes.csv` records each change.
 | BXLT | 2015-07-01 to 2016-06-03 | filing has no annual assets, net income and shares |  | yes |
 | ERIE | 2024-09-23 to 2026-12-16 | filing has no annual assets, net income and shares |  | yes |
 | EVHC | 2016-12-02 to 2018-10-11 | filing has no annual assets, net income and shares |  | yes |
-| LEN | 2005-10-04 to 2026-12-16 | filing has no annual assets, net income and shares |  | yes |
-| MKC | 2003-03-21 to 2026-12-16 | filing has no annual assets, net income and shares |  | yes |
 | MTCH | 2021-09-20 to 2026-03-23 | filing has no annual assets, net income and shares |  | yes |
-| NWS | 2015-09-21 to 2026-12-16 | filing has no annual assets, net income and shares |  | yes |
-| NWSA | 2013-07-01 to 2026-12-16 | filing has no annual assets, net income and shares |  | yes |
 | NYT | 1984-11-23 to 2010-12-17 | filing has no annual assets, net income and shares |  | yes |
 | PCL | 2002-01-17 to 2016-02-22 | filing has no annual assets, net income and shares |  | yes |
 | SEDG | 2021-12-20 to 2023-12-18 | filing has no annual assets, net income and shares |  | yes |
 | SKYD | 1994-09-30 to 2026-12-16 | filing has no annual assets, net income and shares |  | yes |
 | STZ | 2005-07-05 to 2026-12-16 | filing has no annual assets, net income and shares |  | yes |
-| TAP | 1976-07-01 to 2026-09-21 | filing has no annual assets, net income and shares |  | yes |
 | TSN | 2005-08-11 to 2026-12-16 | filing has no annual assets, net income and shares |  | yes |
 | UA | 2016-04-08 to 2022-06-21 | filing has no annual assets, net income and shares | UAA | yes |
 | CVC | 2010-12-20 to 2016-06-22 | no CIK |  | yes |

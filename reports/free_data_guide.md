@@ -169,12 +169,14 @@ companyfacts without SEC frames. The panel was rebuilt this way on 2026-12-16.
 
 - Run: `.venv/bin/python tools/build_panel.py --facts hf --out /tmp/panel_hf_final.csv`
 - Report: `reports/pit_rebuild_check.md`.
-- The rebuilt `data/panel.csv` has 6,741 rows and 659 tickers and 0 rows using
+- The rebuilt `data/panel.csv` has 6,824 rows and 664 tickers and 0 rows using
   SEC frames; OI 2011-2015 is dropped because its only cached count was a
-  100-share placeholder, 148 old rows are lost (109 missing from the first
-  rebuild plus 39 duplicate company-years), and 49 new rows fill gaps. The
-  membership cleanup removed 20 duplicate old-ticker rows and fixed 3 stale end
-  dates, so July 2019 has 505 members, not 524.
+  100-share placeholder. A share-count fallback uses the basic weighted count
+  when the cover count is missing or zero, adding 83 rows and 5 names (TAP,
+  MKC, LEN, NWS, NWSA). Against the old 6,840-row panel, 148 rows are lost (109
+  missing from the first rebuild plus 39 duplicate company-years) and 132 rows
+  are new. The membership cleanup removed 20 duplicate old-ticker rows and
+  fixed 3 stale end dates, so July 2019 has 505 members, not 524.
   The share-count unit guard in `tools/facts_sources.py` gives 0 rows outside
   2 million-50 billion and 0 rows above 1e12 shares. BRK-B 2010-2025 uses the
   official 10-K cover totals from `data/multiclass_shares.csv` (2.470 billion

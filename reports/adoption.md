@@ -134,8 +134,7 @@ company covers the years it was in the index.
 A second pass fixed **17 more membership CIKs** that pointed at numbers the SEC
 does not know. Each new CIK has filings from 2002-2009 onward and a matching
 name: AN, BLDR, CCK, CPRI, GME, LUMN, MAT, MKTX, NBR, NOV, RIG, TAP, TRIP, UNM,
-VFC, WHR, ZION. These did add panel rows: the panel grew from 6,639 (commit
-`dbba931`) to 6,824 rows and from 638 to 659 names. Three candidate fixes were rejected: Navient
+VFC, WHR, ZION. These did add panel rows: the panel later reached 6,824 rows and 664 names after the facts-layer rebuild and the weighted-share fallback. Three candidate fixes were rejected: Navient
 (facts start 2024), Sara Lee (the ticker now maps to Superplanet) and TMC (dates
 after 2033). The old and new numbers are in `data/cik_history.csv`.
 

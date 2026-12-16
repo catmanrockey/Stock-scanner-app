@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-16 02:29. 83 pass, 1 warn, 0 fail.
+Run 2026-12-16 03:12. 83 pass, 1 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -33,21 +33,21 @@ Run 2026-12-16 02:29. 83 pass, 1 warn, 0 fail.
 | list | PASS | no same-CIK ordinary share overlap on 1 July of 2010-2025 (4 dual-class pairs are expected) |
 | panel x2 | PASS | 2,700 mid-cap rows, 472 names, 0 duplicate (ticker, year) |
 | panel x2 | PASS | every banded signal is inside its band |
-| panel | PASS | 6,741 rows, 659 names, 0 duplicate (ticker, year) |
+| panel | PASS | 6,824 rows, 664 names, 0 duplicate (ticker, year) |
 | panel | PASS | every share count is inside 2 million-50 billion |
-| panel | WARN | covers 6,741 of 7,969 member-years (85%): the rest have no price window or no filing tag |
-| panel | PASS | 6,741 forward returns, -79.0% to +839.8% |
+| panel | WARN | covers 6,824 of 7,969 member-years (86%): the rest have no price window or no filing tag |
+| panel | PASS | 6,824 forward returns, -79.0% to +839.8% |
 | panel | PASS | signals inside their stated units |
 | panel | PASS | every banded signal is inside its band |
 | panel | PASS | every row covers its 12-month window |
 | panel | PASS | every row's window can be recomputed |
 | panel | PASS | every signal is filled on at least half the rows |
 | panel | PASS | dates 2010-07-01 to 2025-07-01, 0 unreadable or in the future |
-| panel | PASS | 79 sampled forward returns recomputed from the price files, 0 differ |
+| panel | PASS | 80 sampled forward returns recomputed from the price files, 0 differ |
 | sec | PASS | 1814 cached filings, 3 of the first 5 parsed a balance sheet |
 | app | PASS | filing metrics on 3 cached names: altman_z 3/3, ohlson_o 3/3, gp_assets_pct 3/3 |
 | weights | PASS | 14 signals, and one frozen four-signal mix the same in 3 files |
-| sources | PASS | 1472 Yahoo names, 1814 SEC files, 6741 panel rows; thin signals: facts_source, shares_basis |
+| sources | PASS | 1472 Yahoo names, 1814 SEC files, 6824 panel rows; thin signals: facts_source, shares_basis |
 | scans | PASS | 2 scans, all readable, row counts match |
 | scan cols | PASS | 2026-12-15_034413_slot1.csv.gz holds all 4 frozen columns |
 | whole market | PASS | 6,537 names audited of 6,609 in the wide list (99%), one row a ticker, all 16 test columns in 0/1/2, score in 0-100 |

@@ -15,10 +15,10 @@ login bypass, no captcha solving and no secret values were printed.
    time and every filing version. The local test caught the TKO and WDC
    restatements correctly.
 2. **The panel is now rebuilt without SEC frames, but is still not fully
-   point-in-time.** The 2026-12-16 rebuild of `data/panel.csv` has **6,741 rows
-   and 659 tickers, with 0 rows using `frames`**. Companyfacts supplies 6,657
+   point-in-time.** The 2026-12-16 rebuild of `data/panel.csv` has **6,824 rows
+   and 664 tickers, with 0 rows using `frames`**. Companyfacts supplies 6,740
    rows, but it is a saved snapshot taken later, not strictly first-filed data;
-   only 7 rows are pure HF. The freeze stays until the owner accepts a source.
+   only 7 rows are pure HF. A weighted-share fallback added 83 rows and 5 names. The freeze stays until the owner accepts a source.
 3. **Figurewell/CyberMax is the best free API for gap-filling and validation.**
    It works with no key, 100 calls a day per IP, and returned full AAPL 10-K
    history back to 2009 and BABA 20-F history back to 2015 in one call each.
@@ -317,7 +317,7 @@ No free source found with 2010-2025 point-in-time consensus estimates.
 ## 9. Exact blockers
 
 - **Panel is not fully PIT.** The rebuilt `data/panel.csv` uses no `frames`,
-  but 6,657 of 6,741 rows use the companyfacts snapshot. Companyfacts is not
+  but 6,740 of 6,824 rows use the companyfacts snapshot. Companyfacts is not
   strictly first-filed data. This is a data-source limit, not a missing-data
   issue.
 - **No pre-2009 XBRL.** DERA, HF and Figurewell start in 2009 (most US filers
