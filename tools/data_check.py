@@ -705,6 +705,10 @@ def check_guarded_consumers() -> None:
                 {**base_row, "Ticker": "BLANKEV", "Action": "", "Sell Reason": ""},
                 {**base_row, "Ticker": "LEGACY", "Status": "IN BUY ZONE (no 52W data)"},
                 {**base_row, "Ticker": "LEGJUNK", "Status": "In Buy Zone (junk)"},
+                {**base_row, "Ticker": "PADSTATUS", "Status": " IN BUY ZONE",
+                 "Quality Score": 20, "Price": 11.0},
+                {**base_row, "Ticker": "BLANKRISK", "Gates": "", "Accounting": "",
+                 "ROIC Spread %": "", "FCF/EV %": "", "EV / EBIT": ""},
             ]
             pd.DataFrame(risk_rows).to_csv(riskdir / "2026-12-15_risk.csv", index=False)
             probe = pd.DataFrame([{"Date": "2026-12-15", "Ticker": r["Ticker"]} for r in risk_rows])
@@ -714,9 +718,12 @@ def check_guarded_consumers() -> None:
                 problems.append(f"archive risk rows passed as buys {sorted(risk_buys)}")
             by_t = risk_out.set_index("Ticker")
             for ticker in ("DEBTRISK", "RFRISK", "RFKNOWN", "RFLOW", "RFLOW1", "RFLOW25",
-                           "NOIC", "BLANKEV", "LEGACY", "LEGJUNK"):
+                           "NOIC", "BLANKEV", "LEGACY", "LEGJUNK", "PADSTATUS", "BLANKRISK"):
                 if str(by_t.loc[ticker, "Action"]) == "Hold / Accumulate":
                     problems.append(f"archive risk row {ticker} kept a clean action")
+            for ticker in ("PADSTATUS", "BLANKRISK"):
+                if "wait" not in str(by_t.loc[ticker, "Status"]).lower():
+                    problems.append(f"guard row {ticker} did not fail closed")
             if "risk watch" not in str(by_t.loc["NOIC", "Status"]).lower():
                 problems.append("archive row without leverage evidence did not fail closed")
             for ticker in ("LEGACY", "LEGJUNK"):
@@ -817,6 +824,31 @@ def check_guarded_consumers() -> None:
                 problems.append("old-schema archive without evidence columns inherited base evidence")
             if "missing risk evidence" not in str(old_out["Status"].iloc[0]).lower():
                 problems.append("old-schema archive without evidence columns lacks missing-evidence status")
+            # An archive schema with no Quality Gate or risk columns cannot
+            # borrow those columns from the projected log row either.
+            nogate_dir = base / "nogate"
+            nogate_dir.mkdir()
+            pd.DataFrame([{
+                "Ticker": "NOGATE", "Status": "IN BUY ZONE", "Bucket": "Core Quality",
+                "Quality Score": 80, "Price": 10.0, "Fair Value": 12.0,
+                "Safe Buy / Stop": 10.5, "Action": "Hold / Accumulate",
+                "Sell Reason": "Strong economic spread with valuation cushion at or near institutional accumulation levels.",
+            }]).to_csv(nogate_dir / "2026-12-15_nogate.csv", index=False)
+            nogate_base = pd.DataFrame([{
+                "Date": "2026-12-15", "Ticker": "NOGATE", "Status": "IN BUY ZONE",
+                "Bucket": "Core Quality", "Quality Score": 80, "Quality Gate": "PASS",
+                "Price": 10.0, "Fair Value": 12.0, "Safe Buy / Stop": 10.5,
+                "Gates": "PASS", "Accounting": "Clean", "FCF/EV %": 5.0,
+                "EV / EBIT": 10.0, "ROIC Spread %": 5.0, "Interest Cov": 20.0,
+                "Action": "Hold / Accumulate",
+                "Sell Reason": "Strong economic spread with valuation cushion at or near institutional accumulation levels.",
+            }])
+            nogate_out = qs.apply_quality_status(
+                qs.enrich_from_archive(nogate_base, scans_dir=nogate_dir))
+            if bool(qs.buy_alert_mask(nogate_out).any()):
+                problems.append("archive without gate/risk columns inherited clean base fields")
+            if "wait" not in str(nogate_out["Status"].iloc[0]).lower():
+                problems.append("archive without gate/risk columns did not fail closed")
     except Exception as exc:
         problems.append(f"check error: {type(exc).__name__}: {exc}")
     add("buy guards", "PASS" if not problems else "FAIL",

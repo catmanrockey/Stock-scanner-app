@@ -221,6 +221,19 @@ def _risk_from_row(rec: dict) -> dict:
     return risk
 
 
+def _buy_risk_missing(rec: dict, risk: dict) -> bool:
+    """True when a clean buy lacks the gate, accounting or FCF-yield evidence."""
+    has_gates = bool(_text(rec.get("Gates"))) or bool(
+        isinstance(rec.get("_risk"), dict) and rec["_risk"].get("gates"))
+    if not has_gates:
+        return True
+    if not _text(risk.get("acc_flag")):
+        return True
+    if not np.isfinite(_num(rec.get("FCF/EV %"))):
+        return True
+    return False
+
+
 def _has_text_series(frame: pd.DataFrame, col: str) -> pd.Series:
     if col not in frame.columns:
         return pd.Series(False, index=frame.index)
@@ -251,7 +264,9 @@ def apply_quality_status(df: pd.DataFrame) -> pd.DataFrame:
     if df is None or df.empty or "Status" not in df.columns:
         return df
     out = df.copy()
-    status = out["Status"].fillna("").astype(str)
+    # Strip Status once, so every gate sees the same spelling and spacing.
+    out["Status"] = out["Status"].fillna("").astype(str).str.strip()
+    status = out["Status"]
     buyish = status.str.lower().str.startswith("in buy zone")
     if "Quality Score" not in out.columns:
         # No quality evidence at all: keep the same path as an all-missing
@@ -268,7 +283,7 @@ def apply_quality_status(df: pd.DataFrame) -> pd.DataFrame:
     fair = _num_col("Fair Value")
     safe = _num_col("Safe Buy / Stop")
     gate = (out["Quality Gate"].fillna("").astype(str).str.strip().str.upper()
-            if "Quality Gate" in out.columns else pd.Series("PASS", index=out.index))
+            if "Quality Gate" in out.columns else pd.Series("", index=out.index))
     gate_ok = gate.eq("PASS")
     valid_price = price.notna() & np.isfinite(price) & price.gt(0)
     valid_fair = fair.notna() & np.isfinite(fair) & fair.gt(0)
@@ -286,7 +301,7 @@ def apply_quality_status(df: pd.DataFrame) -> pd.DataFrame:
     open_slot = status.str.startswith(("Tactical", "Cheap, but", "Near ("))
     out.loc[open_slot & strong, "Status"] = "IN BUY ZONE"
 
-    status = out["Status"].fillna("").astype(str)
+    status = out["Status"].fillna("").astype(str).str.strip()
     buyish = status.str.lower().str.startswith("in buy zone")
     # Any buy-zone label that fails a guard is downgraded. This catches
     # "IN BUY ZONE (no 52W data)", "In Buy Zone (no dip)" and old saved rows too.
@@ -389,6 +404,11 @@ def apply_quality_status(df: pd.DataFrame) -> pd.DataFrame:
                 # Leverage cannot be checked and no saved flag proves it clear.
                 act, why = ("Hold (Watch Risk)",
                             "One red flag only: leverage strain cannot be checked (interest coverage unavailable).")
+            if (cur_status.strip().upper() == "IN BUY ZONE" and act == "Hold / Accumulate"
+                    and _buy_risk_missing(rec, risk)):
+                # A clean buy needs the gate, accounting and FCF yield evidence.
+                act, why = ("Hold (Watch Risk)",
+                            "One red flag only: risk evidence is incomplete (gates, accounting or FCF yield unavailable).")
             # A risk watch, exit warning or trim label must not sit beside an
             # IN BUY ZONE label. Leave only a clear Hold / Accumulate in a buy zone.
             if cur_status.strip().upper() == "IN BUY ZONE" and act != "Hold / Accumulate":
@@ -509,9 +529,13 @@ def enrich_from_archive(frame: pd.DataFrame,
             merged[col] = merged[ac].where(covered, merged[col])
         else:
             merged[col] = merged[ac]
-    # A covered row whose archive file has no evidence column at all cannot
-    # borrow evidence from the projected log row.
-    for col in ("Action", "Sell Reason"):
+    # A covered row whose archive file has no required column at all cannot
+    # borrow that field from the projected log row; it fails closed in the guard.
+    required = ("Action", "Sell Reason", "Status", "Bucket", "Quality Score",
+                "Quality Gate", "Gates", "Accounting", "Interest Cov",
+                "FCF/EV %", "EV / EBIT", "ROIC Spread %", "Price",
+                "Safe Buy / Stop", "Fair Value")
+    for col in required:
         if col not in archive.columns and col in merged.columns:
             merged.loc[covered, col] = np.nan
     # A row with no saved action and no saved sell reason has no risk evidence,
@@ -609,7 +633,7 @@ def sell_discipline(row: dict) -> tuple[str, str]:
                     "FCF/EV yield trails 10Y Treasury yields on a stretched EV/EBIT — watch bond competition.")
         return ("Trim / Overvalued",
                 "Price sits >20% above fair value — trim excess valuation premium into strength.")
-    if status.strip().upper().startswith("IN BUY ZONE"):
+    if status.strip().upper() == "IN BUY ZONE":
         return ("Hold / Accumulate",
                 "Strong economic spread with valuation cushion at or near institutional accumulation levels.")
     return "Hold (Watch Valuation)", "Moat intact; accumulate only at or below Safe Buy Target."
