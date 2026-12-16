@@ -117,8 +117,10 @@ RISK_COLUMNS = {
 }
 
 # The plausible range for the 10Y Treasury yield, in percent. The app and the
-# saved-scan guard use the same bounds.
-RF_MIN_PCT = 0.25
+# saved-scan guard use the same bounds. A saved yield below 1.0% is not trusted:
+# it is outside the modern range and could switch off the bond check, so it is
+# treated as unknown and sell_discipline fails closed.
+RF_MIN_PCT = 1.0
 RF_MAX_PCT = 12.0
 
 
@@ -473,16 +475,23 @@ def enrich_from_archive(frame: pd.DataFrame,
     if not pieces:
         raise RuntimeError(f"no readable archived scans matched the dates in {folder}")
     archive = pd.concat(pieces, ignore_index=True, sort=False)
+    archive["_archive_covered"] = True
     archive_cols = [c for c in archive.columns if c not in ("_guard_date", "_guard_ticker")]
     merged = base.merge(archive[["_guard_date", "_guard_ticker"] + archive_cols],
                         on=["_guard_date", "_guard_ticker"], how="left",
                         suffixes=("", "__archive"))
+    covered = (merged["_archive_covered"].fillna(False).astype(bool)
+               if "_archive_covered" in merged.columns else pd.Series(False, index=merged.index))
     for col in archive_cols:
+        if col == "_archive_covered":
+            continue
         ac = f"{col}__archive"
         if ac not in merged.columns:
             continue
         if col in base.columns:
-            merged[col] = merged[ac].where(merged[ac].notna(), merged[col])
+            # A covered row takes the archive cell even when it is blank: the
+            # complete saved scan is the evidence, not the projected log row.
+            merged[col] = merged[ac].where(covered, merged[col])
         else:
             merged[col] = merged[ac]
     # A row with no saved action and no saved sell reason has no risk evidence,
@@ -490,7 +499,7 @@ def enrich_from_archive(frame: pd.DataFrame,
     merged["_risk_missing"] = ((~_has_text_series(merged, "Action"))
                                & (~_has_text_series(merged, "Sell Reason")))
     merged = merged.drop(columns=[c for c in merged.columns if c.endswith("__archive")]
-                         + ["_guard_date", "_guard_ticker"], errors="ignore")
+                         + ["_guard_date", "_guard_ticker", "_archive_covered"], errors="ignore")
     return merged
 
 

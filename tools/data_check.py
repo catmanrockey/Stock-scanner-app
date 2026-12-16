@@ -694,6 +694,8 @@ def check_guarded_consumers() -> None:
                 {**base_row, "Ticker": "RFRISK", "FCF/EV %": 1.0, "EV / EBIT": 40.0},
                 {**base_row, "Ticker": "RFKNOWN", "FCF/EV %": 1.0, "EV / EBIT": 40.0,
                  "Risk: RF %": 4.5},
+                {**base_row, "Ticker": "RFLOW", "FCF/EV %": 1.0, "EV / EBIT": 40.0,
+                 "Risk: RF %": 0.25},
                 {**base_row, "Ticker": "BLANKEV", "Action": "", "Sell Reason": ""},
                 {**base_row, "Ticker": "LEGACY", "Status": "IN BUY ZONE (no 52W data)"},
                 {**base_row, "Ticker": "LEGJUNK", "Status": "In Buy Zone (junk)"},
@@ -705,7 +707,7 @@ def check_guarded_consumers() -> None:
             if risk_buys:
                 problems.append(f"archive risk rows passed as buys {sorted(risk_buys)}")
             by_t = risk_out.set_index("Ticker")
-            for ticker in ("DEBTRISK", "RFRISK", "RFKNOWN", "BLANKEV", "LEGACY", "LEGJUNK"):
+            for ticker in ("DEBTRISK", "RFRISK", "RFKNOWN", "RFLOW", "BLANKEV", "LEGACY", "LEGJUNK"):
                 if str(by_t.loc[ticker, "Action"]) == "Hold / Accumulate":
                     problems.append(f"archive risk row {ticker} kept a clean action")
             for ticker in ("LEGACY", "LEGJUNK"):
@@ -765,6 +767,26 @@ def check_guarded_consumers() -> None:
                 problems.append("direct frame without evidence columns kept a buy")
             if "missing risk evidence" not in str(no_ev_out["Status"].iloc[0]).lower():
                 problems.append("direct frame without evidence columns lacks missing-evidence status")
+            # A covered row with blank archive evidence must not inherit clean
+            # base evidence from the projected log row.
+            base_clean = pd.DataFrame([{
+                "Date": "2026-12-15", "Ticker": "HIJACK", "Status": "IN BUY ZONE",
+                "Bucket": "Core Quality", "Quality Score": 80, "Quality Gate": "PASS",
+                "Price": 10.0, "Fair Value": 12.0, "Safe Buy / Stop": 10.5,
+                "Action": "Hold / Accumulate",
+                "Sell Reason": "Strong economic spread with valuation cushion at or near institutional accumulation levels.",
+            }])
+            hijack_dir = base / "hijack"
+            hijack_dir.mkdir()
+            pd.DataFrame([{**base_row, "Ticker": "HIJACK", "Action": "",
+                           "Sell Reason": ""}]).to_csv(
+                hijack_dir / "2026-12-15_hijack.csv", index=False)
+            hijack_out = qs.apply_quality_status(
+                qs.enrich_from_archive(base_clean, scans_dir=hijack_dir))
+            if bool(qs.buy_alert_mask(hijack_out).any()):
+                problems.append("covered blank archive evidence inherited clean base evidence")
+            if "missing risk evidence" not in str(hijack_out["Status"].iloc[0]).lower():
+                problems.append("covered blank archive evidence lacks missing-evidence status")
     except Exception as exc:
         problems.append(f"check error: {type(exc).__name__}: {exc}")
     add("buy guards", "PASS" if not problems else "FAIL",
