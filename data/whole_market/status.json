@@ -1,9 +1,10 @@
 {
-  "built_utc": "2026-12-16T13:08:08Z",
+  "built_utc": "2026-12-16T17:24:36Z",
   "universe": 6609,
-  "audited": 6537,
-  "missing": 72,
+  "audited": 6536,
+  "missing": 73,
   "missing_sample": [
+    "AEAE",
     "AERGP",
     "ALDWF",
     "ALSWF",
@@ -32,14 +33,13 @@
     "HCIIP",
     "HGIT",
     "HSPRF",
-    "ICRL",
-    "IHETW"
+    "ICRL"
   ],
-  "eligible_corporations": 3570,
-  "multi_test_winners": 3520,
-  "buy_zone": 20,
+  "eligible_corporations": 3177,
+  "multi_test_winners": 3140,
+  "buy_zone": 24,
   "buy_zone_partnerships": 0,
-  "median_score": 34.7,
+  "median_score": 37.2,
   "slices": [
     {
       "slice": 0,
@@ -48,7 +48,7 @@
       "audited": 547,
       "finished": true,
       "failed_count": 4,
-      "saved_utc": "2026-12-15T16:15:43Z"
+      "saved_utc": "2026-12-16T17:14:03Z"
     },
     {
       "slice": 1,
@@ -57,7 +57,7 @@
       "audited": 546,
       "finished": true,
       "failed_count": 5,
-      "saved_utc": "2026-12-15T16:15:43Z"
+      "saved_utc": "2026-12-16T17:19:04Z"
     },
     {
       "slice": 2,
@@ -66,7 +66,7 @@
       "audited": 543,
       "finished": true,
       "failed_count": 8,
-      "saved_utc": "2026-12-15T16:15:43Z"
+      "saved_utc": "2026-12-16T17:19:04Z"
     },
     {
       "slice": 3,
@@ -75,7 +75,7 @@
       "audited": 543,
       "finished": true,
       "failed_count": 8,
-      "saved_utc": "2026-12-15T16:15:43Z"
+      "saved_utc": "2026-12-16T17:18:14Z"
     },
     {
       "slice": 4,
@@ -84,7 +84,7 @@
       "audited": 547,
       "finished": true,
       "failed_count": 4,
-      "saved_utc": "2026-12-15T16:15:44Z"
+      "saved_utc": "2026-12-16T17:23:57Z"
     },
     {
       "slice": 5,
@@ -93,7 +93,7 @@
       "audited": 543,
       "finished": true,
       "failed_count": 8,
-      "saved_utc": "2026-12-15T16:15:44Z"
+      "saved_utc": "2026-12-16T17:17:59Z"
     },
     {
       "slice": 6,
@@ -102,7 +102,7 @@
       "audited": 542,
       "finished": true,
       "failed_count": 9,
-      "saved_utc": "2026-12-15T16:15:44Z"
+      "saved_utc": "2026-12-16T17:18:40Z"
     },
     {
       "slice": 7,
@@ -111,7 +111,7 @@
       "audited": 548,
       "finished": true,
       "failed_count": 3,
-      "saved_utc": "2026-12-15T16:15:44Z"
+      "saved_utc": "2026-12-16T17:15:59Z"
     },
     {
       "slice": 8,
@@ -120,7 +120,7 @@
       "audited": 543,
       "finished": true,
       "failed_count": 8,
-      "saved_utc": "2026-12-15T16:15:44Z"
+      "saved_utc": "2026-12-16T17:15:56Z"
     },
     {
       "slice": 9,
@@ -129,7 +129,7 @@
       "audited": 546,
       "finished": true,
       "failed_count": 4,
-      "saved_utc": "2026-12-15T16:15:44Z"
+      "saved_utc": "2026-12-16T17:17:50Z"
     },
     {
       "slice": 10,
@@ -138,21 +138,21 @@
       "audited": 546,
       "finished": true,
       "failed_count": 4,
-      "saved_utc": "2026-12-15T16:15:44Z"
+      "saved_utc": "2026-12-16T17:22:37Z"
     },
     {
       "slice": 11,
       "total": 550,
       "done": 550,
-      "audited": 543,
+      "audited": 542,
       "finished": true,
-      "failed_count": 7,
-      "saved_utc": "2026-12-15T16:15:44Z"
+      "failed_count": 8,
+      "saved_utc": "2026-12-16T17:20:01Z"
     }
   ],
   "entity_counts": {
-    "Corporation": 5438,
-    "Preferred/Secondary": 986,
+    "Corporation": 5440,
+    "Preferred/Secondary": 983,
     "Fund": 67,
     "Partnership": 44,
     "Uncertain": 2
