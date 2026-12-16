@@ -622,7 +622,7 @@ def sell_discipline(row: dict) -> tuple[str, str]:
     roic_spread = _num(risk.get("roic_spread"), 0.0)
     rf_pct = _valid_rf(risk.get("rf_pct"))
     is_fin = bool(risk.get("is_fin"))
-    fcf_ev_yield = _num(row.get("FCF/EV %"), 0.0)
+    fcf_ev_yield = _num(row.get("FCF/EV %"))
     ev_ebit = _num(row.get("EV / EBIT"))
     status = str(row.get("Status", ""))
     flags = []
@@ -647,12 +647,13 @@ def sell_discipline(row: dict) -> tuple[str, str]:
     if flags:
         return ("Hold (Watch Risk)", "One red flag only: " + flags[0] + ".")
     rf_test = max(rf_pct, RF_TRAIL_FLOOR_PCT) if np.isfinite(rf_pct) else RF_TRAIL_FLOOR_PCT
-    low_yield = (not is_fin and fcf_ev_yield > 0 and fcf_ev_yield < rf_test - 1.5)
+    fcf_known = np.isfinite(fcf_ev_yield)
+    low_yield = (not is_fin and fcf_known and fcf_ev_yield < rf_test - 1.5)
     if low_yield and not np.isfinite(ev_ebit):
         # A low FCF yield plus an unknown EV/EBIT leaves the bond test unverifiable.
         return ("Hold (Watch Risk)",
                 "One red flag only: EV/EBIT is unavailable, so the FCF/EV bond-competition rule cannot be checked.")
-    trail_candidate = (not is_fin and fcf_ev_yield > 0
+    trail_candidate = (not is_fin and fcf_known
                        and np.isfinite(ev_ebit) and ev_ebit > 26.0)
     if trail_candidate and not np.isfinite(rf_pct):
         # An unknown 10Y yield cannot prove the bond-competition rule is clear.

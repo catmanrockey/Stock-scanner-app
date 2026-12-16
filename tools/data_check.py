@@ -719,6 +719,9 @@ def check_guarded_consumers() -> None:
                 {**base_row, "Ticker": "NOBUCKET", "Bucket": ""},
                 {**base_row, "Ticker": "JUNKBUCKET", "Bucket": "x"},
                 {**base_row, "Ticker": "QINF", "Quality Score": "inf"},
+                {**base_row, "Ticker": "FCNEG", "FCF/EV %": -5.0, "EV / EBIT": 40.0},
+                {**base_row, "Ticker": "FCZERO", "FCF/EV %": 0.0, "EV / EBIT": 40.0},
+                {**base_row, "Ticker": "FCNEVMISS", "FCF/EV %": -5.0, "EV / EBIT": ""},
             ]
             pd.DataFrame(risk_rows).to_csv(riskdir / "2026-12-15_risk.csv", index=False)
             probe = pd.DataFrame([{"Date": "2026-12-15", "Ticker": r["Ticker"]} for r in risk_rows])
@@ -730,11 +733,11 @@ def check_guarded_consumers() -> None:
             for ticker in ("DEBTRISK", "RFRISK", "RFKNOWN", "RFLOW", "RFLOW1", "RFLOW25",
                            "NOIC", "BLANKEV", "LEGACY", "LEGJUNK", "PADSTATUS", "BLANKRISK",
                            "BLANKROIC", "EVLOW", "ACCLOWER", "ACCSAVED", "RFEDGE", "NOBUCKET",
-                           "JUNKBUCKET", "QINF"):
+                           "JUNKBUCKET", "QINF", "FCNEG", "FCZERO", "FCNEVMISS"):
                 if str(by_t.loc[ticker, "Action"]) == "Hold / Accumulate":
                     problems.append(f"archive risk row {ticker} kept a clean action")
             for ticker in ("PADSTATUS", "BLANKRISK", "BLANKROIC", "EVLOW", "ACCLOWER", "ACCSAVED",
-                           "RFEDGE", "NOBUCKET", "JUNKBUCKET"):
+                           "RFEDGE", "NOBUCKET", "JUNKBUCKET", "FCNEG", "FCZERO", "FCNEVMISS"):
                 if "wait" not in str(by_t.loc[ticker, "Status"]).lower():
                     problems.append(f"guard row {ticker} did not fail closed")
             if str(by_t.loc["QINF", "Status"]).strip().upper() == "IN BUY ZONE":
