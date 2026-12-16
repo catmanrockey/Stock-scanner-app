@@ -7,9 +7,9 @@ Checks the four Engine 1 thresholds from the saved audit fields:
   3. Net debt / EBITDA <= 2.5x (not applicable to financial companies)
   4. Average daily dollar volume >= $20 million
 
-The saved audit does not hold dollar volume, so gate 4 shows "Unknown" unless a
-value is passed in. This is context only: it does not change the score, bucket,
-buy zone, partnership board or frozen method.
+The app audit passes its live 20-day dollar volume into gate 4; a direct caller
+without that value gets "Unknown". This is context only: it does not change the
+score, bucket, buy zone, partnership board or frozen method.
 
     python tools/qvmt_check.py --check
 """

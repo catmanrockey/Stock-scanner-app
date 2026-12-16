@@ -24,9 +24,11 @@ STATUSES = ("Have", "Partial", "Missing", "Blocked")
 
 CODE_SYMBOLS = {
     "position_sizing.py": ["stop_based_size", "quarter_kelly_discrete",
-                            "quarter_kelly_continuous", "gap_adjusted_risk"],
+                            "quarter_kelly_continuous", "gap_adjusted_risk",
+                            "stop_price_hit"],
     "qvmt_check.py": ["quality_gate"],
-    "pair_analysis.py": ["ols_hedge_ratio", "adf_test", "half_life", "pair_stats"],
+    "pair_analysis.py": ["ols_hedge_ratio", "adf_test", "mackinnon_p_value",
+                         "half_life", "pair_stats"],
     "figurewell_pit.py": ["financials", "metric_history", "restatement_summary"],
     "technical_context.py": ["rsi_wilder", "zscore_20", "trend_filter", "context_from_prices"],
     "ohlcv.py": ["fetch_ohlcv", "fetch_quote", "liquidity_stats", "max_overnight_gap"],
@@ -35,7 +37,8 @@ CODE_SYMBOLS = {
     "system_metrics.py": ["sortino", "expectancy", "max_drawdown", "walk_forward_efficiency", "trade_order_monte_carlo", "next_open_fill"],
     "tax_rules.py": ["route_account", "winner_hold_ok", "wash_sale_blocked"],
     "portfolio_rebalance.py": ["kelly_target_weights", "rebalance_plan"],
-    "wisesheets_pit.py": ["fetch_financials", "point_in_time", "restatement_summary", "quota_status"],
+    "wisesheets_pit.py": ["fetch_financials", "point_in_time", "restatement_summary",
+                          "available_trading_day", "quota_status"],
     "eodhd_probe.py": ["fetch_eod", "probe_missing", "user_status"],
     "robustness.py": ["sharpe", "deflated_sharpe", "bootstrap", "walk_forward"],
     "sell_rules.py": ["simulate"],
@@ -111,9 +114,9 @@ def collect(d: pd.DataFrame, price_files: int, price_cols: list[str],
     add("1 Universe", "Hedge ratio by OLS: P_A = alpha + beta * P_B + spread", "Have",
         "tools/pair_analysis.py ols_hedge_ratio. Live XOM/CVX: beta 0.701, alpha 2.900, R2 0.905 over 4,514 days.",
         "Uses adjusted close only; no intraday prices.")
-    add("1 Universe", "Cointegration ADF test; reject when p-value is at or above 0.05", "Partial",
-        "tools/pair_analysis.py adf_test: ADF statistic, lag by AIC, 5% critical value -2.86. Live XOM/CVX -2.340 (not rejected).",
-        "No exact p-value: scipy and statsmodels are not installed; the large-sample 5% critical value is used.")
+    add("1 Universe", "Cointegration ADF test; reject when p-value is at or above 0.05", "Have",
+        "tools/pair_analysis.py adf_test: ADF statistic, lag by AIC, MacKinnon (1994) approximate p-value without scipy, and MacKinnon (2010) finite-sample 1/5/10% critical values. Live XOM/CVX -2.340 (p-value above 0.05, not cointegrated).",
+        "Approximate response-surface p-value, not an exact simulated p-value; daily adjusted closes only.")
     add("1 Universe", "Ornstein-Uhlenbeck half-life -ln(2)/theta, require 1 to 15 days", "Have",
         "tools/pair_analysis.py half_life and half_life_pass. Live XOM/CVX: 296.78 days, fails the 1-15 day rule.",
         "Half-life uses the same close series; no transaction-cost or liquidity check.")
@@ -135,8 +138,8 @@ def collect(d: pd.DataFrame, price_files: int, price_cols: list[str],
         "system_metrics.py adds sortino, expectancy and passes_min_thresholds (Sharpe > 1.5, Sortino > 2.0, expectancy > 0) with hand checks. robustness.py has Sharpe and deflated Sharpe.",
         "No out-of-sample threshold result is computed on the frozen panel.")
     add("2 Testing", "Forward paper test: simulated routing for 30+ days and fill latency check", "Partial",
-        "A forward alert record exists (reports/record.md) from live scans started in December 2026; system_metrics.next_open_fill models T+1 open fill with 0.05% slippage.",
-        "No 30+ day simulated order routing run, no fill-latency measurement and no paper ledger.")
+        "tools/paper_ledger.py seeds 69 Core Quality buy alerts and 3 sell alerts from saved logs, fills at the first daily open after the signal with 0.05% slippage, records latency and writes ignored cache/paper/ files. Live test filled HIG at 126.613278 and MSFT at 441.2205. The report says Too early.",
+        "Only 2 of 72 replay orders filled; no forward orders yet, so no 30-day result before 2027-01-14. No real broker, NBBO, queue position or market impact.")
 
     # ---- Part A: section 3
     add("3 Buy zones", "Tight 2-to-5 candle base, then impulse above 2x ATR breaking a swing high", "Partial",
@@ -211,8 +214,8 @@ def collect(d: pd.DataFrame, price_files: int, price_cols: list[str],
         "qvmt_check.value_growth computes PEGY and a < 1.2 Pass/Fail for one stock. The app passes Yahoo LTG long-term growth as the 5-year growth proxy; live XOM PEGY computes from saved data.",
         "LTG is an analyst proxy, not a true 5-year EPS forecast; no PEGY column in the whole scan and no rank.")
     add("QVMT E2 Score", "Composite = 0.40 Rank_EY + 0.35 Rank_FCFY + 0.25 Rank_PEGY; keep top 20% (score >= 80)", "Blocked",
-        "value_growth supplies three raw inputs for one stock. Wisesheets free key is live: tools/wisesheets_pit.py returns as-reported rows with filingDate, accession and isSuperseded; 2023..2025 accepted, 2021/2022 refused.",
-        "No composite or Top-20% list is built. Wisesheets free sample has 0 value changes in 6 names and no market cap, EV or forward EPS growth metric; freeze blocks new scores on the 2010-2025 panel.")
+        "value_growth supplies three raw inputs for one stock. Wisesheets free key is live: 10-name 2023..2025 sample has 520 rows, 40 changed values and an as-of filter that returns the first filed value before the later filing. Source hunt found Quotelinks TTM financials (personal non-commercial) and FMP free analyst estimates (250 symbols/day) for a current-day snapshot.",
+        "No composite or Top-20% list is built. Wisesheets free history covers only 2023..2025 and has no market cap, EV or forward EPS growth metric; the whole scan still lacks the inputs and the freeze blocks new scores on the 2010-2025 panel. No free 2010-2025 point-in-time consensus estimates were found.")
 
     # ---- Part B: Engine 3
     add("QVMT E3 Entry", "Macro trend filter: Price > 200-day SMA, or 50-day SMA slopes up", "Partial",
@@ -237,9 +240,9 @@ def collect(d: pd.DataFrame, price_files: int, price_cols: list[str],
         "Single-position checks only; no portfolio-level exposure or correlation cap.")
 
     # ---- Part B: Engine 5
-    add("QVMT E5 Sell", "Hard stop: sell 100% immediately if daily close < Stop Price", "Partial",
-        "App holdings support STOP_LOSS_PCT in secrets and a 7.5% tactical cost stop; sell_rules.py tests monthly-close stops.",
-        "No per-position saved stop price, no daily stop monitor and no automatic sell.")
+    add("QVMT E5 Sell", "Hard stop: sell 100% immediately if daily close < Stop Price", "Have",
+        "position_sizing.stop_price_hit applies the rule with hand tests. App holdings accept an optional per-position stop price (paste stop=... or JSON), show a Stop check column and flag SELL when the live price is below it. The old STOP_LOSS_PCT and 7.5% tactical stop remain.",
+        "The app compares the live price, not the official daily close, and places no order; a stop is optional and session-only unless saved in MY_HOLDINGS_JSON.")
     add("QVMT E5 Sell", "Fundamental decay: sell 100% on quarterly earnings if ROIC < 12% or Net Debt/EBITDA > 3.5x", "Partial",
         "sell_discipline() flags negative ROIC spread, debt danger and accrual flags; two flags give Review / Exit Risk. Existing leverage gate is above 4x.",
         "No exact 12% ROIC or 3.5x rule and no quarterly earnings auto-exit.")
@@ -251,15 +254,15 @@ def collect(d: pd.DataFrame, price_files: int, price_cols: list[str],
         "No saved monthly portfolio job, no QVMT Top-20% list, no fresh-zone filter and no app panel. Redeploy stays cash until a candidate list is supplied.")
 
     # ---- Part B: Engine 6
-    add("QVMT E6 Guards", "Fundamental timestamp = SEC filing date + 1 trading day (never fiscal period end)", "Partial",
-        "Panel rows use facts filed by the cut date, not fiscal period end. tools/wisesheets_pit.py point_in_time filters as-reported rows by filingDate and passes hand tests; live rows carry filingDate, accession and isSuperseded.",
-        "No +1 trading day lag. Free Wisesheets history is 2023-2025 and its 6-name sample showed 0 value changes, so restatement handling is not yet proven; freeze stays in force.")
+    add("QVMT E6 Guards", "Fundamental timestamp = SEC filing date + 1 trading day (never fiscal period end)", "Have",
+        "tools/wisesheets_pit.py available_trading_day adds one trading day (weekday fallback, optional exchange calendar); point_in_time uses it. Live 10-name 2023..2025 sample caught 40 restated values; TKO revenue returns the first value before the later filing and the restated value after it. Hand tests cover the weekend and calendar lag.",
+        "Free Wisesheets history covers only 2023..2025, so it cannot supply the 2010-2025 panel; the live scan still reads latest-filed facts, and the freeze stays in force.")
     add("QVMT E6 Guards", "Execution timestamp = signal bar close, fill at next bar open (T+1) plus 0.05% slippage", "Partial",
-        "system_metrics.next_open_fill models next-open fills with 0.05% slippage and passes hand checks; ohlcv.py saves free daily open prices for current tickers.",
-        "No open prices for the 2010-2025 panel; not run on frozen panel; custom_backtest still uses fixed 10 bp a side.")
+        "system_metrics.next_open_fill models next-open fills with 0.05% slippage and passes hand checks; ohlcv.py saves free daily open prices for current tickers and now has --period max / --full-history. paper_ledger.py records next-open fills and latency for saved alerts.",
+        "No open prices for the 2010-2025 panel; no forward 30-day record; custom_backtest still uses fixed 10 bp a side.")
     add("QVMT E6 Guards", "Universe = point-in-time constituents including delisted names with -100% terminal return", "Partial",
-        "Dated S&P 500 membership spells cover 2010-2025 and include names that left. Reports/institutional_checklist.md lists 150 members without a panel row. EODHD free key live: tools/eodhd_probe.py tested 14 of 72 missing names; 2 returned 1-2 rows.",
-        "Price series that stops early drops the row instead of charging -100%; 18 membership ends are undated and second spells are missing. EODHD free gives 1 year and 20 calls/day, too short for the 3-year audit.")
+        "Dated S&P 500 membership spells cover 2010-2025 and include names that left. tools/missing_names_classify.py labels the 72 missing tickers: 33 duplicate-CIK lines, 39 unique CIKs, 22 operating OTC/foreign corporations and 17 non-operating/pending. The WIKI import has 603 old price files through 2018-03.",
+        "Price series that stops early drops the row instead of charging -100%; 18 membership ends are undated and second spells are missing. No free 2018-2025 delisted price source; the 22 operating OTC names still need a price source.")
     add("QVMT E6 Guards", "Use GARCH(1,1) conditional variance in the Kelly denominator", "Partial",
         "tools/garch.py fits GARCH(1,1) in pure numpy and passes a hand likelihood check and a simulated-parameter test. Live: AAPL 26.8%, XOM 28.0% annual vol. App sizing prefills volatility from GARCH when saved closes exist.",
         "Coverage only tickers with saved close files; fallback is saved 3Y vol; no GARCH test on the frozen panel.")
@@ -301,7 +304,7 @@ def build_markdown(d: pd.DataFrame, price_files: int, price_cols: list[str],
 
     lines = [
         "# Triple check of the two note systems against this repo", "",
-        "Date: 2026-12-15. Freeze in force (`reports/decisions.md`): no new score or "
+        "Date: 2026-12-16. Freeze in force (`reports/decisions.md`): no new score or "
         "weight tests on the 2010-2025 panel. Nothing in this audit changes a score, "
         "rank, bucket or buy zone.", "",
         "## Status counts", "",
@@ -311,7 +314,7 @@ def build_markdown(d: pd.DataFrame, price_files: int, price_cols: list[str],
         f"| Missing | {counts['Missing']} | Could be built with data already here, but is not built |",
         f"| Blocked | {counts['Blocked']} | Needs data that is not saved, a paid source, or the freeze |",
         f"| **Total** | **{len(items)}** | Every bullet in both note systems |", "",
-        "## Data facts checked on 2026-12-15", "",
+        "## Data facts checked on 2026-12-16", "",
         f"- Long-history price files: **{price_files:,}**; columns found: `{', '.join(price_cols)}`.",
         f"- OHLCV columns in long-history price files: **{', '.join(price_ohlcv) if price_ohlcv else 'none'}**.",
         f"- Free OHLCV snapshots saved this run: **{len(list((ROOT / 'cache').glob('ohlcv_*.csv')))}** daily files and **{len(list((ROOT / 'cache').glob('intraday_*.csv')))}** intraday files (cache only, ignored in git).",
@@ -325,19 +328,23 @@ def build_markdown(d: pd.DataFrame, price_files: int, price_cols: list[str],
         f"Next Earnings ({text_cnt(d, 'Next Earnings'):,}).", "",
         "## What was added this pass", "",
         "| File | What it does | Self-test |", "|---|---|---|",
-        "| `tools/ohlcv.py` | Free Yahoo daily/intraday OHLCV and quote snapshot cache; no key, no card. Adds 20-day ADV, dollar volume, current bid-ask, 3y max overnight gap. | `--check` offline; live XOM/CVX/AAPL fetched |",
-        "| `tools/position_sizing.py` | Stop-risk share formula with gap floor, both Quarter-Kelly formulas, macro circuit breaker, 15% / 1.5% caps. Used in the single-stock audit. | `--check` hand-worked cases |",
+        "| `tools/ohlcv.py` | Free Yahoo daily/intraday OHLCV and quote snapshot cache; no key, no card. Adds 20-day ADV, dollar volume, current bid-ask, 3y max overnight gap, and `--period max` / `--full-history` for full daily history. | `--check` offline; live AAPL 11,595 rows from 1980-12-12 |",
+        "| `tools/position_sizing.py` | Stop-risk share formula with gap floor, both Quarter-Kelly formulas, macro circuit breaker, 15% / 1.5% caps, and hard-stop price check. Used in the single-stock audit and holdings stop column. | `--check` hand-worked cases |",
         "| `tools/zone_analysis.py` | ATR14, anchored VWAP bands, POC/VAL/VAH, demand/supply zones with freshness, sweep, invalidation and expiry, R:R plans, 15m/1h structure and CVD proxy. | `--check` hand-built demand, supply, sweep, invalidation and expiry tests |",
         "| `tools/qvmt_check.py` | Four QVMT Engine 1 gates, plus EY, FCFY and PEGY inputs for one stock. The app passes live 20-day dollar volume and Yahoo LTG growth. | `--check` hand-worked cases |",
-        "| `tools/pair_analysis.py` | OLS hedge ratio, ADF statistic at the 5% critical value, OU half-life, and liquidity screen from saved OHLCV and quote. | `--check` synthetic pair; live XOM/CVX both pass liquidity |",
+        "| `tools/pair_analysis.py` | OLS hedge ratio, ADF statistic with MacKinnon approximate p-value and finite-sample critical values, OU half-life, and liquidity screen from saved OHLCV and quote. | `--check` synthetic pair and p-value surfaces; live XOM/CVX both pass liquidity |",
         "| `tools/garch.py` | Pure-numpy GARCH(1,1) fit and forecast volatility; app prefills continuous Kelly volatility from saved closes when present. | `--check` hand likelihood and simulated-parameter test; live AAPL 26.8%, XOM 28.0% |",
         "| `tools/system_metrics.py` | Sortino, expectancy, max drawdown, 70/30 split, WFE, trade-order Monte Carlo 95th percentile MaxDD, T+1 open fill with 0.05% slippage, pass thresholds. | `--check` hand-worked cases; not run on frozen panel |",
         "| `tools/tax_rules.py` | Account routing, 366-day winner hold, 31-day wash-sale block; wired to optional holdings account, strategy, buy date and sale-history JSON. | `--check` hand-worked cases; app holdings browser check |",
         "| `tools/portfolio_rebalance.py` | Monthly rebalance helper: Quarter-Kelly target weights, 1.5x winner trim, optional redeploy candidates. | `--check` hand-worked cases |",
-        "| `tools/wisesheets_pit.py` | Wisesheets free API probe: as-reported facts with filingDate, accession and isSuperseded; point-in-time filter; quota status. Key from env only. | `--check` offline; live while loop probe |",
+        "| `tools/wisesheets_pit.py` | Wisesheets free API probe: as-reported facts with filingDate, accession and isSuperseded; point-in-time filter with +1 trading-day lag; quota status. Key from env only. | `--check` offline; live 10-name restatement proof |",
         "| `tools/eodhd_probe.py` | EODHD free API probe: EOD bars for missing names with 24h cache and 18-call daily guard. Token from env only. | `--check` offline; 14 missing names live tested |",
         "| `tools/technical_context.py` | Close-only RSI(14) cross above 40 after a dip, 20-day Z-score, 200-DMA and 50-DMA slope for one saved ticker. | `--check` hand-worked cases; CLI `--ticker AAPL` run live |",
         "| `tools/figurewell_pit.py` | Free Figurewell SEC XBRL facts with acceptance time and first-reported versus restated values. No key, no card, cache 12 hours. | `--check` offline fake reply; `--report` live probe |",
+        "| `tools/paper_ledger.py` | Local paper ledger: seeds saved Core Quality buys and sells, fills at the first daily open after the signal with 0.05% slippage, records latency and writes ignored cache/paper/ files. | `--check` offline; live HIG/MSFT fills; report says Too early |",
+        "| `tools/missing_names_classify.py` | Labels the 72 missing tickers from saved files only: duplicate CIK, non-traded REIT, fund, SPAC/warrant, pending or operating OTC/foreign corporation. | `--check` offline; 72 rows, 33 duplicate, 22 operating |",
+        "| `tools/facts_sources.py` | Point-in-time facts layer with a share-count unit guard: normalises counts to 2 million-50 billion whole shares, then keeps the cover count unless the weighted count is newer at the same scale, a merger cover jump is confirmed by the wide table, the company is multi-class (BRK-B class total), or the cover is a placeholder (FOX/FOXA quarterly fallback). Split adjustment uses the share count's own filing date. | `--selfcheck`; 16 share cases and 4 multiclass cases pass |",
+        "| `tools/fetch_multiclass_shares.py` | Reads official SEC 10-K cover pages for BRK-B and saves the Class A + Class B total, keyed by CIK and fiscal period end with filing date and SEC URL. | `--check`; 16 filings FY2009-FY2024 |",
         "| `reports/free_data_guide.md` | Clear no-card steps for every free source and what still needs payment. | Read by owner |", "",
         "## Full item matrix", "",
         "| # | Area | Requirement in the notes | Status | What the repo has now | Still missing or blocked |",
@@ -350,24 +357,25 @@ def build_markdown(d: pd.DataFrame, price_files: int, price_cols: list[str],
     lines += [
         "",         "## What is added but not a full entry rule", "",
         "- `zone_analysis.py` implements the written zone rules for one saved ticker from free daily and intraday OHLCV. The thresholds for a tight base, equal levels and swing points are our written choices. No zone strategy is backtested on the frozen panel, and no zone fires a trade.",
-        "- `pair_analysis.py` covers the hedge ratio, half-life, ADF statistic at the 5% critical value and a live liquidity snapshot. Exact p-value and historical bid-ask spreads are still missing; no pair is ranked or traded.",
+        "- `pair_analysis.py` covers the hedge ratio, half-life, ADF statistic with an approximate MacKinnon p-value and a live liquidity snapshot. Historical bid-ask spreads are still missing; no pair is ranked or traded.",
         "- `qvmt_check.py` covers all four QVMT Engine 1 gates and three Engine 2 inputs for one stock. Composite percentile and Top-20% still need a universe-wide point-in-time sample.",
         "- `garch.py`, `position_sizing.py` and `system_metrics.py` implement the sizing, GARCH, gap, stop and metric formulas with hand tests. They are not a portfolio engine: no stored positions, no win-rate estimate, no order placement and no frozen-panel rerun.",
         "- `tax_rules.py` checks account routing, 366-day winner hold and 31-day wash-sale block. The app holdings panel now accepts optional account, strategy, buy date and sale-history JSON and shows the results; it stores one buy date per holding, not tax lots, and it places no orders.",
         "- `portfolio_rebalance.py` recalculates Quarter-Kelly weights and trims winners above 1.5x target. It holds trim cash unless a caller supplies redeploy candidates; it does not build the QVMT Top-20% list or test fresh zones.",
-        "- `wisesheets_pit.py` and `eodhd_probe.py` are live key probes with caches and guards. They do not change any score or panel; the Wisesheets free window is recent years only and its restatement sample showed no value change yet.", "",
+        "- `wisesheets_pit.py` and `eodhd_probe.py` are live key probes with caches and guards. They do not change any score or panel; the Wisesheets 10-name sample caught 40 restated values, but its free window is only 2023..2025.", "",
         "## What is still blocked, and what would unblock it", "",
-        "1. **Whole-scan QVMT inputs and Top-20% score.** The 6,537-row scan still lacks Net Debt / EBITDA, dollar volume and 5-year expected EPS growth. Single-stock values work. Wisesheets free has 2023-2025 history and no market cap, EV or forward EPS growth metric; its 6-name sample showed 0 value changes. The freeze blocks new weight or score tests on the 2010-2025 panel.",
-        "2. **Historical OHLCV, bid-ask and delisted names.** Free Yahoo OHLCV covers current tickers and recent intraday bars only. EODHD free tested 14 of 72 missing names and gave only 1-2 rows for 2 of them with a 1-year window. The 2010-2025 panel price files hold only date and adjusted close; historical spreads and delisted returns need paid data. A -100% delisting rule would change the frozen method and needs owner approval.",
-        "3. **30-day forward paper routing.** Needs 30+ elapsed days and an order-routing simulator. `system_metrics.next_open_fill` only models one fill; there is no fill-latency record.",
+        "1. **Whole-scan QVMT inputs and Top-20% score.** The 6,537-row scan still lacks Net Debt / EBITDA, dollar volume and 5-year expected EPS growth. Single-stock values work. Wisesheets free has 2023-2025 history, caught restatements in TKO/WDC/GE/DD, and has no market cap, EV or forward EPS growth metric. The freeze blocks new weight or score tests on the 2010-2025 panel.",
+        "2. **Historical OHLCV, bid-ask and delisted names.** Free Yahoo full daily history works for current tickers; the WIKI mirror covers old names through 2018-03. No free source covers 2018-2025 delisted prices. EODHD free tested 14 of 72 missing names and gave only 1-2 rows for 2 of them with a 1-year window. The 2010-2025 panel price files hold only date and adjusted close; historical spreads and delisted returns need paid data. A -100% delisting rule would change the frozen method and needs owner approval.",
+        "3. **30-day forward paper routing.** `tools/paper_ledger.py` now records next-open fills and latency, but it has only 2 replay fills and no forward orders. A true 30-day result cannot arrive before 2027-01-14. No real broker, NBBO, queue position or market impact is modeled.",
         "4. **Broker orders, tax lots and portfolio job.** App holdings accept optional tax fields and one buy date, but not tax lots, automatic sale matching or broker orders. Monthly rebalance is a helper only; no schedule, QVMT Top-20% list or fresh-zone filter is wired in.",
-        "5. **Exact ADF p-value and Wisesheets restatement proof.** No scipy/statsmodels installed; the ADF tool uses the 5% critical value. Wisesheets returns superseded filing rows with dates, but a known restatement inside 2023-2025 must still be caught before it can be accepted as a point-in-time source; freeze stays in force.", "",
+                "5. **Full-history point-in-time source.** The panel was rebuilt with HF facts and no SEC frames on 2026-12-16: 6,741 rows and 659 tickers, with 0 rows using frames. Against the old 6,840-row panel, 6,692 rows are common, 148 rows are lost (including OI 2011-2015, whose only cached count was a 100-share placeholder, and 39 rows for duplicate old tickers removed in the membership cleanup) and 49 rows are new. The S&P 500 membership list now has 861 rows: 20 duplicate old-ticker rows were removed and 3 stale end dates were fixed, so July 2019 has 505 members, not 524. The share-count unit guard now gives 0 rows outside 2 million-50 billion and 0 rows above 1e12 shares; BRK-B 2010-2025 uses official 10-K cover totals in `data/multiclass_shares.csv` (2.470 billion in 2010 to 2.157 billion in 2025), and placeholders of 1, 100 and 1,000 no longer scale to 1 billion shares. Checked split factors in `data/split_overrides.csv` fix CRM, NBR, MAT, TAP, JCP, CMCSK and NABL, and the lookup now matches the company CIK. The frozen record and reports were recomputed on the corrected panel; the freeze stays in force, so no new signals, weights, scores, ranks or buy-zone tests were run. This is not yet enough to lift the freeze. Wisesheets free history is only 2023-2025; no free 2010-2025 forward EPS consensus was found.", "",
         "## Sources checked", "",
         "- Yahoo OHLCV, quotes and long-term growth via existing yfinance: live, no key, no card. XOM, CVX and AAPL fetched 2026-12-15; files are cached and ignored in git.",
         "- Figurewell API: live, no key, no card. See `reports/figurewell_probe.md`.",
-        "- Wisesheets API: live, key saved, free plan 5,000/month, 5 years history; 2023..2025 as-reported sample cached. See `reports/wisesheets_probe.md`.",
+        "- Wisesheets API: live, key saved, free plan 5,000/month, 5 years history; 2023..2025 as-reported 10-name sample cached with 40 restated values. See `reports/wisesheets_probe.md`.",
         "- EODHD API: live, token saved, free plan 20 calls/day, 1 year history; 14 missing names tested, 2 with sparse rows. See `reports/eodhd_probe.md`.",
-        "- Tiingo free Starter (DOW 30 fundamentals on the existing key), SEC EDGAR, FRED and FINRA: no card needed; see the guide.", "",
+        "- Tiingo free Starter (DOW 30 fundamentals on the existing key), SEC EDGAR, FRED and FINRA: no card needed; see the guide.",
+        "- ZipLime/company-fundamentals (Apache-2.0, already on disk), Kaggle Quandl WIKI mirror (old prices through 2018-03), Quotelinks TTM financials (personal non-commercial), FMP free analyst estimates (250 symbols/day) and Alpaca Paper (account needed): see `reports/source_hunt_summary.md` and the six source-hunt reports.", "",
     ]
     return "\n".join(lines)
 

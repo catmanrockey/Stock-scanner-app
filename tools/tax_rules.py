@@ -8,8 +8,9 @@ Rules implemented as the notes state them:
   * Loss sale: 31-day re-entry block on the same ticker. Blocked when the buy
     date is 0 to 30 calendar days after the sale; allowed from day 31.
 
-This is a rule checker, not tax advice. The app does not store account type,
-tax lots or sale history, so these helpers are not wired into its sell alerts.
+This is a rule checker, not tax advice. The app holdings panel reads optional
+account, strategy, buy date and sale history, and shows rule checks; it stores
+one buy date per holding, not tax lots, and it places no orders.
 
     python tools/tax_rules.py --check
 """

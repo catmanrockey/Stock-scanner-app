@@ -190,6 +190,23 @@ def macro_circuit_breaker(benchmark_above_200dma) -> dict:
                      if below else "Benchmark above 200-DMA: c stays 0.25 and entry Z floor -1.5.")}
 
 
+def stop_price_hit(close, stop_price) -> dict:
+    """Sell 100% when the close is below the hard stop price (long only).
+
+    The QVMT sell note says: sell 100% if daily close < Stop Price. This helper
+    applies that rule to one supplied close; it does not place an order.
+    """
+    if not all(_finite(v) for v in (close, stop_price)):
+        return {"ok": False, "error": "Close and stop price must be numbers."}
+    c, s = float(close), float(stop_price)
+    if c <= 0 or s <= 0:
+        return {"ok": False, "error": "Close and stop price must be above zero."}
+    hit = c < s
+    return {"ok": True, "triggered": bool(hit), "close": c, "stop_price": s,
+            "action": "Sell 100%" if hit else "Hold",
+            "rule": "Sell 100% if daily close < Stop Price.", "error": ""}
+
+
 def self_check() -> bool:
     a = stop_based_size(100000, 1.0, 100, 90)
     assert a["ok"] and a["shares"] == 100 and a["weight_pct"] == 10.0
@@ -235,6 +252,12 @@ def self_check() -> bool:
     assert g["ok"] and g["risk_per_share"] == 15.0 and g["used_gap"]
     assert gap_adjusted_risk(100, 90, 8)["risk_per_share"] == 10.0
     assert gap_adjusted_risk(100, 90, float("nan"))["risk_per_share"] == 10.0
+
+    sh = stop_price_hit(89.99, 90.0)
+    assert sh["ok"] and sh["triggered"] and sh["action"] == "Sell 100%"
+    assert not stop_price_hit(90.0, 90.0)["triggered"]
+    assert not stop_price_hit(95.0, 90.0)["triggered"]
+    assert not stop_price_hit(0, 90.0)["ok"] and not stop_price_hit(95.0, "bad")["ok"]
     print("position_sizing: all hand-worked cases pass")
     return True
 

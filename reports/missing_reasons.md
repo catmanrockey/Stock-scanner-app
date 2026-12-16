@@ -2,75 +2,77 @@
 
 ## S&P 500 (data/panel.csv)
 
-Run 2026-12-13 17:43. Sources: `sp500_membership.csv` and `panel.csv`. No network.
+Run 2026-12-16 02:19. Sources: `sp500_membership.csv` and `panel.csv`. No network.
 
-638 of 801 names have at least one panel row. 163 have none. Each name appears once, under the first test it fails.
+659 of 778 names have at least one panel row. 119 have none. Each name appears once, under the first test it fails.
 
 | Reason | Names |
 |---|---|
-| has a panel row | 638 |
+| has a panel row | 659 |
 | no CIK | 6 |
-| no price file | 32 |
-| price window ends early | 41 |
-| no cached filing to test | 73 |
+| no price file | 22 |
+| price window ends early | 42 |
+| no cached filing to test | 15 |
 | filing cache unreadable | 0 |
-| filing has no annual assets, net income and shares | 9 |
-| filing has fewer than 3 usable years | 0 |
-| other: price and filing look usable | 2 |
+| filing has no annual assets, net income and shares | 17 |
+| filing has fewer than 3 usable years | 5 |
+| other: price and filing look usable | 12 |
 
 **no CIK** (6): CVC, DWDP, FII, HAR, TFCF, TFCFA
 
-**no price file** (32): ACE, ANSS, BBBY, BMC, BRCM, CBE, CDAY, CEPH, CHK, CPWR, DF, DISCA, EK, FSR, GR, IGT, JOYG, MEE, MOLX, NCC ...
+**no price file** (22): ANSS, BMC, BRCM, CBE, CEPH, CHK, CPWR, DF, DISCA, EK, GR, MEE, MOLX, NOVL, NYX, PCP, POM, PTV, SIVB, SLE ...
 
-**price window ends early** (41): ADT, ALTR, APC, APOL, BEAM, BTU, CA, CAM, CPGX, CSRA, DNB, DO, DTV, DV, EMC, FTR, INFO, KG, LIFE, LXK ...
+**price window ends early** (42): ADT, ALTR, APC, APOL, BBBY, BEAM, BTU, CA, CAM, CPGX, CSRA, DNB, DO, DTV, DV, EMC, FTR, HFC, INFO, KG ...
 
-**no cached filing to test** (73): AA, AET, AIV, AKS, AN, ANF, ANR, ARNC, BCR, BLDR, BUD, BXLT, CCR, CELG, COV, CPRI, CXO, DAY, DISCK, EP ...
+**no cached filing to test** (15): AKS, ANF, CXO, DAY, EP, ESV, FRC, GGP, JNS, LO, MIL, MNK, POOL, SEE, SUN
 
-**filing has no annual assets, net income and shares** (9): ERIE, LEN, MKC, NWS, NWSA, SKYD, SPG, STZ, TSN
+**filing has no annual assets, net income and shares** (17): ANR, BXLT, ERIE, EVHC, LEN, MKC, MTCH, NWS, NWSA, NYT, PCL, SEDG, SKYD, STZ, TAP, TSN, UA
 
-**other: price and filing look usable** (2): BHI, PCLN
+**filing has fewer than 3 usable years** (5): AYE, GENZ, KFT, NSM, NVLS
+
+**other: price and filing look usable** (12): AA, AIV, BHF, CZR, FTI, HOT, ITT, LLTC, MWW, ODP, OI, RSH
 
 ### How to read this
 
-The panel is built from the SEC frames file. The reasons that name a cached filing use `cache/facts_*.json`, which covers fewer names than the frames did, so "no cached filing to test" means this machine cannot test it, not that the company has no filing. A name under "other" has a price, a filing and three or more usable years, so a rebuild should pick it up; if it does not, that is a bug in the build, not a data gap.
+The panel is built from the HF facts layer and cached companyfacts. The reasons that name a cached filing use the older `cache/facts_*.json` cache, so "no cached filing to test" means that cache cannot test it, not that the company has no filing. A name under "other" has a price, a filing and three or more usable years in that older cache; check the current HF layer before calling it a build bug.
 
-The 2 names under "other" are the ones to look at first. They have every file a row needs, yet they have no row, and several entered the index long ago (BHI, PCLN). So the gap is not only data availability: the name list in the panel is narrower than the membership file. A rebuild should add them. Until then, the row count is a floor, not the size of the index.
+The 12 names under "other" are the ones to look at first. They have every file a row needs, yet they have no row, and several entered the index long ago (ITT, ODP, AA, RSH, LLTC). So the gap is not only data availability: the name list in the panel is narrower than the membership file. A rebuild should add them. Until then, the row count is a floor, not the size of the index.
 
 ## S&P 400 (data/panel_mid.csv)
 
-Run 2026-12-13 17:43. Sources: `sp400_membership.csv` and `panel_mid.csv`. No network.
+Run 2026-12-16 02:19. Sources: `sp400_membership.csv` and `panel_mid.csv`. No network.
 
-428 of 889 names have at least one panel row. 461 have none. Each name appears once, under the first test it fails.
+472 of 889 names have at least one panel row. 417 have none. Each name appears once, under the first test it fails.
 
 | Reason | Names |
 |---|---|
-| has a panel row | 428 |
-| no CIK | 105 |
-| no price file | 112 |
-| price window ends early | 29 |
-| no cached filing to test | 190 |
+| has a panel row | 472 |
+| no CIK | 86 |
+| no price file | 42 |
+| price window ends early | 45 |
+| no cached filing to test | 141 |
 | filing cache unreadable | 0 |
-| filing has no annual assets, net income and shares | 5 |
-| filing has fewer than 3 usable years | 1 |
-| other: price and filing look usable | 19 |
+| filing has no annual assets, net income and shares | 22 |
+| filing has fewer than 3 usable years | 8 |
+| other: price and filing look usable | 73 |
 
-**no CIK** (105): AINV, ALE, ALTM, AOL, ATW, AVNS, AZPN, BERY, BIVV, BRCD, BRE, CAA, CAB, CADE, CDK, CEB, CHFC, CHX, CIT, CLC ...
+**no CIK** (86): ALE, ALTM, AOL, ATW, AVNS, AZPN, BERY, CAA, CAB, CDK, CEB, CHFC, CHX, CIT, CLC, CMD, CONE, CPE, CST, CYT ...
 
-**no price file** (112): ACC, AGP, AHL, AIRC, ALEX, AMED, ANSS, ASGN, ASNA, ATGE, ATML, BBBY, BBG, BEAV, BID, BKS, BLD, BOBE, BWLD, BYI ...
+**no price file** (42): AGP, AIRC, ANSS, ATGE, BIVV, BLD, BRE, CADE, CCP, CDAY, CHK, CHRD, CIVI, CPWR, CVET, DF, FYBR, HTSI, IAA, KATE ...
 
-**price window ends early** (29): ALTR, BMR, CMA, CNL, CRC, CSC, CYN, DBD, DNB, ENDP, ESI, FTR, GPOR, GPRO, LTM, MDP, MRX, NE, PAY, SAIL ...
+**price window ends early** (45): ALTR, AMED, ASGN, BBBY, BMR, CCMP, CMA, CNL, CRC, CSC, CTB, CYN, DBD, DNB, ENDP, ENH, ESI, FTR, GPOR, GPRO ...
 
-**no cached filing to test** (190): AA, AAON, ACHC, ACIW, ADS, AMCX, AMH, AN, ANF, ANR, APG, APOL, APPF, BCO, BFH, BGC, BHF, BIO, BLDR, BMRN ...
+**no cached filing to test** (141): AAON, ACHC, AINV, ALEX, AMCX, AN, ANF, APG, BID, BLDR, BRCD, BRKR, BWXT, CABO, CARS, CAVA, CCK, CLB, CLGX, CMP ...
 
-**filing has no annual assets, net income and shares** (5): AOS, ERIE, OKTA, TKO, UHS
+**filing has no annual assets, net income and shares** (22): AMH, ANR, AOS, APOL, APPF, BGC, BIO, CHWY, CNM, DBX, ERIE, EVR, NYT, OKTA, PBF, PLNT, SEDG, TKO, UAA, UHS ...
 
-**filing has fewer than 3 usable years** (1): IBKR
+**filing has fewer than 3 usable years** (8): CART, COKE, IBKR, LM, PNFP, SCHL, VSH, WLY
 
-**other: price and filing look usable** (19): ALGN, BRO, CHD, EME, ESS, EXE, EXR, FTNT, GNRC, LYV, MPWR, MSCI, ODFL, REG, STE, TDY, TER, TRMB, UDR
+**other: price and filing look usable** (73): AA, ACIW, ADS, ALGN, BCO, BFH, BHF, BMRN, BMS, BRO, BURL, BYD, CAKE, CG, CHD, CUBE, CYTK, DAR, DRE, DRQ ...
 
 ### How to read this
 
-The panel is built from the SEC frames file. The reasons that name a cached filing use `cache/facts_*.json`, which covers fewer names than the frames did, so "no cached filing to test" means this machine cannot test it, not that the company has no filing. A name under "other" has a price, a filing and three or more usable years, so a rebuild should pick it up; if it does not, that is a bug in the build, not a data gap.
+The panel is built from the HF facts layer and cached companyfacts. The reasons that name a cached filing use the older `cache/facts_*.json` cache, so "no cached filing to test" means that cache cannot test it, not that the company has no filing. A name under "other" has a price, a filing and three or more usable years in that older cache; check the current HF layer before calling it a build bug.
 
-The 19 names under "other" are the ones to look at first. They have every file a row needs, yet they have no row, and several entered the index long ago (BRO, CHD, ESS, EXE, MSCI). So the gap is not only data availability: the name list in the panel is narrower than the membership file. A rebuild should add them. Until then, the row count is a floor, not the size of the index.
+The 73 names under "other" are the ones to look at first. They have every file a row needs, yet they have no row, and several entered the index long ago (ACIW, ADS, BCO, BFH, BRO). So the gap is not only data availability: the name list in the panel is narrower than the membership file. A rebuild should add them. Until then, the row count is a floor, not the size of the index.
 

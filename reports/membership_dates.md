@@ -2,8 +2,8 @@
 
 Source: `github.com/Johnbrick123/sp500-data`, membership intervals.
 
-Rows in `sp500_membership.csv`: 881.
-Rows whose start date changed: **435**.
+Rows in `sp500_membership.csv`: 861 (after the duplicate-row cleanup on 2026-12-16; it was 881).
+Rows whose start date changed in the archive pass: **435**.
 Moved by more than a year: **256**.
 Largest move: **17094 days**.
 
@@ -36,3 +36,18 @@ Largest move: **17094 days**.
 | MRO | 2000-01-01 | 1970-01-02 | 2024-11-26 | -10956 |
 
 The remaining rows moved by less than a year, or matched a spell with the same dates.
+
+## Duplicate and stale rows removed on 2026-12-16
+
+Twenty old-ticker rows were removed because a current or successor ticker row
+already covered the same company spell: ACT, BHI, CCR, CDAY, COG, DLPH, FB, FLT,
+HRS, JEC, JOYG, KORS, LUK, PCLN, RE, SATS, TSO, UA-C, WLP and WLTW. Three dead
+companies were given their real end dates instead of the build-day stamp:
+BUD 2008-11-18, FSR 2001-02-26 and NCC 2008-12-31.
+
+After this cleanup, no row ends on 2026-12-12, within 2010-2025 no two
+non-class share rows overlap on the same company CIK (pre-2010 MRK/SGP and
+KFT/KRFT boundary exceptions remain), and the July member counts for 2010-2025 are
+484, 488, 490, 490, 494, 499, 501, 500, 503, 505, 504, 504, 501, 501, 502 and
+503. The 2019 count is **505**; it was 524. The 2010-2013 counts below 500 are
+missing old members, not duplicates.

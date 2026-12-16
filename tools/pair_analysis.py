@@ -4,9 +4,10 @@
 This covers the parts of the pair notes that can be computed from the saved
 daily close files:
   * OLS hedge ratio: P_A = alpha + beta * P_B + spread
-  * Augmented Dickey-Fuller statistic on the spread, checked against the 5%
-    critical value (large-sample constant-only value, -2.86). No exact p-value
-    is computed because scipy/statsmodels are not in the project.
+  * Augmented Dickey-Fuller statistic on the spread, with MacKinnon (1994)
+    approximate p-value and MacKinnon (2010) finite-sample 1%, 5% and 10%
+    critical values for a constant and no trend. scipy/statsmodels are not
+    needed.
   * Ornstein-Uhlenbeck half-life: -ln(2) / theta, where theta is the
     coefficient on the lagged spread level in the change regression.
 
@@ -31,9 +32,61 @@ CACHE = ROOT / "cache"
 ADF_CRIT_5PCT = -2.86   # large-sample 5% critical value, constant, no trend
 MIN_POINTS = 120
 
+# MacKinnon (1994) response surface for the ADF t-statistic, constant and no
+# trend (N=1). Coefficients are in ascending powers of tau. The p-value is
+# Phi(c0 + c1*tau + c2*tau^2 + ...). Small-p and large-p surfaces meet near
+# the cutoff tau = -1.61.
+_MACKINNON_P_SMALL = (2.1659, 1.4412, 3.8269e-2)
+_MACKINNON_P_LARGE = (1.7339, 9.3202e-1, -1.2745e-1, -1.0368e-2)
+_MACKINNON_TAU_STAR = -1.61
+_MACKINNON_TAU_MIN = -18.83
+_MACKINNON_TAU_MAX = 2.74
+# MacKinnon (2010) finite-sample critical value surface: c0 + c1/n + c2/n^2 +
+# c3/n^3, for the 1%, 5% and 10% levels (constant, no trend, N=1).
+_MACKINNON_CRIT = {
+    "1%": (-3.43035, -6.5393, -16.786, -79.433),
+    "5%": (-2.86154, -2.8903, -4.234, -40.040),
+    "10%": (-2.56677, -1.5384, -2.809, 0.0),
+}
+
 
 def _fin(x) -> bool:
     return isinstance(x, (int, float, np.floating, np.integer)) and math.isfinite(float(x))
+
+
+def _norm_cdf(x: float) -> float:
+    """Standard normal CDF without scipy."""
+    return 0.5 * math.erfc(-float(x) / math.sqrt(2.0))
+
+
+def _poly_ascending(coef, x: float) -> float:
+    total = 0.0
+    for c in reversed(coef):
+        total = total * x + c
+    return total
+
+
+def mackinnon_p_value(stat: float) -> float:
+    """Approximate one-sided ADF p-value from MacKinnon (1994), constant only."""
+    try:
+        x = float(stat)
+    except (TypeError, ValueError):
+        return float("nan")
+    if not math.isfinite(x):
+        return float("nan")
+    if x > _MACKINNON_TAU_MAX:
+        return 1.0
+    if x < _MACKINNON_TAU_MIN:
+        return 0.0
+    coef = _MACKINNON_P_SMALL if x <= _MACKINNON_TAU_STAR else _MACKINNON_P_LARGE
+    return _norm_cdf(_poly_ascending(coef, x))
+
+
+def mackinnon_critical_values(nobs: int) -> dict:
+    """Finite-sample 1%, 5% and 10% ADF critical values (MacKinnon 2010)."""
+    n = max(float(nobs), 1.0)
+    return {level: float(c[0] + c[1] / n + c[2] / n ** 2 + c[3] / n ** 3)
+            for level, c in _MACKINNON_CRIT.items()}
 
 
 def _series(values) -> np.ndarray:
@@ -88,11 +141,12 @@ def half_life(spread) -> float:
 
 
 def adf_test(series, max_lag: int = 4) -> dict:
-    """ADF regression with lag chosen by AIC. Reports the t-statistic.
+    """ADF regression with lag chosen by AIC. Reports t-statistic and p-value.
 
     Regression: dY_t = a + g * Y_{t-1} + sum_i d_i * dY_{t-i} + e_t.
-    Reject the unit-root null at about 5% when the t-statistic on g is at or
-    below ADF_CRIT_5PCT. No exact p-value is computed.
+    The null is a unit root. The pair note rejects cointegration when the
+    p-value is 0.05 or higher; this helper sets reject_5pct when p <= 0.05 and
+    cointegrated_5pct to the same result.
     """
     y = _series(series)
     if len(y) < 40:
@@ -127,10 +181,17 @@ def adf_test(series, max_lag: int = 4) -> dict:
         stat = float(coef[1] / se)
         aic = nobs * math.log(max(rss / nobs, 1e-300)) + 2.0 * npar
         if best is None or aic < best["aic"]:
+            pval = mackinnon_p_value(stat)
+            crit = mackinnon_critical_values(nobs)
             best = {"ok": True, "stat": stat, "lag": int(k), "n": int(nobs),
-                    "aic": float(aic), "crit_5pct": ADF_CRIT_5PCT,
-                    "reject_5pct": bool(stat <= ADF_CRIT_5PCT),
-                    "p_value_note": "Exact p-value not computed; 5% critical value used.",
+                    "aic": float(aic), "p_value": round(float(pval), 6),
+                    "crit_values": {level: round(value, 4)
+                                    for level, value in crit.items()},
+                    "crit_5pct": round(crit["5%"], 4),
+                    "reject_5pct": bool(pval <= 0.05),
+                    "cointegrated_5pct": bool(pval <= 0.05),
+                    "p_value_source": "MacKinnon (1994) approximate p-value; "
+                                      "critical values MacKinnon (2010).",
                     "error": ""}
     return best or {"ok": False, "error": "ADF regression could not be estimated."}
 
@@ -228,13 +289,24 @@ def self_check() -> bool:
     assert half_life_pass(hl)
 
     adf = adf_test(reg["spread"])
-    assert adf["ok"] and adf["reject_5pct"] and adf["stat"] <= ADF_CRIT_5PCT
+    assert adf["ok"] and adf["reject_5pct"] and adf["p_value"] <= 0.05
+    assert adf["p_value"] == adf_test(reg["spread"])["p_value"]
+    assert adf["crit_5pct"] <= -2.86
+    assert abs(adf["crit_values"]["5%"] - adf["crit_5pct"]) < 1e-4
+
+    # MacKinnon surfaces: -2.86154 is the large-sample 5% point; -1.61 splits
+    # the small-p and large-p curves; extreme values stay inside 0..1.
+    assert abs(mackinnon_p_value(-2.86154) - 0.05) < 0.002
+    assert 0.45 < mackinnon_p_value(-1.61) < 0.51
+    assert mackinnon_p_value(-20.0) == 0.0 and mackinnon_p_value(3.0) == 1.0
+    assert mackinnon_critical_values(10 ** 9)["5%"] < -2.8615
+    assert mackinnon_critical_values(300)["5%"] < mackinnon_critical_values(10 ** 9)["5%"]
 
     # A trending spread has no mean reversion, so half-life must be NaN.
     trend = np.linspace(0.0, 50.0, n) + rng.normal(0, 1.0, n)
     assert not _fin(half_life(trend)) or half_life(trend) > 100
     adf_trend = adf_test(trend)
-    assert adf_trend["ok"] and not adf_trend["reject_5pct"]
+    assert adf_trend["ok"] and not adf_trend["reject_5pct"] and adf_trend["p_value"] > 0.05
 
     # Too few points must fail soft.
     short = ols_hedge_ratio(y[:50], x[:50])
@@ -276,8 +348,9 @@ if __name__ == "__main__":
         print(f"{ta} vs {tb}: {res['n']} common days {res['start']} to {res['end']}")
         print(f"OLS hedge ratio beta: {res['beta']:.3f} (alpha {res['alpha']:.3f}, R2 {res['r2']:.3f})")
         adf = res["adf"]
-        print(f"ADF statistic: {adf['stat']:.3f} (lag {adf['lag']}, 5% critical {adf['crit_5pct']}; "
-              f"reject unit root: {adf['reject_5pct']})")
+        print(f"ADF statistic: {adf['stat']:.3f} (lag {adf['lag']}, p-value {adf['p_value']:.3f}, "
+              f"5% critical {adf['crit_5pct']:.3f}; reject unit root / cointegrated: "
+              f"{adf['reject_5pct']})")
         hl = res["half_life_days"]
         print(f"OU half-life: {hl if _fin(hl) else 'N/A'} days; 1-15 day rule: {res['half_life_pass']}")
         liq = liquidity_screen(ta, tb)

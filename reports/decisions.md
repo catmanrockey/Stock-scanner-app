@@ -15,27 +15,27 @@ Why this one:
   down in advance, not on the top of a search.
 - It keeps the most usable history. The biggest large-cap spread in the grid,
   shareholder yield + free cash flow/assets + gross margin at +3.8 points,
-  falls to -0.8 in mid-caps. Piotroski + shareholder yield + low PEG scores
-  +1.3 in large caps and +1.4 in mid-caps, but a PEG is filled for only 53% of
+  falls to -2.1 in mid-caps. Piotroski + shareholder yield + low PEG scores
+  +0.6 in large caps and +1.3 in mid-caps, but a PEG is filled for only 53% of
   the panel, so half the names cannot be scored. A method that cannot score
   half the list is not a method.
 
 ## What it measured
 
-Measured 2026-12-14 on the rebuilt panel (6,880 company-years, 669 names).
+Measured 2026-12-16 on the corrected panel (6,741 company-years, 659 names).
 The bootstrap is recomputed on this mix's own yearly spread (2,000 draws, seed
 7). The walk-forward freezes this mix's own weights. The deflated Sharpe is the
 bar for the whole 3,325-method search, scored on the table winner.
 
 | Test | Result | Read |
 |---|---|---|
-| Spread over the average member, after 10 bp a side | **+2.5 points a year** compounded (**+3.1** mean of the 16 yearly gaps), **8 of 16** years (2010-25) | small, and positive |
-| Turnover | 45% of the basket changes a year; the cost is already inside the +2.5 | costs are not the problem |
-| t and p on the six-method short list | t +1.40, p 0.080 one-sided by the normal curve, 0.090 by exact t | not under 5% |
-| p after six chosen tests | **0.482** | does **not** clear the bar |
-| Bootstrap of this mix's own yearly spread, 2,000 draws | **fails**: 93% of resamples keep it above zero, range -0.5 to +6.2 | not one lucky year, but not proven |
-| Walk-forward, weights frozen | **passes in 0 of 2 windows**: 2017-20 +0.8 (2/4 years), 2021-25 +3.8 (2/5) | fails |
-| Deflated Sharpe after 3,325 tries | **fails**: 0.38 against a bar of 0.71, so 13% | fails |
+| Spread over the average member, after 10 bp a side | **+2.5 points a year** compounded (**+3.0** mean of the 16 yearly gaps), **10 of 16** years (2010-25) | small, and positive |
+| Turnover | 44% of the basket changes a year; the cost is already inside the +2.5 | costs are not the problem |
+| t and p on the six-method short list | t +1.35, p 0.088 one-sided by the normal curve, 0.098 by exact t | not under 5% |
+| p after six chosen tests | **0.528** | does **not** clear the bar |
+| Bootstrap of this mix's own yearly spread, 2,000 draws | **fails**: 91% of resamples keep the frozen mix's own gaps above zero, range -0.5 to +6.0 (the best-of-table robustness recompute gives 92%, -0.4 to +6.1) | not one lucky year, but not proven |
+| Walk-forward, weights frozen | **passes in 0 of 2 windows**: 2017-20 -4.1 (1/4 years), 2021-25 +3.2 (2/5) | fails |
+| Deflated Sharpe after 3,325 tries | **fails**: 0.35 against a bar of 0.75, so 3% | fails |
 
 Source: `reports/factor_lab.csv`, `reports/preset_methods.md`,
 `reports/robustness.md`, `data/record.json`.
@@ -87,17 +87,17 @@ The app does not pick a "best" by eye. The rule is fixed: among the 14
 configurations chosen in advance, take the one with the higher of its two
 weaker spreads.
 
-Measured 2026-12-14 from `reports/factor_lab.csv` and
+Measured 2026-12-16 from `reports/factor_lab.csv` and
 `reports/factor_lab_mid.csv`.
 
 | What | Method | Large caps | Mid-caps |
 |---|---|---|---|
-| Best by the rule (14 configurations written first) | Shareholder yield | +1.3 | +3.7 |
-| Biggest large-cap spread in the whole grid | shareholder yield + free cash flow/assets + gross margin | +3.8 | -0.8 |
-| Best of the whole grid by its weaker spread | low PEG + one-month reversal + ROIC | +2.4 | +2.9 |
+| Best by the rule (14 configurations written first) | Shareholder yield | +0.9 | +3.4 |
+| Biggest large-cap spread in the whole grid | shareholder yield + free cash flow/assets + gross margin | +3.8 | -2.1 |
+| Best of the whole grid by its weaker spread | low PEG + low share issuance + ROIC | +2.7 | +3.4 |
 
 Read it this way: the biggest large-cap number does not carry over (+3.8 to
--0.8). The method with the best weaker spread in the whole grid scores +2.4 and
-+2.9, but it was not one of the 14 written down in advance, so it is a finding,
+-2.1). The method with the best weaker spread in the whole grid scores +2.7 and
++3.4, but it was not one of the 14 written down in advance, so it is a finding,
 not the rule. It also needs a PEG, and the panel fills that for only 53% of its
 rows. The rule still lands on the simplest idea: cash paid to owners.

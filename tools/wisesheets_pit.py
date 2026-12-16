@@ -6,8 +6,9 @@ the environment only and is never written to a file or printed.
 
 The free plan gives 5,000 requests a month, 200 a minute and 5 years of
 history. `asReported=true` returns raw XBRL facts with filingDate, accession
-and isSuperseded. This helper caches replies for 12 hours and shows how to
-filter rows to a point-in-time date.
+and isSuperseded. This helper caches replies for 12 hours and filters rows to
+a point-in-time date. A fact becomes usable one trading day after its filing
+date (weekday fallback; pass a trading-day list to include exchange holidays).
 
 This is a research probe only. It does not change any score, rank, bucket,
 buy zone or frozen panel.
@@ -181,11 +182,49 @@ def _filing(row: dict) -> dict:
             "isAmendment": bool(src.get("isAmendment"))}
 
 
-def point_in_time(rows, as_of: str) -> dict:
+def _parse_day(value) -> datetime.date | None:
+    try:
+        return datetime.date.fromisoformat(str(value or "")[:10])
+    except (TypeError, ValueError):
+        return None
+
+
+def available_trading_day(filing_date, lag_trading_days: int = 1,
+                          trading_days=None) -> str:
+    """First usable date: filing date plus N trading days.
+
+    When `trading_days` is supplied (a list of exchange dates), the next N dates
+    after the filing date are used. Without a calendar, Saturday and Sunday are
+    skipped. That fallback can be one day early around an exchange holiday.
+    """
+    day = _parse_day(filing_date)
+    if day is None or int(lag_trading_days) < 0:
+        return ""
+    lag = int(lag_trading_days)
+    if lag == 0:
+        return day.isoformat()
+    if trading_days:
+        cal = sorted({_parse_day(x).isoformat() for x in trading_days
+                      if _parse_day(x) is not None})
+        after = [x for x in cal if x > day.isoformat()]
+        return after[lag - 1] if len(after) >= lag else ""
+    moved = day
+    count = 0
+    while count < lag:
+        moved += datetime.timedelta(days=1)
+        if moved.weekday() < 5:
+            count += 1
+    return moved.isoformat()
+
+
+def point_in_time(rows, as_of: str, lag_trading_days: int = 1,
+                  trading_days=None) -> dict:
     """Pick the latest filing known on as_of for each ticker/metric/period.
 
-    Only rows with filingDate <= as_of are used. This is how a reader gets the
-    value that was public on a past date instead of a later restatement.
+    A row is usable only when its filing date plus `lag_trading_days` trading
+    days is on or before as_of (default: one trading day, as the notes ask).
+    This is how a reader gets the value that was public on a past date instead
+    of a later restatement.
     """
     cutoff = str(as_of or "")[:10]
     if not cutoff:
@@ -196,7 +235,8 @@ def point_in_time(rows, as_of: str) -> dict:
             continue
         f = _filing(row)
         fd = f["filingDate"]
-        if not fd or fd > cutoff:
+        avail = available_trading_day(fd, lag_trading_days, trading_days)
+        if not fd or not avail or avail > cutoff:
             continue
         key = (str(row.get("ticker") or "").upper(), str(row.get("metric") or ""),
                str(row.get("periodEnd") or "")[:10])
@@ -206,7 +246,8 @@ def point_in_time(rows, as_of: str) -> dict:
             best[key] = {
                 "ticker": key[0], "metric": key[1], "periodEnd": key[2],
                 "value": row.get("value"), "unit": row.get("unit"),
-                "filingDate": fd, "accession": f["accession"],
+                "filingDate": fd, "availableDate": avail,
+                "accession": f["accession"],
                 "tag": f["tag"], "isSuperseded": f["isSuperseded"],
                 "isAmendment": f["isAmendment"], "_rank": rank,
             }
@@ -283,10 +324,22 @@ def self_check() -> bool:
     pit_old = point_in_time(rows, "2025-01-01")
     assert pit_old[("AAPL", "revenue", "2023-09-30")]["value"] == "100"
     assert pit_old[("AAPL", "revenue", "2023-09-30")]["filingDate"] == "2024-11-01"
+    assert pit_old[("AAPL", "revenue", "2023-09-30")]["availableDate"] == "2024-11-04"
     assert ("AAPL", "revenue", "2024-09-30") not in pit_old
     pit_new = point_in_time(rows, "2026-12-31")
     assert pit_new[("AAPL", "revenue", "2024-09-30")]["value"] == "99"
     assert point_in_time(rows, "") == {}
+
+    # +1 trading day: Friday filing is not usable over the weekend, then is
+    # usable on Monday. A supplied exchange calendar skips holidays too.
+    one = [r for r in rows if r["periodEnd"] == "2023-09-30"]
+    assert point_in_time(one, "2024-11-03") == {}
+    assert point_in_time(one, "2024-11-04")[("AAPL", "revenue", "2023-09-30")]["value"] == "100"
+    assert available_trading_day("2024-11-01") == "2024-11-04"
+    assert available_trading_day("2024-11-01", trading_days=["2024-11-04", "2024-11-06"]) == "2024-11-04"
+    assert available_trading_day("2024-11-01", lag_trading_days=2,
+                                 trading_days=["2024-11-04", "2024-11-06"]) == "2024-11-06"
+    assert available_trading_day("bad") == "" and available_trading_day("2024-11-01", -1) == ""
     summary = restatement_summary(rows)
     assert summary["periods"] == 2 and summary["multi_filing_periods"] == 2
     assert summary["superseded_rows"] == 2
@@ -354,47 +407,79 @@ def write_report() -> Path:
         all_rows = [r for v in raw.values() for r in (v.get("rows") or [])]
         s = restatement_summary(all_rows)
         tickers = list(raw.keys())
+        changed_tickers = sorted({c["ticker"] for c in s["value_changes"]})
         lines += [
             "## Live sample", "",
-            f"Tickers: {', '.join(tickers)}. Metrics: revenue, net_income. "
+            f"Tickers tested: {', '.join(tickers)}. Metrics: revenue, net_income. "
             "Period requested: `2023..2025`, `asReported=true`.", "",
             f"- Rows: **{s['rows']}** across **{s['periods']}** ticker/metric/period keys.",
             f"- Keys with more than one filing row: **{s['multi_filing_periods']}**.",
             f"- Rows marked `isSuperseded=true`: **{s['superseded_rows']}**.",
-            f"- Keys with a different value across filing dates: **{len(s['value_changes'])}**.",
+            f"- Keys with a different value across filing dates: **{len(s['value_changes'])}** "
+            f"in **{len(changed_tickers)}** ticker(s): {', '.join(changed_tickers) or 'none'}.",
             "- Each row carries `source.filingDate`, `source.accession`, `source.tag`, "
             "`source.isSuperseded` and `source.isAmendment`.",
-            "- `point_in_time(rows, as_of)` keeps only rows filed on or before `as_of` and "
-            "picks the latest known filing for each period.", "",
+            "- `point_in_time(rows, as_of)` keeps rows whose filing date plus one "
+            "trading day is on or before `as_of`, then picks the latest known filing "
+            "for each period. Weekend fallback; pass a trading calendar to include "
+            "exchange holidays.", "",
         ]
         if s["value_changes"]:
-            lines.append("| Ticker | Metric | Period | First filed | First value | Latest filed | Latest value |")
-            lines.append("|---|---|---|---|---|---|---|")
-            for c in s["value_changes"][:10]:
+            lines += [
+                "## Restatement proof", "",
+                "The free window holds real restated values, not just repeated rows. "
+                "The table shows the first filed value and the later filed value for the "
+                "same fiscal period. A spin-off, merger or tag change can cause the move; "
+                "for point-in-time use, the first filed value is the one to read before "
+                "the later filing.", "",
+                "| Ticker | Metric | Period | First filed | First value | Latest filed | Latest value |",
+                "|---|---|---|---|---|---|---|",
+            ]
+            for c in s["value_changes"][:12]:
                 lines.append(f"| {c['ticker']} | {c['metric']} | {c['periodEnd']} | "
                              f"{c['first_filed']} | {c['first_value']} | "
                              f"{c['latest_filed']} | {c['latest_value']} |")
             lines.append("")
+            sample_key = ("TKO", "revenue", "2024-12-31")
+            early = point_in_time(all_rows, "2025-03-01").get(sample_key)
+            middle = point_in_time(all_rows, "2025-06-30").get(sample_key)
+            late = point_in_time(all_rows, "2026-03-01").get(sample_key)
+            if early and late:
+                lines += [
+                    "Point-in-time check for TKO revenue, fiscal year ending 2024-12-31:", "",
+                    f"- As of 2025-03-01: value **{early['value']}**, filed {early['filingDate']} "
+                    f"(usable {early['availableDate']}).",
+                ]
+                if middle and middle.get("value") != early.get("value"):
+                    lines.append(f"- As of 2025-06-30: value **{middle['value']}**, filed "
+                                 f"{middle['filingDate']} (usable {middle['availableDate']}).")
+                lines += [
+                    f"- As of 2026-03-01: value **{late['value']}**, filed {late['filingDate']} "
+                    f"(usable {late['availableDate']}).",
+                    "- The filter returns the original number before the later filing and the "
+                    "restated number after it.", "",
+                ]
         else:
             lines += [
                 "No value change appeared in this sample: both versions of each period "
-                "had the same value. The probe shows that superseded filings and filing "
-                "dates are returned, but it has not yet caught a restatement in the free "
-                "3-year window. A known restatement inside 2023-2025 is the next test.", "",
+                "had the same value. Restatement proof still needs a known restatement.", "",
             ]
         lines += [
-            "## Limits seen", "",
+            "## What this proves and what it does not", "",
             "- The key works on the free plan: 5,000 requests a month, 200 a minute, "
             "5 years of history, no card.",
             "- `asReported=true` rejects rolling selectors such as `last5y`; use a fixed "
             "range or `latest`.",
             "- A range starting in 2021 or 2022 is refused (`history_window_exceeded`). "
             "`2023..2025` was accepted on 2026-12-15. History is recent-years only.",
+            "- Restatement rows carry both values and filing dates, and the +1 trading-day "
+            "point-in-time filter returns the earlier value before the later filing.",
             "- The free plan does not list `bulk_access`; batch POST endpoints were not tested.",
             "- No metric for market cap, enterprise value or forward EPS growth appeared in "
             "the 326-metric catalog. EY, FCFY and PEGY still need price, shares and growth inputs.",
-            "- Freeze stays in force: no new score, weight, rank or buy-zone test was run. "
-            "See `reports/decisions.md` and `reports/framework_check.md`.", "",
+            "- The free window is too short for the 2010-2025 panel and lacks the whole-market "
+            "inputs, so the freeze stays in force: no new score, weight, rank or buy-zone test "
+            "was run. See `reports/decisions.md` and `reports/framework_check.md`.", "",
             "## Use", "",
             "```",
             ".venv/bin/python tools/wisesheets_pit.py --check",

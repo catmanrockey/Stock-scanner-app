@@ -6,9 +6,17 @@ no card are needed. Replies are cached under cache/ so a reading is a saved file
 with a date. Nothing here changes a score, rank, bucket or buy zone.
 
     python tools/ohlcv.py --ticker AAPL --fetch
+    python tools/ohlcv.py --ticker AAPL --fetch --period max --refresh
+    python tools/ohlcv.py --ticker AAPL --fetch --full-history --refresh
     python tools/ohlcv.py --ticker AAPL --fetch --intraday 60m
     python tools/ohlcv.py --ticker AAPL --liquidity
     python tools/ohlcv.py --check
+
+Daily history defaults to 2 years so existing callers keep the same behaviour.
+Use `--period max` (or `--full-history`) to ask Yahoo for all daily history.
+A cached file is returned unless `--refresh` is also passed, so full-history
+requests must include `--refresh` to replace an older short cache file.
+Intraday bars always use 60 days, because Yahoo limits intraday history.
 """
 from __future__ import annotations
 
@@ -72,6 +80,16 @@ def _cache_dir(cache_dir) -> Path:
     return Path(cache_dir) if cache_dir is not None else CACHE
 
 
+def _cli_period(argv: list[str]) -> str:
+    """Daily period from the CLI. `--full-history` means max; `--period` wins."""
+    period = "max" if "--full-history" in argv else "2y"
+    if "--period" in argv:
+        j = argv.index("--period")
+        if j + 1 < len(argv) and not argv[j + 1].startswith("-"):
+            period = argv[j + 1].strip().lower() or period
+    return period
+
+
 def fetch_ohlcv(ticker: str, period: str = "2y", interval: str = "1d",
                 refresh: bool = False, downloader=None, cache_dir=None) -> dict:
     """Download one ticker's history and save it as CSV. `downloader(ticker)` is injectable."""
@@ -86,11 +104,14 @@ def fetch_ohlcv(ticker: str, period: str = "2y", interval: str = "1d",
         try:
             old = pd.read_csv(path)
             if len(old) > 0:
-                return {"ok": True, "ticker": t, "rows": int(len(old)),
-                        "first_date": str(old["datetime"].iloc[0])[:10],
-                        "last_date": str(old["datetime"].iloc[-1])[:10],
-                        "interval": iv, "cached": True, "path": str(path),
-                        "source": SOURCE, "error": ""}
+                out = {"ok": True, "ticker": t, "rows": int(len(old)),
+                       "first_date": str(old["datetime"].iloc[0])[:10],
+                       "last_date": str(old["datetime"].iloc[-1])[:10],
+                       "interval": iv, "cached": True, "path": str(path),
+                       "requested_period": period, "source": SOURCE, "error": ""}
+                if iv == "1d" and str(period).lower() not in ("2y", ""):
+                    out["cached_note"] = "Cached file returned; pass --refresh to fetch the requested period."
+                return out
         except Exception:
             pass
     try:
@@ -110,7 +131,7 @@ def fetch_ohlcv(ticker: str, period: str = "2y", interval: str = "1d",
                 "first_date": str(d["datetime"].iloc[0])[:10],
                 "last_date": str(d["datetime"].iloc[-1])[:10],
                 "interval": iv, "cached": False, "path": str(path),
-                "source": SOURCE, "error": ""}
+                "requested_period": period, "source": SOURCE, "error": ""}
     except Exception as exc:
         return {"ok": False, "ticker": t, "cached": False,
                 "error": f"History fetch failed: {type(exc).__name__}."}
@@ -281,6 +302,15 @@ def self_check() -> bool:
         again = fetch_ohlcv("TEST", downloader=lambda t: (_ for _ in ()).throw(AssertionError("no fetch")),
                              cache_dir=base)
         assert again["ok"] and again["cached"] and again["rows"] == 40
+        long = fetch_ohlcv("TESTLONG", period="max", downloader=lambda t: raw, cache_dir=base)
+        assert long["ok"] and long["requested_period"] == "max" and not long["cached"]
+        cached_long = fetch_ohlcv("TESTLONG", period="max",
+                                  downloader=lambda t: (_ for _ in ()).throw(AssertionError("no fetch")),
+                                  cache_dir=base)
+        assert cached_long["cached"] and "cached_note" in cached_long
+        assert _cli_period(["--ticker", "X", "--fetch"]) == "2y"
+        assert _cli_period(["--ticker", "X", "--fetch", "--full-history"]) == "max"
+        assert _cli_period(["--ticker", "X", "--fetch", "--period", "10y"]) == "10y"
         d = load_daily("TEST", cache_dir=base)
         assert d is not None and len(d) == 40
         gap = max_overnight_gap(d, years=3)
@@ -308,7 +338,8 @@ if __name__ == "__main__":
         i = sys.argv.index("--ticker")
         tick = sys.argv[i + 1] if len(sys.argv) > i + 1 else ""
         if "--fetch" in sys.argv:
-            print(fetch_ohlcv(tick, refresh="--refresh" in sys.argv))
+            print(fetch_ohlcv(tick, period=_cli_period(sys.argv),
+                             refresh="--refresh" in sys.argv))
             print(fetch_quote(tick, refresh="--refresh" in sys.argv))
             if "--intraday" in sys.argv:
                 j = sys.argv.index("--intraday")

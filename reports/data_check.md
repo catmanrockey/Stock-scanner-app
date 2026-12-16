@@ -1,13 +1,13 @@
 # Data check
 
-Run 2026-12-15 18:36. 77 pass, 3 warn, 0 fail.
+Run 2026-12-16 02:29. 83 pass, 1 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
 | prices | PASS | 1947 files read, 0 with duplicate dates |
 | prices | PASS | 0 files hold a zero or negative price |
 | prices | PASS | wide price file: 0 closes at or below zero (the screen drops them, the file keeps them) |
-| prices | WARN | 19 files jump 60% or more on five days or more: yahoo:ASTH(15), yahoo:CHRD(7), yahoo:CLSK(6), yahoo:CYN(6), yahoo:IVT(6), yahoo:MARA(10); 1 of them are in the research panel (GME), so check a jump against the news before trusting that row |
+| prices | PASS | 18 files jump 60% or more on five days or more: yahoo:ASTH(15), yahoo:CHRD(7), yahoo:CLSK(6), yahoo:CYN(6), yahoo:MARA(10), yahoo:PARA(5); none of those jumps is inside a research panel row window |
 | prices | PASS | 7 files move more than 10x in one day, which is a split or a reused ticker, not a return: yahoo:ASTH 18x on 2013-11-07, yahoo:CHRD 257x on 2020-11-20, yahoo:SPWR 42x on 2026-11-18, tiingo:CHK 26x on 2024-10-04; none of them is in the research panel |
 | prices | PASS | 5 files where the adjusted close is a clean reverse split (CHK 200x, MI 4000x, NBR 50x, STI 50x, WIN 200x); the ratio ends at 1.0 in each, so the adjustment is right |
 | prices | PASS | no file has a split factor that is not a clean step |
@@ -29,12 +29,14 @@ Run 2026-12-15 18:36. 77 pass, 3 warn, 0 fail.
 | list | PASS | 0 rows without a valid date |
 | list | PASS | 0 repeated tickers (), 9 rows without a CIK |
 | list | PASS | 503 names are marked as current members; the index holds 500 |
-| list | WARN | members per July: 497 in 2010 to 524 in 2019; the index holds 500 to 505, so 19 extra names in 2019 (503 rows marked live) |
+| list | PASS | members per July: 484 in 2010 to 505 in 2019 |
+| list | PASS | no same-CIK ordinary share overlap on 1 July of 2010-2025 (4 dual-class pairs are expected) |
 | panel x2 | PASS | 2,700 mid-cap rows, 472 names, 0 duplicate (ticker, year) |
 | panel x2 | PASS | every banded signal is inside its band |
-| panel | PASS | 6,840 rows, 666 names, 0 duplicate (ticker, year) |
-| panel | WARN | covers 6,840 of 8,244 member-years (83%): the rest have no price window or no filing tag |
-| panel | PASS | 6,840 forward returns, -79.0% to +839.8% |
+| panel | PASS | 6,741 rows, 659 names, 0 duplicate (ticker, year) |
+| panel | PASS | every share count is inside 2 million-50 billion |
+| panel | WARN | covers 6,741 of 7,969 member-years (85%): the rest have no price window or no filing tag |
+| panel | PASS | 6,741 forward returns, -79.0% to +839.8% |
 | panel | PASS | signals inside their stated units |
 | panel | PASS | every banded signal is inside its band |
 | panel | PASS | every row covers its 12-month window |
@@ -42,10 +44,10 @@ Run 2026-12-15 18:36. 77 pass, 3 warn, 0 fail.
 | panel | PASS | every signal is filled on at least half the rows |
 | panel | PASS | dates 2010-07-01 to 2025-07-01, 0 unreadable or in the future |
 | panel | PASS | 79 sampled forward returns recomputed from the price files, 0 differ |
-| sec | PASS | 1802 cached filings, 3 of the first 5 parsed a balance sheet |
+| sec | PASS | 1814 cached filings, 3 of the first 5 parsed a balance sheet |
 | app | PASS | filing metrics on 3 cached names: altman_z 3/3, ohlson_o 3/3, gp_assets_pct 3/3 |
 | weights | PASS | 14 signals, and one frozen four-signal mix the same in 3 files |
-| sources | PASS | 1472 Yahoo names, 1802 SEC files, 6840 panel rows; thin signals: facts_source, shares_basis |
+| sources | PASS | 1472 Yahoo names, 1814 SEC files, 6741 panel rows; thin signals: facts_source, shares_basis |
 | scans | PASS | 2 scans, all readable, row counts match |
 | scan cols | PASS | 2026-12-15_034413_slot1.csv.gz holds all 4 frozen columns |
 | whole market | PASS | 6,537 names audited of 6,609 in the wide list (99%), one row a ticker, all 16 test columns in 0/1/2, score in 0-100 |
@@ -79,8 +81,10 @@ Run 2026-12-15 18:36. 77 pass, 3 warn, 0 fail.
 | math | PASS | wisesheets pit: wisesheets_pit: all offline cases pass |
 | math | PASS | eodhd probe: eodhd_probe: all offline cases pass |
 | math | PASS | portfolio rebalance: portfolio_rebalance: all hand-worked cases pass |
-| math | PASS | framework check: framework_check: 54 items; Have 8, Partial 45, Missing 0, Blocked 1 |
-| page | PASS | cold page and a saved scan both draw; 987 draws, 19 tabs |
+| math | PASS | facts layer: wrote reports/facts_sources.md |
+| math | PASS | multiclass cover: multiclass check: PASS (16 rows, 1 companies) |
+| math | PASS | framework check: framework_check: 54 items; Have 11, Partial 42, Missing 0, Blocked 1 |
+| page | PASS | cold page and a saved scan both draw; 965 draws, 19 tabs |
 | segments | PASS | 13 rules hold on a document built to trap them (double tag, subtotal, bookkeeping member, country code) |
 | figures | PASS | 40 headline numbers match their sources, from 11 files |
 | figures doc | PASS | 40 keys in both the JSON and figures.md |

@@ -47,11 +47,13 @@ No sign-up step is needed now.
   2022 is refused; `2023..2025` is accepted. Rolling selectors such as `last5y`
   are refused with `asReported=true`. The 326-metric catalog has no market cap,
   enterprise value or forward EPS growth metric.
-- Six known restatement names were tested for 2023-2025: 258 rows, 119 keys
-  with more than one filing, 129 superseded rows, but 0 value changes. The
-  probe can filter by filing date; a real restatement inside the free window is
-  still needed before this counts as a proven point-in-time source. The freeze
-  stays in force.
+- Restatement proof passed inside 2023-2025: 10 names gave 520 rows, 203 keys
+  with more than one filing, 282 superseded rows and **40 changed values** in
+  TKO, WDC, GE and DD. TKO revenue for fiscal year 2024 was first filed at
+  $2.804B and later filed at $4.884B. `point_in_time` now adds a one trading-day
+  lag and returns the first value as of 2025-03-01 and the restated value as of
+  2026-03-01. The free window is still too short for the 2010-2025 panel, so
+  the freeze stays in force.
 - API docs: <https://wisesheets.io/api/docs>
 - Base URL: `https://api.wisesheets.io/v1/`
 
@@ -121,11 +123,13 @@ tickers, not the 2010-2025 history for delisted names.
 
 1. Cache daily bars for a ticker:
    `.venv/bin/python tools/ohlcv.py --ticker XOM --fetch`
-2. Add 60 days of hourly bars (and repeat with `--intraday 15m` for 15-minute bars):
+2. Cache full daily history (AAPL returned 11,595 rows from 1980-12-12):
+   `.venv/bin/python tools/ohlcv.py --ticker AAPL --fetch --period max --refresh`
+3. Add 60 days of hourly bars (and repeat with `--intraday 15m` for 15-minute bars):
    `.venv/bin/python tools/ohlcv.py --ticker XOM --fetch --intraday 60m`
-3. Run zone research on saved bars:
+4. Run zone research on saved bars:
    `.venv/bin/python tools/zone_analysis.py --ticker XOM`
-4. Run a pair with liquidity:
+5. Run a pair with liquidity:
    `.venv/bin/python tools/pair_analysis.py --a XOM --b CVX --fetch`
 
 The cache files are ignored in git. Live tests on 2026-12-15 fetched XOM, CVX
@@ -133,16 +137,80 @@ and AAPL. XOM and CVX passed the ADV and spread screen. AAPL passed ADV but its
 saved quote snapshot showed a wide 2.7% bid-ask spread, so it failed that
 snapshot test. The quote is one moment, not a historical spread.
 
+## Local paper ledger — no account, no key, no card
+
+The ledger reads saved alerts and fills at the first daily open after the signal
+with the written 0.05% slippage rule. It places no real order.
+
+- Seed saved Core Quality buys and sells: `.venv/bin/python tools/paper_ledger.py --record`
+- Fill open orders: `.venv/bin/python tools/paper_ledger.py --update`
+- Refresh the report: `.venv/bin/python tools/paper_ledger.py --report`
+- Offline tests: `.venv/bin/python tools/paper_ledger.py --check`
+- Files: `cache/paper/orders.csv`, `fills.csv` and `runs.csv` (ignored in git).
+- The first honest 30-day check cannot come before 2027-01-14. The report says
+  **Too early** until then.
+
+## Missing-name labels — saved files only
+
+`tools/missing_names_classify.py` labels the 72 tickers with no saved audit.
+It does not fetch prices or add rows.
+
+- Run: `.venv/bin/python tools/missing_names_classify.py`
+- Output: `data/missing_names_classified.csv` and
+  `reports/missing_names_classified.md`.
+- Result: 33 are duplicate-CIK lines, 39 CIKs are unique, 22 are operating
+  OTC/foreign corporations and 17 are non-traded REITs, funds, SPAC/warrant
+  lines or pending/thin issuers.
+
+## Point-in-time rebuild check — no frames
+
+`tools/build_panel.py --facts hf` rebuilds from the HF facts layer and cached
+companyfacts without SEC frames. The panel was rebuilt this way on 2026-12-16.
+
+- Run: `.venv/bin/python tools/build_panel.py --facts hf --out /tmp/panel_hf_final.csv`
+- Report: `reports/pit_rebuild_check.md`.
+- The rebuilt `data/panel.csv` has 6,741 rows and 659 tickers and 0 rows using
+  SEC frames; OI 2011-2015 is dropped because its only cached count was a
+  100-share placeholder, 148 old rows are lost (109 missing from the first
+  rebuild plus 39 duplicate company-years), and 49 new rows fill gaps. The
+  membership cleanup removed 20 duplicate old-ticker rows and fixed 3 stale end
+  dates, so July 2019 has 505 members, not 524.
+  The share-count unit guard in `tools/facts_sources.py` gives 0 rows outside
+  2 million-50 billion and 0 rows above 1e12 shares. BRK-B 2010-2025 uses the
+  official 10-K cover totals from `data/multiclass_shares.csv` (2.470 billion
+  in 2010 to 2.157 billion in 2025). Placeholders of 1, 100 and 1,000 no
+  longer scale to 1 billion shares. Checked split factors in
+  `data/split_overrides.csv` fix CRM, NBR, MAT, TAP, JCP, CMCSK and NABL.
+  The freeze stays in force; no new signals or weights were tested.
+
+## Source hunt reports (checked 2026-12-15)
+
+Six workers searched free, low-cost and unconventional sources. Start with the
+summary: `reports/source_hunt_summary.md`. The full reports are
+`source_hunt_pit.md`, `source_hunt_prices.md`, `source_hunt_qvmt.md`,
+`source_hunt_alt.md`, `source_hunt_paper.md` and `source_hunt_missing.md`.
+Best free leads found: ZipLime point-in-time fundamentals already on disk,
+the Kaggle Quandl WIKI mirror for 2010-2018 old prices, the direct Yahoo chart
+API for full OHLCV history on current tickers, Quotelinks for current TTM
+financials, FMP free analyst estimates for current forward EPS growth, and a
+local paper ledger with no account. No free source covers complete 2010-2025
+delisted OHLCV or historical NBBO quotes.
+
 ## What is still missing no matter which free key you add
 
 - The long-history panel price files still hold only date and adjusted close.
-  Free Yahoo bars cover current tickers and recent bars only; they cannot fill
-  historical open/high/low/volume or delisted 2010-2025 prices.
+  The direct Yahoo chart API can give full open/high/low/volume history for
+  current tickers, but old delisted names still need a separate source. The
+  Kaggle Quandl WIKI mirror covers old names through 2018-03 only.
 - Historical bid-ask spreads and true bid/ask cumulative volume delta are not
-  saved. The intraday CVD in `zone_analysis.py` is a bar-direction proxy.
+  saved. The intraday CVD in `zone_analysis.py` is a bar-direction proxy. The
+  MIT `bidask` estimator can estimate a spread from OHLCV, but it is not a
+  quote.
 - The whole 6,537-row scan still lacks Net Debt / EBITDA, dollar volume and a
   true 5-year EPS forecast. Wisesheets has no market cap, enterprise value or
   forward EPS growth metric in its catalog, and its free history is 2023-2025.
+  FMP free analyst estimates give current forward EPS on 250 symbols a day;
+  no free 2010-2025 point-in-time consensus estimates were found.
 - The frozen 2010-2025 panel cannot take new score or weight tests. The QVMT
   composite rank and Top-20% list wait for point-in-time data or the owner's
   decision. See `reports/framework_check.md` for every partial item and why.

@@ -22,6 +22,13 @@ balance sheet and the income statement must share one period end.
 - **Shares are not a balance sheet item.** The share count is dated at the
   filing's cover date, not the fiscal year end, so it is never called a mixed
   period.
+- **Share counts need a unit check.** Old filings store counts in thousands or
+  millions, and a multi-class cover tag can report only one class (BRK-B). The
+  guard normalises to 2 million-50 billion whole shares and keeps the cover
+  count unless the basic weighted count is newer, much larger, or agrees with
+  the wide table. AIG 2011 keeps the cover count because its weighted count is
+  the prior-year average before the Treasury exchange. For BRK-B, a saved
+  10-K cover table gives the total across classes (Class A x 1,500 + Class B).
 
 ## What the pairing rule changes
 
@@ -33,7 +40,7 @@ mix: a fact whose period end differs from the year end is either dropped or
 labelled `:mixed`, so the count of mixed fields is visible instead of assumed.
 
 hf_slim.parquet: found
-frames cache: found
+frames cache: empty
 
 | Company | Year | Source of assets | Source of revenue | Period end | Fields filled |
 |---|---|---|---|---|---|

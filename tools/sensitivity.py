@@ -5,7 +5,7 @@
    6.4 bp a side for US large-cap momentum, so 10 bp was already generous.
 2. A size floor: the same method on names worth at least $500m and $2bn at the
    cut date. A small name is harder to trade than a large one.
-3. A delisting bound: 150 members have no row. A name with no price cannot be
+3. A delisting bound: 119 members have no row. A name with no price cannot be
    picked, so the pick side is unaffected. The equal-weight member average is
    affected: it leaves the missing names out. The bound adds them back to that
    average at 0% and at -30% (CRSP's fallback for a New York exit) and shows how
@@ -151,14 +151,16 @@ def main() -> int:
     lines += ["", f"{unknown:,} rows have no market cap (no price at the cut date), so a "
               "floor drops them as well.", ""]
 
+    members = bp.read_membership(ROOT / "sp500_membership.csv")
+    member_years = bp._member_years(members)
+    missing_n = len(set(member_years) - set(d["ticker"].str.upper()))
     lines += ["## 3. Delisting bound", "",
-              "150 members have no row. A name with no price cannot be picked, so the "
+              f"{missing_n} members have no row. A name with no price cannot be picked, so the "
               "pick side does not change. The equal-weight member average is missing "
               "them, and that average is the benchmark, so the gap is too kind if the "
               "missing names did badly. This puts each one back at two rates:", "",
               "| Missing name's year | Spread a year, 10 bp |",
               "|---|---|"]
-    members = bp.read_membership(ROOT / "sp500_membership.csv")
     bounds = delisting_bounds(base["rows"], d, members)
     for b in bounds:
         lines.append(f"| {b['where']} | {b['spread']:+.1f} pts |")
@@ -171,7 +173,7 @@ def main() -> int:
               "- Size: a $500m floor and a $2bn floor both keep about the same gap, so "
               "the result is not built on names too small to trade. The two floor rows "
               "are not in order, which is a warning about how thin the sample gets.",
-              "- Delisting: if the 150 missing names had bad years, the published gap "
+              f"- Delisting: if the {missing_n} missing names had bad years, the published gap "
               "is too low, not too high. The bound shows by how much. This is the "
               "widest uncertainty in the project and a paid archive is the only way "
               "to close it.", ""]

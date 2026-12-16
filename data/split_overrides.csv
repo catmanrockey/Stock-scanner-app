@@ -1,0 +1,10 @@
+ticker,cik,valid_from,valid_to,cumulative_split_factor,splits_after,confidence,reason
+CRM,0001108524,,2013-05-24,4.0,1,medium,Tiingo splitFactor 4:1 on 2013-04-18; ZipLime duplicate 7:2 and low-confidence 1:3 are false
+CRM,0001108524,2013-05-24,,1.0,0,high,No CRM split after the 2013 4:1
+NABL,0001834488,,,1.0,0,high,No N-able split; 5:4 low-confidence EPS-only entry was false; 2026-08-10 price drop is not a split
+MAT,0000063276,,,1.0,0,high,No Mattel split after 1996; the 4:3 low-confidence EPS-only entry is false
+NBR,0001163739,,2020-05-08,0.02,1,medium,Only reverse split is 1-for-50 on 2020-04-23; the 1:1000 entry is false
+NBR,0001163739,2020-05-08,,1.0,0,high,1-for-50 reverse split applied
+TAP,0000024545,,,1.0,0,high,No Molson Coors split after 2007; the 5:4 entry is false
+JCP,0001166126,,,1.0,0,high,No JCPenney split in 2017-2018; the 4:3 low-confidence entry is false
+CMCSK,0001166691,,,1.0,0,high,CMCSK was reclassified into CMCSA in Dec 2015; the 2:1 entry in 2017 does not apply

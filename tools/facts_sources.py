@@ -76,7 +76,7 @@ _CF_KEEP = 1500  # the compact form is about 100 KB per company, not 3.8 MB;
 # every name in the panel fits, so a year-by-year rebuild does not re-read files
 _CF_TAGS = ({t for tags in INSTANT.values() for t in tags}
             | {t for tags in DURATION.values() for t in tags}
-            | {SHARES_TAG[1]})
+            | {SHARES_TAG[1], "WeightedAverageNumberOfSharesOutstandingBasic"})
 _NAT = np.iinfo("int64").min
 # Per-company slices of the slim extract are small, and re-filtering the 5M-row
 # frame costs more than keeping them. 8 slices was a 40-name window, so the
@@ -129,7 +129,9 @@ def hf_frame() -> pd.DataFrame | None:
 
 
 WIDE = CACHE / "hf_wide.parquet"
+MULTICLASS = ROOT / "data" / "multiclass_shares.csv"
 _wide: pd.DataFrame | None = None
+_multiclass_cache: pd.DataFrame | None = None
 
 
 def _wide_frame() -> pd.DataFrame | None:
@@ -163,6 +165,46 @@ def _member_cik(ticker: str, default: int) -> int:
     except (OSError, ValueError, KeyError) as exc:
         print(f"membership CIK not read for {ticker}: {type(exc).__name__}")
     return default
+
+
+def _multiclass_total(cik: int, end: pd.Timestamp | None,
+                      asof: pd.Timestamp) -> tuple[float, str, pd.Timestamp]:
+    """Total shares across classes from a saved 10-K cover page.
+
+    A cover-page tag can report only Class A, and the weighted tag can report
+    only Class B (BRK-B). The saved table holds both classes as one Class B
+    equivalent count (Class A x 1,500 + Class B), with its filing date. It is
+    used only when it was filed on or before the cut date.
+    """
+    global _multiclass_cache
+    if end is None or not MULTICLASS.exists():
+        return float("nan"), "", pd.NaT
+    if _multiclass_cache is None:
+        try:
+            d = pd.read_csv(MULTICLASS)
+            d["cik"] = pd.to_numeric(d["cik"], errors="coerce")
+            d["period_end"] = pd.to_datetime(d["period_end"], errors="coerce")
+            d["filed"] = pd.to_datetime(d["filed"], errors="coerce")
+            d["b_equivalent"] = pd.to_numeric(d["b_equivalent"], errors="coerce")
+            _multiclass_cache = d.dropna(subset=["cik", "period_end", "filed", "b_equivalent"])
+        except (OSError, ValueError, KeyError) as exc:
+            print(f"multiclass_shares.csv not read: {type(exc).__name__}")
+            _multiclass_cache = pd.DataFrame()
+    d = _multiclass_cache
+    if d.empty:
+        return float("nan"), "", pd.NaT
+    mine = d[(d["cik"] == int(cik))
+             & ((d["period_end"] - end).abs().dt.days <= TOL_DAYS)
+             & (d["filed"] <= pd.Timestamp(asof))]
+    if mine.empty:
+        return float("nan"), "", pd.NaT
+    row = mine.sort_values(["filed", "period_end"], kind="mergesort").iloc[-1]
+    value = _share_units(float(row["b_equivalent"]))
+    if not np.isfinite(value) or value <= 0:
+        return float("nan"), "", pd.NaT
+    ratio = int(row.get("a_to_b", 1500))
+    how = f"sec_10k_cover(Class A x {ratio:,} + Class B)"
+    return float(value), how, pd.Timestamp(row["filed"])
 
 
 def _wide_statement(cik: int, end: pd.Timestamp | None,
@@ -205,6 +247,79 @@ The table is annual by construction, so only the filed date and the period
     return out, filed
 
 
+SHARE_MIN = 2_000_000
+SHARE_MAX = 50_000_000_000
+
+
+def _share_units(value: float) -> float:
+    """A share count in whole shares.
+
+    The panel is S&P 500 names. NVR has about 3 million shares; NVDA has about
+    24 billion after its 2024 split, and Citigroup had 29 billion in 2011, so a
+    count outside 2 million to 50 billion is a unit error. Old filings store
+    thousands or millions of shares; divide or multiply by 1000 until the count
+    is in that range.
+    """
+    v = float(value)
+    if not np.isfinite(v) or v <= 0:
+        return float("nan")
+    # Values of 1, 100 or 1,000 are placeholders in the source, not counts in
+    # thousands or millions. Scaling them up gave FOX/FOXA, CSX and TRIP a
+    # fake 1,000,000,000 shares. No S&P 500 company has fewer than 2 million
+    # whole shares, and a genuine thousands count is above 2,000 (NVR ~2,923).
+    if v <= 1000.0:
+        return float("nan")
+    for _ in range(8):
+        if v < SHARE_MIN:
+            v *= 1000.0
+        elif v > SHARE_MAX:
+            v /= 1000.0
+        else:
+            break
+    return v if SHARE_MIN <= v <= SHARE_MAX else float("nan")
+
+
+def _share_choice(chosen: float, chosen_when: pd.Timestamp | None,
+                  weighted: float, weighted_when: pd.Timestamp | None,
+                  wide_getter=None) -> tuple[float, str]:
+    """Pick the share count that belongs with the cover date.
+
+    The cover count is the default. The basic weighted count takes over when:
+    the cover count is missing or outside the unit range; the weighted count is
+    newer and on the same scale; the weighted count is much larger (a cover tag
+    that reports only Class A shares); or the weighted count and the wide table
+    agree and are on the same scale as the cover count (GRMN's cover tag repeats
+    an old count). The same-scale limits matter: IFF 2021, QRVO 2015 and IR 2020
+    each jumped about 2x after a merger, while their stale annual weighted and
+    wide counts stayed at the old level. A 13x drop such as AIG 2011 is not
+    used, because the weighted count is the prior year average before the
+    Treasury exchange.
+    """
+    c = _share_units(chosen)
+    w = _share_units(weighted)
+    if not np.isfinite(c) or c <= 0:
+        if np.isfinite(w) and w > 0:
+            return w, "weighted"
+        if wide_getter is not None:
+            wd = _share_units(wide_getter())
+            if np.isfinite(wd) and wd > 0:
+                return wd, "weighted"
+        return float("nan"), "chosen"
+    if not np.isfinite(w) or w <= 0:
+        return c, "chosen"
+    ratio = w / c
+    newer = (pd.notna(weighted_when) and pd.notna(chosen_when)
+             and weighted_when > chosen_when)
+    if (newer and 0.67 <= ratio <= 1.5) or ratio > 1.5:
+        return w, "weighted"
+    if (wide_getter is not None and 0.75 <= ratio <= 1.25
+            and abs(c / w - 1.0) > 0.05):
+        wd = _share_units(wide_getter())
+        if np.isfinite(wd) and wd > 0 and abs(wd / w - 1.0) <= 0.10:
+            return w, "weighted"
+    return c, "chosen"
+
+
 def _wide_shares(cik: int, end: pd.Timestamp | None,
                  asof: pd.Timestamp | None = None) -> tuple[float, str, pd.Timestamp]:
     """Annual shares for this CIK and period end, on the stated basis.
@@ -212,13 +327,17 @@ def _wide_shares(cik: int, end: pd.Timestamp | None,
     A share count filed after the cut date is not used, and the last filing
     before the cut wins. Without the cut, 38 of 146 rows took a count from a
     later 10-K: BF-B 2011 used a 2013 filing.
+
+    A 52/53-week year can put the statement a few days from the period end, so
+    a count within TOL_DAYS is accepted. Old filings can store thousands of
+    shares; `_share_units` puts every count on a whole-share basis.
     """
     w = _wide_frame()
     if w is None:
         return float("nan"), "", pd.NaT
     mine = w[w["cik"] == cik]
     if end is not None:
-        mine = mine[mine["period_end"] == end]
+        mine = mine[(mine["period_end"] - end).abs().dt.days <= TOL_DAYS]
     if mine.empty:
         return float("nan"), "", pd.NaT
     if asof is not None and "filed_date" in mine.columns:
@@ -231,7 +350,7 @@ def _wide_shares(cik: int, end: pd.Timestamp | None,
                       ("shares_basic_weighted", "hf_wide.basic_weighted")):
         if col not in mine.columns:
             continue
-        vals = pd.to_numeric(mine[col], errors="coerce")
+        vals = pd.to_numeric(mine[col], errors="coerce").map(_share_units)
         good = vals[np.isfinite(vals) & (vals > 0)]
         if good.empty:
             continue
@@ -252,6 +371,29 @@ def _wide_shares(cik: int, end: pd.Timestamp | None,
     if out:
         return out[0], "hf_wide.outstanding", out[1]
     return wt[0], "hf_wide.basic_weighted", wt[1]
+
+
+def _wide_outstanding(cik: int, end: pd.Timestamp | None,
+                      asof: pd.Timestamp | None = None) -> float:
+    """The wide table's shares-outstanding count, on a whole-share basis."""
+    w = _wide_frame()
+    if w is None or end is None or "shares_outstanding" not in w.columns:
+        return float("nan")
+    mine = w[w["cik"] == cik]
+    mine = mine[(mine["period_end"] - end).abs().dt.days <= TOL_DAYS]
+    if "shares_outstanding_quality" in mine.columns:
+        quality = mine["shares_outstanding_quality"].astype(str).str.lower()
+        mine = mine[~quality.isin({"inconsistent", "unverified"})]
+    if mine.empty:
+        return float("nan")
+    if asof is not None and "filed_date" in mine.columns:
+        mine = mine[mine["filed_date"] <= pd.Timestamp(asof)]
+        if mine.empty:
+            return float("nan")
+        mine = mine.sort_values(["filed_date", "period_end"], kind="mergesort")
+    vals = pd.to_numeric(mine["shares_outstanding"], errors="coerce").map(_share_units)
+    good = vals[np.isfinite(vals) & (vals > 0)]
+    return float(good.iloc[-1]) if len(good) else float("nan")
 
 
 def _days(series) -> np.ndarray:
@@ -566,6 +708,39 @@ def _fiscal_end(candidates: list[dict], fy: int) -> pd.Timestamp | None:
     return pd.Series(ends).mode().iloc[0]
 
 
+def _cf_weighted_shares(cik: int, end: pd.Timestamp | None,
+                        asof: pd.Timestamp,
+                        allow_quarterly: bool = False) -> tuple[float, str, pd.Timestamp]:
+    """The basic weighted share count from companyfacts, on a whole-share basis.
+
+    This is the cross-check for the dei cover count. The raw value is sometimes
+    in thousands, so `_share_units` normalises it. A value filed after the cut
+    is not used. When the annual tag is absent, a caller with a placeholder
+    cover count can allow the nearest quarterly weighted count (FOX/FOXA).
+    """
+    if end is None:
+        return float("nan"), "", pd.NaT
+    raw = _cf_rows(cik, "WeightedAverageNumberOfSharesOutstandingBasic",
+                   "us-gaap", asof)
+    rows = _annual(raw)
+    near = [r for r in rows if abs((r["end"] - end).days) <= TOL_DAYS]
+    how = "companyfacts.basic_weighted"
+    if near:
+        r = max(near, key=lambda x: (str(x.get("filed")), x["val"]))
+    elif allow_quarterly:
+        q = [r for r in raw if abs((r["end"] - end).days) <= 180]
+        if not q:
+            return float("nan"), "", pd.NaT
+        r = max(q, key=lambda x: (-abs((x["end"] - end).days), str(x.get("filed"))))
+        how = "companyfacts.basic_weighted(quarterly)"
+    else:
+        return float("nan"), "", pd.NaT
+    value = _share_units(r["val"])
+    if not np.isfinite(value) or value <= 0:
+        return float("nan"), "", pd.NaT
+    return float(value), how, pd.Timestamp(r["filed"])
+
+
 def annual_facts(cik: int, fiscal_year: int, asof: pd.Timestamp) -> tuple[dict, dict]:
     """Every field build_panel needs for one company and one fiscal year.
 
@@ -739,7 +914,8 @@ def annual_facts(cik: int, fiscal_year: int, asof: pd.Timestamp) -> tuple[dict, 
     # share count for most companies. Prefer shares outstanding; a weighted
     # basic count is the cross-check, because shares *issued* can sit at one
     # number for a decade (KO showed 7.04 bn against 4.32 bn).
-    if not np.isfinite(fields.get("shares", np.nan)):
+    if (not np.isfinite(fields.get("shares", np.nan))
+            or fields.get("shares", 0) <= 0):
         got, how, when = _wide_shares(cik, end, asof)
         if np.isfinite(got) and got > 0:
             fields["shares"] = float(got)
@@ -747,7 +923,70 @@ def annual_facts(cik: int, fiscal_year: int, asof: pd.Timestamp) -> tuple[dict, 
             filed_of["shares"] = when
             end_of["shares"] = end
 
+    # A saved 10-K cover table gives the total across share classes. Use it
+    # before the single-class cover/weighted rule: for BRK-B the cover tag
+    # reports Class A and the weighted tag reports Class B, so neither one
+    # alone is the total a market value needs.
+    multi_class_total = False
+    if end is not None:
+        total, how, when = _multiclass_total(cik, end, asof)
+        if np.isfinite(total) and total > 0:
+            fields["shares"] = float(total)
+            src["shares"] = how
+            filed_of["shares"] = when
+            end_of["shares"] = end
+            multi_class_total = True
+
+    # Put the share count in whole shares and cross-check it with the basic
+    # weighted count. The guard catches unit errors (AVP, AJG, CNP, GRMN,
+    # QCOM, VIAB, STX), multi-class cover tags (BRK-B) and stale cover counts
+    # (GRMN). It keeps the cover count for AIG 2011, where the weighted count
+    # is the prior-year average before the Treasury exchange.
+    chosen_shares = fields.get("shares", np.nan)
+    if (not multi_class_total and end is not None
+            and np.isfinite(chosen_shares) and chosen_shares > 0):
+        got, how, when = _cf_weighted_shares(
+            cik, end, asof,
+            allow_quarterly=not np.isfinite(_share_units(chosen_shares)))
+        new_shares, why = _share_choice(
+            chosen_shares, filed_of.get("shares"), got, when,
+            wide_getter=lambda: _wide_outstanding(cik, end, asof))
+        if np.isfinite(new_shares) and new_shares > 0:
+            if why == "weighted":
+                fields["shares"] = float(new_shares)
+                src["shares"] = how + "(unit guard)"
+                filed_of["shares"] = when
+                end_of["shares"] = end
+            else:
+                if abs(float(new_shares) - float(chosen_shares)) > max(
+                        1.0, 0.001 * abs(float(chosen_shares))):
+                    src["shares"] = (src.get("shares") or "companyfacts") + "(unit guard)"
+                fields["shares"] = float(new_shares)
+        else:
+            # A placeholder cover count with no usable weighted or wide count
+            # (OI 2011-2015 had 100 shares) is missing, not a real count.
+            fields["shares"] = float("nan")
+            src.pop("shares", None)
+
     src["_period_end"] = end.date().isoformat() if end is not None else ""
+    # The date the share count belongs to, so a split after that date can be
+    # applied to the count. A cover count is dated at its cover date. A basic
+    # weighted count is stated in the filing's split basis: if the filing comes
+    # after a split, the prior-year average is restated. That is why the filing
+    # date is used for a weighted or wide count and the period end for a cover
+    # count. A panel date after the split is never used: LRCX filed its FY2024
+    # 10-K before the October 2024 10-for-1 split, while the July 2025 panel
+    # date is after it.
+    share_src = str(src.get("shares") or "")
+    if ("basic_weighted" in share_src or "sec_10k_cover" in share_src
+            or "outstanding" in share_src):
+        share_date = filed_of.get("shares")
+    else:
+        share_date = end_of.get("shares")
+    if share_date is None or pd.isna(share_date):
+        share_date = filed_of.get("shares") or end_of.get("shares")
+    src["_shares_date"] = (pd.Timestamp(share_date).date().isoformat()
+                           if share_date is not None and pd.notna(share_date) else "")
     src["_filed"] = ";".join(f"{f}={(d.date().isoformat())}" for f, d in sorted(filed_of.items())
                               if pd.notna(d))
     src["_ends"] = ";".join(f"{f}={(d.date().isoformat())}" for f, d in sorted(end_of.items())
@@ -780,7 +1019,8 @@ def _preamble() -> list[str]:
         "  all, so a membership row must keep the CIK of its own era.",
         "- **Shares are not a balance sheet item.** The share count is dated at the",
         "  filing's cover date, not the fiscal year end, so it is never called a mixed",
-        "  period.", "",
+        "  period.",
+                "- **Share counts need a unit check.** Old filings store counts in thousands or", "  millions, and a multi-class cover tag can report only one class (BRK-B). The", "  guard normalises to 2 million-50 billion whole shares and keeps the cover", "  count unless the basic weighted count is newer, much larger, or agrees with", "  the wide table. AIG 2011 keeps the cover count because its weighted count is", "  the prior-year average before the Treasury exchange. For BRK-B, a saved", "  10-K cover table gives the total across classes (Class A x 1,500 + Class B).", "",
         "## What the pairing rule changes", "",
         "Each test company is read at its own year end: Apple at 30 September, Microsoft",
         "at 30 June, Coca-Cola at 31 December. The current panel pairs a December",
@@ -836,9 +1076,78 @@ def coverage(names: int) -> int:
     return 0
 
 
+def _share_selfcheck() -> None:
+    """Offline unit cases for the share-count choice."""
+    cases = [
+        ("BRK-B multi-class cover", 941_481, "2011-05-06", 1_635_661_000_000,
+         "2011-02-28", float("nan"), 1_635_661_000),
+        ("AIG exchange", 1_796_747_575, "2011-05-05", 136_585_844,
+         "2011-02-24", 147_124_067, 1_796_747_575),
+        ("GRMN stale cover", 208_077_418, "2016-04-27", 190_631_000,
+         "2016-02-17", 189_722_000, 190_631_000),
+        ("ETFC inconsistent wide", 279_700_971, "2011-05-04", 211_302_000,
+         "2011-02-22", float("nan"), 279_700_971),
+        ("COP newer cover", 1_349_418_454, "2021-05-06", 1_078_030_000,
+         "2021-02-16", 1_798_844_267, 1_349_418_454),
+        ("MRK weighted in millions", 3_019_611_844, "2013-05-09", 3_041,
+         "2013-02-28", 3_577_103_522, 3_019_611_844),
+        ("NTRS weighted in trillions", 241_803_134, "2011-04-29",
+         242_028_776_000_000, "2011-02-25", 242_268_903, 241_803_134),
+        ("QCOM cover in billions", 1_669_532_005_000, "2011-04-18",
+         1_643_000_000, "2010-11-03", 1_612_000_000, 1_669_532_005),
+        ("NVDA post-split count", 24_400_000_000, "2025-05-20",
+         24_300_000_000, "2025-02-20", 24_400_000_000, 24_400_000_000),
+        ("C 2011 large count", 29_056_030_000, "2011-05-01",
+         28_476_890_000, "2011-02-15", 29_056_030_000, 29_056_030_000),
+        ("IFF 2021 merger cover", 248_919_878, "2021-05-10", 112_162_000,
+         "2021-02-22", 106_937_990, 248_919_878),
+        ("QRVO 2015 merger cover", 149_433_822, "2015-05-27", 70_499_000,
+         "2015-05-27", 71_215_000, 149_433_822),
+        ("FOX placeholder 1", 1, "2019-03-18", 621_000_000,
+         "2020-05-07", float("nan"), 621_000_000),
+        ("CSX placeholder 1", 1, "2011-04-01", 381_108_000,
+         "2011-02-18", float("nan"), 381_108_000),
+        ("TRIP placeholder 1000", 1000, "2011-12-08", 139_462_000,
+         "2013-02-15", float("nan"), 139_462_000),
+        ("OI placeholder 100 dropped", 100, "2011-03-31", float("nan"),
+         "2011-03-31", float("nan"), float("nan")),
+    ]
+    for name, chosen, cfd, weighted, wfd, wide, expected in cases:
+        got, _why = _share_choice(
+            chosen, pd.Timestamp(cfd), weighted, pd.Timestamp(wfd),
+            wide_getter=lambda w=wide: w)
+        if np.isfinite(expected):
+            ok = np.isfinite(got) and abs(got / expected - 1.0) <= 0.01
+        else:
+            ok = not np.isfinite(got)
+        if not ok:
+            raise AssertionError(f"share choice failed for {name}: {got} != {expected}")
+    print(f"share checks: {len(cases)} cases pass")
+    # Multi-class totals: the saved table must give the Class A + Class B
+    # total for the fiscal year, and must not be read before its filing date.
+    total, how, _ = _multiclass_total(1067983, pd.Timestamp("2015-12-31"),
+                                     pd.Timestamp("2016-07-01"))
+    if not (np.isfinite(total) and abs(total - 2_465_195_859) < 1):
+        raise AssertionError(f"multiclass total failed for BRK-B 2015: {total}")
+    total, how, _ = _multiclass_total(1067983, pd.Timestamp("2020-12-31"),
+                                     pd.Timestamp("2021-07-01"))
+    if not (np.isfinite(total) and abs(total - 2_297_227_609) < 1):
+        raise AssertionError(f"multiclass total failed for BRK-B 2020: {total}")
+    total, how, _ = _multiclass_total(1067983, pd.Timestamp("2009-12-31"),
+                                     pd.Timestamp("2010-07-01"))
+    if not (np.isfinite(total) and abs(total - 2_469_995_921) < 1):
+        raise AssertionError(f"multiclass total failed for BRK-B 2009: {total}")
+    early, _how, _ = _multiclass_total(1067983, pd.Timestamp("2019-12-31"),
+                                       pd.Timestamp("2019-07-01"))
+    if np.isfinite(early):
+        raise AssertionError(f"multiclass total was used before its filing date: {early}")
+    print("multiclass checks: 4 cases pass")
+
+
 def selfcheck() -> int:
     # Read the CIK from the membership file, not from today's ticker list: that
     # list pointed XOM at the 2026 holding company, which has no history.
+    _share_selfcheck()
     cases = [(21344, "KO", 2023), (_member_cik("XOM", 34088), "XOM", 2023),
              (320193, "AAPL", 2023),
              (789019, "MSFT (June year end)", 2023)]

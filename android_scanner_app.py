@@ -6183,7 +6183,7 @@ HOLDING_STRATEGIES = {"quality_value": "quality_value", "quality-value": "qualit
 
 
 def _clean_holding_tax_fields(raw: dict) -> dict:
-    """Optional account, strategy and buy date for the tax-rule columns."""
+    """Optional account, strategy, buy date and hard stop for a holding."""
     out: dict = {}
     if not isinstance(raw, dict):
         return out
@@ -6200,6 +6200,14 @@ def _clean_holding_tax_fields(raw: dict) -> dict:
             datetime.date.fromisoformat(bd)
             out["buy_date"] = bd
         except ValueError:
+            pass
+    stop_raw = raw.get("stop") if raw.get("stop") is not None else raw.get("stop_price")
+    if stop_raw not in (None, ""):
+        try:
+            stop_val = float(str(stop_raw).strip().replace("$", "").replace(",", ""))
+            if np.isfinite(stop_val) and stop_val > 0:
+                out["stop_price"] = round(stop_val, 4)
+        except (TypeError, ValueError):
             pass
     return out
 
@@ -6464,10 +6472,28 @@ def evaluate_user_holdings_list(holdings: list[dict], cik_map: dict, macro: dict
         stopped = stop_at > 0 and pl_pct <= -stop_at
         if stopped:
             action, reason = "Stop-Loss Hit", f"Down {abs(pl_pct):.0f}% from your average cost (limit {stop_at:.0f}%)."
+        pos_stop = _num(h.get("stop_price")) if isinstance(h, dict) else np.nan
+        pos_stop_hit = False
+        if np.isfinite(pos_stop) and pos_stop > 0 and np.isfinite(cur_p):
+            _ps_h = _helper("position_sizing")
+            _sp = (_ps_h.stop_price_hit(cur_p, pos_stop) if _ps_h is not None
+                   else {"ok": True, "triggered": bool(cur_p < pos_stop)})
+            pos_stop_hit = bool(_sp.get("triggered"))
+            if pos_stop_hit:
+                action, reason = ("Stop Price Hit",
+                                  f"Live price ${cur_p:.2f} is below your hard stop ${pos_stop:.2f}.")
+            stop_check = (f"Hit: ${cur_p:.2f} < ${pos_stop:.2f}" if pos_stop_hit
+                          else f"Clear: ${cur_p:.2f} vs ${pos_stop:.2f}")
+        elif np.isfinite(pos_stop) and pos_stop > 0:
+            stop_check = "No live price"
+        elif isinstance(h, dict) and h.get("stop_price") is not None:
+            stop_check = "Bad stop price"
+        else:
+            stop_check = "Not set"
         tac_stop = bool(res and res["Bucket"] != "Core Quality" and avg_cost > 0 and cur_p <= avg_cost * 0.925)
-        if tac_stop and not stopped:
+        if tac_stop and not stopped and not pos_stop_hit:
             action, reason = "Tactical Stop Hit", f"Down {abs(pl_pct):.1f}% from your average cost (limit 7.5%)."
-        is_sell = stopped or tac_stop or action in ("Review / Exit Risk", "Trim / Overvalued")
+        is_sell = stopped or pos_stop_hit or tac_stop or action in ("Review / Exit Risk", "Trim / Overvalued")
         if is_sell:
             log_sell(sym, cur_p, action)
             sell_alerts.append({"Ticker": sym, "Price": cur_p, "Action": action, "Reason": reason})
@@ -6483,6 +6509,7 @@ def evaluate_user_holdings_list(holdings: list[dict], cik_map: dict, macro: dict
             "Weight %": np.nan,
             "Action": f"SELL: {action}" if is_sell else action,
             "Reason": reason,
+            "Stop check": stop_check,
             "Account check": "Not set",
             "Holding days": np.nan,
             "366-day hold": "Not set",
@@ -7895,8 +7922,8 @@ with st.expander("💼 My Real Holdings & Sell-Alert Monitor", expanded=False):
                    "secret in Streamlit Cloud. To restore, paste the JSON into the box below.")
     st.markdown("**Fastest way: paste one line for each holding, then press Save.**")
     st.caption("Write the ticker, the number of shares, and your average cost. "
-               "Example: `PGR 25 180.50`. Optional tax fields go after the cost: "
-               "`account=IRA strategy=swing buy_date=2025-01-15`. Commas are fine too. "
+               "Example: `PGR 25 180.50`. Optional fields go after the cost: "
+               "`stop=165 account=IRA strategy=swing buy_date=2025-01-15`. Commas are fine too. "
                "The box also reads a JSON backup from the download button above.")
     h_paste = st.text_area("Your holdings, one per line", value="", height=130,
                            placeholder="PGR 25 180.50\nMSFT 10 380\nJPM 40 210.25",
@@ -7941,11 +7968,12 @@ with st.expander("💼 My Real Holdings & Sell-Alert Monitor", expanded=False):
                 "account": st.session_state.get("h_acct_inp", ""),
                 "strategy": st.session_state.get("h_strat_inp", ""),
                 "buy_date": st.session_state.get("h_buy_inp", ""),
+                "stop": st.session_state.get("h_stop_inp", 0.0),
             }))
             st.session_state["my_holdings"].append(new_h)
             st.session_state["h_flash"] = save_holdings(st.session_state["my_holdings"])
             st.rerun()
-    hc5, hc6, hc7 = st.columns([1, 1, 1.4])
+    hc5, hc6, hc7, hc8 = st.columns([1, 1, 1.3, 1])
     with hc5:
         st.selectbox("Account type (optional)", ["Not set", "taxable", "IRA", "Roth"],
                      key="h_acct_inp")
@@ -7954,11 +7982,16 @@ with st.expander("💼 My Real Holdings & Sell-Alert Monitor", expanded=False):
                      key="h_strat_inp")
     with hc7:
         st.text_input("Buy date, YYYY-MM-DD (optional)", key="h_buy_inp", placeholder="2025-01-15")
-    st.markdown("**Tax checks (optional, session only).**")
+    with hc8:
+        st.number_input("Hard stop $ (optional)", min_value=0.0, value=0.0, step=0.01,
+                        format="%.2f", key="h_stop_inp")
+    st.markdown("**Tax and stop checks (optional, session only).**")
     st.caption("The account column checks the note rule: swing and pair in IRA/Roth, "
                "Quality-Value in a taxable account. The 366-day column counts from your "
-               "buy date. Paste a JSON list of loss sales to check the 31-day wash-sale "
-               "block. This is a rule check, not tax advice.")
+               "buy date. The Stop check column compares the live price with your hard "
+               "stop; it flags a sell when the live price is below the stop but places no order. Paste a "
+               "JSON list of loss sales to check the 31-day wash-sale block. This is a "
+               "rule check, not tax advice.")
     h_sales_txt = st.text_area(
         "Sale history JSON (optional)", value="", height=80, key="h_sales_inp",
         placeholder='[{"ticker": "AAPL", "sale_date": "2025-12-01", "loss": true}]')

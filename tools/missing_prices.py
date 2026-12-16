@@ -61,7 +61,7 @@ def main() -> int:
 
     count = Counter(r[4] for r in rows)
     no_price = count.get("no price file", 0)
-    usable = sum(1 for r in rows if r[5])
+    in_window = sum(1 for r in rows if r[5])
     lines = [
         "# S&P 500 members with no panel row",
         "",
@@ -69,9 +69,11 @@ def main() -> int:
         f"`cache/` and `data/panel.csv`. **{len(rows)}** members have no row; "
         f"**{no_price}** of them have no price file at all.",
         "",
-        f"{usable} could hold a row." + (f" {len(rows) - usable} left before "
-                                          f"{FIRST_WINDOW:%B %Y}, so no row is possible "
-                                          "for them." if usable != len(rows) else ""),
+        (f"All {in_window} have a membership year in 2010-2025, so a row is possible "
+         f"only after the missing file is found." if in_window == len(rows) else
+         f"{in_window} have a membership year in 2010-2025, so a row is possible only "
+         f"after the missing file is found. The other {len(rows) - in_window} left "
+         f"before {FIRST_WINDOW:%B %Y}, so no panel row is possible for them."),
         "",
         "A renamed company is not listed when its price history is under the new",
         "symbol; `data/ticker_changes.csv` records each change.",
@@ -82,7 +84,7 @@ def main() -> int:
     lines += [f"| {why} | {n} |" for why, n in count.most_common()]
     lines += [
         "",
-        "| Ticker | In the index | Reason | Renamed to | Can hold a row |",
+        "| Ticker | In the index | Reason | Renamed to | Membership year in 2010-2025 |",
         "|---|---|---|---|---|",
     ]
     for t, lo, hi, live, why, can in rows:
@@ -92,7 +94,8 @@ def main() -> int:
     lines += ["", "Regenerate with `python tools/missing_prices.py`."]
     OUT.write_text("\n".join(lines) + "\n")
     print(f"{len(rows)} members without a row ({covered} covered by the panel); "
-          f"{no_price} have no price file; {usable} could hold a row; report {OUT.name}")
+          f"{no_price} have no price file; {in_window} have a 2010-2025 membership year; "
+          f"report {OUT.name}")
     return 0
 
 

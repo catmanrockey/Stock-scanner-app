@@ -682,12 +682,12 @@ def write_reasons(membership: Path, panel: Path, label: str, path: Path,
     others = sorted(buckets["other: price and filing look usable"],
                     key=lambda t: starts.get(t, "9999"))
     lines += ["### How to read this", "",
-              "The panel is built from the SEC frames file. The reasons that name a cached "
-              "filing use `cache/facts_*.json`, which covers fewer names than the frames "
-              "did, so \"no cached filing to test\" means this machine cannot test it, not "
-              "that the company has no filing. A name under \"other\" has a price, a filing "
-              "and three or more usable years, so a rebuild should pick it up; if it does "
-              "not, that is a bug in the build, not a data gap.", ""]
+              "The panel is built from the HF facts layer and cached companyfacts. The "
+              "reasons that name a cached filing use the older `cache/facts_*.json` "
+              "cache, so \"no cached filing to test\" means that cache cannot test it, "
+              "not that the company has no filing. A name under \"other\" has a price, "
+              "a filing and three or more usable years in that older cache; check the "
+              "current HF layer before calling it a build bug.", ""]
     if others:
         lines += [f"The {len(others):,} names under \"other\" are the ones to look at first. "
                   "They have every file a row needs, yet they have no row, and several "
@@ -893,8 +893,12 @@ def main() -> None:
             # applied. shares_chg still uses the as-filed counts, because a
             # split is not an issue of new shares.
             sh_adj, basis = sh, "as_filed"
+            # Apply splits from the share count's own date to today, not from the
+            # panel date: LRCX filed its FY2024 10-K before the October 2024
+            # split, and the July 2025 panel date is after it.
+            share_day = s_now.get("_shares_date") or day
             if _basis is not None:
-                got = _basis.adjusted_shares(ticker, sh, day)
+                got = _basis.adjusted_shares(ticker, sh, share_day, cik)
                 if np.isfinite(got) and got > 0:
                     sh_adj, basis = float(got), "split_adjusted"
                 else:

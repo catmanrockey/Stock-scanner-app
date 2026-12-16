@@ -1,13 +1,15 @@
-# Ticker renames: 11 of the 60 missing price files are explained
+# Ticker renames: confirmed changes and missing price files
 
-60 tickers in `sp500_membership.csv` have no saved price file. Some of them are
-not missing data at all. The company stayed, but the ticker changed, and the
-price file is saved under the new name. This note lists the changes we could
-confirm, and the ones we could not.
+Updated 2026-12-16 after the membership cleanup.
 
-The two counts in the reports use different denominators: this 60 is every
-ticker in `sp500_membership.csv` without a price file, while the 49 in
-`reports/factor_lab.md` counts only the 378 members that left the index.
+**32 tickers** in `sp500_membership.csv` have no saved price file. **15** of them
+have a membership spell in 2010-2025: BMC, CBE, CEPH, EK, GR, KFT, MEE, MOLX,
+NOVL, NYX, PTV, SAI, SLE, TLAB and WFR. The other 17 left the index before July
+2010. Most of the 32 went bankrupt, were bought, or left the exchange.
+
+Some of the 32 are not missing data: the company stayed and the ticker changed,
+and the price file is saved under the new name. This note lists the changes we
+could confirm, and the ones we could not.
 
 A change is on the list only when all three of these are true:
 
@@ -39,6 +41,12 @@ Every source link is in `data/ticker_changes.csv`, one row per change.
 `UA` is the Class A share, which moved to `UAA` in December 2016. The Class C
 share is a separate line in the index and is not part of this map.
 
+On 2026-12-16, 20 old-ticker rows were removed from `sp500_membership.csv`
+because the current or successor ticker row already covered the same company
+spell. Some of the old tickers in the table above (COG, RE, TSO and WLTW) were
+in that removed set. `data/ticker_changes.csv` keeps the confirmed mappings for
+tools that still call `replacement()` or `resolve()`.
+
 ## Real changes we reject, and why
 
 | Old | New | Why it is not on the list |
@@ -47,31 +55,28 @@ share is a separate line in the index and is not part of this map.
 | TYC | JCI | JCI was the ticker of Johnson Controls before the 2016 merger. Old JCI prices are not Tyco prices, and all of TYC's spell is before the change |
 | VIAB | PARA | The PARAP file starts in February 2021; the VIAB spell ends in December 2019, so no year overlaps |
 | WYN | TNL | TNL starts in 2011 but the WYN spell starts in 2000, so most years would still be missing |
-| UA-C | UA | The company uses UA for Class C, but we have no saved price file for UA |
 | EK | KODK | Kodak left the index in 2010 and came back as KODK. We have no KODK price file |
 | YHOO | AABA | Yahoo became Altaba, then closed. We have no AABA price file |
 
 ## What is still missing
 
-49 tickers remain without a price file. Most went bankrupt, were bought, or left
-the exchange:
+The 32 membership tickers without a price file are: ABK, ABS, BMC, BS, CBE,
+CEPH, CFC, DJ, EK, FNM, FRE, GLK, GR, KFT, KSE, LEH, MEE, MOLX, NCC, NOVL, NYX,
+PTV, QTRN, RX, SAI, SBL, SLE, SLR, SMS, TLAB, TRB and WFR.
 
-- Bankrupt or wound up: ABK, BBBY, CFC, LEH, RAD, TRB, WIN, WFR.
-- Bought by another company: ABS, BMC, BS, CBE, CEPH, DJ, GLK, GR, KSE, MEE,
-  MOLX, NOVL, NYX, PCL, PTV, QTRN, RX, SBL, SLE, SLR, SMS, TLAB, TWX, WB, WFM,
-  XL, XTO.
-- Still listed, but with no saved price file: IGT, SATS, WLP (now ELV), NCC,
-  JOYG, FNM, FRE, ACE, TYC, UA-C, VIAB, WYN, YHOO, EK.
-  For these the fix is a price download under the current symbol, not a rename.
+For the 15 with a spell in 2010-2025, the fix is either a delisted-price source
+or, where a confirmed successor's file covers the spell, the rename map. No
+free complete 2018-2025 delisted price source is available.
 
-## A membership problem this work found
+## Membership cleanup
 
-`sp500_membership.csv` marks some dead companies as current members. COG, RE and
-TSO end on 2026-12-12, but Coterra, Everest Group and Andeavor are the names that
-trade today. WLP, NCC, JOYG, SATS and UA-C have the same shape. The map above
-does not change the membership list; the panel builder clips a spell at the
-change date (`tools/build_panel.py`, the `change_date` block), so the same
-company is not counted twice under two tickers.
+The earlier version of this report found that `sp500_membership.csv` marked
+some dead companies as current members: COG, RE, TSO and others ended on the
+build-date stamp, while the successor tickers still traded. That is fixed. The
+20 duplicate old-ticker rows and the 3 stale end dates were corrected in
+`sp500_membership.csv` on 2026-12-16; July 2019 now has 505 members, not 524.
+`reports/membership_dates.md` and `reports/pit_rebuild_check.md` record the
+cleanup.
 
 ## How to use it
 

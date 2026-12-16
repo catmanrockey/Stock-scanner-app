@@ -37,6 +37,7 @@ cache/intraday_*.csv
 cache/quote_*.json
 cache/wisesheets/
 cache/eodhd/
+cache/paper/
 scratch/yf_cache*/
 scratch/*.log
 

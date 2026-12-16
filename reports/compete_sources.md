@@ -59,7 +59,7 @@ the useful part of Koyfin, TIKR, Finviz, Fiscal.ai and Zacks at near-zero cost.
 | --- | --- | --- | --- |
 | Point-in-time fundamentals (the freeze key) | **Sharadar SF1** ($19/mo 5 years, $39/mo full history, reported) or **Tiingo Fundamentals** ($9.99/mo 3 years + $30 base) | As-reported numbers, filing-date history, delisted names; lets us measure and later test without lookahead | Paid; Sharadar is listed-company focused; Tiingo covers 20-F/40-F and limited 6-K |
 | Point-in-time checks for free | SEC companyfacts carry `filed` and `filingDate`; **Figurewell** free API, no key and no card (100 calls/day), live-tested with `tools/figurewell_pit.py` | Live probe: AAPL 2025-10-30 returned only filings accepted by that date; first-reported vs latest values per period | SEC latest tags are restated; vendor is new and needs a larger coverage and restatement test; own ledger needs two years |
-| As-reported API trial | **Wisesheets** free 5,000 calls/month, `asReported=true` | Low-cost trial before paying for Sharadar/Tiingo | PIT vintaging not documented; must test first |
+| As-reported API trial | **Wisesheets** free 5,000 calls/month, `asReported=true` | Restatement proof passed inside 2023-2025: 10 names, 40 changed values; +1 trading-day as-of filter built | Free history only 2023-2025; no market cap, EV or forward EPS growth; cannot cover the 2010-2025 panel |
 | 72 names with no quote | **EODHD Free** live 2026-12-15: 20 calls/day, 1 year history; 14 missing names tested, 2 returned 1-2 rows (FSTWF, ICRL); Tiingo already gave usable rows for 5 (BSTT, CPTKW, GCGJ, HGIT, ROSS) | Up to 5 names now with a Tiingo price fallback; more with EODHD paid | EODHD free history is too short for the 3-year audit; no free source fills all 72 |
 | Daily short / borrow data | **FINRA** twice-monthly free (already saved); **ORTEX** Basic $49/mo, Advanced $149/mo reported | Daily short interest estimates, PIT history, options | FINRA lags about 8 business days; ORTEX is a paid add-on |
 | Transcripts and filing reading | SEC 8-K exhibits free + Gemini briefing now built; **Fiscal.ai Pro** ~$39/mo reported for transcripts | Faster research; search inside filings | Live call audio and full transcript archives are paid; AI text is not a score |
@@ -109,7 +109,7 @@ paying.
 
 3. **Wisesheets** — https://www.wisesheets.io/
    - Free key saved and live-tested 2026-12-15: `/v1/me/` shows 5,000 requests/month, 200/minute, 5 years history. `asReported=true` returns raw XBRL facts with `filingDate`, `accession` and `isSuperseded`. See `reports/wisesheets_probe.md` and `tools/wisesheets_pit.py`.
-   - Limit: the free window accepts `2023..2025` and refuses 2021/2022; six names gave 258 rows, 129 superseded rows, 0 value changes; the metric catalog has no market cap, EV or forward EPS growth. A known 2023-2025 restatement is still needed to prove point-in-time behavior; freeze stays in force.
+   - Limit: the free window accepts `2023..2025` and refuses 2021/2022. A 10-name sample gave 520 rows, 282 superseded rows and **40 changed values** in TKO, WDC, GE and DD. `point_in_time` adds one trading day; TKO revenue for 2024 returns $2.804B as of 2025-03-01 and $4.884B as of 2026-03-01. The free window is still too short for the 2010-2025 panel, and the metric catalog has no market cap, EV or forward EPS growth; freeze stays in force.
 
 4. **CyberMax / Figurewell SEC XBRL** - live, no key, no card. Free API
    100 calls/day per IP, 10/minute; helper `tools/figurewell_pit.py` caches
@@ -171,19 +171,33 @@ changes.
    and SEC first-filed values. Report the miss rate; do not touch scores.
 3. Use the SEC 13F data sets to add full institutional ownership change as a
    context panel (separate from the 16 tests).
-4. Label the 24 non-corporate lines (15 secondary + 8 SPAC/shell + 1 fund) so
-   the missing count describes real companies. This needs a review of the
-   classifier labels, not a new source.
+4. Label the 72 missing tickers: 33 are duplicate-CIK lines, 39 CIKs are
+   unique, 22 are operating OTC/foreign corporations and 17 are non-traded
+   REITs, funds, SPAC/warrant lines or pending/thin issuers. See
+   `reports/missing_names_classified.md` and `tools/missing_names_classify.py`.
 5. Owner decides whether to trial Sharadar SF1 or Tiingo Fundamentals. Add the
-   key as a project secret only; never write it to a file or chat.
+   key as a project secret only; never write it to a file or chat. The free
+   ZipLime facts layer is already on disk and should be tested first.
 
 **Days 31-60 — PIT trial and research depth**
-1. Run the 100-company PIT comparison. Count how often our current numbers differ
-   and whether the vendor supplies a filing date for every field.
-2. If PIT coverage passes, re-score the frozen method on the true PIT panel and
-   report the result. The owner decides whether the freeze lifts.
+1. The panel was rebuilt on 2026-12-16 with the free ZipLime facts layer and
+   cached companyfacts, with no SEC frames: 6,741 rows and 659 tickers. OI
+   2011-2015 is dropped because its only cached count was a 100-share
+   placeholder. The membership cleanup removed 20 duplicate old-ticker rows, so
+   39 duplicate company-years also left the panel. The share-count unit guard gives 0 rows outside 2 million-50
+   billion and 0 rows above 1e12 shares. BRK-B 2010-2025 uses the official 10-K
+   cover totals from `data/multiclass_shares.csv` (2.470 billion in 2010 to
+   2.157 billion in 2025). Placeholders of 1, 100 and 1,000 no longer scale to
+   1 billion shares. Checked split factors in `data/split_overrides.csv` fix
+   CRM, NBR, MAT, TAP, JCP, CMCSK and NABL, and the lookup matches the company
+   CIK. The frozen record was recomputed on the corrected panel. See
+   `reports/pit_rebuild_check.md`.
+2. The freeze stays in force. Do not add signals, weights, scores, ranks or
+   buy-zone tests. Companyfacts still supplies most rows, so this is not a
+   clean point-in-time source. The owner decides whether the freeze lifts.
 3. Add an estimate context panel using the saved FMP key for listed names, with
-   as-of date and source; do not feed it into the 16-test score.
+   as-of date and source; do not feed it into the 16-test score. Free FMP is
+   limited to 250 symbols a day and has no 2010-2025 history.
 4. Expand the filing brief to compare the last two 10-Q or 10-K filings on
    request (still AI text, still not a score).
 
@@ -196,9 +210,13 @@ changes.
 
 ## 6. What money should buy first
 
-If the owner will spend only one monthly fee: **Sharadar SF1 at $19/mo** is the
-most direct path to point-in-time fundamentals for the freeze. **Tiingo
-Fundamentals at $9.99/mo + $30 base** is the cheaper first trial and is already
-connected to an existing Tiingo key. Run the 100-company test on one of them
-before paying for anything else. ORTEX, Fiscal.ai and Koyfin are useful later;
-they do not lift the freeze.
+Free first: finish the ZipLime/companyfacts PIT rebuild, use the WIKI mirror for
+old prices through 2018-03, and use full-history Yahoo for current names. For
+2018-2025 delisted prices, a **Mostly Right free account** (25,000 rows/month)
+is the cheapest test; **MarketParquet at $79 once** or **StockDataArchive at $99
+once** is the low-cost complete archive. If the owner will spend a monthly fee,
+**Sharadar SF1 at $19/mo** is the most direct path to point-in-time fundamentals
+for the freeze; **Tiingo Fundamentals at $9.99/mo + $30 base** is the cheaper
+first trial and is already connected to an existing Tiingo key. Run the
+100-company test on one of them before paying for anything else. ORTEX, Fiscal.ai
+and Koyfin are useful later; they do not lift the freeze.

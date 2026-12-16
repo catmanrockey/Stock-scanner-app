@@ -24,6 +24,8 @@ Limits, stated once here and printed by --check:
     exchange date. A split window is usually one quarter wide.
   * 1,075 of the 9,663 spans are `low` confidence, inferred from two or three
     restated figures. They are kept and labelled, not dropped.
+  * A checked span in data/split_overrides.csv replaces the inferred spans for
+    that ticker. The CSV holds the reason for each override.
 """
 import argparse
 import io
@@ -35,6 +37,7 @@ import requests
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "cache" / "split_factors.parquet"
+OVERRIDES = ROOT / "data" / "split_overrides.csv"
 RAW_DIR = Path("/tmp/corp")
 BASE = "https://huggingface.co/datasets/ZipLime/corporate-actions/resolve/main/"
 FILES = {"factors": "data/adjustment_factors/part-00000.parquet",
@@ -79,6 +82,35 @@ def tickers_by_cik() -> pd.DataFrame:
     return m
 
 
+def apply_overrides(out: pd.DataFrame) -> pd.DataFrame:
+    """Replace a ticker's inferred spans with checked spans from the CSV.
+
+    The source infers splits from restated per-share figures, so a restatement
+    can look like a split. A checked override in data/split_overrides.csv
+    replaces every span for that ticker and CIK, with the reason kept in the
+    file. If the source is downloaded again, the override still wins.
+    """
+    if not OVERRIDES.exists():
+        return out
+    o = pd.read_csv(OVERRIDES, dtype=str).fillna("")
+    if o.empty:
+        return out
+    o["ticker"] = o["ticker"].str.upper().str.strip()
+    o["cik"] = o["cik"].str.strip().str.zfill(10)
+    o["valid_from"] = pd.to_datetime(o["valid_from"].replace("", None), errors="coerce")
+    o["valid_to"] = pd.to_datetime(o["valid_to"].replace("", None), errors="coerce")
+    o["cumulative_split_factor"] = pd.to_numeric(o["cumulative_split_factor"], errors="coerce")
+    o["splits_after"] = pd.to_numeric(o["splits_after"], errors="coerce").astype(int)
+    o["source"] = "override (data/split_overrides.csv)"
+    keys = set(o["ticker"] + "|" + o["cik"])
+    out = out.loc[~(out["ticker"] + "|" + out["cik"]).isin(keys)].copy()
+    cols = ["ticker", "cik", "valid_from", "valid_to", "cumulative_split_factor",
+            "splits_after", "confidence", "source"]
+    print(f"overrides: replaced {len(o)} span rows for {o['ticker'].nunique()} tickers "
+          f"from {OVERRIDES.relative_to(ROOT)}")
+    return pd.concat([out, o[cols]], ignore_index=True)
+
+
 def build(raw: dict[str, Path]) -> pd.DataFrame:
     factors = pd.read_parquet(raw["factors"])
     factors["cik"] = factors["cik"].astype(str).str.zfill(10)
@@ -99,6 +131,7 @@ def build(raw: dict[str, Path]) -> pd.DataFrame:
                    "splits_after", "confidence"]] = [
         pd.NaT, pd.NaT, 1.0, 0, "none (no split after 2009)"]
     out.loc[none, "source"] = "none"
+    out = apply_overrides(out)
     out = out.sort_values(["ticker", "cik", "valid_from"], na_position="first")
 
     # Two tickers that share a CIK (a rename) get the same spans. That is

@@ -776,6 +776,8 @@ def check_math() -> None:
                         ("wisesheets pit", ["tools/wisesheets_pit.py", "--check"]),
                         ("eodhd probe", ["tools/eodhd_probe.py", "--check"]),
                         ("portfolio rebalance", ["tools/portfolio_rebalance.py", "--check"]),
+                        ("facts layer", ["tools/facts_sources.py", "--selfcheck"]),
+                        ("multiclass cover", ["tools/fetch_multiclass_shares.py", "--check"]),
                         ("framework check", ["tools/framework_check.py", "--check"])):
         try:
             run = subprocess.run([sys.executable] + args, cwd=ROOT, capture_output=True,
@@ -913,17 +915,29 @@ def main() -> None:
     # the adjusted series is a review item, not a fault. A 10x day is not: the
     # adjusted series already removes splits, so 10x is a reused ticker or a
     # broken adjustment. Those files must never reach a backtest.
-    # A jumpy file matters only if a panel row reads across it. Say which do,
-    # so a reader knows whether the warning touches a published return.
-    jump_in_panel = sorted({t.split(":", 1)[1] for t, _n in jumpy
-                            if t.split(":", 1)[1] in panel_tickers})
-    add("prices", "PASS" if not jumpy else "WARN",
+    # A jumpy file matters only if a panel row reads across a jump. A ticker
+    # can be in the panel and still have all its jumps outside the one-year
+    # windows the panel reads (GME: the 2021 squeeze is before the July 2021
+    # window). Check the date of each jump, as the 10x check does below.
+    jump_in_panel = []
+    for name, _n in jumpy:
+        tk = name.split(":", 1)[1]
+        s = series.get(tk, {}).get(name.split(":", 1)[0])
+        if s is None or tk not in panel_tickers:
+            continue
+        days = s.pct_change().abs()
+        days = days[days > 0.6].index
+        if any(t == tk and d0 <= d <= d0 + pd.Timedelta(days=370)
+               for t, d0 in panel_windows for d in days):
+            jump_in_panel.append(tk)
+    jump_in_panel = sorted(set(jump_in_panel))
+    add("prices", "PASS" if not jump_in_panel else "WARN",
         (f"{len(jumpy)} files jump 60% or more on five days or more: "
          + ", ".join(f"{t}({n})" for t, n in jumpy[:6])
-         + (f"; {len(jump_in_panel)} of them are in the research panel "
-            f"({', '.join(jump_in_panel[:4])}), so check a jump against the news "
+         + (f"; {len(jump_in_panel)} of them have a jump in a research panel row "
+            f"({', '.join(jump_in_panel[:4])}), so check it against the news "
             "before trusting that row" if jump_in_panel
-            else "; none of them is in the research panel"))
+            else "; none of those jumps is inside a research panel row window"))
         if jumpy else "no file jumps 60% or more on five days")
     if huge:
         # Only a jump inside a panel row's return window can hurt a backtest.
@@ -1248,6 +1262,28 @@ def main() -> None:
             f" ({live_rows} rows marked live){reason}"
             if max(counts.values()) > 510 else
             f"members per July: {counts[low_y]} in {low_y} to {counts[peak_y]} in {peak_y}")
+        # The same company must not hold two ordinary share lines at the same
+        # time. Dual-class pairs are expected; old tickers left beside their
+        # successor ticker are not. This guard catches a repeat of the 20-row
+        # duplicate cleanup on 2026-12-16.
+        dual = {"1652044": {"GOOG", "GOOGL"}, "1336917": {"UA", "UAA"},
+                "1564708": {"NWS", "NWSA"}, "1754301": {"FOX", "FOXA"}}
+        cikn = m["cik"].astype(str).str.replace(r"\.0$", "", regex=True)
+        overlaps = []
+        for y in range(2010, 2026):
+            cut = f"{y}-07-01"
+            active = m[(m["start"] <= cut) & (m["end"] >= cut)].copy()
+            active["cikn"] = cikn.loc[active.index]
+            for cik, grp in active[active["cikn"] != ""].groupby("cikn"):
+                names = set(grp["ticker"].str.upper())
+                if len(names) > 1 and names != dual.get(cik, set()):
+                    overlaps.append(f"{cik}:{','.join(sorted(names))}")
+        add("list", "PASS" if not overlaps else "WARN",
+            "no same-CIK ordinary share overlap on 1 July of 2010-2025 "
+            "(4 dual-class pairs are expected)"
+            if not overlaps else
+            f"{len(overlaps)} same-CIK ordinary share overlaps: "
+            f"{'; '.join(overlaps[:5])}")
     except Exception as exc:
         add("list", "FAIL", f"could not read the file: {exc}")
 
@@ -1274,6 +1310,18 @@ def main() -> None:
         dup = int(p.duplicated(["ticker", "year"]).sum())
         add("panel", "PASS" if dup == 0 else "FAIL",
             f"{len(p):,} rows, {p.ticker.nunique()} names, {dup} duplicate (ticker, year)")
+        # A share count outside 2 million-50 billion is a unit error, a one-class
+        # cover tag (BRK-B) or a placeholder. It makes market value and every
+        # ratio that divides by it wrong, so a saved panel holding one must fail.
+        from facts_sources import SHARE_MAX, SHARE_MIN  # noqa: E402  (same folder)
+        shares = pd.to_numeric(p.get("shares_as_filed"), errors="coerce")
+        bad_share = p[~(shares >= SHARE_MIN) | ~(shares <= SHARE_MAX)]
+        add("panel", "PASS" if bad_share.empty else "FAIL",
+            "every share count is inside 2 million-50 billion" if bad_share.empty
+            else f"{len(bad_share)} share counts outside 2 million-50 billion: "
+            + ", ".join(f"{t} {y}" for t, y in
+                        bad_share[["ticker", "year"]].head(6).itertuples(index=False, name=None))
+            + (" ..." if len(bad_share) > 6 else ""))
         # The panel is not the index. Say how much of it is here, so nobody reads
         # the row count as every member of the S&P 500. A name is missing when
         # its price window or a filing tag is not available.

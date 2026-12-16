@@ -8,10 +8,10 @@ A saved date within 10 days of the event date counts as a match.
 
 | Action | Events | Saved date matches | Date differs | Ticker not in our file |
 |---|---|---|---|---|
-| add | 1219 | 411 | 293 | 515 |
-| remove | 1215 | 244 | 62 | 909 |
+| add | 1219 | 643 | 57 | 519 |
+| remove | 1215 | 245 | 60 | 910 |
 
-655 of 2,434 dated events (27%) match a saved date.
+888 of 2,434 dated events (36%) match a saved date.
 
 ## S&P 400
 

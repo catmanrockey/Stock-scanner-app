@@ -43,17 +43,24 @@ def _load() -> pd.DataFrame:
     return _table
 
 
-def cumulative_factor(ticker: str, day) -> float:
+def cumulative_factor(ticker: str, day, cik=None) -> float:
     """The number to multiply an as-filed per-share figure on `day` by.
 
     Returns 1.0 for a ticker with no split after 2009, and NaN for a ticker the
-    factor table does not know, or one where two companies share the symbol.
-    A silent 1.0 on an unknown ticker would hide a real split.
+    factor table does not know, or one where two companies share the symbol
+    and no CIK was given. A silent 1.0 on an unknown ticker would hide a real
+    split. Pass `cik` when it is known: one symbol can map to different CIKs in
+    different index lists, and only the company's own spans apply to it.
     """
     stats["asked"] += 1
     d = pd.Timestamp(day).normalize()
     t = _load()
     rows = t[t["ticker"] == str(ticker).upper()]
+    if cik is not None and str(cik).strip() and str(cik).strip().lower() != "nan":
+        want = str(cik).split(".")[0].strip().zfill(10)
+        own = rows[rows["cik"] == want]
+        if not own.empty:
+            rows = own
     if rows.empty:
         stats["unknown_ticker"] += 1
         return float("nan")
@@ -74,11 +81,11 @@ def cumulative_factor(ticker: str, day) -> float:
     return f
 
 
-def adjusted_shares(ticker: str, shares_as_filed: float, day) -> float:
+def adjusted_shares(ticker: str, shares_as_filed: float, day, cik=None) -> float:
     """An as-filed share count on today's split basis, or NaN if unknown."""
     if not np.isfinite(shares_as_filed) or shares_as_filed <= 0:
         return float("nan")
-    f = cumulative_factor(ticker, day)
+    f = cumulative_factor(ticker, day, cik)
     if not np.isfinite(f):
         return float("nan")
     return float(shares_as_filed) * f
@@ -165,6 +172,24 @@ def check() -> int:
     for cik, day, expect, got in worst[:5]:
         print(f"    cik {cik} on {day}: factor ratio {expect:g}, split product {got:g}")
 
+    # Checked spans: CRM's only split is 4:1 on 2013-04-18, NABL has no split,
+    # and IVT's real 1-for-10 reverse split stays at 0.1 before 2021-08-06.
+    cases = [("CRM", "2013-01-31", 4.0, "0001108524"),
+             ("CRM", "2014-07-01", 1.0, "0001108524"),
+             ("NABL", "2025-07-01", 1.0, "0001834488"),
+             ("IVT", "2021-01-01", 0.1, "0001307748"),
+             ("VFC", "2012-12-29", 4.0, "0000103379"),
+             ("MAT", "2012-12-29", 1.0, "0000063276"),
+             ("NBR", "2012-12-29", 0.02, "0001163739")]
+    bad_factors = []
+    for ticker, day, want, cik in cases:
+        got = cumulative_factor(ticker, day, cik)
+        if not np.isfinite(got) or abs(got - want) > 1e-9:
+            bad_factors.append((ticker, day, want, got))
+    for ticker, day, want, got in bad_factors:
+        print(f"    FAIL split factor {ticker} {day}: got {got}, want {want}")
+    print(f"checked span cases: {len(cases) - len(bad_factors)} of {len(cases)} pass")
+
     # A share count labelled `ok` by the source can still be shares issued
     # rather than shares outstanding. Say so where the two counts disagree
     # strongly, because market value would be wrong by the difference.
@@ -173,7 +198,7 @@ def check() -> int:
         print(f"\nKO 2023: shares_outstanding {alt[0]:,.0f} vs basic weighted {alt[1]:,.0f} "
               f"({alt[0] / alt[1]:.2f}x). The source marks the first `ok`; take the "
               "weighted count when the two differ this much.")
-    return 0 if not jumps else 1
+    return 0 if not jumps and not bad_factors else 1
 
 
 def _internal_consistency():

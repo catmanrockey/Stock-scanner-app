@@ -8,42 +8,37 @@ A name with no cached price file is left out of both columns.
 
 | Year | Live members | In panel | Return, in panel | Return, not in panel | Gap |
 |---|---|---|---|---|---|
-| 2010 | 497 | 386 | +39.1% | +36.3% | +2.9 pts |
-| 2011 | 502 | 411 | -0.5% | -1.6% | +1.1 pts |
-| 2016 | 520 | 467 | +18.3% | +4.4% | +13.8 pts |
-| 2017 | 519 | 476 | +12.8% | +14.6% | -1.8 pts |
-| 2018 | 521 | 483 | +9.1% | +1.8% | +7.2 pts |
-| 2022 | 519 | 488 | +14.0% | -0.9% | +14.8 pts |
-| 2023 | 519 | 491 | +12.3% | +0.2% | +12.1 pts |
-| 2025 | 520 | 493 | +20.9% | +9.5% | +11.4 pts |
+| 2010 | 484 | 385 | +38.6% | +34.5% | +4.1 pts |
+| 2011 | 488 | 410 | -0.1% | -6.4% | +6.3 pts |
+| 2016 | 501 | 461 | +18.3% | +5.9% | +12.4 pts |
 
-Average gap over 8 years: +7.7 points a year. A positive number means the panel holds the better-returning members.
+Average gap over 3 years: +7.6 points a year. A positive number means the panel holds the better-returning members.
 
 ## S&P 400
 
 | Year | Live members | In panel | Return, in panel | Return, not in panel | Gap |
 |---|---|---|---|---|---|
-| 2012 | 440 | 208 | +31.1% | +23.2% | +7.8 pts |
-| 2013 | 438 | 209 | +27.8% | +22.4% | +5.4 pts |
-| 2014 | 431 | 211 | +6.3% | +4.9% | +1.4 pts |
-| 2015 | 424 | 220 | +2.6% | +0.9% | +1.6 pts |
-| 2016 | 423 | 225 | +23.1% | +18.8% | +4.3 pts |
-| 2017 | 419 | 231 | +15.7% | +18.9% | -3.2 pts |
-| 2018 | 416 | 238 | +1.0% | -2.2% | +3.2 pts |
-| 2019 | 411 | 245 | -9.9% | -14.4% | +4.5 pts |
-| 2020 | 408 | 264 | +62.7% | +128.1% | -65.4 pts |
-| 2021 | 406 | 270 | -11.8% | -17.5% | +5.6 pts |
-| 2022 | 403 | 271 | +17.3% | +14.0% | +3.2 pts |
-| 2023 | 402 | 268 | +11.0% | +5.1% | +5.8 pts |
-| 2024 | 400 | 264 | +8.0% | +14.3% | -6.4 pts |
-| 2025 | 400 | 264 | +28.3% | +12.1% | +16.1 pts |
+| 2012 | 440 | 249 | +28.5% | +22.7% | +5.8 pts |
+| 2013 | 438 | 250 | +27.6% | +18.7% | +8.8 pts |
+| 2014 | 431 | 250 | +6.3% | +5.9% | +0.4 pts |
+| 2015 | 424 | 253 | +2.1% | +0.3% | +1.7 pts |
+| 2016 | 423 | 257 | +22.3% | +17.9% | +4.4 pts |
+| 2017 | 419 | 257 | +13.4% | +14.4% | -1.0 pts |
+| 2018 | 416 | 259 | +0.9% | -1.6% | +2.5 pts |
+| 2019 | 411 | 260 | -9.3% | -10.6% | +1.2 pts |
+| 2020 | 408 | 277 | +59.7% | +96.1% | -36.3 pts |
+| 2021 | 406 | 282 | -11.3% | -13.7% | +2.4 pts |
+| 2022 | 403 | 280 | +16.7% | +11.6% | +5.1 pts |
+| 2023 | 402 | 274 | +10.7% | +4.6% | +6.2 pts |
+| 2024 | 400 | 269 | +7.8% | +13.2% | -5.4 pts |
+| 2025 | 400 | 269 | +27.8% | +11.3% | +16.4 pts |
 
-Average gap over 14 years: -1.1 points a year. A positive number means the panel holds the better-returning members.
+Average gap over 14 years: +0.9 points a year. A positive number means the panel holds the better-returning members.
 
 ## Reading
 
-- S&P 500: the panel's names returned +7.7 points a year more than the members it left out, over 8 years. The ranking record describes the names the panel kept, not the whole index.
-- S&P 400: the panel's names returned -1.1 points a year more than the members it left out, over 14 years. The ranking record describes the names the panel kept, not the whole index.
+- S&P 500: the panel's names returned +7.6 points a year more than the members it left out, over 3 years. The ranking record describes the names the panel kept, not the whole index.
+- S&P 400: the gap is small (+0.9 points over 14 years), so the panel is a fair sample of returns in these years.
 
 This test cannot say which way a *signal* is biased, because it has no
 fundamentals for the missing names. It says only that the panel and the
