@@ -234,10 +234,26 @@ def _risk_from_row(rec: dict) -> dict:
     return risk
 
 
+def _gate_tokens(value) -> list[str] | None:
+    """Gate labels from a saved Gates cell; None when the cell is malformed or blank.
+
+    Live rows write "PASS" when no gate fired, or a comma-separated list of
+    gate labels. Empty segments or a standalone comma are not gate evidence.
+    """
+    text = _text(value)
+    if not text:
+        return None
+    parts = [s.strip() for s in text.split(",")]
+    if not parts or any(not p for p in parts):
+        return None
+    return [p for p in parts if p.upper() != "PASS"]
+
+
 def _buy_risk_missing(rec: dict, risk: dict) -> bool:
     """True when a clean buy lacks the gate, accounting or FCF-yield evidence."""
-    has_gates = bool(_text(rec.get("Gates"))) or bool(
-        isinstance(rec.get("_risk"), dict) and rec["_risk"].get("gates"))
+    live = rec.get("_risk")
+    has_gates = (_gate_tokens(rec.get("Gates")) is not None
+                 or (isinstance(live, dict) and "gates" in live))
     if not has_gates:
         return True
     if not _text(risk.get("acc_flag")):

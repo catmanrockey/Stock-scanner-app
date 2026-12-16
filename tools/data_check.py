@@ -722,6 +722,8 @@ def check_guarded_consumers() -> None:
                 {**base_row, "Ticker": "FCNEG", "FCF/EV %": -5.0, "EV / EBIT": 40.0},
                 {**base_row, "Ticker": "FCZERO", "FCF/EV %": 0.0, "EV / EBIT": 40.0},
                 {**base_row, "Ticker": "FCNEVMISS", "FCF/EV %": -5.0, "EV / EBIT": ""},
+                {**base_row, "Ticker": "GATESMAL", "Gates": ", ,"},
+                {**base_row, "Ticker": "GATESPASSCOMMA", "Gates": "PASS,"},
             ]
             pd.DataFrame(risk_rows).to_csv(riskdir / "2026-12-15_risk.csv", index=False)
             probe = pd.DataFrame([{"Date": "2026-12-15", "Ticker": r["Ticker"]} for r in risk_rows])
@@ -733,11 +735,13 @@ def check_guarded_consumers() -> None:
             for ticker in ("DEBTRISK", "RFRISK", "RFKNOWN", "RFLOW", "RFLOW1", "RFLOW25",
                            "NOIC", "BLANKEV", "LEGACY", "LEGJUNK", "PADSTATUS", "BLANKRISK",
                            "BLANKROIC", "EVLOW", "ACCLOWER", "ACCSAVED", "RFEDGE", "NOBUCKET",
-                           "JUNKBUCKET", "QINF", "FCNEG", "FCZERO", "FCNEVMISS"):
+                           "JUNKBUCKET", "QINF", "FCNEG", "FCZERO", "FCNEVMISS",
+                           "GATESMAL", "GATESPASSCOMMA"):
                 if str(by_t.loc[ticker, "Action"]) == "Hold / Accumulate":
                     problems.append(f"archive risk row {ticker} kept a clean action")
             for ticker in ("PADSTATUS", "BLANKRISK", "BLANKROIC", "EVLOW", "ACCLOWER", "ACCSAVED",
-                           "RFEDGE", "NOBUCKET", "JUNKBUCKET", "FCNEG", "FCZERO", "FCNEVMISS"):
+                           "RFEDGE", "NOBUCKET", "JUNKBUCKET", "FCNEG", "FCZERO", "FCNEVMISS",
+                           "GATESMAL", "GATESPASSCOMMA"):
                 if "wait" not in str(by_t.loc[ticker, "Status"]).lower():
                     problems.append(f"guard row {ticker} did not fail closed")
             if str(by_t.loc["QINF", "Status"]).strip().upper() == "IN BUY ZONE":
@@ -791,6 +795,12 @@ def check_guarded_consumers() -> None:
                 problems.append("direct blank-evidence frame passed the buy guard")
             if "missing risk evidence" not in str(direct_out["Status"].iloc[0]).lower():
                 problems.append("direct blank-evidence row lacks missing-evidence status")
+            direct_gates = pd.DataFrame([{**base_row, "Ticker": "GATESMALDIRECT",
+                                          "Gates": ", ,"}])
+            dg_out = qs.apply_quality_status(direct_gates)
+            if (bool(qs.buy_alert_mask(dg_out).any())
+                    or "wait" not in str(dg_out["Status"].iloc[0]).lower()):
+                problems.append("direct comma-only Gates did not fail closed")
             # A direct frame with no Action/Sell Reason columns has no saved
             # evidence; it must not keep a buy-zone status either.
             no_ev = pd.DataFrame([{k: v for k, v in base_row.items()
