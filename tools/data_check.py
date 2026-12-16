@@ -655,7 +655,8 @@ def check_guarded_consumers() -> None:
                 "Quality Score": 80, "Quality Gate": "PASS", "Price": 10.0,
                 "Fair Value": 12.0, "Safe Buy / Stop": 10.5, "Gates": "PASS",
                 "Accounting": "Clean", "ROIC Spread %": 5.0, "FCF/EV %": 5.0,
-                "EV / EBIT": 10.0, "Action": "Hold / Accumulate",
+                "EV / EBIT": 10.0, "Interest Cov": 20.0,
+                "Action": "Hold / Accumulate",
                 "Sell Reason": "Strong economic spread with valuation cushion at or near institutional accumulation levels.",
             }]).to_csv(mixdir / "2026-12-15_test.csv", index=False)
             mix = pd.DataFrame([
@@ -696,6 +697,11 @@ def check_guarded_consumers() -> None:
                  "Risk: RF %": 4.5},
                 {**base_row, "Ticker": "RFLOW", "FCF/EV %": 1.0, "EV / EBIT": 40.0,
                  "Risk: RF %": 0.25},
+                {**base_row, "Ticker": "RFLOW1", "FCF/EV %": 1.0, "EV / EBIT": 40.0,
+                 "Risk: RF %": 1.0},
+                {**base_row, "Ticker": "RFLOW25", "FCF/EV %": 1.0, "EV / EBIT": 40.0,
+                 "Risk: RF %": 2.5},
+                {**base_row, "Ticker": "NOIC", "Interest Cov": np.nan},
                 {**base_row, "Ticker": "BLANKEV", "Action": "", "Sell Reason": ""},
                 {**base_row, "Ticker": "LEGACY", "Status": "IN BUY ZONE (no 52W data)"},
                 {**base_row, "Ticker": "LEGJUNK", "Status": "In Buy Zone (junk)"},
@@ -707,9 +713,12 @@ def check_guarded_consumers() -> None:
             if risk_buys:
                 problems.append(f"archive risk rows passed as buys {sorted(risk_buys)}")
             by_t = risk_out.set_index("Ticker")
-            for ticker in ("DEBTRISK", "RFRISK", "RFKNOWN", "RFLOW", "BLANKEV", "LEGACY", "LEGJUNK"):
+            for ticker in ("DEBTRISK", "RFRISK", "RFKNOWN", "RFLOW", "RFLOW1", "RFLOW25",
+                           "NOIC", "BLANKEV", "LEGACY", "LEGJUNK"):
                 if str(by_t.loc[ticker, "Action"]) == "Hold / Accumulate":
                     problems.append(f"archive risk row {ticker} kept a clean action")
+            if "risk watch" not in str(by_t.loc["NOIC", "Status"]).lower():
+                problems.append("archive row without leverage evidence did not fail closed")
             for ticker in ("LEGACY", "LEGJUNK"):
                 if "wait" not in str(by_t.loc[ticker, "Status"]).lower():
                     problems.append(f"legacy suffixed status {ticker} was not downgraded")
@@ -787,6 +796,27 @@ def check_guarded_consumers() -> None:
                 problems.append("covered blank archive evidence inherited clean base evidence")
             if "missing risk evidence" not in str(hijack_out["Status"].iloc[0]).lower():
                 problems.append("covered blank archive evidence lacks missing-evidence status")
+            # An old archive file with no Action/Sell Reason columns cannot let
+            # a covered row borrow clean evidence from the projected log row.
+            old_dir = base / "oldschema"
+            old_dir.mkdir()
+            old_arch = {k: v for k, v in base_row.items()
+                        if k not in ("Action", "Sell Reason")}
+            old_arch["Ticker"] = "OLDARCH"
+            pd.DataFrame([old_arch]).to_csv(old_dir / "2026-12-15_old.csv", index=False)
+            old_base = pd.DataFrame([{
+                "Date": "2026-12-15", "Ticker": "OLDARCH", "Status": "IN BUY ZONE",
+                "Bucket": "Core Quality", "Quality Score": 80, "Quality Gate": "PASS",
+                "Price": 10.0, "Fair Value": 12.0, "Safe Buy / Stop": 10.5,
+                "Action": "Hold / Accumulate",
+                "Sell Reason": "Strong economic spread with valuation cushion at or near institutional accumulation levels.",
+            }])
+            old_out = qs.apply_quality_status(
+                qs.enrich_from_archive(old_base, scans_dir=old_dir))
+            if bool(qs.buy_alert_mask(old_out).any()):
+                problems.append("old-schema archive without evidence columns inherited base evidence")
+            if "missing risk evidence" not in str(old_out["Status"].iloc[0]).lower():
+                problems.append("old-schema archive without evidence columns lacks missing-evidence status")
     except Exception as exc:
         problems.append(f"check error: {type(exc).__name__}: {exc}")
     add("buy guards", "PASS" if not problems else "FAIL",

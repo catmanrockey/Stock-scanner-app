@@ -3604,7 +3604,7 @@ def render_whole_market_scan(bare: bool = False) -> None:
                   if "Status" in corp_enough.columns else pd.Series(dtype=str))
         k1, k2, k3 = st.columns(3)
         k1.metric("Names audited", f"{audited:,}")
-        k2.metric("In buy zone", f"{int(st_txt.str.upper().str.startswith('IN BUY ZONE').sum()):,}")
+        k2.metric("In buy zone", f"{int(st_txt.str.strip().str.upper().eq('IN BUY ZONE').sum()):,}")
         k3.metric("Median score", f"{score.median():.1f}" if score.notna().any() else "N/A")
         st.caption(f"Buy zone and median score use the {len(corp_enough):,} corporations "
                    "with enough data (at least 9 scored tests; 8 for financials). "
@@ -3864,7 +3864,7 @@ def build_top10_portfolio(df: pd.DataFrame, budget: float) -> pd.DataFrame:
     if any(c not in work.columns for c in required):
         return pd.DataFrame()
     status = work["Status"].fillna("").astype(str).str.strip().str.upper()
-    work = work[status.str.startswith("IN BUY ZONE")]
+    work = work[status.eq("IN BUY ZONE")]
     action = work["Action"].fillna("").astype(str).str.strip()
     work = work[action.eq("Hold / Accumulate")]
     q = pd.to_numeric(work["Quality Score"], errors="coerce")
@@ -7228,7 +7228,7 @@ def render_buy_zone_metric(subset_df: pd.DataFrame, label: str = "Buy Zone"):
         try:
             guarded = apply_quality_status(subset_df)
             n = int(guarded["Status"].astype(str).str.strip().str.upper()
-                    .str.startswith("IN BUY ZONE").sum())
+                    .eq("IN BUY ZONE").sum())
         except Exception as exc:
             _swallow('buy_zone_metric_guard', exc)
             n = 0
@@ -8922,7 +8922,7 @@ if "scan_df" in st.session_state:
             days_old = (datetime.date.today() - datetime.date.fromisoformat(str(sel_d)[:10])).days
             st.caption(f"{days_old} days since this scan. Only stocks in today's scan are counted, and nothing is "
                        "compared with SPY here: use Live Track Record for that. Under 30 days is too early to judge.")
-            bz_recs = snap_sub[snap_sub["Status"].astype(str).str.startswith("IN BUY ZONE")
+            bz_recs = snap_sub[snap_sub["Status"].astype(str).str.strip().str.upper().eq("IN BUY ZONE")
                                & snap_sub["% Change"].notna()]
             w_rate = round((bz_recs["% Change"] > 0).mean() * 100, 1) if not bz_recs.empty else np.nan
             avg_g = round(bz_recs["% Change"].mean(), 1) if not bz_recs.empty else np.nan

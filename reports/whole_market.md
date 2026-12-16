@@ -1,6 +1,6 @@
 # The whole-market deep scan
 
-Built 2026-12-16T05:59:15Z by `tools/whole_market.py --merge`.
+Built 2026-12-16T13:08:08Z by `tools/whole_market.py --merge`.
 
 `data/whole_market_scan.csv.gz` holds **6,537 names** from the wide list of **6,609** tickers. **72** names have no saved audit. A name that failed or gave no audit is counted as missing and is never given a score.
 
@@ -36,7 +36,7 @@ The app shows the test and method leaders from this file in the **Whole Market D
 | Missing (no audit saved) | 72 |
 | Corporations with enough data | 3,570 |
 | Passed 2+ score tests (corporations) | 3,520 |
-| In buy zone (corporations) | 23 |
+| In buy zone (corporations) | 20 |
 | Median composite score (corporations with enough data) | 34.7 |
 
 First missing names: AERGP, ALDWF, ALSWF, APLR, BBAAY, BSTT, BYOP, CLRWF, CMCWF, CORE, CPLX, CPTKW, CTSWF, CWLXF, EPDU, FFLY, FGRS, FIISP, FSTWF, FVGPY, GCGJ, GLEI, GOTV, GPOD, HAMVF, HCIIP, HGIT, HSPRF, ICRL, IHETW ...

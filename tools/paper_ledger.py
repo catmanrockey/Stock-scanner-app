@@ -683,13 +683,13 @@ def self_check() -> bool:
                 "Risk: RF %": 4.2, "Entity Type": "Corporation",
             }]).to_csv(scans / "2026-12-15_034413_slot1.csv", index=False)
             scan.write_text(
-                "Date,Rank,Ticker,Price,Bucket,Status,Quality Score,Quality Gate,Safe Buy / Stop,Action,Sell Reason\n"
-                "2026-12-12,1,HIG,126.02,Core Quality,IN BUY ZONE,85,PASS,130,Hold / Accumulate,Strong economic spread with valuation cushion at or near institutional accumulation levels.\n"
-                "2026-12-15,2,MSFT,439.91,Core Quality,IN BUY ZONE,85,PASS,450,Hold / Accumulate,Strong economic spread with valuation cushion at or near institutional accumulation levels.\n"
-                "2026-12-12,3,OTHER,10.00,Tactical / Cyclical,IN BUY ZONE,85,PASS,12,Hold / Accumulate,Strong economic spread with valuation cushion at or near institutional accumulation levels.\n"
-                "2026-12-12,4,BAD,10.00,Core Quality,IN BUY ZONE,,PASS,12,Hold / Accumulate,Strong economic spread with valuation cushion at or near institutional accumulation levels.\n"
-                "2026-12-12,5,NOEVID,10.00,Core Quality,IN BUY ZONE,85,PASS,12,,\n"
-                "2026-12-12,1,HIG,126.02,Core Quality,IN BUY ZONE,85,PASS,130,Hold / Accumulate,Strong economic spread with valuation cushion at or near institutional accumulation levels.\n",
+                "Date,Rank,Ticker,Price,Bucket,Status,Quality Score,Quality Gate,Safe Buy / Stop,Action,Sell Reason,Interest Cov\n"
+                "2026-12-12,1,HIG,126.02,Core Quality,IN BUY ZONE,85,PASS,130,Hold / Accumulate,Strong economic spread with valuation cushion at or near institutional accumulation levels.,20\n"
+                "2026-12-15,2,MSFT,439.91,Core Quality,IN BUY ZONE,85,PASS,450,Hold / Accumulate,Strong economic spread with valuation cushion at or near institutional accumulation levels.,20\n"
+                "2026-12-12,3,OTHER,10.00,Tactical / Cyclical,IN BUY ZONE,85,PASS,12,Hold / Accumulate,Strong economic spread with valuation cushion at or near institutional accumulation levels.,20\n"
+                "2026-12-12,4,BAD,10.00,Core Quality,IN BUY ZONE,,PASS,12,Hold / Accumulate,Strong economic spread with valuation cushion at or near institutional accumulation levels.,20\n"
+                "2026-12-12,5,NOEVID,10.00,Core Quality,IN BUY ZONE,85,PASS,12,,,20\n"
+                "2026-12-12,1,HIG,126.02,Core Quality,IN BUY ZONE,85,PASS,130,Hold / Accumulate,Strong economic spread with valuation cushion at or near institutional accumulation levels.,20\n",
                 encoding="utf-8",
             )
             sells.write_text(
@@ -778,7 +778,7 @@ def self_check() -> bool:
             # New alerts after the first record are forward, even without an
             # exact clock time. A missing bar leaves status no_fill.
             with scan.open("a", encoding="utf-8") as fh:
-                fh.write("2026-12-16,3,AAPL,100.00,Core Quality,IN BUY ZONE,85,PASS,110,Hold / Accumulate,Strong economic spread with valuation cushion at or near institutional accumulation levels.\n")
+                fh.write("2026-12-16,3,AAPL,100.00,Core Quality,IN BUY ZONE,85,PASS,110,Hold / Accumulate,Strong economic spread with valuation cushion at or near institutional accumulation levels.,20\n")
             with sells.open("a", encoding="utf-8") as fh:
                 fh.write("2026-12-16,NOPE,5.0,Review / Exit Risk\n")
             fresh = record(scan, sells, index, paper, now=dt.datetime(2026, 12, 16, 12, tzinfo=UTC),

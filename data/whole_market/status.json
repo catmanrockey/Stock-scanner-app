@@ -1,5 +1,5 @@
 {
-  "built_utc": "2026-12-16T05:59:15Z",
+  "built_utc": "2026-12-16T13:08:08Z",
   "universe": 6609,
   "audited": 6537,
   "missing": 72,
@@ -37,7 +37,7 @@
   ],
   "eligible_corporations": 3570,
   "multi_test_winners": 3520,
-  "buy_zone": 23,
+  "buy_zone": 20,
   "buy_zone_partnerships": 0,
   "median_score": 34.7,
   "slices": [

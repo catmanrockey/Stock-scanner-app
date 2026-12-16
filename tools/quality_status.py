@@ -122,6 +122,9 @@ RISK_COLUMNS = {
 # treated as unknown and sell_discipline fails closed.
 RF_MIN_PCT = 1.0
 RF_MAX_PCT = 12.0
+# Conservative floor for the FCF/EV bond-competition test. A saved yield below
+# this floor cannot switch the rule off; the test uses the higher of the two.
+RF_TRAIL_FLOOR_PCT = 4.0
 
 
 def with_risk_columns(df: pd.DataFrame) -> pd.DataFrame:
@@ -174,9 +177,11 @@ def _risk_from_row(rec: dict) -> dict:
     clean saved flag cannot hide a risky visible column: leverage strain is the
     OR of every source, the accrual flag is the worst source, and the ROIC
     spread is the lowest source. A saved 10Y yield is used only in the
-    plausible 0.25-12 range; otherwise it stays NaN so sell_discipline fails
-    closed. Financial status comes from the ticker, sector and industry, never
-    from a saved flag that could exempt an industrial from the tests.
+    plausible RF_MIN_PCT..RF_MAX_PCT range; otherwise it stays NaN so
+    sell_discipline fails closed. Financial status comes from the ticker,
+    sector and industry, never from a saved flag that could exempt an
+    industrial from the tests. `leverage_known` is False when no source gives
+    an interest-coverage or leverage number for the row.
     """
     raw = rec.get("_risk")
     risk = dict(raw) if isinstance(raw, dict) else {}
@@ -194,20 +199,25 @@ def _risk_from_row(rec: dict) -> dict:
         str(rec.get("Ticker") or ""), str(rec.get("Sector") or ""),
         str(rec.get("Industry") or ""))
     risk["is_fin"] = bool(is_fin)
-    danger = _bool_cell(risk.get("debt_danger")) is True
-    if _bool_cell(rec.get(RISK_COLUMNS["debt_danger"])) is True:
-        danger = True
+    saved_danger = _bool_cell(rec.get(RISK_COLUMNS["debt_danger"]))
+    live_danger = _bool_cell(raw.get("debt_danger")) if isinstance(raw, dict) else None
+    leverage_known = (live_danger is not None) or (saved_danger is not None)
+    danger = (live_danger is True) or (saved_danger is True)
     int_cov = _num(rec.get("Interest Cov"))
-    if np.isfinite(int_cov) and int_cov < 3.0:
-        danger = True
+    if np.isfinite(int_cov):
+        leverage_known = True
+        if int_cov < 3.0:
+            danger = True
     if not is_fin:
         for col in ("Net Debt / EBITDA", "Net Debt/EBITDA", "Net Debt/EBITDA (x)"):
             nd = _num(rec.get(col))
             if np.isfinite(nd):
+                leverage_known = True
                 if nd > 3.5:
                     danger = True
                 break
     risk["debt_danger"] = bool(danger)
+    risk["leverage_known"] = bool(leverage_known)
     return risk
 
 
@@ -374,6 +384,11 @@ def apply_quality_status(df: pd.DataFrame) -> pd.DataFrame:
                 if _action_severity(act) < _action_severity(saved_eff):
                     act = saved_eff
                     why = saved_eff_why
+            if (cur_status.strip().upper() == "IN BUY ZONE" and act == "Hold / Accumulate"
+                    and not risk.get("leverage_known", True)):
+                # Leverage cannot be checked and no saved flag proves it clear.
+                act, why = ("Hold (Watch Risk)",
+                            "One red flag only: leverage strain cannot be checked (interest coverage unavailable).")
             # A risk watch, exit warning or trim label must not sit beside an
             # IN BUY ZONE label. Leave only a clear Hold / Accumulate in a buy zone.
             if cur_status.strip().upper() == "IN BUY ZONE" and act != "Hold / Accumulate":
@@ -494,6 +509,11 @@ def enrich_from_archive(frame: pd.DataFrame,
             merged[col] = merged[ac].where(covered, merged[col])
         else:
             merged[col] = merged[ac]
+    # A covered row whose archive file has no evidence column at all cannot
+    # borrow evidence from the projected log row.
+    for col in ("Action", "Sell Reason"):
+        if col not in archive.columns and col in merged.columns:
+            merged.loc[covered, col] = np.nan
     # A row with no saved action and no saved sell reason has no risk evidence,
     # even when an archived scan covers its date. Fail closed on it.
     merged["_risk_missing"] = ((~_has_text_series(merged, "Action"))
@@ -577,7 +597,8 @@ def sell_discipline(row: dict) -> tuple[str, str]:
         # An unknown 10Y yield cannot prove the bond-competition rule is clear.
         return ("Hold (Watch Risk)",
                 "One red flag only: FCF/EV yield cannot be compared with the 10Y Treasury yield (yield unavailable).")
-    fcf_trails = trail_candidate and np.isfinite(rf_pct) and fcf_ev_yield < rf_pct - 1.5
+    rf_test = max(rf_pct, RF_TRAIL_FLOOR_PCT) if np.isfinite(rf_pct) else np.nan
+    fcf_trails = trail_candidate and np.isfinite(rf_test) and fcf_ev_yield < rf_test - 1.5
     rich = np.isfinite(upside) and upside <= -20.0
     if rich or fcf_trails:
         if rich and fcf_trails:
