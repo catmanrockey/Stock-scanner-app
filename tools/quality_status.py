@@ -124,7 +124,9 @@ RF_MIN_PCT = 1.0
 RF_MAX_PCT = 12.0
 # Conservative floor for the FCF/EV bond-competition test. A saved yield below
 # this floor cannot switch the rule off; the test uses the higher of the two.
-RF_TRAIL_FLOOR_PCT = 4.0
+# The floor sits above the recent 10Y range so a low saved yield cannot make a
+# row look cleaner than the real Treasury yield.
+RF_TRAIL_FLOOR_PCT = 4.5
 
 
 def with_risk_columns(df: pd.DataFrame) -> pd.DataFrame:
@@ -161,13 +163,27 @@ def _pick_rf(*values) -> float:
 
 def _acc_rank(value) -> int:
     s = _text(value).lower()
-    if s == "red flag":
-        return 3
+    if s == "red flag" or (s and s not in ("clean", "watch", "insufficient data")):
+        return 4
     if s == "watch":
-        return 2
+        return 3
     if s == "insufficient data":
-        return 1
-    return 0
+        return 2
+    return 1
+
+
+def _canonical_acc(value) -> str:
+    """One of the four known labels; an unknown label fails closed as Red Flag."""
+    s = _text(value).lower()
+    if s == "red flag":
+        return "Red Flag"
+    if s == "watch":
+        return "Watch"
+    if s == "insufficient data":
+        return "Insufficient Data"
+    if s == "clean":
+        return "Clean"
+    return "Red Flag" if s else ""
 
 
 def _risk_from_row(rec: dict) -> dict:
@@ -187,8 +203,9 @@ def _risk_from_row(rec: dict) -> dict:
     risk = dict(raw) if isinstance(raw, dict) else {}
     acc_candidates = [risk.get("acc_flag"), rec.get(RISK_COLUMNS["acc_flag"]),
                       rec.get("Accounting")]
-    risk["acc_flag"] = max((_text(a) for a in acc_candidates),
-                           key=lambda a: (_acc_rank(a), bool(a)), default="")
+    acc_raw = max((_text(a) for a in acc_candidates),
+                  key=lambda a: (_acc_rank(a), bool(a)), default="")
+    risk["acc_flag"] = _canonical_acc(acc_raw)
     spread_candidates = [_num(risk.get("roic_spread")),
                          _num(rec.get(RISK_COLUMNS["roic_spread"])),
                          _num(rec.get("ROIC Spread %"))]
@@ -411,7 +428,7 @@ def apply_quality_status(df: pd.DataFrame) -> pd.DataFrame:
                     and _buy_risk_missing(rec, risk)):
                 # A clean buy needs the gate, accounting and FCF yield evidence.
                 act, why = ("Hold (Watch Risk)",
-                            "One red flag only: risk evidence is incomplete (gates, accounting or FCF yield unavailable).")
+                            "One red flag only: risk evidence is incomplete (gates, accounting, ROIC spread or FCF yield unavailable).")
             # A risk watch, exit warning or trim label must not sit beside an
             # IN BUY ZONE label. Leave only a clear Hold / Accumulate in a buy zone.
             if cur_status.strip().upper() == "IN BUY ZONE" and act != "Hold / Accumulate":
@@ -607,7 +624,8 @@ def sell_discipline(row: dict) -> tuple[str, str]:
         flags.append("Beneish M-score")
     if roic_spread < 0:
         flags.append(f"negative ROIC spread ({roic_spread:.1f}%)")
-    if acc_flag == "Red Flag":
+    acc_low = acc_flag.lower()
+    if acc_low == "red flag" or (acc_flag and acc_low not in ("clean", "watch", "insufficient data")):
         flags.append("accruals red flag")
     if debt_danger:
         flags.append("leverage strain")

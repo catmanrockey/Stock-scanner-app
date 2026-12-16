@@ -711,6 +711,11 @@ def check_guarded_consumers() -> None:
                  "ROIC Spread %": "", "FCF/EV %": "", "EV / EBIT": ""},
                 {**base_row, "Ticker": "BLANKROIC", "ROIC Spread %": ""},
                 {**base_row, "Ticker": "EVLOW", "FCF/EV %": 1.0, "EV / EBIT": ""},
+                {**base_row, "Ticker": "ACCLOWER", "Accounting": "red flag"},
+                {**base_row, "Ticker": "ACCSAVED", "Accounting": "",
+                 "Risk: Acc Flag": " RED FLAG "},
+                {**base_row, "Ticker": "RFEDGE", "FCF/EV %": 2.6, "EV / EBIT": 40.0,
+                 "Risk: RF %": 1.0},
             ]
             pd.DataFrame(risk_rows).to_csv(riskdir / "2026-12-15_risk.csv", index=False)
             probe = pd.DataFrame([{"Date": "2026-12-15", "Ticker": r["Ticker"]} for r in risk_rows])
@@ -721,10 +726,10 @@ def check_guarded_consumers() -> None:
             by_t = risk_out.set_index("Ticker")
             for ticker in ("DEBTRISK", "RFRISK", "RFKNOWN", "RFLOW", "RFLOW1", "RFLOW25",
                            "NOIC", "BLANKEV", "LEGACY", "LEGJUNK", "PADSTATUS", "BLANKRISK",
-                           "BLANKROIC", "EVLOW"):
+                           "BLANKROIC", "EVLOW", "ACCLOWER", "ACCSAVED", "RFEDGE"):
                 if str(by_t.loc[ticker, "Action"]) == "Hold / Accumulate":
                     problems.append(f"archive risk row {ticker} kept a clean action")
-            for ticker in ("PADSTATUS", "BLANKRISK", "BLANKROIC", "EVLOW"):
+            for ticker in ("PADSTATUS", "BLANKRISK", "BLANKROIC", "EVLOW", "ACCLOWER", "ACCSAVED", "RFEDGE"):
                 if "wait" not in str(by_t.loc[ticker, "Status"]).lower():
                     problems.append(f"guard row {ticker} did not fail closed")
             if "risk watch" not in str(by_t.loc["NOIC", "Status"]).lower():
