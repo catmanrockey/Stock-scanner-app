@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-16 14:16. 86 pass, 1 warn, 0 fail.
+Run 2026-12-16 17:22. 86 pass, 1 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -87,7 +87,7 @@ Run 2026-12-16 14:16. 86 pass, 1 warn, 0 fail.
 | math | PASS | facts layer: wrote reports/facts_sources.md |
 | math | PASS | multiclass cover: multiclass check: PASS (16 rows, 1 companies) |
 | math | PASS | framework check: framework_check: 54 items; Have 11, Partial 42, Missing 0, Blocked 1 |
-| page | PASS | cold page and a saved scan both draw; 965 draws, 19 tabs |
+| page | PASS | cold page and a saved scan both draw; 1085 draws, 21 tabs |
 | segments | PASS | 13 rules hold on a document built to trap them (double tag, subtotal, bookkeeping member, country code) |
 | figures | PASS | 40 headline numbers match their sources, from 11 files |
 | figures doc | PASS | 40 keys in both the JSON and figures.md |

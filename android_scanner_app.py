@@ -2578,7 +2578,10 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
         # No cap either way: a tiny EBIT can give a real 300x multiple, and a 99x
         # cap would print 99.0x as if that were the measurement.
         ev_ebit = np.nan if is_fin_flag else (round(float(ev_val / est_ebit), 1) if np.isfinite(ev_val) and np.isfinite(est_ebit) and est_ebit > 0 else np.nan)
-        fcf_ev_yield = round((1.0 / pe_val) * 100.0, 2) if (is_fin_flag and pe_val < 99 and pe_val > 0) else round((fcf / ev_val) * 100.0, 2)
+        # Use the same rounded P/E that the saved row shows, so the label and
+        # the value cannot disagree at the 0-99 boundary (for example 98.96).
+        pe_saved = round(pe_val, 1) if np.isfinite(pe_val) else np.nan
+        fcf_ev_yield = round((1.0 / pe_val) * 100.0, 2) if (is_fin_flag and 0 < pe_saved < 99) else round((fcf / ev_val) * 100.0, 2)
 
         int_cov = float(sec["interest_cov"]) if pd.notna(sec["interest_cov"]) else np.nan
 
@@ -2756,7 +2759,7 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             "Fair Value Gap %": (fair_gap_pct if np.isfinite(_num(fair_gap_pct)) else np.nan),
             "Buy Zone Gap %": (round(diff_pct, 1) if np.isfinite(_num(diff_pct)) else np.nan),
             "Status": status,
-            "P/E": round(pe_val, 1) if np.isfinite(pe_val) else np.nan,
+            "P/E": pe_saved,
             "P/B": round(pb_val, 2) if np.isfinite(pb_val) else np.nan,
             "EV / EBIT": ev_ebit,
             "Ohlson O": sec.get("ohlson_o", np.nan),
