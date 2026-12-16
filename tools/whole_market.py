@@ -238,6 +238,21 @@ def apply_coverage_floor(frame: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+def round_saved(frame: pd.DataFrame) -> pd.DataFrame:
+    """Round saved numbers to 4 places, but keep the audit's Price precision.
+
+    A sub-cent price can round to zero at 4 places (for example $0.00005), so
+    Price keeps the precision from the audit. Other floats lose noise as before.
+    """
+    for c in frame.columns:
+        if pd.api.types.is_float_dtype(frame[c]):
+            if c == "Price":
+                frame[c] = pd.to_numeric(frame[c], errors="coerce")
+            else:
+                frame[c] = frame[c].round(4)
+    return frame
+
+
 def save_part(rows, slice_no: int, total: int, done: int,
               failed: list[str] | None = None, finished: bool = False,
               parts_dir: Path | None = None) -> Path:
@@ -260,9 +275,7 @@ def save_part(rows, slice_no: int, total: int, done: int,
             frame["Ticker"] = frame["Ticker"].fillna("").astype(str).str.strip().str.upper()
             frame = frame[frame["Ticker"].ne("") & frame["Ticker"].str.lower().ne("nan")]
             frame = frame.drop_duplicates("Ticker", keep="last")
-    for c in frame.columns:
-        if pd.api.types.is_float_dtype(frame[c]):
-            frame[c] = frame[c].round(4)
+    frame = round_saved(frame)
     tmp = folder / (path.name + ".part")
     frame.to_csv(tmp, index=False, compression="gzip")
     tmp.replace(path)
@@ -340,9 +353,7 @@ def add_rows(rows, failed: list[str] | None = None, parts_dir: Path | None = Non
     frame = frame.drop_duplicates("Ticker", keep="last")
     if frame.empty:
         return {"added": 0, "slices": []}
-    for c in frame.columns:
-        if pd.api.types.is_float_dtype(frame[c]):
-            frame[c] = frame[c].round(4)
+    frame = round_saved(frame)
     names = universe(wide_path)["ticker"].tolist()
     metas = list(folder.glob("meta_*.json")) if folder.exists() else []
     slices = max(1, len(metas) or 12)
@@ -417,6 +428,14 @@ def merge(parts_dir: Path | None = None, out_path: Path | None = None,
     try:
         frame = classify_entities(frame)
         frame = apply_entity_mask(frame)
+        # An old part may hold a zero price from a rounding bug. Zero is missing
+        # data, not a real value, so blank it before the guard and saved scan.
+        if "Price" in frame.columns:
+            px = pd.to_numeric(frame["Price"], errors="coerce")
+            bad_px = (frame["Entity Type"].fillna("").astype(str).eq("Corporation")
+                      & px.notna() & (px <= 0))
+            if bad_px.any():
+                frame.loc[bad_px, "Price"] = np.nan
         # Saved slice parts can predate a buy-zone guard change. Recompute the
         # status and action here so the saved scan cannot show a stale buy.
         # Run before the coverage floor so Low Data rows are blanked last.
@@ -430,9 +449,7 @@ def merge(parts_dir: Path | None = None, out_path: Path | None = None,
     if "Composite Score" in frame.columns:
         frame["Composite Score"] = pd.to_numeric(frame["Composite Score"], errors="coerce")
         frame = frame.sort_values("Composite Score", ascending=False, na_position="last")
-    for c in frame.columns:
-        if pd.api.types.is_float_dtype(frame[c]):
-            frame[c] = frame[c].round(4)
+    frame = round_saved(frame)
     frame = frame.reset_index(drop=True)
     frame.insert(0, "Rank", range(1, len(frame) + 1))
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -447,7 +464,9 @@ def merge(parts_dir: Path | None = None, out_path: Path | None = None,
     all_t = set(uni["ticker"]) if "ticker" in uni.columns else set()
     missing = sorted(all_t - set(frame["Ticker"]))
     status_text = frame.get("Status", pd.Series(dtype=str)).astype(str)
-    score = pd.to_numeric(frame.get("Composite Score"), errors="coerce")
+    score = (pd.to_numeric(frame["Composite Score"], errors="coerce")
+             if "Composite Score" in frame.columns
+             else pd.Series(np.nan, index=frame.index))
     test_present = [c for c in TEST_COLUMNS if c in frame.columns]
     points = (frame[test_present].apply(pd.to_numeric, errors="coerce")
               if test_present else pd.DataFrame(index=frame.index))
@@ -716,6 +735,24 @@ def _check() -> int:
         na_back = pd.read_csv(tmpd / "na.csv.gz", keep_default_na=False)
         if "NA" not in set(na_back["Ticker"].astype(str)):
             errs.append("the NA ticker was dropped in the merge")
+        micro_dir = tmpd / "micro_parts"
+        micro_wide = tmpd / "micro.csv"
+        pd.DataFrame({"ticker": ["MICRO", "ZERO"], "name": ["M", "Z"],
+                      "cik": ["1", "2"]}).to_csv(micro_wide, index=False)
+        save_part([{"Ticker": "MICRO", "Price": 0.00005,
+                    "Entity Type": "Corporation", "Test Breakdown": full_tb},
+                   {"Ticker": "ZERO", "Price": 0.0,
+                    "Entity Type": "Corporation", "Test Breakdown": full_tb}],
+                  slice_no=0, total=2, done=2, finished=True, parts_dir=micro_dir)
+        merge(micro_dir, tmpd / "micro.csv.gz", tmpd / "micro.json",
+              tmpd / "micro.md", micro_wide)
+        micro = pd.read_csv(tmpd / "micro.csv.gz")
+        mval = float(micro.loc[micro["Ticker"] == "MICRO", "Price"].iloc[0])
+        zval = micro.loc[micro["Ticker"] == "ZERO", "Price"].iloc[0]
+        if not (mval > 0 and abs(mval - 0.00005) < 1e-9):
+            errs.append("merge collapsed a sub-cent price")
+        if pd.notna(zval) and float(zval) <= 0:
+            errs.append("merge kept a zero corporation price")
     if errs:
         print("whole_market --check: FAIL: " + "; ".join(errs))
         return 1

@@ -2035,11 +2035,20 @@ def _quality_status_row(res: dict | None) -> dict | None:
 
 
 def _price_precision(x) -> float:
-    """Keep sub-dollar prices real; a $0.004 stock must not print as $0.00."""
+    """Keep sub-dollar prices real; a $0.00005 stock must not print as $0.00."""
     v = _num(x)
     if not np.isfinite(v):
         return np.nan
-    return round(float(v), 4) if abs(float(v)) < 1.0 else round(float(v), 2)
+    v = float(v)
+    if abs(v) < 0.01:
+        out = round(v, 6)
+    elif abs(v) < 1.0:
+        out = round(v, 4)
+    else:
+        out = round(v, 2)
+    if v > 0 and out <= 0:
+        return v
+    return out
 
 
 # ==============================================================================

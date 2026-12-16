@@ -1,6 +1,6 @@
 # The whole-market deep scan
 
-Built 2026-12-16T17:24:36Z by `tools/whole_market.py --merge`.
+Built 2026-12-16T17:32:42Z by `tools/whole_market.py --merge`.
 
 `data/whole_market_scan.csv.gz` holds **6,536 names** from the wide list of **6,609** tickers. **73** names have no saved audit. A name that failed or gave no audit is counted as missing and is never given a score.
 
