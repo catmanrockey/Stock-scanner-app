@@ -114,8 +114,12 @@ RISK_COLUMNS = {
     "rf_pct": "Risk: RF %",
     "acc_flag": "Risk: Acc Flag",
     "roic_spread": "Risk: ROIC Spread %",
-    "is_fin": "Risk: Is Financial",
 }
+
+# The plausible range for the 10Y Treasury yield, in percent. The app and the
+# saved-scan guard use the same bounds.
+RF_MIN_PCT = 0.25
+RF_MAX_PCT = 12.0
 
 
 def with_risk_columns(df: pd.DataFrame) -> pd.DataFrame:
@@ -140,7 +144,7 @@ def with_risk_columns(df: pd.DataFrame) -> pd.DataFrame:
 def _valid_rf(value) -> float:
     """A plausible 10Y Treasury yield in percent; anything else is unknown."""
     x = _num(value)
-    return x if np.isfinite(x) and 0.25 <= x <= 12.0 else np.nan
+    return x if np.isfinite(x) and RF_MIN_PCT <= x <= RF_MAX_PCT else np.nan
 
 
 def _pick_rf(*values) -> float:
@@ -283,28 +287,36 @@ def apply_quality_status(df: pd.DataFrame) -> pd.DataFrame:
     out.loc[still_cheap & weak, "Status"] = "Buy Zone (weak quality)"
     out.loc[still_cheap & no_q, "Status"] = "Buy Zone (quality not scored)"
     out.loc[still_cheap & q.ge(50) & ~gate_ok, "Status"] = "Wait (quality gate failed)"
+    # A buy label is valid only when it is exactly "IN BUY ZONE". A legacy label
+    # with a suffix says the buy rule was never met, so downgrade it.
+    st_now = out["Status"].fillna("").astype(str)
+    low_now = st_now.str.strip().str.lower()
+    loose = low_now.str.startswith("in buy zone") & low_now.ne("in buy zone")
+    for idx in st_now[loose].index:
+        tail = st_now.at[idx].strip()[len("in buy zone"):].strip()
+        if tail.startswith("(") and tail.endswith(")"):
+            tail = tail[1:-1].strip()
+        out.at[idx, "Status"] = f"Wait ({tail})" if tail else "Wait (buy rule not met)"
     # A row with no saved action/reason has no risk evidence. It cannot stay a
     # buy just because its columns look clean; fail closed, both through the
-    # archive helper and on a direct call.
-    miss_ev = pd.Series(False, index=out.index)
+    # archive helper and on a direct call. A frame with no Action or Sell Reason
+    # column at all has no saved evidence either.
+    has_ev_cols = ("Action" in out.columns) or ("Sell Reason" in out.columns)
+    miss_ev = pd.Series(not has_ev_cols, index=out.index)
     if "_risk_missing" in out.columns:
-        miss_ev = out["_risk_missing"].fillna(False).astype(bool)
-    if "Action" in out.columns or "Sell Reason" in out.columns:
+        miss_ev = out["_risk_missing"].fillna(False).astype(bool) | miss_ev
+    if has_ev_cols:
         miss_ev = miss_ev | ((~_has_text_series(out, "Action"))
                              & (~_has_text_series(out, "Sell Reason")))
     st_now = out["Status"].fillna("").astype(str)
-    buy_now = st_now.str.lower().str.startswith("in buy zone")
+    buy_now = st_now.str.strip().str.lower().eq("in buy zone")
     out.loc[miss_ev & buy_now, "Status"] = "Wait (missing risk evidence)"
     if "_risk_missing" in out.columns:
         out = out.drop(columns=["_risk_missing"])
-    # Normalise the surviving prefix so every alert sees the same spelling.
+    # Normalise the exact buy status so every alert sees the same spelling.
     status = out["Status"].fillna("").astype(str)
-    still = status.str.lower().str.startswith("in buy zone")
-    if still.any():
-        out.loc[still, "Status"] = [
-            "IN BUY ZONE" + s[len("in buy zone"):] if s.lower().startswith("in buy zone") else s
-            for s in status[still]
-        ]
+    still = status.str.strip().str.lower().eq("in buy zone")
+    out.loc[still, "Status"] = "IN BUY ZONE"
     # A name with no quality score cannot be Core Quality. The label says so and
     # the alert test (Bucket == "Core Quality") can no longer match it.
     if "Bucket" in out.columns:
@@ -362,7 +374,7 @@ def apply_quality_status(df: pd.DataFrame) -> pd.DataFrame:
                     why = saved_eff_why
             # A risk watch, exit warning or trim label must not sit beside an
             # IN BUY ZONE label. Leave only a clear Hold / Accumulate in a buy zone.
-            if cur_status.strip().upper().startswith("IN BUY ZONE") and act != "Hold / Accumulate":
+            if cur_status.strip().upper() == "IN BUY ZONE" and act != "Hold / Accumulate":
                 if act == "Review / Exit Risk":
                     cur_status = "Wait (exit risk)"
                 elif act == "Trim / Overvalued":
@@ -395,7 +407,7 @@ def buy_alert_mask(frame: pd.DataFrame) -> pd.Series:
         return pd.Series(False, index=frame.index)
     status = frame["Status"].fillna("").astype(str).str.strip().str.upper()
     bucket = frame["Bucket"].fillna("").astype(str).str.strip()
-    mask = status.str.startswith("IN BUY ZONE") & bucket.eq("Core Quality")
+    mask = status.eq("IN BUY ZONE") & bucket.eq("Core Quality")
     if "Action" not in frame.columns:
         # A frame with no saved action has not passed an evidence check; fail closed.
         return pd.Series(False, index=frame.index)

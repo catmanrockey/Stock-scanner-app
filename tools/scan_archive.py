@@ -85,7 +85,7 @@ def save_scan(df: pd.DataFrame, slot: str = "manual",
         "saved_utc": when.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "slot": slot,
         "names": int(len(out)),
-        "buy_zone": int(status.str.startswith("IN BUY ZONE").sum()),
+        "buy_zone": int(status.str.strip().str.upper().eq("IN BUY ZONE").sum()),
         "median_score": round(float(score.median()), 1) if score.notna().any() else "",
         "file": path.name,
         "bytes": int(path.stat().st_size),
@@ -148,7 +148,7 @@ def write_report(folder: Path | None = None) -> Path:
                 saved = pd.read_csv((folder or SCANS) / str(r["file"]))
                 guarded = apply_quality_status(saved)
                 n_buy = int(guarded["Status"].astype(str).str.strip().str.upper()
-                            .str.startswith("IN BUY ZONE").sum())
+                            .eq("IN BUY ZONE").sum())
             except Exception:
                 pass
             lines.append(f"| {r['saved_utc']} | {r['slot']} | {r['names']} | "

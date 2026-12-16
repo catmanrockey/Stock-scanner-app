@@ -78,7 +78,7 @@ from scoring import (  # noqa: F401  (private helpers the page still calls)
 )
 from quality_status import (  # noqa: F401
     apply_quality_status, buy_alert_mask, guarded_buy_alerts, enrich_from_archive,
-    sell_discipline, is_financial_sector, FINANCIAL_TICKERS,
+    sell_discipline, is_financial_sector, FINANCIAL_TICKERS, RF_MIN_PCT, RF_MAX_PCT,
 )
 # The segment and country reading rules live in tools/segment_parse.py, so they
 # can be tested on a small made-up 10-K without a browser or a download.
@@ -804,7 +804,7 @@ def current_rf_pct() -> float:
     """Latest 10Y Treasury yield (%); unavailable rather than a stale fixed proxy."""
     try:
         v = float(fetch_macro_regime().get("y10"))
-        return v if 0.25 <= v <= 12.0 else np.nan
+        return v if RF_MIN_PCT <= v <= RF_MAX_PCT else np.nan
     except Exception as exc:
         _swallow('current_rf_pct', exc)
         return np.nan

@@ -461,7 +461,7 @@ def merge(parts_dir: Path | None = None, out_path: Path | None = None,
     fin_corp = corp & sector.eq("Financial Services")
     floor = np.where(fin_corp, MIN_SCORED_TESTS_FIN, MIN_SCORED_TESTS)
     enough = corp & (scored >= floor) & ~status_text.str.startswith("Low Data")
-    buy_mask = status_text.str.upper().str.startswith("IN BUY ZONE")
+    buy_mask = status_text.str.strip().str.upper().eq("IN BUY ZONE")
     buy_zone = int((buy_mask & enough).sum())
     buy_zone_part = int((buy_mask & kind.isin(["Partnership", "Royalty Trust"])).sum())
     status = {

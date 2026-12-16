@@ -543,7 +543,7 @@ def check_guarded_consumers() -> None:
             day = max(raw["Date"].astype(str))
             today = qs.apply_quality_status(qs.enrich_from_archive(raw[raw["Date"].astype(str) == day]))
             guarded_n = int(today["Status"].astype(str).str.strip().str.upper()
-                            .str.startswith("IN BUY ZONE").sum())
+                            .eq("IN BUY ZONE").sum())
             if int(m.group(1)) != guarded_n:
                 problems.append(f"replay report says {m.group(1)} IN BUY ZONE, guard gives {guarded_n}")
         else:
@@ -695,6 +695,8 @@ def check_guarded_consumers() -> None:
                 {**base_row, "Ticker": "RFKNOWN", "FCF/EV %": 1.0, "EV / EBIT": 40.0,
                  "Risk: RF %": 4.5},
                 {**base_row, "Ticker": "BLANKEV", "Action": "", "Sell Reason": ""},
+                {**base_row, "Ticker": "LEGACY", "Status": "IN BUY ZONE (no 52W data)"},
+                {**base_row, "Ticker": "LEGJUNK", "Status": "In Buy Zone (junk)"},
             ]
             pd.DataFrame(risk_rows).to_csv(riskdir / "2026-12-15_risk.csv", index=False)
             probe = pd.DataFrame([{"Date": "2026-12-15", "Ticker": r["Ticker"]} for r in risk_rows])
@@ -703,9 +705,12 @@ def check_guarded_consumers() -> None:
             if risk_buys:
                 problems.append(f"archive risk rows passed as buys {sorted(risk_buys)}")
             by_t = risk_out.set_index("Ticker")
-            for ticker in ("DEBTRISK", "RFRISK", "RFKNOWN", "BLANKEV"):
+            for ticker in ("DEBTRISK", "RFRISK", "RFKNOWN", "BLANKEV", "LEGACY", "LEGJUNK"):
                 if str(by_t.loc[ticker, "Action"]) == "Hold / Accumulate":
                     problems.append(f"archive risk row {ticker} kept a clean action")
+            for ticker in ("LEGACY", "LEGJUNK"):
+                if "wait" not in str(by_t.loc[ticker, "Status"]).lower():
+                    problems.append(f"legacy suffixed status {ticker} was not downgraded")
             if "risk watch" not in str(by_t.loc["DEBTRISK", "Status"]).lower():
                 problems.append("archive debt danger row lacks risk-watch status")
             if "overvalued" not in str(by_t.loc["RFKNOWN", "Status"]).lower():
@@ -750,6 +755,16 @@ def check_guarded_consumers() -> None:
                 problems.append("direct blank-evidence frame passed the buy guard")
             if "missing risk evidence" not in str(direct_out["Status"].iloc[0]).lower():
                 problems.append("direct blank-evidence row lacks missing-evidence status")
+            # A direct frame with no Action/Sell Reason columns has no saved
+            # evidence; it must not keep a buy-zone status either.
+            no_ev = pd.DataFrame([{k: v for k, v in base_row.items()
+                                   if k not in ("Action", "Sell Reason")}
+                                  | {"Ticker": "NOEV", "Interest Cov": 1.0}])
+            no_ev_out = qs.apply_quality_status(no_ev)
+            if bool(qs.buy_alert_mask(no_ev_out).any()) or str(no_ev_out["Status"].iloc[0]).strip().upper() == "IN BUY ZONE":
+                problems.append("direct frame without evidence columns kept a buy")
+            if "missing risk evidence" not in str(no_ev_out["Status"].iloc[0]).lower():
+                problems.append("direct frame without evidence columns lacks missing-evidence status")
     except Exception as exc:
         problems.append(f"check error: {type(exc).__name__}: {exc}")
     add("buy guards", "PASS" if not problems else "FAIL",
