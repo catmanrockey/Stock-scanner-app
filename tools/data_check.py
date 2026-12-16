@@ -965,6 +965,15 @@ def check_guarded_consumers() -> None:
             if (bool(qs.buy_alert_mask(qinf_out).any())
                     or str(qinf_out["Status"].iloc[0]).strip().upper() == "IN BUY ZONE"):
                 problems.append("non-finite Quality Score opened or kept a buy")
+            # High quality cannot open a non-Core name into IN BUY ZONE.
+            noncore = pd.DataFrame([{**base_row, "Ticker": "NONCORE",
+                                     "Status": "Tactical (no buy zone)",
+                                     "Bucket": "Tactical / Cyclical",
+                                     "Quality Score": 90}])
+            noncore_out = qs.apply_quality_status(noncore)
+            if (bool(qs.buy_alert_mask(noncore_out).any())
+                    or str(noncore_out["Status"].iloc[0]).strip().upper() == "IN BUY ZONE"):
+                problems.append("strong quality opened a non-Core row to IN BUY ZONE")
     except Exception as exc:
         problems.append(f"check error: {type(exc).__name__}: {exc}")
     add("buy guards", "PASS" if not problems else "FAIL",

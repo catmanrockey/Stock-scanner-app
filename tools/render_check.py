@@ -28,8 +28,14 @@ class Recorder:
 
     def __init__(self) -> None:
         self.calls: list[tuple[str, dict]] = []
+        self.keys: set[str] = set()
 
     def add(self, name: str, **kw) -> None:
+        key = kw.get("key")
+        if key is not None:
+            if key in self.keys:
+                raise RuntimeError(f"duplicate Streamlit widget key: {key}")
+            self.keys.add(key)
         self.calls.append((name, kw))
 
     def count(self, name: str) -> int:
@@ -168,32 +174,63 @@ def make_streamlit(rec: Recorder) -> types.ModuleType:
     st.spinner, st.empty, st.progress = spinner, empty, progress
     st.sidebar = Sidebar(rec, "sidebar")
 
-    # Widgets return the value a user would pick with no changes.
-    st.button = lambda *a, **kw: (rec.add("button", body=str(a[0]) if a else ""), False)[1]
+    # Widgets return the value a user would pick with no changes. Each keyed
+    # widget records its key so a duplicate key fails this check, as it does in
+    # Streamlit.
+    def _widget(name, value_fn):
+        def fn(*a, **kw):
+            rec.add(name, body=str(a[0]) if a else "", key=kw.get("key"))
+            return value_fn(a, kw)
+
+        return fn
+
+    def _first_option(a, kw):
+        opts = a[1] if len(a) > 1 else kw.get("options", [])
+        return list(opts)[0] if opts else None
+
+    def _slider_value(a, kw):
+        if kw.get("value") is not None:
+            return kw["value"]
+        if len(a) > 3:
+            return a[3]
+        return a[1] if len(a) > 1 else 0
+
+    def _number_value(a, kw):
+        if kw.get("value") is not None:
+            return kw["value"]
+        if len(a) > 3:
+            return a[3]
+        return a[1] if len(a) > 1 else 0
+
+    def _text_value(a, kw):
+        if kw.get("value") is not None:
+            return kw["value"]
+        return a[1] if len(a) > 1 else ""
+
+    st.button = _widget("button", lambda a, kw: False)
     st.form_submit_button = st.button
-    st.download_button = lambda *a, **kw: (rec.add("download", body=str(a[0]) if a else ""), False)[1]
-    st.link_button = lambda *a, **kw: None
-    st.page_link = lambda *a, **kw: None
-    st.checkbox = lambda *a, **kw: kw.get("value", False)
+    st.download_button = _widget("download", lambda a, kw: False)
+    st.link_button = _widget("link_button", lambda a, kw: None)
+    st.page_link = _widget("page_link", lambda a, kw: None)
+    st.checkbox = _widget("checkbox", lambda a, kw: kw.get("value", False))
     st.toggle = st.checkbox
-    st.radio = lambda label, options, *a, **kw: (rec.add("radio", body=str(label)),
-                                                 list(options)[0] if options else None)[1]
-    st.selectbox = lambda label, options, *a, **kw: (rec.add("selectbox", body=str(label)),
-                                                     list(options)[0] if options else None)[1]
-    st.multiselect = lambda *a, **kw: kw.get("default", [])
-    st.slider = lambda label, *a, **kw: kw.get("value", a[0] if a else 0)
+    st.radio = _widget("radio", _first_option)
+    st.selectbox = _widget("selectbox", _first_option)
+    st.multiselect = _widget("multiselect", lambda a, kw: kw.get("default", []))
+    st.slider = _widget("slider", _slider_value)
     st.select_slider = st.slider
-    st.number_input = lambda label, *a, **kw: kw.get("value", a[0] if len(a) > 1 else 0)
-    st.text_input = lambda label, *a, **kw: kw.get("value", a[0] if a else "")
+    st.number_input = _widget("number_input", _number_value)
+    st.text_input = _widget("text_input", _text_value)
     st.text_area = st.text_input
-    st.date_input = lambda *a, **kw: kw.get("value")
-    st.time_input = lambda *a, **kw: kw.get("value")
-    st.color_picker = lambda *a, **kw: kw.get("value", "#000000")
-    st.file_uploader = lambda *a, **kw: None
+    st.date_input = _widget("date_input", lambda a, kw: kw.get("value"))
+    st.time_input = _widget("time_input", lambda a, kw: kw.get("value"))
+    st.color_picker = _widget("color_picker", lambda a, kw: kw.get("value", "#000000"))
+    st.file_uploader = _widget("file_uploader", lambda a, kw: None)
     st.camera_input = st.file_uploader
-    st.segmented_control = lambda label, options, *a, **kw: list(options)[0] if options else None
+    st.segmented_control = _widget("segmented_control", _first_option)
     st.pills = st.segmented_control
-    st.data_editor = lambda data, *a, **kw: data
+    st.data_editor = _widget("data_editor",
+                             lambda a, kw: a[0] if a else kw.get("data"))
     st.fragment = lambda *a, **kw: (lambda fn: fn)
 
     def cache(*a, **kw):
@@ -283,8 +320,15 @@ def draw(seed: bool) -> tuple[Recorder, str]:
     if str(TOOLS) not in sys.path:
         sys.path.insert(0, str(TOOLS))
 
-    for name in [m for m in sys.modules if m in ("android_scanner_app", "signals") or m.startswith("custom_")]:
-        del sys.modules[name]
+    # A helper that imported Streamlit keeps the old stub after the next draw
+    # starts. Clear every such module, so a key from the first draw cannot look
+    # like a duplicate key in the second.
+    for name, mod in list(sys.modules.items()):
+        path = str(getattr(mod, "__file__", "") or "")
+        stale_helper = path.startswith(str(TOOLS)) and hasattr(mod, "st")
+        if (name in ("android_scanner_app", "signals", "method_ui", "investor_methods_ui")
+                or name.startswith("custom_") or stale_helper):
+            del sys.modules[name]
 
     if seed:
         import pandas as pd

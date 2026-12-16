@@ -283,14 +283,14 @@ def is_financial_sector(ticker: str, sector: str, industry: str) -> bool:
 
 
 def apply_quality_status(df: pd.DataFrame) -> pd.DataFrame:
-    """Let quality open a buy and let weak quality veto one.
+    """Let quality open a Core Quality buy and let weak quality veto one.
 
-    A buy-zone label needs every guard at once: a live positive price, a known
-    safe-buy or fair-value basis, a price at or below that basis, a quality score
-    of at least 50 (65 to open one from another status), and a passing quality
-    gate. Missing quality never keeps a buy-zone label. The sell action is
-    recomputed from the final status so a downgraded row cannot still say
-    "Hold / Accumulate".
+    A buy-zone label needs every guard at once: Core Quality bucket, a live
+    positive price, a known safe-buy or fair-value basis, a price at or below
+    that basis, a quality score of at least 50 (65 to open one from another
+    status), and a passing quality gate. Missing quality or a non-Core bucket
+    never opens a buy-zone label. The sell action is recomputed from the final
+    status so a downgraded row cannot still say "Hold / Accumulate".
     """
     if df is None or df.empty or "Status" not in df.columns:
         return df
@@ -331,7 +331,10 @@ def apply_quality_status(df: pd.DataFrame) -> pd.DataFrame:
     else:
         safe_ok = pd.Series(True, index=out.index)
         cheap_enough = valid_fair & valid_price & price.le(fair)
-    strong = q.ge(65) & gate_ok & valid_price & cheap_enough
+    bucket = (out["Bucket"].fillna("").astype(str).str.strip()
+              if "Bucket" in out.columns else pd.Series("", index=out.index))
+    core_bucket = bucket.eq("Core Quality")
+    strong = q.ge(65) & gate_ok & valid_price & cheap_enough & core_bucket
     weak = q.notna() & q.lt(50)
     no_q = q.isna()
     # "Wait (N% dip)" means the audit wants a lower price, so it is never reopened.

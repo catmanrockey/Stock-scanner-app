@@ -3357,7 +3357,7 @@ def whole_market_leaders(top_n: int = 100) -> dict:
                 rows["_passed"] = n_pass[keep].astype(int)
                 rows["_scored"] = scored_n[keep].astype(int)
                 rows["_which"] = [
-                    ", ".join(t for t in TEST_NAMES
+                    ", ".join(TEST_SHORT.get(t, t) for t in TEST_NAMES
                               if f"Test: {t}" in passed_mask.columns
                               and bool(passed_mask.at[i, f"Test: {t}"]))
                     for i in rows.index
@@ -3373,6 +3373,7 @@ def whole_market_leaders(top_n: int = 100) -> dict:
                         return rows[name]
                     return pd.Series([default] * len(rows))
 
+                status_txt = _c("Status", "").astype(str).str.strip().str.upper()
                 full = pd.DataFrame({
                     "Ticker": _c("Ticker", ""),
                     "Tests passed (of 16)": rows["_passed"],
@@ -3382,12 +3383,14 @@ def whole_market_leaders(top_n: int = 100) -> dict:
                     "Price": _c("Price"),
                     "Safe Buy / Stop": _c("Safe Buy / Stop"),
                     "Status": _c("Status", ""),
+                    "Buy Zone": np.where(status_txt.eq("IN BUY ZONE"), "YES", "no"),
                     "Test Record": _c("Test Record", ""),
                     "Sector": _c("Sector", ""),
                     "Company": _c("Company", ""),
                 })
-                out["multi"] = {"rows": full.head(n).reset_index(drop=True),
-                                "count": int(keep.sum())}
+                out["multi"] = {"rows": full.reset_index(drop=True),
+                                "count": int(keep.sum()),
+                                "buy_zone_count": int(status_txt.eq("IN BUY ZONE").sum())}
         except Exception as exc:
             _swallow("whole_market_leaders", exc)
 
@@ -3508,7 +3511,7 @@ def whole_market_leaders(top_n: int = 100) -> dict:
                 p["_passed"] = p_pass.sum(axis=1).astype(int)
                 p["_scored"] = p_pts.notna().sum(axis=1).astype(int)
                 p["_which"] = [
-                    ", ".join(t for t in TEST_NAMES
+                    ", ".join(TEST_SHORT.get(t, t) for t in TEST_NAMES
                               if f"Test: {t}" in p_pass.columns
                               and bool(p_pass.at[i, f"Test: {t}"]))
                     for i in p.index
@@ -3543,6 +3546,431 @@ def whole_market_leaders(top_n: int = 100) -> dict:
         except Exception as exc:
             _swallow("whole_market_leaders", exc)
     return out
+
+
+TEST_SHORT = {
+    "Buffett Moat": "Moat",
+    "GARP": "Growth at fair price",
+    "Piotroski": "Piotroski F-score",
+    "Quant Factor": "Quality for price",
+    "Ben Graham": "Graham value",
+    "CAN SLIM": "CAN SLIM growth",
+    "ROIC Spread": "ROIC above cost of money",
+    "Cash Conv": "Cash conversion",
+    "Margin Stab": "Stable margins",
+    "Low Disrupt": "Low disruption risk",
+    "Balance Sheet": "Balance sheet",
+    "Low SBC": "Low stock pay",
+    "Momentum": "12-1 momentum",
+    "Accruals": "Low accruals",
+    "Beneish": "Beneish check",
+    "Value + Quality": "Value + quality",
+}
+
+TEST_PLAIN = {
+    "Buffett Moat": "Durable business: return on equity above the sector, low debt on a full pass, and at least three signs of a moat (two for partial).",
+    "GARP": "Growth at a fair price: profit, EPS growth, a P/E near its sector, cash-backed profit, and PEG around 1 or less when PEG can be measured.",
+    "Piotroski": "A 0-9 score for improving profit, cash and debt. 7 or more is a full pass; 4-6 is partial.",
+    "Quant Factor": "Return on equity above the sector for a P/E at or below the sector, with positive profit. 1.35x ROE and P/E at 1.0x sector is a full pass; 1.10x and 1.2x is partial.",
+    "Ben Graham": "Price at or below the Graham Number, built from EPS and book value. A full pass also needs a current ratio of 1.5 or more (or no current ratio data).",
+    "CAN SLIM": "Strong EPS growth and a price near its 52-week high. 15%+ growth and within 15% of the high is a full pass.",
+    "ROIC Spread": "Return on invested capital above the 9.5% cost of money. 3+ points is partial; 10+ is full. Financial firms use return on equity instead.",
+    "Cash Conv": "Operating cash flow divided by net income. For non-financial firms, free cash flow is used only when operating cash flow is missing. 0.7+ is partial; 0.9+ is full.",
+    "Margin Stab": "How steady the operating margin is over recent years. Smaller swings score higher: 2.5% or less is full, 6% or less is partial.",
+    "Low Disrupt": "Steady margins, low debt, and stable or growing revenue. A full pass needs margins steady within 3% and debt/equity below 0.60.",
+    "Balance Sheet": "Low net debt compared with EBITDA (or safe debt/equity for a financial firm). Altman Z is also a check for non-financials.",
+    "Low SBC": "Stock-based pay divided by operating cash flow. 8% or less is full; 18% or less is partial.",
+    "Momentum": "Price gain over the past year, skipping the last month. 15%+ is full; 0%+ is partial.",
+    "Accruals": "The part of profit not backed by cash, as a share of assets. 0% or less is full; up to 5% is partial.",
+    "Beneish": "A check for stretched accounts. -2.22 or lower is full; -1.78 or lower is partial; higher is a warning.",
+    "Value + Quality": "Cheap plus good: six checks - price against book value, earnings yield, Piotroski F-score, accruals, gross profit/assets and Ohlson O. Needs at least 3 checks.",
+}
+
+COLUMN_PLAIN = {
+    "Ticker": ("Ticker", "The stock symbol."),
+    "Company": ("Company", "The company name."),
+    "Sector": ("Sector", "The broad industry group."),
+    "Industry": ("Industry", "The narrower business group used for peer comparisons."),
+    "Composite Score": ("Score (0-100)", "Weighted total of the 16 tests. Higher means more tests passed with stronger numbers. Gates and thin evidence can lower it."),
+    "Pre-Evidence Score": ("Pre-evidence score", "The score before the evidence haircut and any gate penalty."),
+    "Evidence Adjustment %": ("Evidence adjustment %", "The share of full confidence left after the haircut for missing test data. 100% means every applicable test had data."),
+    "Status": ("Buy zone status", "IN BUY ZONE needs the Core Quality bucket, a price at or below the safe buy price, and the quality guard: Quality Score 50+ (65+ to open from another status), PASS Quality Gate, complete risk evidence, and no blocking risk or missing-evidence flag. Names scored directly by the tests also met the dip or growth trigger. Other words mean wait or no buy."),
+    "Action": ("Suggested action", "The app's plain instruction: Hold / Accumulate, Hold (Watch Valuation), Hold (Watch Risk), Trim / Overvalued, or Review / Exit Risk."),
+    "Sell Reason": ("Sell reason", "The rule that would make the app sell or avoid this stock."),
+    "Bucket": ("Bucket", "Core Quality means the Core Quality rules passed and gets the long-term buy check. Tactical / Cyclical means other corporates; they need a tighter stop. Core (quality not scored) means the Core label was kept but the quality score is missing."),
+    "Price": ("Price", "The latest saved share price."),
+    "Fair Value": ("Fair value", "The middle of the app's valuation estimates, from filed numbers. An estimate, not a promise."),
+    "Analyst Target": ("Analyst target", "The average price target from analysts, when saved."),
+    "Safe Buy / Stop": ("Safe buy price", "The reference buy price: fair value times a safety margin. It is one condition, not a buy signal by itself."),
+    "Fair Value Gap %": ("Gap to fair value %", "Room to fair value: fair value minus price, divided by price. Positive means the price is below fair value; negative means it is above."),
+    "Buy Zone Gap %": ("Gap to buy price %", "Room to the safe buy price: safe buy minus price, divided by price. Positive means the price is below the safe buy price; negative means it is above."),
+    "ROE %": ("ROE %", "Return on equity: yearly profit divided by the owners' book money."),
+    "ROIC Spread %": ("ROIC spread %", "Return on invested capital minus the 9.5% cost of money. Financial firms use return on equity; when ROIC is missing, the displayed column falls back to return on assets."),
+    "P/E": ("P/E", "Price divided by yearly earnings per share. Lower is cheaper, but compare within the same industry."),
+    "P/B": ("P/B", "Price divided by book value per share. Lower is cheaper against the company's net assets."),
+    "P/L": ("P/L (profit or loss)", "Profit or loss: money made or lost on a holding. P/L % is that amount divided by your cost."),
+    "FCF/EV %": ("FCF / EV %", "Free cash flow divided by enterprise value: the cash return a buyer gets. For financial firms this column holds earnings yield (1 / P/E) when P/E is valid (0 to 99); otherwise it holds FCF / EV."),
+    "EV / EBIT": ("EV / EBIT", "Enterprise value divided by operating profit. Lower means cheaper on earnings."),
+    "Div Yield %": ("Dividend yield %", "Yearly dividend divided by the share price."),
+    "Altman Z": ("Altman Z", "A bankruptcy-risk score from filed numbers. Higher is safer."),
+    "Ohlson O": ("Ohlson O", "A distress score from filed numbers. Lower is safer."),
+    "F-Score (0-9)": ("Piotroski F-score", "Nine checks on profit, cash and debt, scored 0 to 9. Higher is stronger."),
+    "Accruals %": ("Accruals %", "The part of profit not backed by cash, as a share of assets. High accruals are a caution sign."),
+    "Cash Conv %": ("Cash conversion %", "For non-financial firms this column is operating cash flow divided by net income; free cash flow is used only when operating cash flow is missing. It is blank for financial firms."),
+    "Beneish M-Score": ("Beneish M-score", "A flag for stretched accounts. Above the cutoff is a warning, not proof of fraud."),
+    "Beneish Flag": ("Beneish flag", "Clean means no warning; Watch or Red Flag means check the filings. A screen, not proof of fraud."),
+    "Debt / Equity": ("Debt / equity", "Total debt divided by owners' book money. High means more borrowed money."),
+    "Current Ratio": ("Current ratio", "Short-term assets divided by short-term bills. Above 1 means the company can cover near-term bills."),
+    "Interest Cov": ("Interest coverage", "Operating profit divided by interest cost. Higher means interest is easier to pay. Near or below 1 is a red flag."),
+    "ROIIC %": ("ROIIC %", "Return on the new money the company has invested recently."),
+    "GP/Assets %": ("Gross profit / assets %", "Gross profit divided by total assets: how well the assets turn into profit."),
+    "3Y Revenue Growth %": ("3Y revenue growth %", "How fast revenue grew each year over three years."),
+    "EPS Growth %": ("EPS growth %", "How fast earnings per share grew."),
+    "Asset Gr %": ("Asset growth %", "How fast total assets grew. Slow asset growth is often a good sign."),
+    "Equity_Cover": ("Equity cover", "Owners' book money compared with debt."),
+    "Gate": ("Quality gate", "A rule that blocks Core Quality status when a red flag is present."),
+    "Gates": ("Gates", "The red-flag checks that fired. PASS means none fired."),
+    "Accounting": ("Accounting flag", "Clean means no accounting warning; Watch or Red Flag means check the filings."),
+    "Quality Score": ("Quality score", "The 0-100 quality total that feeds the buy guard. The buy guard needs 50 or more to keep a buy label and 65 or more to open one from another status, with a passing Quality Gate, complete risk evidence, and no blocking risk or missing-evidence flag."),
+    "Quality Gate": ("Quality gate", "PASS or the reason the quality check failed."),
+    "Quality Rank %": ("Quality rank %", "Where the Quality Score sits among the saved names, from 0 to 100."),
+    "Test Record": ("Test record", "Short counts: P = full pass (2 points), M = partial pass (1 point), F = fail (0 points), NA = no data or not applicable."),
+    "Evidence Coverage %": ("Evidence coverage %", "The share of test importance that had data to score. It is weighted by each test's weight, not a simple count of tests."),
+    "Forecaster": ("Forecaster", "A five-signal trend label: Tailwind, Constructive, Mixed, or Headwind, with a numeric score."),
+    "Data Quality / Missing Inputs": ("Missing inputs", "The numbers the free data did not have. A blank result is not a zero."),
+    "12-1M Mom %": ("12-1 momentum %", "Price change from a year ago to one month ago. The last month is left out."),
+    "3Y Vol %": ("3Y volatility %", "Annualized price volatility over three years, in percent. Higher means a wilder ride."),
+    "Beta": ("Beta", "How much a stock tends to move when the market moves 1%. Above 1 is more."),
+    "Payout %": ("Payout %", "The share of profit paid out as dividends."),
+    "Shareholder Yield %": ("Shareholder yield %", "Dividend yield plus net buyback yield from a falling share count, as a share of company value. Debt paydown is not counted."),
+    "52W High": ("52-week high", "The highest share price in the past year."),
+    "52W Low": ("52-week low", "The lowest share price in the past year."),
+    "52W Pos %": ("52-week position %", "Where the price sits between its 52-week low and high: 100 is at the high."),
+    "200-DMA": ("200-day average", "The average share price over the last 200 trading days."),
+    "200 Trend": ("200-day trend", "Above 200-DMA means the price is above its 200-day average; Below 200-DMA means it is under it."),
+    "Net Cash / Sh ($)": ("Net cash per share", "Cash minus debt per share. Positive means more cash than debt."),
+    "Short % Float": ("Short interest %", "The share of tradable shares sold short. High can mean many people expect a fall."),
+    "Days to Cover": ("Days to cover", "Short interest divided by average daily trading volume: how many days it would take to buy back all shorted shares."),
+    "C-Suite Buys": ("Executive buys", "Distinct senior officers with open-market purchases in the last 90 days (saved insider transaction data)."),
+    "Insider Signal": ("Insider signal", "A short label for recent insider buying or selling from filed Form 4 data."),
+    "Up/Dn Vol": ("Up/down volume ratio", "Trading volume on up days divided by volume on down days. Above 1 means more volume on up days."),
+    "DuPont Driver": ("DuPont driver", "A short label from filed ROE and ROA: High Return on Assets, High Financial Leverage, Balanced Core, or Not available. The margin and turnover split is not computed."),
+    "SEC SBC %": ("Stock pay / cash flow %", "Stock-based pay divided by operating cash flow. High means owners are diluted more."),
+    "Owner EPS": ("Owner earnings per share", "Free cash flow per share, or a filing-based owner earnings figure when saved."),
+    "Shares Out": ("Shares outstanding", "The number of company shares in issue."),
+    "Volume": ("Volume", "The number of shares traded."),
+    "Cap Tier": ("Size group", "Small, mid, or large cap, or Unknown when market value is missing."),
+    "Entity Type": ("Entity type", "Corporation, partnership, fund, or preferred/secondary line. The corporate tests apply to corporations."),
+    "Applicable Tests": ("Applicable tests", "How many of the 16 tests apply to this entity type. Financial firms and partnerships have fewer applicable tests."),
+    "Country": ("Country", "The company's home country."),
+    "Is International": ("International", "Yes means the company is outside the United States."),
+    "Currency Note": ("Currency note", "A note when saved numbers were converted from another currency or an ADR ratio was used."),
+    "Valuation Model": ("Valuation model", "The mix of valuation methods that made the fair value: DCF, sector P/E, earnings power, P/E and P/B models, and analyst target when available."),
+    "Next Earnings": ("Next earnings date", "The next scheduled earnings report, or TBD when unknown."),
+    "CIK": ("SEC CIK", "The company's ID number at the US SEC."),
+    "10-K URL": ("10-K link", "A link to the company's latest annual report on the SEC site."),
+    "DEF 14A URL": ("Proxy link", "A link to the company's latest proxy statement on the SEC site."),
+    "10-Q Inflection": ("10-Q trend", "A short read of the latest quarterly filing, such as margin and revenue change."),
+    "8-K Red Flags": ("8-K red flags", "Recent SEC 8-K events such as auditor changes or executive departures. Clean means none were found in the checked forms."),
+    "13F Overlap": ("Fund ownership overlap", "Which tracked large funds reported holding this stock in their latest 13F filing, or that the check was unavailable."),
+    "Rank": ("Rank", "The saved rank in today's scan, ordered by score."),
+    "Strat Pts (/12)": ("Strategy points (of 12)", "Points from the six strategy tests: 2 for full, 1 for partial."),
+    "Inst Pts (/20)": ("Institutional points (of 20)", "Points from the ten institutional tests: 2 for full, 1 for partial."),
+    "Moat Pillars (/5)": ("Moat signs (of 5)", "How many of five moat signs the company showed: high ROE, high gross margin, low debt with positive FCF, growth or high ROA, and a dividend."),
+    "5Y Val Percentile": ("5-year valuation percentile", "Where today's P/E sits in the stock's own 5-year range. Lower means cheaper than its own past."),
+    "Is Partnership": ("Is partnership", "Yes means the entity was classified as a partnership and kept out of the corporate tables."),
+    "Entity Reasons": ("Entity reasons", "The naming evidence used to classify the entity type."),
+    "Entity Confidence": ("Entity confidence", "How strong the naming evidence is for the entity type: high, medium, or low."),
+}
+
+MONEY_FIELDS = {
+    "Price", "Fair Value", "Analyst Target", "Safe Buy / Stop", "52W High", "52W Low",
+    "200-DMA", "Owner EPS", "Net Cash / Sh ($)", "Alloc ($)",
+}
+PERCENT_FIELDS = {
+    "ROE %", "ROIC Spread %", "ROIIC %", "FCF/EV %", "GP/Assets %", "Accruals %",
+    "Cash Conv %", "3Y Revenue Growth %", "EPS Growth %", "12-1M Mom %", "Asset Gr %",
+    "3Y Vol %", "Div Yield %", "Payout %", "Shareholder Yield %", "52W Pos %", "SEC SBC %",
+    "Short % Float", "Fair Value Gap %", "Buy Zone Gap %", "Evidence Coverage %",
+    "Evidence Adjustment %", "Percentile", "Sector Rank %", "Quality Rank %", "Weight %",
+}
+
+DETAIL_GROUPS = [
+    ("What the app says", ["Status", "Action", "Sell Reason", "Forecaster", "Composite Score",
+                            "Pre-Evidence Score", "Evidence Adjustment %", "Evidence Coverage %",
+                            "Quality Score", "Quality Rank %", "Bucket", "Quality Gate", "Gates",
+                            "Accounting", "Test Record", "Data Quality / Missing Inputs"]),
+    ("Price and value", ["Price", "Fair Value", "Analyst Target", "Safe Buy / Stop",
+                         "Fair Value Gap %", "Buy Zone Gap %", "P/E", "P/B", "EV / EBIT", "FCF/EV %",
+                         "Div Yield %", "Payout %", "52W High", "52W Low", "52W Pos %", "200-DMA",
+                         "200 Trend", "12-1M Mom %", "Beta", "3Y Vol %", "5Y Val Percentile"]),
+    ("Business quality and growth", ["ROE %", "ROIC Spread %", "ROIIC %", "GP/Assets %",
+                                     "3Y Revenue Growth %", "EPS Growth %", "Asset Gr %",
+                                     "Debt / Equity", "Current Ratio", "Interest Cov", "Altman Z",
+                                     "Ohlson O", "F-Score (0-9)", "Beneish M-Score", "Beneish Flag",
+                                     "Accruals %", "Cash Conv %", "SEC SBC %", "Shareholder Yield %",
+                                     "Owner EPS", "Shares Out", "Net Cash / Sh ($)", "Short % Float",
+                                     "Days to Cover", "C-Suite Buys", "Insider Signal", "Up/Dn Vol",
+                                     "DuPont Driver"]),
+    ("Company facts", ["Ticker", "Company", "Sector", "Industry", "Cap Tier", "Entity Type",
+                       "Applicable Tests", "Country", "Is International", "Currency Note",
+                       "Valuation Model", "Next Earnings", "CIK", "10-K URL", "DEF 14A URL",
+                       "10-Q Inflection", "8-K Red Flags", "13F Overlap", "Rank",
+                       "Strat Pts (/12)", "Inst Pts (/20)", "Moat Pillars (/5)"]),
+]
+
+
+def _detail_value(col: str, value) -> str:
+    """Show a saved field in a calm, readable form; a blank stays a dash."""
+    if value is None:
+        return "—"
+    try:
+        if pd.isna(value):
+            return "—"
+    except (TypeError, ValueError):
+        pass
+    if isinstance(value, (bool, np.bool_)):
+        return "Yes" if value else "No"
+    if isinstance(value, (int, float, np.integer, np.floating)):
+        v = float(value)
+        if not np.isfinite(v):
+            return "—"
+        if col in MONEY_FIELDS:
+            return f"-${abs(v):,.2f}" if v < 0 else f"${v:,.2f}"
+        if col in PERCENT_FIELDS:
+            return f"{v:.1f}%"
+        if v == int(v):
+            return f"{int(v):,}"
+        return f"{v:,.2f}".rstrip("0").rstrip(".")
+    text = str(value).strip()
+    return text if text and text.lower() not in {"nan", "none"} else "—"
+
+
+def _applicable(value) -> bool | None:
+    """Read a saved Test Applicable cell as True, False, or unknown."""
+    if value is None:
+        return None
+    try:
+        if pd.isna(value):
+            return None
+    except (TypeError, ValueError):
+        pass
+    if isinstance(value, (bool, np.bool_)):
+        return bool(value)
+    text = str(value).strip().lower()
+    if text in {"true", "yes", "1"}:
+        return True
+    if text in {"false", "no", "0"}:
+        return False
+    return None
+
+
+def _field_label_meaning(col: str, row: pd.Series) -> tuple[str, str]:
+    """A saved field's plain label and meaning, with the financial-firm exceptions."""
+    label, meaning = COLUMN_PLAIN.get(col, (col, ""))
+    fin = is_financial_sector(str(row.get("Ticker", "") or ""),
+                              str(row.get("Sector", "") or ""),
+                              str(row.get("Industry", "") or ""))
+    if fin and col == "FCF/EV %":
+        pe = _num(row.get("P/E"))
+        if np.isfinite(pe) and 0 < pe < 99:
+            return "Earnings yield %", "For financial firms this column holds earnings yield: 1 divided by P/E."
+        return "FCF / EV %", "For financial firms with no valid P/E (0 to 99), this column falls back to free cash flow divided by enterprise value."
+    if fin and col == "ROIC Spread %":
+        return "ROE spread %", "For financial firms this column is return on equity minus the 9.5% cost of money."
+    return label, meaning
+
+
+def _render_test_meanings() -> None:
+    """Plain words for all 16 tests, so no table needs a decoder ring."""
+    with st.expander("📖 What the 16 tests mean", expanded=False):
+        st.caption("Each test earns 2 points for a full pass, 1 point for a partial pass and "
+                   "0 for a fail. A blank cell means the free data did not have the number, "
+                   "or the test does not apply (for example Beneish for a financial firm).")
+        st.dataframe(pd.DataFrame([{
+            "Test": t,
+            "Short name": TEST_SHORT.get(t, t),
+            "What it checks": TEST_PLAIN.get(t, ""),
+        } for t in TEST_NAMES]), width="stretch", hide_index=True)
+
+
+def render_whole_stock_detail(row: pd.Series) -> None:
+    """Everything the saved whole-market scan knows about one stock."""
+    ticker = str(row.get("Ticker", "") or "")
+    company = str(row.get("Company", "") or "")
+    sector = str(row.get("Sector", "") or "")
+    industry = str(row.get("Industry", "") or "")
+    status = str(row.get("Status", "") or "").strip()
+    is_buy = status.upper() == "IN BUY ZONE"
+    tests = {t: _num(row.get(f"Test: {t}")) for t in TEST_NAMES}
+    full = sum(1 for v in tests.values() if np.isfinite(v) and v >= 2)
+    partial = sum(1 for v in tests.values() if np.isfinite(v) and 1 <= v < 2)
+    passed = full + partial
+    scored = sum(1 for v in tests.values() if np.isfinite(v))
+
+    st.markdown(f"#### {ticker} — {company}")
+    if sector or industry:
+        st.caption(" · ".join(x for x in (sector, industry) if x))
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Status", status or "—")
+    c2.metric("Score", f"{_num(row.get('Composite Score')):.1f}" if np.isfinite(_num(row.get('Composite Score'))) else "N/A")
+    c3.metric("Passed (full or part)", f"{passed} of 16")
+    c4.metric("Full / partial passes", f"{full} full · {partial} part")
+    p1, p2, p3, p4 = st.columns(4)
+    p1.metric("Price", _detail_value("Price", row.get("Price")))
+    p2.metric("Safe buy price", _detail_value("Safe Buy / Stop", row.get("Safe Buy / Stop")))
+    p3.metric("Fair value", _detail_value("Fair Value", row.get("Fair Value")))
+    p4.metric("Gap to buy price", _detail_value("Buy Zone Gap %", row.get("Buy Zone Gap %")))
+    if is_buy:
+        st.success("This stock's saved status is IN BUY ZONE. That means it is in the Core "
+                   "Quality bucket, its price is at or below the safe buy price, and the quality "
+                   "guard passed: Quality Score 50+ (65+ to open from another status), Quality "
+                   "Gate PASS, complete risk evidence, and no blocking risk or missing-evidence "
+                   "flag. Names scored directly by the tests also met the dip or growth trigger. "
+                   "A buy zone is not a promise of profit.")
+    else:
+        st.info(f"This stock is not in the buy zone. Saved status: {status or 'blank'}. "
+                "The test results below show why it scored as it did.")
+    if scored < len(TEST_NAMES):
+        st.caption(f"{scored} of 16 tests had enough data to score. A blank is missing data or "
+                   "not applicable, never a zero.")
+
+    st.markdown("##### What it passed and failed")
+    test_rows = []
+    for t in TEST_NAMES:
+        v = tests[t]
+        applicable = _applicable(row.get(f"Test Applicable: {t}"))
+        if not np.isfinite(v):
+            if applicable is False:
+                result = "Not applicable (blank)"
+            elif applicable is True:
+                result = "No data (blank)"
+            else:
+                result = "Not scored (no data or not applicable)"
+        elif v >= 2:
+            result = "Full pass (2/2)"
+        elif v >= 1:
+            result = "Part pass (1/2)"
+        else:
+            result = "Fail (0/2)"
+        test_rows.append({"Test": t, "Plain name": TEST_SHORT.get(t, t),
+                          "What it checks": TEST_PLAIN.get(t, ""),
+                          "Result": result, "Points": v if np.isfinite(v) else np.nan})
+    st.dataframe(pd.DataFrame(test_rows), width="stretch", hide_index=True,
+                 column_config={"Points": st.column_config.NumberColumn(format="%.0f")})
+
+    st.markdown("##### All saved facts for this stock")
+    seen: set[str] = set()
+    for group_title, columns in DETAIL_GROUPS:
+        facts = []
+        for col in columns:
+            if col in seen or col not in row.index:
+                continue
+            seen.add(col)
+            label, meaning = _field_label_meaning(col, row)
+            facts.append({"Field": label, "Saved value": _detail_value(col, row.get(col)),
+                          "Plain meaning": meaning})
+        if facts:
+            st.markdown(f"**{group_title}**")
+            st.dataframe(pd.DataFrame(facts), width="stretch", hide_index=True)
+    others = []
+    skip_internal = {"Test Breakdown", "Test Detail Breakdown", "_risk", "Quality Parts",
+                     "Fair Value Methods", "Growth Inputs", "Forecaster Breakdown",
+                     "Institutional Breakdown", "Quant Edge", "_ret_tail", "_fundamentals"}
+    for col in row.index:
+        if (col in seen or col in skip_internal or str(col).startswith("_")
+                or str(col).startswith("Test:") or str(col).startswith("Test Applicable:")):
+            continue
+        value = row.get(col)
+        shown = _detail_value(str(col), value)
+        if shown != "—":
+            label, meaning = _field_label_meaning(str(col), row)
+            others.append({"Field": label, "Saved value": shown, "Plain meaning": meaning})
+    if others:
+        with st.expander("All other saved fields for this stock", expanded=False):
+            st.dataframe(pd.DataFrame(others), width="stretch", hide_index=True)
+    st.caption(f"To run a fresh live audit for {ticker} with today's price and headlines, "
+               f"paste **{ticker}** into the 🔍 Instant Single-Stock 16-Test Lookup.")
+
+
+def _markdown_table(path: Path) -> pd.DataFrame:
+    """Read the first Markdown table in a report, or an empty frame."""
+    try:
+        lines = path.read_text().splitlines()
+    except OSError:
+        return pd.DataFrame()
+    header = None
+    rows = []
+    for line in lines:
+        s = line.strip()
+        if not s.startswith("|"):
+            if header is not None and rows:
+                break
+            continue
+        cells = [c.strip() for c in s.strip("|").split("|")]
+        if all(set(c) <= set("-: ") for c in cells):
+            continue
+        if header is None:
+            header = cells
+        else:
+            rows.append(cells)
+    if header is None or not rows:
+        return pd.DataFrame()
+    return pd.DataFrame(rows, columns=header)
+
+
+def render_backtest_area() -> None:
+    """Second main tool: test a rule on saved past years, with plain reading help."""
+    with st.container(border=True):
+        st.subheader("📊 Backtest Area — test a method on past years")
+        st.caption("This is the second main tool. Use it to test a rule on saved past data "
+                   "before you trust it on today's scan. A backtest describes the past. It "
+                   "cannot promise what will happen next. The frozen tests here are the same "
+                   "ones in reports/; nothing is refitted or made up.")
+        bt_tabs = st.tabs(["🧪 Test my method", "📋 Preset methods", "📖 How to read a backtest"])
+        with bt_tabs[0]:
+            helper = _helper("method_ui")
+            if helper is None:
+                st.info("The method tester could not load (tools/method_ui.py: "
+                        f"{_helper_reason('method_ui')}).")
+            else:
+                today = st.session_state.get("scan_df")
+                if not isinstance(today, pd.DataFrame) or today.empty:
+                    today = pd.DataFrame()
+                helper.render_method_lab(today)
+        with bt_tabs[1]:
+            presets = _markdown_table(Path(__file__).resolve().parent / "reports" / "preset_methods.md")
+            if presets.empty:
+                st.caption("The preset report could not be read.")
+            else:
+                st.caption(f"{len(presets)} preset methods fixed in advance, tested year by year over saved data. "
+                           "Points show how much the method beat the average member after costs. "
+                           f"p after {len(presets)} tests above 0.05 means the result could still be luck. "
+                           "A higher t is stronger evidence; above 2 is usually called strong.")
+                st.dataframe(presets, width="stretch", hide_index=True)
+            with st.expander("Read the full whole record and its checks", expanded=False):
+                try:
+                    st.markdown((Path(__file__).resolve().parent / "reports" / "record.md").read_text())
+                except OSError as exc:
+                    _swallow("render_backtest_record", exc)
+                    st.caption("The record report could not be read right now.")
+        with bt_tabs[2]:
+            st.caption("A backtest repeats one rule on past years and compares it with the "
+                       "average stock in the same list. Start with the method tab, then read "
+                       "these words:")
+            st.dataframe(pd.DataFrame([
+                {"Word": "Points a year", "What it means": "The average yearly return gap after costs: method minus the average member."},
+                {"Word": "All years together", "What it means": "The same gap compounded across all years. It is not the sum of single years."},
+                {"Word": "Years beaten", "What it means": "How many single years the method beat the average member."},
+                {"Word": "t value", "What it means": "Signal compared with noise. A bigger number is stronger; under 2 is usually weak."},
+                {"Word": "p value", "What it means": "The chance of seeing this result if the method had no edge. Under 0.05 is usually called significant."},
+                {"Word": "Turnover", "What it means": "The share of the basket replaced each year, in percent. More turnover means more trading cost."},
+                {"Word": "Frozen mix", "What it means": "One method fixed before the forward record started. Changing the method after seeing results does not prove an edge."},
+                {"Word": "Survivorship bias", "What it means": "Old lists often leave out companies that failed or were bought out, which can make past returns look too good."},
+            ]), width="stretch", hide_index=True)
+            st.caption("The detailed price-history backtest with a 7-check quality score is in "
+                       "the 🔬 Backtest section below. It downloads prices and needs a few "
+                       "minutes; this area uses the saved panel and shows its answer at once.")
 
 
 def render_whole_market_scan(bare: bool = False) -> None:
@@ -3588,6 +4016,10 @@ def render_whole_market_scan(bare: bool = False) -> None:
                     datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
             except OSError as exc:
                 _swallow("whole_market_read", exc)
+        st.caption("Start here. The first tab lists eligible corporations that passed 2 or more "
+                   "of the 16 tests, shows which tests they passed, and puts their buy-zone status "
+                   "in one column. Pick any corporation in the detail box to see all saved numbers "
+                   "and why each test passed or failed.")
         st.caption(f"{audited:,} names audited of {n_wide:,} in the wide list. Saved "
                    f"{when or 'date unknown'}. The same 16 tests and the same investor rules as "
                    "the index scan, run on the wider list. The test tables use corporations with "
@@ -3602,13 +4034,21 @@ def render_whole_market_scan(bare: bool = False) -> None:
                  else pd.Series(dtype=float))
         st_txt = (corp_enough["Status"].fillna("").astype(str)
                   if "Status" in corp_enough.columns else pd.Series(dtype=str))
-        k1, k2, k3 = st.columns(3)
+        test_cols_now = [f"Test: {t}" for t in TEST_NAMES if f"Test: {t}" in corp_enough.columns]
+        if test_cols_now and not corp_enough.empty:
+            pass_counts = (corp_enough[test_cols_now].apply(pd.to_numeric, errors="coerce")
+                           .ge(1).sum(axis=1))
+            n_pass2 = int((pass_counts >= 2).sum())
+        else:
+            n_pass2 = 0
+        k1, k2, k3, k4 = st.columns(4)
         k1.metric("Names audited", f"{audited:,}")
-        k2.metric("In buy zone", f"{int(st_txt.str.strip().str.upper().eq('IN BUY ZONE').sum()):,}")
-        k3.metric("Median score", f"{score.median():.1f}" if score.notna().any() else "N/A")
-        st.caption(f"Buy zone and median score use the {len(corp_enough):,} corporations "
-                   "with enough data (at least 9 scored tests; 8 for financials). "
-                   "Partnerships are kept out and shown on their own tab.")
+        k2.metric("Eligible pass 2+ tests", f"{n_pass2:,}")
+        k3.metric("In buy zone", f"{int(st_txt.str.strip().str.upper().eq('IN BUY ZONE').sum()):,}")
+        k4.metric("Median score", f"{score.median():.1f}" if score.notna().any() else "N/A")
+        st.caption(f"Passed 2+ tests, buy zone, and median score use the {len(corp_enough):,} "
+                   "eligible corporations with enough data (at least 9 scored tests; 8 for "
+                   "financials). Partnerships are kept out and shown on their own tab.")
         if len(part_scan):
             st.caption(f"{len(part_scan):,} partnerships are flagged and kept out of the "
                        "corporate tables. They are on the Partnerships tab.")
@@ -3630,25 +4070,80 @@ def render_whole_market_scan(bare: bool = False) -> None:
         with wm_tabs[0]:
             st.caption("Corporate names with enough data (at least 9 scored tests; 8 for "
                        "financials) that passed at least 2 of the 16 score tests. A test counts "
-                       "as passed when the audit gave it part or full points (1 or 2). Sorted by "
+                       "as passed when the audit gave it part or full points (1 or 2). 'Buy Zone' "
+                       "is YES only when the guarded status is exactly IN BUY ZONE. Sorted by "
                        "tests passed, then by composite score.")
+            _render_test_meanings()
             multi = page.get("multi") or {}
             mrows = multi.get("rows")
             mcount = int(multi.get("count", 0) or 0)
+            bcount = int(multi.get("buy_zone_count", 0) or 0)
             if mrows is None or mrows.empty:
                 st.caption("No name in the saved scan passed 2 or more tests yet.")
             else:
-                cols = [c for c in ("Ticker", "Tests passed (of 16)", "Which tests",
-                                    "Tests scored (of 16)", "Composite Score", "Price",
-                                    "Safe Buy / Stop", "Status", "Test Record",
-                                    "Sector", "Company") if c in mrows.columns]
-                st.dataframe(mrows.head(top_n)[cols], width="stretch", hide_index=True,
-                             column_config={
-                                 "Composite Score": st.column_config.NumberColumn(format="%.1f"),
-                                 "Price": st.column_config.NumberColumn(format="$%.2f"),
-                                 "Safe Buy / Stop": st.column_config.NumberColumn(format="$%.2f")})
-                st.caption(f"{mcount:,} names passed 2 or more of the 16 score tests. "
-                           f"Showing the first {min(top_n, len(mrows))}.")
+                view = st.radio(
+                    "Which names to show",
+                    [f"In buy zone only ({bcount})",
+                     f"All eligible corporations that passed 2+ tests ({mcount:,})"],
+                    horizontal=True, key="wm_multi_view", label_visibility="collapsed")
+                only_buy = str(view).startswith("In buy")
+                shown = (mrows[mrows["Buy Zone"].astype(str).eq("YES")]
+                         if only_buy and "Buy Zone" in mrows.columns else mrows)
+                if only_buy:
+                    st.caption(f"Eligible corporations in both lists: passed 2+ tests and in the buy "
+                               f"zone ({bcount:,}). A buy zone is not a promise of profit.")
+                else:
+                    st.caption(f"All {mcount:,} eligible corporations that passed 2+ tests. Showing "
+                               "the top names by tests passed and score; download the CSV for the full list.")
+                if shown.empty:
+                    st.caption("No name matches this view yet.")
+                else:
+                    limit = len(shown) if only_buy else min(top_n, len(shown))
+                    cols = [c for c in ("Ticker", "Tests passed (of 16)", "Which tests",
+                                        "Tests scored (of 16)", "Composite Score", "Price",
+                                        "Safe Buy / Stop", "Buy Zone", "Status", "Test Record",
+                                        "Sector", "Company") if c in shown.columns]
+                    st.dataframe(shown.head(limit)[cols], width="stretch", hide_index=True,
+                                 column_config={
+                                     "Composite Score": st.column_config.NumberColumn(format="%.1f", help="Weighted total of the 16 tests, 0-100."),
+                                     "Price": st.column_config.NumberColumn(format="$%.2f", help="Latest saved share price."),
+                                     "Safe Buy / Stop": st.column_config.NumberColumn(format="$%.2f", help="Reference buy price: fair value times a safety margin. It is one condition, not a buy signal by itself."),
+                                     "Buy Zone": st.column_config.TextColumn(help="YES means the guarded status is exactly IN BUY ZONE."),
+                                     "Status": st.column_config.TextColumn(help="The full guarded status. IN BUY ZONE needs the Core Quality bucket, a price at or below the safe buy price, and the quality guard. Names scored directly by the tests also met the dip or growth trigger."),
+                                     "Which tests": st.column_config.TextColumn(help="The 16 score tests that earned part or full points.")})
+                    if only_buy:
+                        st.caption(f"Showing all {len(shown):,} eligible corporations in the buy zone that passed 2+ tests.")
+                    else:
+                        st.caption(f"Showing the top {limit:,} of {len(shown):,} eligible corporations. Use the "
+                                   "number box above to change the list size, or download all rows.")
+                    st.download_button("📥 Download this list (CSV)",
+                                       shown[cols].to_csv(index=False).encode("utf-8"),
+                                       "whole_market_passed_tests.csv", "text/csv",
+                                       key="wm_multi_csv")
+
+            if corp_scan is not None and not corp_scan.empty:
+                st.markdown("#### 🔎 View one stock in detail")
+                st.caption("Pick any corporation from the saved whole-market scan to see every saved "
+                           "number, its buy-zone status, and why each of the 16 tests passed or failed.")
+                pool = corp_scan.copy()
+                pool["_bz"] = (pool["Status"].astype(str).str.strip().str.upper().eq("IN BUY ZONE")
+                               if "Status" in pool.columns
+                               else pd.Series(False, index=pool.index))
+                pool["_sc"] = pd.to_numeric(pool.get("Composite Score"), errors="coerce")
+                pool["_tk"] = (pool["Ticker"].astype(str) if "Ticker" in pool.columns
+                               else pd.Series("", index=pool.index))
+                pool = pool.sort_values(["_bz", "_sc"], ascending=[False, False],
+                                        na_position="last").reset_index(drop=True)
+                detail_opts = [
+                    f"{r['_tk']} — {r.get('Company', '') or ''} ({r.get('Status', '') or ''})"
+                    for _, r in pool.iterrows()
+                ]
+                if detail_opts:
+                    picked = st.selectbox("Pick a stock to inspect", detail_opts,
+                                          key="wm_stock_detail", label_visibility="collapsed")
+                    if picked in detail_opts:
+                        render_whole_stock_detail(pool.iloc[detail_opts.index(picked)])
+
             st.markdown("#### Names in more than one top list")
             st.caption("Counts the top lists of the leader tests and the numeric investor "
                        "methods at the list size above. It counts list appearances; it is not "
@@ -3771,10 +4266,12 @@ def render_market_section() -> None:
         scope = (f"every ticker in the free-data wide list ({n_names:,} names)"
                  if n_names else "every ticker in the free-data wide list")
         st.caption(f"This is the main search. It covers {scope}, not only the S&P 500 index "
-                   "list. The 16 tests and the investor rules are the same as the index scan. "
-                   "A blank cell is missing free data, not a zero. Scores rank today's free-data "
-                   "list; the tested evidence comes from the S&P 500 and mid-cap test lists.")
-        mkt_tab_whole, mkt_tab_wide = st.tabs(["🌐 Whole Market Deep Scan (tests & methods)",
+                   "list. Use the first tab to see eligible corporations that passed 2+ tests, "
+                   "which tests they passed, and whether they are in the buy zone. Pick one "
+                   "corporation there to see all saved facts and test results. A blank cell is "
+                   "missing free data, not a zero. Scores rank today's free-data list; the tested "
+                   "evidence comes from the S&P 500 and mid-cap test lists.")
+        mkt_tab_whole, mkt_tab_wide = st.tabs(["🌐 Whole Market Deep Scan — passed tests & buy zone",
                                                 "🧮 Wide Screen (prices & ratios)"])
         with mkt_tab_whole:
             render_whole_market_scan(bare=True)
@@ -7595,7 +8092,9 @@ st.markdown(
     "Catman Softworks</div></div></div>",
     unsafe_allow_html=True,
 )
-st.caption("16-Test Audit • Macro Forecaster • Pullback Guardrail • Partnerships on a separate board")
+st.caption("Market scanner first: find stocks that passed the tests and are in the buy zone. "
+           "Then use the Backtest Area to test a method on past years. "
+           "16-Test Audit • Macro Forecaster • Pullback Guardrail • Partnerships on a separate board")
 
 # Ten tabs do not fit a phone. Let the tab strip scroll sideways, so it cannot
 # push the page wider than the screen.
@@ -7610,6 +8109,9 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+render_market_section()
+render_backtest_area()
+
 macro = fetch_macro_regime()
 
 
@@ -7619,7 +8121,7 @@ def _macro_fmt(key: str, template: str, dash: str = "N/A") -> str:
     return template.format(value) if np.isfinite(value) else dash
 
 
-with st.expander(f"🌍 Macro Market Forecaster — {macro['regime']} (Buffett {_macro_fmt('buffett_pct', '{:.1f}%')} | Curve {_macro_fmt('spread_10_2', '{:+.2f}%')})", expanded=True):
+with st.expander(f"🌍 Macro Market Forecaster — {macro['regime']} (Buffett {_macro_fmt('buffett_pct', '{:.1f}%')} | Curve {_macro_fmt('spread_10_2', '{:+.2f}%')})", expanded=False):
     buffett_now = _num(macro.get("buffett_pct"))
     spread_now = _num(macro.get("spread_10_2"))
     mc1, mc2 = st.columns(2)
@@ -7912,8 +8414,6 @@ with st.container(border=True):
                         st.caption(f"Read at {feed['fetched']} UTC. The answer is cached for 24 "
                                    "hours, so a page refresh asks the feed again only once a day.")
 
-render_market_section()
-
 with st.expander("📖 What the Words Mean (Glossary)", expanded=False):
     st.caption("Plain meanings for the labels this app uses. The same word is used the "
                "same way in every table.")
@@ -7921,27 +8421,51 @@ with st.expander("📖 What the Words Mean (Glossary)", expanded=False):
         ("Wide Screen", "A table of every US ticker the free data covers: one row a ticker, with its yearly SEC facts and its saved price."),
         ("Whole Market Deep Scan", "The same 16-test audit as the index scan, run over every ticker in the wide screen by a GitHub job and saved for the app. It ranks today's free-data list; the tested edge comes from the S&P 500 and mid-cap lists."),
         ("Composite Score", "The 0-100 total from the 16 tests. A higher score means more tests passed and stronger numbers."),
-        ("Core Quality", "A high-scoring business that passed the quality gates. It gets the long-term buy check."),
+        ("Core Quality", "A business that passed the Core Quality rules: steady margins, at least one moat sign, low enough volatility, and no red-flag gates. It gets the long-term buy check."),
         ("Tactical", "A name below Core Quality that can be held only with a hard 7.5% stop."),
-        ("Buy Zone / Safe Buy", "The price at or below which the app marks a name IN BUY ZONE. It is built from fair value and a safety margin."),
+        ("Buy Zone / Safe Buy", "Safe buy is the reference buy price: fair value times a safety margin. It is only one condition. A stock also needs to be Core Quality and pass the buy trigger and quality guard before it is IN BUY ZONE."),
+        ("IN BUY ZONE", "The app's guarded buy status. It needs the Core Quality bucket, a price at or below the safe buy price, a Quality Score of 50 or more (65 or more to open from another status), a PASS Quality Gate, complete risk evidence, and no blocking risk or missing-evidence flag. Names scored directly by the tests also met the dip or growth trigger. It is not a promise of profit."),
+        ("Status", "The guarded state of a stock, such as IN BUY ZONE, Wait (X% dip still needed), Near (needs X% dip), or Low Data. Only the exact IN BUY ZONE is a buy."),
         ("Fair Value", "The middle of the valuation models in the app, from filed numbers. An estimate, not a promise."),
         ("Margin of safety", "The gap between fair value and price. A buy zone sits below fair value to leave room for error."),
         ("ROE", "Return on equity: yearly profit divided by owners' book money."),
-        ("ROIC spread", "Return on invested capital minus the cost of that capital. Positive means the business earns more than its money costs."),
-        ("FCF / EV", "Free cash flow (operating cash minus capital spending) divided by enterprise value: the cash return a buyer gets."),
+        ("ROIC", "Return on invested capital: the yearly operating profit after tax earned on all the money invested in the business, from shares and debt. Higher means the business uses money well."),
+        ("ROIC spread", "Return on invested capital minus the 9.5% cost of money. Financial firms use return on equity; when ROIC is missing, the displayed column falls back to return on assets."),
+        ("P/E", "Price divided by yearly earnings per share. A lower P/E is cheaper, but compare it with other companies in the same industry."),
+        ("P/B", "Price divided by book value per share. Book value is what the company owns minus what it owes. A lower P/B is cheaper against net assets."),
+        ("P/L (profit and loss)", "Profit or loss on a holding. P/L is the money made or lost; P/L % divides that amount by what you paid."),
+        ("EV / EBIT", "Enterprise value divided by operating profit. Enterprise value is the company's market value plus debt minus cash. A lower number is cheaper."),
+        ("FCF", "Free cash flow: cash from operations minus the money spent on equipment and property."),
+        ("EPS", "Earnings per share: the company's profit divided by its shares."),
+        ("Market cap", "The value of all the company's shares at today's price."),
+        ("Enterprise value", "Market cap plus debt minus cash. It is the price to buy the whole business."),
+        ("Debt / equity", "Total debt divided by owners' book money. High means more borrowed money and more risk."),
+        ("Current ratio", "Short-term assets divided by short-term bills. Above 1 means the company can cover its near-term bills."),
+        ("Interest coverage", "Operating profit divided by interest cost. Higher means interest is easier to pay. Near or below 1 is a red flag."),
+        ("Dividend yield", "Yearly dividend per share divided by the share price, in percent."),
+        ("52-week high / low", "The highest and lowest share prices in the past year. The 52-week position shows where today's price sits between them."),
+        ("Quality score", "The 0-100 score for business quality and safety. The buy guard needs 50 or more to keep a buy label and 65 or more to open one from another status, with a passing Quality Gate, complete risk evidence, and no blocking risk or missing-evidence flag."),
+        ("Gates", "Red-flag checks such as negative earnings, excess leverage, or too much share dilution. PASS means none fired."),
+        ("Action", "The app's plain instruction for a stock: Hold / Accumulate, Hold (Watch Valuation), Hold (Watch Risk), Trim / Overvalued, or Review / Exit Risk."),
+        ("Sell reason", "The rule that would make the app sell or avoid a stock."),
+        ("Test record", "Short counts from the 16 tests: P = full pass (2 points), M = partial pass (1 point), F = fail (0 points), NA = no data or not applicable. 10P / 3M / 0F+3NA means 10 full, 3 partial, 0 fail, 3 not scored."),
+        ("1 point / 2 points", "Each test gives 2 points for a full pass, 1 for a partial pass and 0 for a fail. A blank is missing data or a test that does not apply. 'Passed 2+ tests' counts tests with 1 or 2 points."),
+        ("FCF / EV", "Free cash flow (operating cash minus capital spending) divided by enterprise value: the cash return a buyer gets. For financial firms the saved column holds earnings yield (1 / P/E) when P/E is valid (0 to 99); otherwise it holds FCF / EV."),
         ("Altman Z", "A score of bankruptcy risk from filed numbers. Higher is safer."),
         ("Ohlson O", "A distress score from filed numbers. Lower is safer."),
         ("Piotroski F-score", "Nine simple checks on profit, cash and debt, scored 0 to 9. Higher is stronger."),
         ("Accruals", "The part of profit not backed by cash. High accruals are a caution sign."),
         ("Beneish M-score", "A flag for accounts that look stretched. Above the threshold is a warning, not proof of fraud."),
         ("Owner earnings", "Profit plus non-cash charges minus the spending needed to keep the business running. Free cash flow is the stand-in here."),
-        ("Shareholder yield", "Cash returned to owners (dividends, buybacks, debt paid down) as a share of the company's value."),
+        ("Shareholder yield", "Dividend yield plus net buyback yield from a falling share count, as a share of company value. Debt paydown is not counted."),
+        ("Cash conversion", "Operating cash flow divided by net income. For non-financial firms, free cash flow is used only when operating cash flow is missing. Financial firms use operating cash flow / net income only; the saved column is blank for them."),
+        ("Forecaster", "A five-signal trend label: Tailwind, Constructive, Mixed, or Headwind, with a numeric score. It is context, not one of the 16 score tests."),
         ("PEG", "Price / earnings divided by the earnings growth rate. Around 1 or less is cheap for the growth."),
         ("12-1 momentum", "The price change from a year ago to one month ago, in percent. The last month is left out."),
         ("3Y volatility", "How much the daily price moves in a year, in percent. Higher means a wilder ride."),
         ("Beta", "How much a stock tends to move when the market moves 1%. Above 1 is more, below 1 is less."),
         ("Percentile / rank", "Where a number sits among its peers, from 0 (lowest) to 100 (highest)."),
-        ("Evidence coverage", "The share of the tests that had real filed numbers to work with."),
+        ("Evidence coverage", "The share of test importance that had data to score. It is weighted by each test's weight, not a simple count of tests."),
         ("Not in this data", "The rule needs data the free sources here do not hold. It is named, not guessed."),
     ]
     st.dataframe(pd.DataFrame(glossary, columns=["Term", "Plain meaning"]),
@@ -8221,7 +8745,7 @@ with st.expander("🎯 Watchlist & Target Alerts", expanded=False):
                     ):
                         st.info(msg)
 
-with st.expander("🔬 Backtest", expanded=False):
+with st.expander("🔬 Full Backtest — 7-check score with live prices", expanded=False):
     st.caption("Tests a 7-check quality score (not the 16-test composite) using only 10-K data filed by each June. "
                "The ticker list is still chosen today and omits most delisted firms, so compare against "
                "the equal-weight universe, not just SPY. "
@@ -8458,6 +8982,9 @@ if st.button("🚀 Run Full Market Discovery Scan", type="primary"):
             )
             for l in alert_logs:
                 st.toast(l)
+        # The scan is now in session state. Rerun so the Backtest Area at the top
+        # sees it in the Today view without a second click.
+        st.rerun()
 
 def _fill_money(frame: pd.DataFrame) -> pd.DataFrame:
     """Add the money columns a live scan has, for a frame that lacks them.
@@ -8617,7 +9144,7 @@ if "scan_df" in st.session_state:
     st.caption(f"**SEC filings on disk** — {keep_sec_cache_warm()}. "
                "The page reads these files; a missing one is fetched once, then kept.")
 
-    tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8, tab9, tab10, tab11, tab12 = st.tabs([
+    tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8, tab9, tab10, tab11 = st.tabs([
         "🏆 Top 10",
         "💎 Core Quality",
         "⚡ Tactical",
@@ -8628,7 +9155,6 @@ if "scan_df" in st.session_state:
         "🏅 Test Leaders",
         "🏛️ The Whole Record",
         "📰 New Filings",
-        "🧪 My Method",
         "📚 Investor Methods",
     ])
 
@@ -8642,15 +9168,6 @@ if "scan_df" in st.session_state:
         render_filings()
 
     with tab11:
-        # One method, two views: today's scan, then the saved panel.
-        helper = _helper("method_ui")
-        if helper is None:
-            st.info(f"The method page could not load (tools/method_ui.py: "
-                    f"{_helper_reason('method_ui')}).")
-        else:
-            helper.render_method_lab(df)
-
-    with tab12:
         helper = _helper("investor_methods_ui")
         if helper is None:
             st.info(f"The investor methods page could not load "
