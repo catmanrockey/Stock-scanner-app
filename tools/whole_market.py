@@ -39,7 +39,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 from scoring import TEST_NAMES, MIN_SCORED_TESTS, MIN_SCORED_TESTS_FIN  # noqa: E402
 from entity_type import classify_frame as classify_entities  # noqa: E402
-from quality_status import apply_quality_status  # noqa: E402
+from quality_status import apply_quality_status, with_risk_columns  # noqa: E402
 
 DATA = ROOT / "data"
 REPORTS = ROOT / "reports"
@@ -131,6 +131,10 @@ def flatten(rows) -> pd.DataFrame:
                 row[col] = float(v) if v is not None and v == v else np.nan
             except (TypeError, ValueError):
                 row[col] = np.nan
+        risk = r.get("_risk")
+        if isinstance(risk, dict):
+            # Keep the private risk inputs as scalar columns before the CSV save.
+            row["_risk"] = risk
         flat.append(row)
     if not flat:
         return pd.DataFrame(columns=TEST_COLUMNS)
@@ -139,6 +143,8 @@ def flatten(rows) -> pd.DataFrame:
         if c not in out.columns:
             out[c] = np.nan
         out[c] = pd.to_numeric(out[c], errors="coerce")
+    if "_risk" in out.columns:
+        out = with_risk_columns(out).drop(columns=["_risk"], errors="ignore")
     return out
 
 

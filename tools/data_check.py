@@ -672,6 +672,84 @@ def check_guarded_consumers() -> None:
                 problems.append("mixed-date uncovered row passed as buy")
             if "AAA" not in mix_buys:
                 problems.append("mixed-date covered buy was lost")
+
+            # Archived rows must keep the full risk rule: debt danger from
+            # Interest Cov, bond competition from the saved 10Y yield (or fail
+            # closed when the yield is unknown), and blank saved evidence must
+            # fail closed even when the archive covers its date.
+            riskdir = base / "risk"
+            riskdir.mkdir()
+            base_row = {
+                "Status": "IN BUY ZONE", "Bucket": "Core Quality",
+                "Quality Score": 80, "Quality Gate": "PASS", "Price": 10.0,
+                "Fair Value": 12.0, "Safe Buy / Stop": 10.5, "Gates": "PASS",
+                "Accounting": "Clean", "ROIC Spread %": 5.0, "FCF/EV %": 5.0,
+                "EV / EBIT": 10.0, "Interest Cov": 20.0,
+                "Sector": "Industrials", "Entity Type": "Corporation",
+                "Action": "Hold / Accumulate",
+                "Sell Reason": "Strong economic spread with valuation cushion at or near institutional accumulation levels.",
+            }
+            risk_rows = [
+                {**base_row, "Ticker": "DEBTRISK", "Interest Cov": 1.0},
+                {**base_row, "Ticker": "RFRISK", "FCF/EV %": 1.0, "EV / EBIT": 40.0},
+                {**base_row, "Ticker": "RFKNOWN", "FCF/EV %": 1.0, "EV / EBIT": 40.0,
+                 "Risk: RF %": 4.5},
+                {**base_row, "Ticker": "BLANKEV", "Action": "", "Sell Reason": ""},
+            ]
+            pd.DataFrame(risk_rows).to_csv(riskdir / "2026-12-15_risk.csv", index=False)
+            probe = pd.DataFrame([{"Date": "2026-12-15", "Ticker": r["Ticker"]} for r in risk_rows])
+            risk_out = qs.apply_quality_status(qs.enrich_from_archive(probe, scans_dir=riskdir))
+            risk_buys = set(risk_out.loc[qs.buy_alert_mask(risk_out), "Ticker"].astype(str))
+            if risk_buys:
+                problems.append(f"archive risk rows passed as buys {sorted(risk_buys)}")
+            by_t = risk_out.set_index("Ticker")
+            for ticker in ("DEBTRISK", "RFRISK", "RFKNOWN", "BLANKEV"):
+                if str(by_t.loc[ticker, "Action"]) == "Hold / Accumulate":
+                    problems.append(f"archive risk row {ticker} kept a clean action")
+            if "risk watch" not in str(by_t.loc["DEBTRISK", "Status"]).lower():
+                problems.append("archive debt danger row lacks risk-watch status")
+            if "overvalued" not in str(by_t.loc["RFKNOWN", "Status"]).lower():
+                problems.append("archive saved 10Y yield did not flag bond competition")
+            if "missing risk evidence" not in str(by_t.loc["BLANKEV", "Status"]).lower():
+                problems.append("archive row with blank evidence did not fail closed")
+            persisted = qs.with_risk_columns(pd.DataFrame([{
+                "Ticker": "SAVE",
+                "_risk": {"debt_danger": True, "rf_pct": 4.2, "acc_flag": "Clean",
+                          "roic_spread": 5.0, "is_fin": False},
+            }]))
+            for col in qs.RISK_COLUMNS.values():
+                if col not in persisted.columns:
+                    problems.append(f"save scan drops risk column {col}")
+            if (not bool(persisted["Risk: Debt Danger"].iloc[0])
+                    or float(persisted["Risk: RF %"].iloc[0]) != 4.2):
+                problems.append("saved risk columns lost their values")
+
+            # A clean saved Risk: flag must not weaken a risky visible column,
+            # and an out-of-range yield or fake financial flag must not pass.
+            override_rows = [
+                {**base_row, "Ticker": "DEBTOVR", "Interest Cov": 1.0,
+                 "Risk: Debt Danger": False},
+                {**base_row, "Ticker": "RFZERO", "FCF/EV %": 1.0, "EV / EBIT": 40.0,
+                 "Risk: RF %": 0.0},
+                {**base_row, "Ticker": "RFNEG", "FCF/EV %": 1.0, "EV / EBIT": 40.0,
+                 "Risk: RF %": -1.0},
+                {**base_row, "Ticker": "FINFAKE", "FCF/EV %": 1.0, "EV / EBIT": 40.0,
+                 "Sector": "Industrials", "Risk: Is Financial": True},
+            ]
+            pd.DataFrame(override_rows).to_csv(riskdir / "2026-12-16_risk.csv", index=False)
+            probe2 = pd.DataFrame([{"Date": "2026-12-16", "Ticker": r["Ticker"]}
+                                   for r in override_rows])
+            over_out = qs.apply_quality_status(qs.enrich_from_archive(probe2, scans_dir=riskdir))
+            over_buys = set(over_out.loc[qs.buy_alert_mask(over_out), "Ticker"].astype(str))
+            if over_buys:
+                problems.append(f"clean saved Risk flags passed buys {sorted(over_buys)}")
+            # Direct call with blank evidence must also fail closed.
+            direct = pd.DataFrame([{**base_row, "Ticker": "DIRECT", "Action": "", "Sell Reason": ""}])
+            direct_out = qs.apply_quality_status(direct)
+            if bool(qs.buy_alert_mask(direct_out).any()):
+                problems.append("direct blank-evidence frame passed the buy guard")
+            if "missing risk evidence" not in str(direct_out["Status"].iloc[0]).lower():
+                problems.append("direct blank-evidence row lacks missing-evidence status")
     except Exception as exc:
         problems.append(f"check error: {type(exc).__name__}: {exc}")
     add("buy guards", "PASS" if not problems else "FAIL",

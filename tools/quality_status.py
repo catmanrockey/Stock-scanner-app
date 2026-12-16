@@ -89,6 +89,129 @@ def _saved_evidence(action: str, reason: str) -> tuple[str, str]:
     return "", ""
 
 
+def _bool_cell(value) -> bool | None:
+    """Read a saved boolean cell; blank or missing gives None."""
+    if value is None:
+        return None
+    if isinstance(value, (bool, np.bool_)):
+        return bool(value)
+    if isinstance(value, (float, np.floating)) and np.isnan(value):
+        return None
+    s = _text(value).lower()
+    if s in ("", "nan", "none", "<na>"):
+        return None
+    if s in ("true", "1", "yes"):
+        return True
+    if s in ("false", "0", "no"):
+        return False
+    return None
+
+
+# Private _risk inputs that a saved scan needs to rebuild the sell rule. A CSV
+# cannot hold the dict itself, so each input is saved as its own scalar column.
+RISK_COLUMNS = {
+    "debt_danger": "Risk: Debt Danger",
+    "rf_pct": "Risk: RF %",
+    "acc_flag": "Risk: Acc Flag",
+    "roic_spread": "Risk: ROIC Spread %",
+    "is_fin": "Risk: Is Financial",
+}
+
+
+def with_risk_columns(df: pd.DataFrame) -> pd.DataFrame:
+    """Copy a private _risk dict into scalar columns before a save."""
+    if df is None or len(df) == 0 or "_risk" not in df.columns:
+        return df
+    out = df.copy()
+    records = out.to_dict("records")
+    for key, col in RISK_COLUMNS.items():
+        old = out[col].tolist() if col in out.columns else [None] * len(out)
+        values = []
+        for rec, prev in zip(records, old):
+            risk = rec.get("_risk")
+            val = risk.get(key) if isinstance(risk, dict) else None
+            if val is None or (isinstance(val, (float, np.floating)) and not np.isfinite(val)):
+                val = prev
+            values.append(val)
+        out[col] = values
+    return out
+
+
+def _valid_rf(value) -> float:
+    """A plausible 10Y Treasury yield in percent; anything else is unknown."""
+    x = _num(value)
+    return x if np.isfinite(x) and 0.25 <= x <= 12.0 else np.nan
+
+
+def _pick_rf(*values) -> float:
+    """The highest plausible saved 10Y yield; unknown when none is valid."""
+    valid = [_valid_rf(v) for v in values]
+    valid = [v for v in valid if np.isfinite(v)]
+    return max(valid) if valid else np.nan
+
+
+def _acc_rank(value) -> int:
+    s = _text(value).lower()
+    if s == "red flag":
+        return 3
+    if s == "watch":
+        return 2
+    if s == "insufficient data":
+        return 1
+    return 0
+
+
+def _risk_from_row(rec: dict) -> dict:
+    """Rebuild sell-discipline risk inputs, taking the stronger saved evidence.
+
+    Saved `Risk:` columns and the visible scoring columns are both evidence. A
+    clean saved flag cannot hide a risky visible column: leverage strain is the
+    OR of every source, the accrual flag is the worst source, and the ROIC
+    spread is the lowest source. A saved 10Y yield is used only in the
+    plausible 0.25-12 range; otherwise it stays NaN so sell_discipline fails
+    closed. Financial status comes from the ticker, sector and industry, never
+    from a saved flag that could exempt an industrial from the tests.
+    """
+    raw = rec.get("_risk")
+    risk = dict(raw) if isinstance(raw, dict) else {}
+    acc_candidates = [risk.get("acc_flag"), rec.get(RISK_COLUMNS["acc_flag"]),
+                      rec.get("Accounting")]
+    risk["acc_flag"] = max((_text(a) for a in acc_candidates),
+                           key=lambda a: (_acc_rank(a), bool(a)), default="")
+    spread_candidates = [_num(risk.get("roic_spread")),
+                         _num(rec.get(RISK_COLUMNS["roic_spread"])),
+                         _num(rec.get("ROIC Spread %"))]
+    spread_candidates = [x for x in spread_candidates if np.isfinite(x)]
+    risk["roic_spread"] = min(spread_candidates) if spread_candidates else 0.0
+    risk["rf_pct"] = _pick_rf(risk.get("rf_pct"), rec.get(RISK_COLUMNS["rf_pct"]))
+    is_fin = is_financial_sector(
+        str(rec.get("Ticker") or ""), str(rec.get("Sector") or ""),
+        str(rec.get("Industry") or ""))
+    risk["is_fin"] = bool(is_fin)
+    danger = _bool_cell(risk.get("debt_danger")) is True
+    if _bool_cell(rec.get(RISK_COLUMNS["debt_danger"])) is True:
+        danger = True
+    int_cov = _num(rec.get("Interest Cov"))
+    if np.isfinite(int_cov) and int_cov < 3.0:
+        danger = True
+    if not is_fin:
+        for col in ("Net Debt / EBITDA", "Net Debt/EBITDA", "Net Debt/EBITDA (x)"):
+            nd = _num(rec.get(col))
+            if np.isfinite(nd):
+                if nd > 3.5:
+                    danger = True
+                break
+    risk["debt_danger"] = bool(danger)
+    return risk
+
+
+def _has_text_series(frame: pd.DataFrame, col: str) -> pd.Series:
+    if col not in frame.columns:
+        return pd.Series(False, index=frame.index)
+    v = frame[col].fillna("").astype(str).str.strip().str.lower()
+    return ~v.isin(["", "nan", "none", "<na>"])
+
+
 def is_financial_sector(ticker: str, sector: str, industry: str) -> bool:
     t = ticker.upper()
     if t in FINANCIAL_TICKERS:
@@ -160,13 +283,19 @@ def apply_quality_status(df: pd.DataFrame) -> pd.DataFrame:
     out.loc[still_cheap & weak, "Status"] = "Buy Zone (weak quality)"
     out.loc[still_cheap & no_q, "Status"] = "Buy Zone (quality not scored)"
     out.loc[still_cheap & q.ge(50) & ~gate_ok, "Status"] = "Wait (quality gate failed)"
-    # A row with no archived scan and no saved action/reason has no risk evidence.
-    # It cannot stay a buy just because its columns look clean; fail closed.
+    # A row with no saved action/reason has no risk evidence. It cannot stay a
+    # buy just because its columns look clean; fail closed, both through the
+    # archive helper and on a direct call.
+    miss_ev = pd.Series(False, index=out.index)
     if "_risk_missing" in out.columns:
         miss_ev = out["_risk_missing"].fillna(False).astype(bool)
-        st_now = out["Status"].fillna("").astype(str)
-        buy_now = st_now.str.lower().str.startswith("in buy zone")
-        out.loc[miss_ev & buy_now, "Status"] = "Wait (missing risk evidence)"
+    if "Action" in out.columns or "Sell Reason" in out.columns:
+        miss_ev = miss_ev | ((~_has_text_series(out, "Action"))
+                             & (~_has_text_series(out, "Sell Reason")))
+    st_now = out["Status"].fillna("").astype(str)
+    buy_now = st_now.str.lower().str.startswith("in buy zone")
+    out.loc[miss_ev & buy_now, "Status"] = "Wait (missing risk evidence)"
+    if "_risk_missing" in out.columns:
         out = out.drop(columns=["_risk_missing"])
     # Normalise the surviving prefix so every alert sees the same spelling.
     status = out["Status"].fillna("").astype(str)
@@ -202,8 +331,8 @@ def apply_quality_status(df: pd.DataFrame) -> pd.DataFrame:
                   .str.startswith("in buy zone"))
     out.loc[non_buyish & ~corp, "Status"] = "Not a corporation"
     # Keep the action in step with the final status, so a downgraded row cannot
-    # still read "Hold / Accumulate". Rows from the whole-market file do not keep
-    # the private _risk dict, so rebuild the small risk input from saved columns.
+    # still read "Hold / Accumulate". Rows from a saved scan do not keep the
+    # private _risk dict, so rebuild the full risk input from saved columns.
     if "Action" in out.columns or "Sell Reason" in out.columns:
         actions, reasons, final_status = [], [], []
         for rec in out.to_dict("records"):
@@ -218,18 +347,7 @@ def apply_quality_status(df: pd.DataFrame) -> pd.DataFrame:
                 reasons.append(np.nan)
                 final_status.append(cur_status)
                 continue
-            risk = rec.get("_risk")
-            risk = dict(risk) if isinstance(risk, dict) else {}
-            if not risk.get("acc_flag"):
-                risk["acc_flag"] = rec.get("Accounting", "")
-            if not np.isfinite(_num(risk.get("roic_spread"))):
-                risk["roic_spread"] = _num(rec.get("ROIC Spread %"), 0.0)
-            if not np.isfinite(_num(risk.get("rf_pct"))):
-                risk["rf_pct"] = 0.0
-            if "is_fin" not in risk:
-                risk["is_fin"] = is_financial_sector(
-                    str(rec.get("Ticker") or ""), str(rec.get("Sector") or ""),
-                    str(rec.get("Industry") or ""))
+            risk = _risk_from_row(rec)
             act, why = sell_discipline({**rec, "Status": cur_status, "_risk": risk})
             # A saved action or reason is evidence, not output to erase. Keep any
             # saved non-Hold/Accumulate action instead of upgrading it, and treat a
@@ -294,11 +412,11 @@ def enrich_from_archive(frame: pd.DataFrame,
     column, including Action, Sell Reason, Gates, Accounting and the risk
     inputs. Rows the archive covers take the archive's evidence before the buy
     guard runs, so a risk-watch or exit-risk name cannot pass as a buy only
-    because the projected log dropped those columns. Rows without archive
-    coverage and without saved Action/Sell Reason are marked _risk_missing so
-    the guard fails closed. A missing archive folder, no matching file, or an
-    unreadable/corrupt archive file raises RuntimeError instead of falling back
-    to log-only rows.
+    because the projected log dropped those columns. Rows with no saved Action
+    and no saved Sell Reason are marked _risk_missing even when an archive
+    covers the date, so the guard fails closed. A missing archive folder, no
+    matching file, or an unreadable/corrupt archive file raises RuntimeError
+    instead of falling back to log-only rows.
     """
     if frame is None or len(frame) == 0 or "Date" not in frame.columns or "Ticker" not in frame.columns:
         return frame
@@ -343,7 +461,6 @@ def enrich_from_archive(frame: pd.DataFrame,
     if not pieces:
         raise RuntimeError(f"no readable archived scans matched the dates in {folder}")
     archive = pd.concat(pieces, ignore_index=True, sort=False)
-    archive["_archive_covered"] = True
     archive_cols = [c for c in archive.columns if c not in ("_guard_date", "_guard_ticker")]
     merged = base.merge(archive[["_guard_date", "_guard_ticker"] + archive_cols],
                         on=["_guard_date", "_guard_ticker"], how="left",
@@ -356,18 +473,12 @@ def enrich_from_archive(frame: pd.DataFrame,
             merged[col] = merged[ac].where(merged[ac].notna(), merged[col])
         else:
             merged[col] = merged[ac]
-    # Every row without an archived scan row or saved action/reason is marked so
-    # the guard can fail closed instead of admitting a clean-looking log row.
-    covered = (merged["_archive_covered"].fillna(False).astype(bool)
-               if "_archive_covered" in merged.columns else pd.Series(False, index=merged.index))
-    def _has_text(col: str) -> pd.Series:
-        if col not in merged.columns:
-            return pd.Series(False, index=merged.index)
-        v = merged[col].fillna("").astype(str).str.strip().str.lower()
-        return ~v.isin(["", "nan", "none", "<na>"])
-    merged["_risk_missing"] = (~covered) & (~_has_text("Action")) & (~_has_text("Sell Reason"))
+    # A row with no saved action and no saved sell reason has no risk evidence,
+    # even when an archived scan covers its date. Fail closed on it.
+    merged["_risk_missing"] = ((~_has_text_series(merged, "Action"))
+                               & (~_has_text_series(merged, "Sell Reason")))
     merged = merged.drop(columns=[c for c in merged.columns if c.endswith("__archive")]
-                         + ["_guard_date", "_guard_ticker", "_archive_covered"], errors="ignore")
+                         + ["_guard_date", "_guard_ticker"], errors="ignore")
     return merged
 
 
@@ -383,12 +494,8 @@ def guarded_buy_alerts(frame: pd.DataFrame) -> pd.DataFrame:
         # No archive join is possible without Date/Ticker. Still require saved
         # action/reason evidence; otherwise mark the row missing and fail closed.
         prepared = frame.copy()
-        def _has_text(col: str) -> pd.Series:
-            if col not in prepared.columns:
-                return pd.Series(False, index=prepared.index)
-            v = prepared[col].fillna("").astype(str).str.strip().str.lower()
-            return ~v.isin(["", "nan", "none", "<na>"])
-        prepared["_risk_missing"] = (~_has_text("Action")) & (~_has_text("Sell Reason"))
+        prepared["_risk_missing"] = ((~_has_text_series(prepared, "Action"))
+                                     & (~_has_text_series(prepared, "Sell Reason")))
     out = apply_quality_status(prepared)
     if out is None or len(out) == 0:
         return pd.DataFrame(columns=getattr(frame, "columns", []))
@@ -418,7 +525,7 @@ def sell_discipline(row: dict) -> tuple[str, str]:
     debt_danger = bool(risk.get("debt_danger"))
     acc_flag = _text(risk.get("acc_flag", ""))
     roic_spread = _num(risk.get("roic_spread"), 0.0)
-    rf_pct = _num(risk.get("rf_pct"), 0.0)
+    rf_pct = _valid_rf(risk.get("rf_pct"))
     is_fin = bool(risk.get("is_fin"))
     fcf_ev_yield = _num(row.get("FCF/EV %"), 0.0)
     ev_ebit = _num(row.get("EV / EBIT"))
@@ -443,8 +550,13 @@ def sell_discipline(row: dict) -> tuple[str, str]:
         return ("Review / Exit Risk", "Two or more red flags: " + "; ".join(flags) + ".")
     if flags:
         return ("Hold (Watch Risk)", "One red flag only: " + flags[0] + ".")
-    fcf_trails = (not is_fin and fcf_ev_yield > 0 and fcf_ev_yield < rf_pct - 1.5
-                  and np.isfinite(ev_ebit) and ev_ebit > 26.0)
+    trail_candidate = (not is_fin and fcf_ev_yield > 0
+                       and np.isfinite(ev_ebit) and ev_ebit > 26.0)
+    if trail_candidate and not np.isfinite(rf_pct):
+        # An unknown 10Y yield cannot prove the bond-competition rule is clear.
+        return ("Hold (Watch Risk)",
+                "One red flag only: FCF/EV yield cannot be compared with the 10Y Treasury yield (yield unavailable).")
+    fcf_trails = trail_candidate and np.isfinite(rf_pct) and fcf_ev_yield < rf_pct - 1.5
     rich = np.isfinite(upside) and upside <= -20.0
     if rich or fcf_trails:
         if rich and fcf_trails:

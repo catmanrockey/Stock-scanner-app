@@ -236,7 +236,8 @@ def _new_order(order_id: str, alert_id: str, source: str, day: str,
 # ---------------------------------------------------------------------- record
 def record(scan_log_path: Path | None = None, sell_log_path: Path | None = None,
            index_path: Path | None = None, paper_dir: Path | None = None,
-           now: dt.datetime | None = None) -> dict:
+           now: dt.datetime | None = None,
+           scan_dir: Path | None = None) -> dict:
     """Add new buy and sell alerts to the local ledger. Safe to run again."""
     scan_log_path = Path(scan_log_path or SCAN_LOG)
     sell_log_path = Path(sell_log_path or SELL_LOG)
@@ -273,7 +274,7 @@ def record(scan_log_path: Path | None = None, sell_log_path: Path | None = None,
     if not buys.empty:
         # The same guard as the app, with risk evidence from the complete saved
         # scan for each day: only a valid guarded buy becomes an order.
-        buys = apply_quality_status(enrich_from_archive(buys))
+        buys = apply_quality_status(enrich_from_archive(buys, scans_dir=scan_dir))
         eligible = buy_alert_mask(buys)
         for idx, row in buys.iterrows():
             if not bool(eligible.loc[idx]):
@@ -669,6 +670,18 @@ def self_check() -> bool:
             scan = cache / "scan_log.csv"
             sells = cache / "sell_log.csv"
             index = cache / "index.csv"
+            scans = base / "scans"
+            scans.mkdir(parents=True)
+            pd.DataFrame([{
+                "Ticker": "MSFT", "Status": "IN BUY ZONE", "Bucket": "Core Quality",
+                "Quality Score": 85, "Quality Gate": "PASS", "Price": 439.91,
+                "Fair Value": 450.0, "Safe Buy / Stop": 450.0,
+                "Action": "Hold / Accumulate",
+                "Sell Reason": "Strong economic spread with valuation cushion at or near institutional accumulation levels.",
+                "Gates": "PASS", "Accounting": "Clean", "ROIC Spread %": 10.0,
+                "FCF/EV %": 5.0, "EV / EBIT": 15.0, "Interest Cov": 20.0,
+                "Risk: RF %": 4.2, "Entity Type": "Corporation",
+            }]).to_csv(scans / "2026-12-15_034413_slot1.csv", index=False)
             scan.write_text(
                 "Date,Rank,Ticker,Price,Bucket,Status,Quality Score,Quality Gate,Safe Buy / Stop,Action,Sell Reason\n"
                 "2026-12-12,1,HIG,126.02,Core Quality,IN BUY ZONE,85,PASS,130,Hold / Accumulate,Strong economic spread with valuation cushion at or near institutional accumulation levels.\n"
@@ -689,7 +702,8 @@ def self_check() -> bool:
                 "2026-12-15T03:44:13Z,slot1,505,21,42.7,x,1\n",
                 encoding="utf-8",
             )
-            first = record(scan, sells, index, paper, now=dt.datetime(2026, 12, 15, 12, tzinfo=UTC))
+            first = record(scan, sells, index, paper, now=dt.datetime(2026, 12, 15, 12, tzinfo=UTC),
+                           scan_dir=scans)
             assert first["added"] == 3 and first["total"] == 3, first
             assert first["replay"] is True
             assert not list(paper.glob("*.part")), "a partial file was left behind"
@@ -707,7 +721,8 @@ def self_check() -> bool:
             assert "BAD" not in set(by_id["ticker"]), "a buy without a quality score was seeded"
             assert "NOEVID" not in set(by_id["ticker"]), "a buy without risk evidence was seeded"
 
-            again = record(scan, sells, index, paper, now=dt.datetime(2026, 12, 15, 12, 5, tzinfo=UTC))
+            again = record(scan, sells, index, paper, now=dt.datetime(2026, 12, 15, 12, 5, tzinfo=UTC),
+                           scan_dir=scans)
             assert again["added"] == 0 and len(_load_orders(paper)) == 3
             assert len(_load_fills(paper)) == 0
 
@@ -766,7 +781,8 @@ def self_check() -> bool:
                 fh.write("2026-12-16,3,AAPL,100.00,Core Quality,IN BUY ZONE,85,PASS,110,Hold / Accumulate,Strong economic spread with valuation cushion at or near institutional accumulation levels.\n")
             with sells.open("a", encoding="utf-8") as fh:
                 fh.write("2026-12-16,NOPE,5.0,Review / Exit Risk\n")
-            fresh = record(scan, sells, index, paper, now=dt.datetime(2026, 12, 16, 12, tzinfo=UTC))
+            fresh = record(scan, sells, index, paper, now=dt.datetime(2026, 12, 16, 12, tzinfo=UTC),
+                           scan_dir=scans)
             assert fresh["added"] == 2 and fresh["total"] == 5 and fresh["replay"] is False
             orders = _load_orders(paper).set_index("order_id")
             assert orders.loc["buy-2026-12-16-3-AAPL", "is_replay"] == "false"

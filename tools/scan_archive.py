@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from quality_status import apply_quality_status
+from quality_status import apply_quality_status, with_risk_columns
 
 ROOT = Path(__file__).resolve().parent.parent
 SCANS = ROOT / "cache" / "scans"
@@ -51,8 +51,9 @@ def save_scan(df: pd.DataFrame, slot: str = "manual",
     """Write one scan in full. Returns the new file. Raises on an empty frame."""
     if df is None or len(df) == 0:
         raise ValueError("nothing to save: the scan frame is empty")
-    # Save and count only statuses that pass the current buy guard.
-    df = apply_quality_status(df)
+    # Save and count only statuses that pass the current buy guard. Keep the
+    # risk inputs as scalar columns so a later rebuild uses the same rule.
+    df = with_risk_columns(apply_quality_status(df))
     when = when or datetime.datetime.now(datetime.timezone.utc)
     folder = folder or SCANS
     folder.mkdir(parents=True, exist_ok=True)

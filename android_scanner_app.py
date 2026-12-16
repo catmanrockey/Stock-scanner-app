@@ -4014,7 +4014,8 @@ def reprice_row_values(row, sector_pe) -> dict:
         return {}
     rf_val = _num(risk.get("rf_pct"))
     if not np.isfinite(rf_val):
-        rf_val = _num(current_rf_pct(), 0.0)
+        # Unknown stays NaN so sell_discipline fails closed, not a zero yield.
+        rf_val = _num(current_rf_pct())
     act, why = sell_discipline({
         "Price": get("Price"), "Fair Value": s.fair_value,
         "EV / EBIT": get("EV / EBIT"), "FCF/EV %": get("FCF/EV %"),
