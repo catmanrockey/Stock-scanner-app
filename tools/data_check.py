@@ -709,6 +709,8 @@ def check_guarded_consumers() -> None:
                  "Quality Score": 20, "Price": 11.0},
                 {**base_row, "Ticker": "BLANKRISK", "Gates": "", "Accounting": "",
                  "ROIC Spread %": "", "FCF/EV %": "", "EV / EBIT": ""},
+                {**base_row, "Ticker": "BLANKROIC", "ROIC Spread %": ""},
+                {**base_row, "Ticker": "EVLOW", "FCF/EV %": 1.0, "EV / EBIT": ""},
             ]
             pd.DataFrame(risk_rows).to_csv(riskdir / "2026-12-15_risk.csv", index=False)
             probe = pd.DataFrame([{"Date": "2026-12-15", "Ticker": r["Ticker"]} for r in risk_rows])
@@ -718,10 +720,11 @@ def check_guarded_consumers() -> None:
                 problems.append(f"archive risk rows passed as buys {sorted(risk_buys)}")
             by_t = risk_out.set_index("Ticker")
             for ticker in ("DEBTRISK", "RFRISK", "RFKNOWN", "RFLOW", "RFLOW1", "RFLOW25",
-                           "NOIC", "BLANKEV", "LEGACY", "LEGJUNK", "PADSTATUS", "BLANKRISK"):
+                           "NOIC", "BLANKEV", "LEGACY", "LEGJUNK", "PADSTATUS", "BLANKRISK",
+                           "BLANKROIC", "EVLOW"):
                 if str(by_t.loc[ticker, "Action"]) == "Hold / Accumulate":
                     problems.append(f"archive risk row {ticker} kept a clean action")
-            for ticker in ("PADSTATUS", "BLANKRISK"):
+            for ticker in ("PADSTATUS", "BLANKRISK", "BLANKROIC", "EVLOW"):
                 if "wait" not in str(by_t.loc[ticker, "Status"]).lower():
                     problems.append(f"guard row {ticker} did not fail closed")
             if "risk watch" not in str(by_t.loc["NOIC", "Status"]).lower():
@@ -849,6 +852,30 @@ def check_guarded_consumers() -> None:
                 problems.append("archive without gate/risk columns inherited clean base fields")
             if "wait" not in str(nogate_out["Status"].iloc[0]).lower():
                 problems.append("archive without gate/risk columns did not fail closed")
+            # An archive schema with no ROIC Spread % / EV / EBIT columns cannot
+            # let a low-FCF row buy on the projected log row's clean fields.
+            nofields_dir = base / "nofields"
+            nofields_dir.mkdir()
+            nofields_arch = {k: v for k, v in base_row.items()
+                             if k not in ("ROIC Spread %", "EV / EBIT")}
+            nofields_arch.update({"Ticker": "NOFIELDS", "FCF/EV %": 1.0})
+            pd.DataFrame([nofields_arch]).to_csv(
+                nofields_dir / "2026-12-15_nofields.csv", index=False)
+            nofields_base = pd.DataFrame([{
+                "Date": "2026-12-15", "Ticker": "NOFIELDS", "Status": "IN BUY ZONE",
+                "Bucket": "Core Quality", "Quality Score": 80, "Quality Gate": "PASS",
+                "Price": 10.0, "Fair Value": 12.0, "Safe Buy / Stop": 10.5,
+                "Gates": "PASS", "Accounting": "Clean", "FCF/EV %": 1.0,
+                "EV / EBIT": 10.0, "ROIC Spread %": 5.0, "Interest Cov": 20.0,
+                "Action": "Hold / Accumulate",
+                "Sell Reason": "Strong economic spread with valuation cushion at or near institutional accumulation levels.",
+            }])
+            nofields_out = qs.apply_quality_status(
+                qs.enrich_from_archive(nofields_base, scans_dir=nofields_dir))
+            if bool(qs.buy_alert_mask(nofields_out).any()):
+                problems.append("archive without ROIC/EV columns inherited clean base fields")
+            if "wait" not in str(nofields_out["Status"].iloc[0]).lower():
+                problems.append("archive without ROIC/EV columns did not fail closed")
     except Exception as exc:
         problems.append(f"check error: {type(exc).__name__}: {exc}")
     add("buy guards", "PASS" if not problems else "FAIL",

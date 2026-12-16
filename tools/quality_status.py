@@ -193,6 +193,7 @@ def _risk_from_row(rec: dict) -> dict:
                          _num(rec.get(RISK_COLUMNS["roic_spread"])),
                          _num(rec.get("ROIC Spread %"))]
     spread_candidates = [x for x in spread_candidates if np.isfinite(x)]
+    risk["roic_known"] = bool(spread_candidates)
     risk["roic_spread"] = min(spread_candidates) if spread_candidates else 0.0
     risk["rf_pct"] = _pick_rf(risk.get("rf_pct"), rec.get(RISK_COLUMNS["rf_pct"]))
     is_fin = is_financial_sector(
@@ -228,6 +229,8 @@ def _buy_risk_missing(rec: dict, risk: dict) -> bool:
     if not has_gates:
         return True
     if not _text(risk.get("acc_flag")):
+        return True
+    if not risk.get("roic_known", True):
         return True
     if not np.isfinite(_num(rec.get("FCF/EV %"))):
         return True
@@ -586,7 +589,6 @@ def sell_discipline(row: dict) -> tuple[str, str]:
     # The Beneish M-score flags about 17 in 100 honest companies on its own, so
     # on its own it is a warning, not an exit. A second gate or a red flag still is.
     hard_gates = [g for g in gate_list if not g.upper().startswith("BENEISH")]
-    gates = bool(hard_gates)
     debt_danger = bool(risk.get("debt_danger"))
     acc_flag = _text(risk.get("acc_flag", ""))
     roic_spread = _num(risk.get("roic_spread"), 0.0)
@@ -615,14 +617,19 @@ def sell_discipline(row: dict) -> tuple[str, str]:
         return ("Review / Exit Risk", "Two or more red flags: " + "; ".join(flags) + ".")
     if flags:
         return ("Hold (Watch Risk)", "One red flag only: " + flags[0] + ".")
+    rf_test = max(rf_pct, RF_TRAIL_FLOOR_PCT) if np.isfinite(rf_pct) else RF_TRAIL_FLOOR_PCT
+    low_yield = (not is_fin and fcf_ev_yield > 0 and fcf_ev_yield < rf_test - 1.5)
+    if low_yield and not np.isfinite(ev_ebit):
+        # A low FCF yield plus an unknown EV/EBIT leaves the bond test unverifiable.
+        return ("Hold (Watch Risk)",
+                "One red flag only: EV/EBIT is unavailable, so the FCF/EV bond-competition rule cannot be checked.")
     trail_candidate = (not is_fin and fcf_ev_yield > 0
                        and np.isfinite(ev_ebit) and ev_ebit > 26.0)
     if trail_candidate and not np.isfinite(rf_pct):
         # An unknown 10Y yield cannot prove the bond-competition rule is clear.
         return ("Hold (Watch Risk)",
                 "One red flag only: FCF/EV yield cannot be compared with the 10Y Treasury yield (yield unavailable).")
-    rf_test = max(rf_pct, RF_TRAIL_FLOOR_PCT) if np.isfinite(rf_pct) else np.nan
-    fcf_trails = trail_candidate and np.isfinite(rf_test) and fcf_ev_yield < rf_test - 1.5
+    fcf_trails = trail_candidate and np.isfinite(rf_pct) and fcf_ev_yield < rf_test - 1.5
     rich = np.isfinite(upside) and upside <= -20.0
     if rich or fcf_trails:
         if rich and fcf_trails:
