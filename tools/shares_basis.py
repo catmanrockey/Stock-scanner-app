@@ -70,10 +70,11 @@ def cumulative_factor(ticker: str, day, cik=None) -> float:
         # Before the first known basis: take the earliest span, which starts open.
         first = rows.sort_values("valid_from", na_position="first").iloc[0]
         spans = rows.loc[[first.name]]
-    if spans["cik"].nunique() > 1:
+    factors = spans["cumulative_split_factor"].dropna().unique()
+    if len(factors) != 1:
         stats["ambiguous"] += 1
         return float("nan")
-    f = float(spans["cumulative_split_factor"].iloc[0])
+    f = float(factors[0])
     if f == 1.0:
         stats["no_split"] += 1
     else:

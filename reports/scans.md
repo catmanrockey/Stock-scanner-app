@@ -5,9 +5,9 @@ The scan log keeps the first row per name and day; this keeps every run, with ev
 
 2 scans saved, 121 KB in total. Newest: 2026-12-15T03:44:13Z.
 
-| Saved (UTC) | Run | Names | In buy zone | Median score | File |
+| Saved (UTC) | Run | Names | In buy zone (current guard) | Median score | File |
 |---|---|---|---|---|---|
-| 2026-12-15T03:44:13Z | slot1 | 505 | 21 | 42.7 | `2026-12-15_034413_slot1.csv.gz` |
+| 2026-12-15T03:44:13Z | slot1 | 505 | 5 | 42.7 | `2026-12-15_034413_slot1.csv.gz` |
 | 2026-12-13T04:13:11Z | manual | 25 | 2 | 42.6 | `2026-12-13_041311_manual.csv.gz` |
 
 Older rows are in `cache/scans/index.csv`. A scan is never overwritten.

@@ -6,12 +6,15 @@ script reads that day back from the saved files only (no network) and checks:
 
   - names whose saved price differs from the saved price file by more than 1%
   - names with no price file at all
-  - names whose price file is older than the scan day (a stale file cannot
-    confirm the price)
+  - names whose price file is more than 3 calendar days before the scan day (a
+    file without a price near the scan day cannot confirm a live price; 3 days
+    allows for a weekend or a holiday)
   - how many names carry each Status
 
 It writes reports/replay.md and exits 1 when more than 2% of the names disagree,
-so a broken price feed or a look-ahead mistake shows up as a red run.
+so a broken price feed or a look-ahead mistake shows up as a red run. It prints
+WARN when fewer than half of the day's names have a price row within 3 days,
+because a stale cache cannot confirm a live price.
 
 Usage:
     python3 tools/replay_scan.py
@@ -21,22 +24,23 @@ from pathlib import Path
 
 import pandas as pd
 
+from quality_status import apply_quality_status, enrich_from_archive
+
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "cache"
 SCAN_LOG = CACHE / "scan_log.csv"
 REPORT = ROOT / "reports" / "replay.md"
 TOLERANCE = 0.01      # 1% of the saved price
 MAX_BAD_SHARE = 0.02  # 2% of the day's names
+STALE_DAYS = 3        # weekend/holiday gap still lets a Friday close confirm a Monday scan
 SOURCES = [("daily", "adjClose"), ("tiingo2", "adjClose"),
            ("nasdaq", "close"), ("td", "close")]
 
 
-def price_file(ticker: str) -> tuple[Path, str] | None:
-    for prefix, col in SOURCES:
-        path = CACHE / f"{prefix}_{ticker}.csv"
-        if path.exists():
-            return path, col
-    return None
+def price_files(ticker: str) -> list[tuple[Path, str]]:
+    """Every saved source for this ticker, not just the first one on disk."""
+    return [(CACHE / f"{prefix}_{ticker}.csv", col) for prefix, col in SOURCES
+            if (CACHE / f"{prefix}_{ticker}.csv").exists()]
 
 
 def last_price(path: Path, col: str, day: pd.Timestamp) -> tuple[float, pd.Timestamp] | None:
@@ -65,39 +69,53 @@ def main() -> None:
     day_txt = str(log["Date"].astype(str).max())
     day = pd.Timestamp(day_txt)
     today = log[log["Date"].astype(str) == day_txt].copy()
+    # Status counts use the same quality, risk and price guard as the app.
+    today = apply_quality_status(enrich_from_archive(today))
     total = len(today)
 
     disagree, missing, stale = [], [], []
     for _, row in today.iterrows():
         ticker = str(row["Ticker"]).upper()
         saved = pd.to_numeric(pd.Series([row.get("Price")]), errors="coerce").iloc[0]
-        found = price_file(ticker)
-        if found is None:
+        found = price_files(ticker)
+        if not found:
             missing.append(ticker)
             continue
-        got = last_price(found[0], found[1], day)
-        if got is None:
+        # A daily file can be stale while a Tiingo or Nasdaq file is fresh.
+        # Take the newest row on or before the scan day across all sources.
+        best = None
+        for path, col in found:
+            got = last_price(path, col, day)
+            if got is not None and (best is None or got[1] > best[0][1]):
+                best = (got, path)
+        if best is None:
             missing.append(ticker)
             continue
-        price, when = got
-        if (day - when).days > 7:
+        (price, when), path = best
+        if (day - when).days > STALE_DAYS:
             stale.append((ticker, when.date().isoformat(), round(price, 2)))
             continue
         if pd.notna(saved) and saved > 0:
             gap = abs(price - saved) / saved
             if gap > TOLERANCE:
                 disagree.append((ticker, round(float(saved), 2), round(price, 2),
-                                 f"{gap * 100:.1f}%", found[0].name))
+                                 f"{gap * 100:.1f}%", path.name))
 
     bad = len(disagree)
     share = (bad / total) if total else 0.0
+    checked = total - len(missing) - len(stale)
+    checked_share = (checked / total) if total else 0.0
     status = today["Status"].astype(str).value_counts() if "Status" in today.columns else pd.Series(dtype=int)
 
     lines = [f"# Scan replay, {day_txt}", "",
              f"Names on the day: {total}. Price checked against the saved price files: "
-             f"{total - len(missing) - len(stale)}. "
-             f"Disagreements over 1%: {bad} ({share * 100:.1f}%).", ""]
-    lines += ["## Status counts", "", "| Status | Names |", "|---|---|"]
+             f"{checked}. Disagreements over 1%: {bad} ({share * 100:.1f}%).", ""]
+    if total and checked_share < 0.5:
+        lines += [f"**WARN:** only {checked:,} of {total:,} names ({checked_share * 100:.0f}%) "
+                  f"have a price row within {STALE_DAYS} days of the scan day. Refresh the "
+                  "price files before using this replay as price evidence.", ""]
+    lines += ["## Status counts (after the current quality, risk and price guard)", "",
+              "| Status | Names |", "|---|---|"]
     lines += [f"| {k} | {int(v)} |" for k, v in status.items()]
     lines += ["", "## Price disagreements", ""]
     if disagree:
@@ -107,7 +125,7 @@ def main() -> None:
         lines.append("None. Every saved price matches its price file within 1%.")
     lines += ["", "## No price file", ""]
     lines.append(", ".join(sorted(missing)) if missing else "None.")
-    lines += ["", "## Price file older than 7 days", ""]
+    lines += ["", f"## Price file more than {STALE_DAYS} days before the scan day", ""]
     if stale:
         lines += [f"- {t}: last row {d} at {p:.2f}" for t, d, p in sorted(stale)]
     else:
@@ -115,10 +133,10 @@ def main() -> None:
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     REPORT.write_text("\n".join(lines) + "\n")
 
-    verdict = "PASS" if share <= MAX_BAD_SHARE else "FAIL"
+    verdict = "FAIL" if share > MAX_BAD_SHARE else ("WARN" if total and checked_share < 0.5 else "PASS")
     print(f"[{verdict}] replay {day_txt}: {total} names, {bad} price disagreements "
           f"({share * 100:.1f}%), {len(missing)} without a price file, "
-          f"{len(stale)} with a stale file. Wrote {REPORT.relative_to(ROOT)}.")
+          f"{len(stale)} with a stale file, {checked} checked. Wrote {REPORT.relative_to(ROOT)}.")
     if share > MAX_BAD_SHARE:
         sys.exit(1)
 

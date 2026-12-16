@@ -28,6 +28,7 @@ from tiingo_worker import (  # noqa: E402  (the one counter set, in cache/)
     MONTHLY_CAP,
     _day_add,
     _day_count,
+    _member_end,
     _month_add,
     _month_used,
 )
@@ -159,6 +160,17 @@ def main() -> None:
             print(f"skip {ticker}: only {len(rows)} rows")
             time.sleep(2)
             continue
+        # A ticker reused after the company left the index belongs to a
+        # different company. Refuse a series that starts after the old spell.
+        last = _member_end(ticker)
+        if last is not None and not pd.isna(last):
+            first = pd.to_datetime(rows["date"], errors="coerce", utc=True,
+                                   format="mixed").min()
+            if pd.notna(first) and first.tz_localize(None) > last + pd.Timedelta(days=30):
+                print(f"skip {ticker}: prices start after the member left "
+                      f"({first.tz_localize(None):%Y-%m-%d} > {last:%Y-%m-%d}); reused ticker")
+                time.sleep(2)
+                continue
         _write(rows[COLUMNS], cache / f"tiingo2_{ticker}.csv")
         saved += 1
         print(f"saved {ticker}: {len(rows)} rows")

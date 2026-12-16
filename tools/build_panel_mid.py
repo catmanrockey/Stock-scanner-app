@@ -45,6 +45,11 @@ from build_panel import (  # noqa: E402
     yr_growth,
 )
 
+try:
+    import shares_basis as _basis
+except Exception:                     # tool not present, or its table missing
+    _basis = None
+
 ROOT = Path(__file__).resolve().parent.parent
 MEMBERSHIP = ROOT / "data" / "sp400_membership.csv"
 OUT = ROOT / "data" / "panel_mid.csv"
@@ -146,11 +151,24 @@ def main() -> None:
                     and sh > 0 and np.isfinite(sig["price"])):
                 skipped += 1
                 continue
-            mcap = sh * sig["price"]
-            debt = np.nansum([pick(cur, "debt", cik), pick(cur, "debt_cur", cik)]) or 0.0
+            # Put shares on the same split-adjusted basis as the price, as the
+            # S&P 500 builder does. Without this, B/M, EY, S/Y and PEG are wrong
+            # by the cumulative split factor after any split.
+            sh_adj, basis = sh, "as_filed"
+            if _basis is not None:
+                got = _basis.adjusted_shares(ticker, sh, day, cik)
+                if np.isfinite(got) and got > 0:
+                    sh_adj, basis = float(got), "split_adjusted"
+                else:
+                    basis = "as_filed(no factor)"
+            mcap = sh_adj * sig["price"]
+            # Missing debt or cash is unknown, not zero: EV stays blank instead
+            # of understating or overstating the earnings yield.
+            debt_parts = [pick(cur, "debt", cik), pick(cur, "debt_cur", cik)]
+            debt = (float(np.nansum(debt_parts))
+                    if any(np.isfinite(x) for x in debt_parts) else np.nan)
             cash = pick(cur, "cash", cik)
-            cash = cash if np.isfinite(cash) else 0.0
-            ev = mcap + debt - cash
+            ev = (mcap + debt - cash) if (np.isfinite(debt) and np.isfinite(cash)) else np.nan
             ebit = pick(cur, "ebit", cik)
             gp = pick(cur, "gp", cik)
             cfo = pick(cur, "cfo", cik)
@@ -229,6 +247,7 @@ def main() -> None:
                 "asset_growth": asset_growth, "noa": noa, "shares_chg": shares_chg,
                 "cfo_a": cfo_a, "fcf_a": fcf_a, "roic": roic,
                 "gp_margin": gp_margin, "altman": altman,
+                "shares_as_filed": float(sh), "shares_basis": basis,
             })
             made += 1
         print(f"{year}: {made} rows from {len(live)} members", flush=True)

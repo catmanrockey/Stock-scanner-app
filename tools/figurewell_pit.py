@@ -216,8 +216,9 @@ def write_report() -> Path:
     lines.append("## 1. What was known on 2025-10-30 (AAPL)")
     if fin["ok"]:
         p = fin["payload"]
-        lines.append(f"- Company: {p.get('company', {}).get('name', '')} "
-                     f"(CIK {p.get('company', {}).get('cik', '')}).")
+        company = p.get("company") if isinstance(p.get("company"), dict) else {}
+        lines.append(f"- Company: {company.get('name', '')} "
+                     f"(CIK {company.get('cik', '')}).")
         lines.append(f"- Cached: {fin['cached']}. Rule: {str(p.get('rule', ''))[:180]}...")
         lines.append("")
         lines.append("| Form | Filed | Accepted UTC | Period | Revenue | Net income |")
@@ -246,9 +247,12 @@ def write_report() -> Path:
         biggest = "none"
         if s["examples"]:
             e = s["examples"][0]
-            biggest = (f"{e['period_end']}: {e['first_value']:,} -> {e['latest_value']:,} "
-                       f"({e['change_pct']:+.1f}%)" if math.isfinite(e["change_pct"])
-                       else f"{e['period_end']}: changed")
+            def _val(x):
+                return (f"{x:,}" if isinstance(x, (int, float)) and math.isfinite(float(x))
+                        else str(x))
+            biggest = (f"{e['period_end']}: {_val(e['first_value'])} -> "
+                       f"{_val(e['latest_value'])} ({e['change_pct']:+.1f}%)"
+                       if math.isfinite(e["change_pct"]) else f"{e['period_end']}: changed")
         lines.append(f"| {ticker} | {s['periods']} | {s['restated']} | {biggest} |")
     lines += [
         "", "## What this means", "",

@@ -1,7 +1,7 @@
 signal,horizon_months,signals,finished,mean_spread_pts,pct_beat,status
-buy,3,69,0,,,too few
-buy,6,69,0,,,too few
-buy,12,69,0,,,too few
+buy,3,7,0,,,too few
+buy,6,7,0,,,too few
+buy,12,7,0,,,too few
 sell,3,3,0,,,too few
 sell,6,3,0,,,too few
 sell,12,3,0,,,too few

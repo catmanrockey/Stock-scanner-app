@@ -1,13 +1,13 @@
 # Local paper-trading ledger
 
-Generated 2026-12-15 from `cache/paper/`. This is a free local simulator, not a broker record. It places no real orders and does not change any score, rank, bucket or buy zone.
+Generated 2026-12-16 from `cache/paper/`. This is a free local simulator, not a broker record. It places no real orders and does not change any score, rank, bucket or buy zone.
 
 ## Status
 
-- **Too early.** No forward orders recorded yet; the clock has not started. Earliest possible day 30 is 2027-01-14 if the first forward order is recorded today.
-- Orders: **72** (72 replay, 0 forward). Filled: **2** (2.8% of all orders; 100.0% of 2 attempted).
-- Status counts: filled: 2, recorded: 70.
-- Slippage vs signal price on filled orders: average 38.43 bps, median 38.43 bps. Positive means worse than the signal price.
+- **Too early.** No forward orders recorded yet; the clock has not started. Earliest possible day 30 is 2027-01-15 if the first forward order is recorded today.
+- Orders: **10** (10 replay, 0 forward). Filled: **5** (50.0% of all orders; 50.0% of 10 attempted).
+- Status counts: filled: 5, no_fill: 5.
+- Slippage vs signal price on filled orders: average 1.83 bps, median -17.19 bps. Positive means worse than the signal price.
 
 ## Fill model
 
@@ -15,7 +15,7 @@ Simulated fill at the first daily open after the signal timestamp, using `system
 
 ## Latency
 
-- Exact signal timestamps: n=0.
+- Exact signal timestamps: n=3, median=123409.0 s (p95=123409.0 s); median=1.0 bars (p95=1.0 bars).
 - Estimated signal timestamps: n=2, median=138601.0 s (p95=138601.0 s); median=1.0 bars (p95=1.0 bars).
 - Estimated signal times are date-only and use end-of-day UTC; their latency is not a true signal-to-fill clock.
 

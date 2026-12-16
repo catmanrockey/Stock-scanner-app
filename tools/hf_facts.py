@@ -1,10 +1,10 @@
 """Read the ZipLime/company-fundamentals download and keep only what we need.
 
 The dataset is 71 parquet files of SEC facts as filed (1.5 GB) plus a wide
-table of 48 named concepts (0.13 GB). It is a new source, not a replacement:
-tools/build_panel.py still uses the SEC frames API, and the cached companyfacts
-files stay. This module writes two small local files that the other sources can
-be merged with:
+table of 48 named concepts (0.13 GB). It is one of the sources in
+`tools/facts_sources.py`; the cached companyfacts files stay alongside it, and
+`tools/build_panel.py --facts hf` reads both without SEC frames. This module
+writes two small local files that the other sources can be merged with:
 
     cache/hf_slim.parquet   raw facts for the tags in INSTANT and DURATION, for
                             the CIKs in the membership files, one row per filing

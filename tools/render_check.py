@@ -294,7 +294,7 @@ def draw(seed: bool) -> tuple[Recorder, str]:
 
         idx = read_index()
         if idx.empty:
-            return rec, "no saved scan to seed with"
+            return rec, "SKIP: no saved scan to seed with"
         latest = idx.sort_values("saved_utc").iloc[-1]
         df = pd.read_csv(ROOT / "cache" / "scans" / latest["file"], compression="gzip")
         st.session_state["scan_df"] = df
@@ -321,6 +321,9 @@ if __name__ == "__main__":
         rec, err = draw(seed)
         tabs = rec.count("tab_label")
         print(f"{label}: {len(rec.calls)} draws, {tabs} tabs")
+        if err.startswith("SKIP:"):
+            print("  SKIP:", err[5:].strip())
+            continue
         if err:
             ok = False
             print("  FAIL:", err.strip().splitlines()[-1])

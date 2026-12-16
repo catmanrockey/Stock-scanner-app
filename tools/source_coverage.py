@@ -116,7 +116,12 @@ def panel_fill(path: Path | None = None) -> pd.DataFrame:
     for col in d.columns:
         if col in skip:
             continue
-        filled = int(pd.to_numeric(d[col], errors="coerce").notna().sum())
+        series = d[col]
+        if pd.api.types.is_numeric_dtype(series):
+            filled = int(pd.to_numeric(series, errors="coerce").notna().sum())
+        else:
+            text = series.astype(str).str.strip()
+            filled = int((~text.isin(["", "nan", "None", "N/A", "NO FILINGS"])).sum())
         rows.append({"Signal": col, "Rows": len(d), "Filled": filled,
                      "Filled %": round(filled / len(d) * 100, 1) if len(d) else 0.0})
     return pd.DataFrame(rows).sort_values("Filled %", ascending=False)

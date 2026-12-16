@@ -95,6 +95,8 @@ def scan(cache: Path) -> dict[str, dict]:
             st = path.stat()
         except OSError:
             continue
+        if st.st_size < MIN_BYTES:
+            continue  # an empty stub is not a usable facts file
         out[cik] = {"bytes": st.st_size, "mtime": _day(st.st_mtime)}
     return out
 

@@ -201,14 +201,15 @@ def yearly(d: pd.DataFrame, rank: pd.Series, frac: float, cost_bps: float,
     """
     tmp = d.assign(_s=rank)
     rows, skipped, prev = [], 0, set()
+    floor = max(2, int(min_holdings))
     for year in sorted(tmp["year"].unique()):
         g = tmp[tmp["year"] == year]
         g = g[g["_s"].notna()]
-        if len(g) < MIN_HOLDINGS:
+        if len(g) < floor:
             skipped += 1
             continue
         k = max(2, int(len(g) * frac))
-        if k < max(MIN_HOLDINGS, min_holdings):
+        if k < floor:
             skipped += 1
             continue
         pick = g.nlargest(k, "_s")

@@ -10,8 +10,7 @@ minus the all-in mix, which has no family of its own to correct against.
 ### Choose on the S&P 500 to 2017, test on mid-caps 2018-2025
 
 2061 methods. Rank correlation between the training spread and the test
-spread: **-0.10**. Of the top ten by training, **5 of 10** stayed
-positive out of sample. Median test spread of the ten: -0.2 points.
+spread: **-0.10**. Of the top 10 by training, **5 of 10** stayed positive out of sample. Median test spread of those: -0.2 points.
 
 | Method | S&P 500 2010-17 spread | mid-cap 2018-25 spread |
 |---|---|---|
@@ -29,8 +28,7 @@ positive out of sample. Median test spread of the ten: -0.2 points.
 ### Choose on mid-caps to 2017, test on the S&P 500 2018-2025
 
 2061 methods. Rank correlation between the training spread and the test
-spread: **-0.11**. Of the top ten by training, **1 of 10** stayed
-positive out of sample. Median test spread of the ten: -1.9 points.
+spread: **-0.11**. Of the top 10 by training, **1 of 10** stayed positive out of sample. Median test spread of those: -1.9 points.
 
 | Method | mid-cap 2012-17 spread | S&P 500 2018-25 spread |
 |---|---|---|

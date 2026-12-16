@@ -1,6 +1,6 @@
 # Robustness check
 
-Run 2026-12-16 03:01 on 6,824 company-years, 664 names, 2010-2025.
+Run 2026-12-16 05:44 on 6,824 company-years, 664 names, 2010-2025.
 
 Held: best fifth, equal weight, one year. **Spread is in points a year** (the picked fifth's yearly growth minus the average member's, compounded). Mean year is the plain average of the yearly gaps, so it is higher.
 
@@ -20,7 +20,7 @@ The saved table holds 473 rows (468 distinct methods). It does not match a recom
 
 So the winner is chosen from the recomputation, by the frozen rule (the highest of the two weaker 8-year spreads), not from the saved number. That winner is **book/market + gross profit/assets + accruals + Ohlson O**, with halves +3.1 and +2.2 points. The saved table's own pick was book/market(2) + Piotroski(0.5) + accruals(1), which recomputes to halves -0.8 and +0.7. Both are in the table above so the difference cannot pass unseen.
 
-Methods tried in the search: 3,325. Spread of the Sharpe across the 2,048 grid methods this script could rebuild (1,277 have no readable weights or fewer than 5 years): 0.21; across the 468 methods that survived their two halves: 0.17. The deflation bar uses the wider spread, because the search looked at every method: a Sharpe of 0.75 against the winner's 0.35. Deflated is the chance the winner clears that bar, not the chance its true Sharpe is above zero.
+Methods tried in the search: 3,325. Spread of the Sharpe across the 2,048 grid methods this script could rebuild (14 of the 2,062 grid rows have no readable weights or fewer than 5 years); the remaining 1,263 trials are the subset and random mixes whose labels are not in the grid table: 0.21; across the 468 methods that survived their two halves: 0.17. The deflation bar uses the wider spread, because the search looked at every method: a Sharpe of 0.75 against the winner's 0.35. Deflated is the chance the winner clears that bar, not the chance its true Sharpe is above zero.
 
 ## Ranking basis
 
@@ -56,4 +56,4 @@ The edge does not clear every check. Failed: bootstrap, deflated, walk_forward.
 
 The simple value pair is not the answer either: Sharpe -0.08, deflated 0%, spread -0.8 points. Read it as: the signals are worth keeping, but the size of the edge is not established.
 
-Caveats: 16 yearly observations, so the range is wide. Costs are not included in this file. The panel starts in 2010, so 16 years is the whole record. The search table is frozen, but the panel under it has been rebuilt since, which is why the winner is recomputed here.
+Caveats: 16 yearly observations, so the range is wide. Costs are not included in this file. The panel starts in 2010, so the panel years are the whole record. The search table is frozen, but the panel under it has been rebuilt since, which is why the winner is recomputed here.

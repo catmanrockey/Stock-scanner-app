@@ -184,7 +184,9 @@ def main() -> None:
         f"Panel: {len(d):,} rows over {d['ticker'].nunique()} names, "
         f"{int(d['year'].min())}-{int(d['year'].max())}.",
         f"Signals: {', '.join(SIGNALS)} (equal weight).",
-        "Best fifth held one year, equal weight, no costs, no cash.",
+        "The whole-index and sector-percentile runs hold the best fifth for one year, equal "
+        "weight, no costs, no cash. The union-of-winners run holds the best fifth of each "
+        "sector with at least five scored names, so its basket can be a different size.",
         f"Sectors from data/sectors.csv: {int((d['sector'] != '').sum()):,} of {len(d):,} rows "
         f"have one ({cov:,} of {len(scored):,} scored rows). {len(no_sector)} names have none.",
         f"A sector enters only with at least {MIN_PER_SECTOR} scored names.",
@@ -213,8 +215,10 @@ def main() -> None:
     for y, w, u, s, k in per_year:
         lines.append(f"| {y} | {w * 100:+.1f}% | {u * 100:+.1f}% | {s * 100:+.1f}% | {k} |")
     lines += ["", "## Note", "",
-              "A sector run holds fewer names when a sector is thin, so it is a little more",
-              "concentrated than the whole-index run. Compare the spread, not the raw return.", ""]
+              "The union-of-winners run can hold a different number of names than the",
+              "whole-index run when sectors are thin, so it can be more concentrated or more",
+              "spread out. The sector percentile run keeps the whole-index basket size.",
+              "Compare the spread, not the raw return.", ""]
     REPORT.write_text("\n".join(lines) + "\n")
 
     print(f"whole index: {whole['spread']:+.1f} pts/yr, {whole['beat']}/{whole['years']} years")

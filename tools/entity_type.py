@@ -277,6 +277,7 @@ def classify_entity(
 
 def _read_sec_name(cik: str, facts_dir: Path) -> str:
     """Read only the start of the facts file to get entityName. Fast."""
+    cik = _cik_text(cik)
     if not cik:
         return ""
     path = facts_dir / f"facts_{cik}.json"
@@ -293,6 +294,7 @@ def _read_sec_name(cik: str, facts_dir: Path) -> str:
 
 def _read_sec_tags(cik: str, facts_dir: Path) -> set[str]:
     """Full facts read for the few rows that need tag evidence."""
+    cik = _cik_text(cik)
     if not cik:
         return set()
     path = facts_dir / f"facts_{cik}.json"

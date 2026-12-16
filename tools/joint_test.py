@@ -100,8 +100,9 @@ def main() -> None:
         pos = int((top["test"] > 0).sum())
         lines = [f"### {title}", "",
                  f"{len(df)} methods. Rank correlation between the training spread and the test",
-                 f"spread: **{rho:+.2f}**. Of the top ten by training, **{pos} of 10** stayed",
-                 f"positive out of sample. Median test spread of the ten: {top.test.median():+.1f} points.",
+                 f"spread: **{rho:+.2f}**. Of the top {len(top)} by training, **{pos} of {len(top)}** "
+                 f"stayed positive out of sample. Median test spread of those: "
+                 f"{top.test.median():+.1f} points.",
                  "",
                  f"| Method | {tname[0]} spread | {tname[1]} spread |",
                  "|---|---|---|"]

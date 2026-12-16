@@ -145,10 +145,10 @@ def buffett(df: pd.DataFrame) -> pd.DataFrame:
         "Interest cover >= 5x": ic >= 5,
         "FCF/EV > 0": fcf > 0,
         "ROIC spread > 0": roic > 0,
-        "Price <= Fair Value": price <= fv,
+        "Price <= Safe Buy": price <= sb,
     })
     t["Pass"] = t["Checks"] == 5
-    t = _finish(t, price.notna() & roe.notna() & fv.notna())
+    t = _finish(t, price.notna() & roe.notna() & fv.notna() & sb.notna())
     return t.sort_values(["Pass", "Checks", "ROE %"], ascending=[False, False, False])
 
 
@@ -582,7 +582,7 @@ METHODS: list[dict] = [
         "what": "A wonderful business at a fair price, run with little debt, bought with a "
                 "margin of safety below what its cash is worth.",
         "status": "Part in this data",
-        "pass": "5 of 5 checks (ROE, interest cover, free cash flow, ROIC spread, price at or below fair value).",
+        "pass": "5 of 5 checks (ROE, interest cover, free cash flow, ROIC spread, price at or below the safe-buy line, a margin below fair value).",
         "rules": [
             ("Owner earnings", "Reported earnings + non-cash charges - maintenance capex. "
              "The scan holds FCF (operating cash - total capex) as the stand-in.", "1986 letter"),
@@ -1352,7 +1352,7 @@ def _check() -> int:
         "Company": ["Alpha", "Beta", "Gamma"],
         "Status": ["IN BUY ZONE", "Wait", "Near"],
         "Fair Value": [120.0, 50.0, 50.0],
-        "Safe Buy / Stop": [90.0, 30.0, 37.5],
+        "Safe Buy / Stop": [110.0, 30.0, 37.5],
         "ROE %": [25.0, 5.0, 12.0],
         "Interest Cov": [10.0, 1.0, 6.0],
         "FCF/EV %": [10.0, -2.0, 5.0],

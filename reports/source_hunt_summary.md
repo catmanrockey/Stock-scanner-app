@@ -91,10 +91,11 @@ Full reports:
    tickers: 33 duplicate-CIK lines, 39 unique CIKs, 22 operating OTC/foreign
    corporations and 17 non-operating/pending. See
    `reports/missing_names_classified.md`.
-4. **Paper clock:** `tools/paper_ledger.py` seeds 69 Core Quality buys and 3
-   sells as replay, fills at the next daily open with 0.05% slippage and records
-   latency. Two replay fills are saved (HIG and MSFT). The report says **Too
-   early**; no 30-day result before 2027-01-14.
+4. **Paper clock:** `tools/paper_ledger.py` applies the shared buy guard with
+   archived risk evidence and seeds 7 Core Quality buys and 3 sells as replay,
+   fills at the next daily open with 0.05% slippage and records latency. The
+   local ledger has 10 replay orders (5 filled). The report says **Too early**; no 30-day result before
+   2027-01-15.
 
 ## Suggested order of work
 

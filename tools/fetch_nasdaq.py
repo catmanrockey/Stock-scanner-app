@@ -15,6 +15,7 @@ Usage:
 The site asks for a browser user agent and it is a public page, so the script
 waits one second between calls and stops on the first block.
 """
+import os
 import sys
 import time
 from pathlib import Path
@@ -47,6 +48,13 @@ def mark_bad(ticker: str) -> None:
         fh.write(ticker + chr(10))
 
 
+def _write(frame: pd.DataFrame, path: Path) -> None:
+    """Write a price file in one step, so a kill cannot leave half a CSV."""
+    tmp = path.with_name(path.name + ".part")
+    frame.to_csv(tmp, index=False)
+    os.replace(tmp, path)
+
+
 def fetch(ticker: str) -> pd.DataFrame | None:
     # Nasdaq writes share classes with a dot: BF-B is BF.B there.
     sym = ticker.replace("-", ".")
@@ -54,8 +62,12 @@ def fetch(ticker: str) -> pd.DataFrame | None:
            f"?assetclass=stocks&fromdate=2010-01-01&limit=9999&offset=0")
     r = requests.get(url, headers={"User-Agent": UA, "Accept": "application/json"},
                      timeout=25)
-    if r.status_code != 200:
+    if r.status_code == 404:
         return None
+    if r.status_code != 200:
+        # A 429/403/5xx answer is a block or outage, not proof the ticker has
+        # no history. Raise so the caller pauses without blacklisting the name.
+        raise ValueError(f"HTTP {r.status_code}")
     rows = ((r.json() or {}).get("data") or {}).get("tradesTable", {}).get("rows") or []
     if not rows:
         return None
@@ -64,8 +76,8 @@ def fetch(ticker: str) -> pd.DataFrame | None:
         return None
     for c in ("close", "volume"):
         if c in d.columns:
-            d[c] = (d[c].astype(str).str.replace(r"[$,]", "", regex=True)
-                    .replace("", "nan").astype(float))
+            d[c] = pd.to_numeric(d[c].astype(str).str.replace(r"[$,]", "", regex=True),
+                                 errors="coerce")
     d["date"] = pd.to_datetime(d["date"], format="%m/%d/%Y", errors="coerce")
     d = d.dropna(subset=["date", "close"]).sort_values("date")
     keep = [c for c in ("date", "close", "volume") if c in d.columns]
@@ -90,17 +102,15 @@ def main() -> None:
     for ticker in todo:
         d = None
         blocked = False
+        request_failed = False
         for attempt in (1, 2):
             try:
                 d = fetch(ticker)
                 blocks = 0
                 break
-            except requests.RequestException as exc:
-                print(f"fail {ticker}: {type(exc).__name__}", flush=True)
-                time.sleep(8)
-                break
             except ValueError:
-                # A short block clears with a pause; retry once, then move on.
+                # A short block, non-JSON reply or server error clears with a
+                # pause; retry once, then move on. Do not blacklist the ticker.
                 if attempt == 1:
                     time.sleep(20)
                     continue
@@ -110,15 +120,21 @@ def main() -> None:
                 if blocks >= 3:
                     print("site is refusing requests; stopping for now", flush=True)
                     return
-        if blocked:
-            # A block says nothing about the name, so do not blacklist it.
+            except requests.RequestException as exc:
+                print(f"fail {ticker}: {type(exc).__name__}", flush=True)
+                time.sleep(8)
+                request_failed = True
+                break
+        if blocked or request_failed:
+            # A block or a network error says nothing about the name, so do
+            # not blacklist it. It will be tried again on a later run.
             time.sleep(10)
             continue
         if d is None or len(d) <= MIN_ROWS:
             print(f"no usable rows {ticker}", flush=True)
             mark_bad(ticker)
         else:
-            d.to_csv(CACHE / f"nasdaq_{ticker}.csv", index=False)
+            _write(d, CACHE / f"nasdaq_{ticker}.csv")
             saved += 1
             if saved % 25 == 0:
                 print(f"saved {saved}: {ticker} ({len(d)} rows)", flush=True)

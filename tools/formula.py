@@ -13,7 +13,8 @@ no exec, no query.
 
 Grammar (small on purpose):
 
-    expr       := term (("and" | "or") term)*
+    expr       := and_expr ("or" and_expr)*
+    and_expr   := term ("and" term)*
     term       := "not" term | "(" expr ")" | comparison
     comparison := COLUMN OP VALUE | COLUMN ("==" | "!=") "text"
     OP         := "<" | "<=" | ">" | ">=" | "=" | "==" | "!="
@@ -204,6 +205,23 @@ def _tokenise(text: str) -> list[_Tok]:
     return out
 
 
+def _outside_quotes(text: str) -> str:
+    """The text with quoted values blanked out, for the safety scan."""
+    out = []
+    quote = None
+    for ch in text:
+        if quote is not None:
+            if ch == quote:
+                quote = None
+            out.append(" ")
+        elif ch in "'\"":
+            quote = ch
+            out.append(" ")
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
 def _match_name(raw: str) -> str | None:
     for name in ALLOWED_COLUMNS:
         if name.lower() == raw.lower():
@@ -249,13 +267,22 @@ class _Parser:
         return node
 
     def expr(self):
+        node = self.and_expr()
+        while True:
+            tok = self.peek()
+            if tok is None or tok.kind != "or":
+                return node
+            self.take()
+            node = ("or", node, self.and_expr())
+
+    def and_expr(self):
         node = self.term()
         while True:
             tok = self.peek()
-            if tok is None or tok.kind not in ("and", "or"):
+            if tok is None or tok.kind != "and":
                 return node
             self.take()
-            node = (tok.kind, node, self.term())
+            node = ("and", node, self.term())
 
     def term(self):
         tok = self.peek()
@@ -300,6 +327,26 @@ class _Parser:
         return ("cmp", col.value, "==" if op.value == "=" else op.value, float(number), "num")
 
 
+def _text_present(series: pd.Series) -> pd.Series:
+    """True where a text cell holds a real word, not blank or a NaN marker."""
+    raw = pd.Series(series)
+    text = raw.astype(str).str.strip().str.lower()
+    return raw.notna() & ~text.isin(("", "nan", "none", "nat"))
+
+
+def _all_valid(node, df: pd.DataFrame) -> pd.Series:
+    """Rows where every field inside this subtree has a real value."""
+    kind = node[0]
+    if kind in ("and", "or"):
+        return _all_valid(node[1], df) & _all_valid(node[2], df)
+    if kind == "not":
+        return _all_valid(node[1], df)
+    _, col, _op, _value, storage = node
+    if storage == "text":
+        return _text_present(df[col])
+    return pd.to_numeric(df[col], errors="coerce").notna()
+
+
 def _mask(node, df: pd.DataFrame) -> pd.Series:
     kind = node[0]
     if kind == "and":
@@ -307,17 +354,21 @@ def _mask(node, df: pd.DataFrame) -> pd.Series:
     if kind == "or":
         return _mask(node[1], df) | _mask(node[2], df)
     if kind == "not":
-        return ~_mask(node[1], df)
+        # A missing number never passes a limit, even when the limit is
+        # wrapped in "not". Leave cells with missing inputs out of the result.
+        return (~_mask(node[1], df)) & _all_valid(node[1], df)
     _, col, op, value, storage = node
     series = df[col]
     if storage == "text":
         text = series.astype(str).str.strip().str.lower()
-        hit = text == value
-        return hit if op == "==" else ~hit
+        present = _text_present(series)
+        hit = present & (text == value)
+        return hit if op == "==" else (~hit) & present
     num = pd.to_numeric(series, errors="coerce")
+    valid = num.notna()
     hit = {"<": num < value, "<=": num <= value, ">": num > value,
            ">=": num >= value, "==": num == value, "!=": num != value}[op]
-    return hit.fillna(False).astype(bool)
+    return (hit & valid).fillna(False).astype(bool)
 
 
 def validate_formula(text: str, columns=None) -> tuple[bool, str]:
@@ -326,7 +377,9 @@ def validate_formula(text: str, columns=None) -> tuple[bool, str]:
         return False, "Type a rule first."
     if len(text) > _MAX_LEN:
         return False, f"That is {len(text)} characters. Keep it under {_MAX_LEN}."
-    low = text.lower()
+    # Do not reject a quoted text value such as 'Eval Corp' or 'a@b'. Only
+    # code outside the quotes can be an injection attempt.
+    low = _outside_quotes(text).lower()
     for bad in _FORBIDDEN:
         if bad in low:
             return False, f"I cannot accept “{bad.strip()}”. Use fields, numbers and and / or / not."
@@ -382,9 +435,37 @@ def example_formulas() -> list[str]:
     ]
 
 
+def _self_check() -> bool:
+    df = pd.DataFrame({
+        "Ticker": ["A", "B", "C"],
+        "P/B": [1.0, None, 3.0],
+        "Sector": ["Tech", None, "Energy"],
+        "Composite Score": [50.0, 90.0, 60.0],
+    })
+    def picks(rule):
+        return list(apply_formula(df, rule)["Ticker"])
+    assert picks("[P/B] != 2") == ["A", "C"]
+    assert picks("[Sector] != 'Tech'") == ["C"]
+    assert picks("not [P/B] > 2") == ["A"]
+    assert picks("not [Sector] = 'Tech'") == ["C"]
+    # and must bind tighter than or: A is Tech, so it passes without the
+    # second test; a left-to-right parser would incorrectly drop A.
+    assert picks("[Sector] = 'Tech' or [P/B] < 2 and [Composite Score] > 85") == ["A"]
+    # Quoted text is data, not code, and must not be blocked by the safety scan.
+    assert validate_formula("[Sector] = 'Eval @ Team'")[0]
+    assert not validate_formula("__import__('os')")[0]
+    assert validate_formula("('x' or 'y')")[0] is False
+    print("formula: all hand-worked cases pass")
+    return True
+
+
 if __name__ == "__main__":
-    for rule in example_formulas():
-        ok, msg = validate_formula(rule)
-        print(("OK  " if ok else "BAD ") + rule + ("" if ok else "  -> " + msg))
-        if ok:
-            print("     " + explain_formula(rule))
+    import sys
+    if "--check" in sys.argv:
+        _self_check()
+    else:
+        for rule in example_formulas():
+            ok, msg = validate_formula(rule)
+            print(("OK  " if ok else "BAD ") + rule + ("" if ok else "  -> " + msg))
+            if ok:
+                print("     " + explain_formula(rule))

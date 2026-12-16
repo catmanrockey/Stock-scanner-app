@@ -177,7 +177,8 @@ def probe_missing(tickers, limit: int = 5, **kw) -> list[dict]:
     for raw in tickers:
         got = fetch_eod(str(raw).strip().upper(), limit=limit, **kw)
         rows = got.get("rows") or []
-        last = rows[-1] if rows and isinstance(rows[-1], dict) else {}
+        dated = [r for r in rows if isinstance(r, dict) and str(r.get("date") or "")]
+        last = max(dated, key=lambda r: str(r.get("date") or "")) if dated else {}
         out.append({
             "ticker": str(raw).strip().upper(), "ok": bool(got.get("ok")),
             "rows": len(rows), "last_date": str(last.get("date") or "")[:10],
@@ -271,17 +272,18 @@ def write_report() -> Path:
             summary = []
     if summary:
         good = [r for r in summary if r.get("ok")]
+        saved_day = datetime.date.fromtimestamp(summary_file.stat().st_mtime).isoformat()
         lines += [
             "## Missing-name probe", "",
-            f"Live test on 2026-12-15 covered **{len(summary)}** of the 72 missing "
+            f"Saved probe summary from {saved_day} covered **{len(summary)}** of the 72 missing "
             "whole-market names. Each call asked for EOD bars with `limit=5`.", "",
             f"- Returned rows: **{len(good)}** names: "
             + (", ".join(f"{r['ticker']} ({r['rows']} row(s), last {r['last_date']} close {r['last_close']})"
                          for r in good) if good else "none") + ".",
             "- No rows or not found: "
             + ", ".join(str(r["ticker"]) for r in summary if not r.get("ok")) + ".",
-            "- Tested symbol: AAPL.US returned 251 daily bars ending 2026-12-14, "
-            "close 332.67 (first single test call).",
+            "- Earlier single-name test call (2026-12-15 report): AAPL.US returned 251 "
+            "daily bars ending 2026-12-14, close 332.67.",
             "- The free plan allows only 20 calls a day and about 1 year of history. "
             "A 1-2 row result is too short for the 3-year audit. The 72-name gap is "
             "not closed, and no score, rank, bucket or buy zone changed.", "",

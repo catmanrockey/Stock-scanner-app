@@ -9,6 +9,8 @@ Usage:
     python3 tools/short_interest_test.py
 """
 import importlib.util
+import os
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -41,8 +43,11 @@ def month_end_reports() -> tuple[pd.DataFrame, int, int]:
     # "days to cover" and the signal is a list of dead names.
     placeholders = int((d["days_to_cover"] >= 999).sum())
     d.loc[d["days_to_cover"] >= 999, "days_to_cover"] = np.nan
-    # keep the latest report inside each month
-    d = d.sort_values("settlement").groupby(["ticker", "stamp"], as_index=False).last()
+    # Keep the latest report inside each month. groupby.last() skips NaN, so
+    # it would bring back an older report when the latest one held the 999
+    # placeholder. Drop duplicates after sorting the whole row instead.
+    d = d.sort_values(["ticker", "stamp", "settlement"]).drop_duplicates(
+        ["ticker", "stamp"], keep="last")
     return d, raw_rows, placeholders
 
 
@@ -84,7 +89,10 @@ def main() -> None:
                 vals = fwd[k].loc[stamp][picks].dropna()
                 if vals.empty:
                     continue
-                excess.append(float((vals - bench[k].loc[stamp]).mean()))
+                diff = (vals - bench[k].loc[stamp]).dropna()
+                if diff.empty:
+                    continue
+                excess.append(float(diff.mean()))
                 months.append(stamp)
             if len(excess) < 12:
                 row[f"{k}m"] = np.nan
@@ -92,12 +100,12 @@ def main() -> None:
                 continue
             arr = np.array(excess)
             row[f"{k}m"] = arr.mean() * 100
-            row[f"{k}m_t"] = arr.mean() / (arr.std(ddof=1) / np.sqrt(len(arr)))
+            row[f"{k}m_t"] = it.tstat(arr)
             if k == 12:
                 first = [e for m, e in zip(months, excess) if m.year <= SPLIT]
                 second = [e for m, e in zip(months, excess) if m.year > SPLIT]
-                row["first_half"] = np.mean(first) * 100 if first else np.nan
-                row["second_half"] = np.mean(second) * 100 if second else np.nan
+                row["first_half"] = float(np.mean(first)) * 100 if first else np.nan
+                row["second_half"] = float(np.mean(second)) * 100 if second else np.nan
                 row["months"] = len(excess)
         rows.append(row)
 
@@ -130,12 +138,48 @@ def main() -> None:
     print("\n".join(lines[6:]))
 
 
+def _self_check() -> bool:
+    # Stamp is the first month end after settlement + 8 business days; the
+    # 999 placeholder is removed before any ranking.
+    raw = pd.DataFrame({
+        "ticker": ["AAA", "AAA", "BBB", "BBB"],
+        "settlement": ["2020-01-02", "2020-01-15", "2020-02-14", "2020-02-28"],
+        "days_to_cover": [2.0, 999.0, 4.0, 999.0],
+        "change_pct": [5.0, 1.0, -20.0, 0.0],
+    })
+    tmp = Path(tempfile.gettempdir()) / f"short_check_{os.getpid()}.csv"
+    global SI
+    old_si = SI
+    try:
+        raw.to_csv(tmp, index=False)
+        SI = tmp
+        out, raw_n, placeholder_n = month_end_reports()
+        assert raw_n == 4 and placeholder_n == 2
+        assert (out["days_to_cover"].fillna(0) < 999).all()
+        # The two January AAA reports share the January stamp; the later one
+        # has the placeholder, so that month must be missing, not backfilled.
+        assert len(out) == 3
+        aaa = out[out["ticker"] == "AAA"].iloc[0]
+        assert np.isnan(aaa["days_to_cover"])
+        # A settlement in late January in the next case becomes the next
+        # month-end stamp after the wait, so it cannot trade unpublished data.
+        late = out[out["ticker"] == "BBB"].sort_values("settlement").iloc[0]
+        assert late["stamp"] > pd.Timestamp("2020-02-14")
+        assert not np.isfinite(it.tstat([0.1, 0.1, 0.1]))
+    finally:
+        SI = old_si
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+    print("short_interest_test: all hand-worked cases pass")
+    return True
+
+
 if __name__ == "__main__":
     import sys
 
-    # This tool has no self-test. Say so instead of quietly running the whole
-    # job and rewriting its report when a reader types --check.
     if "--check" in sys.argv:
-        print("no self-test in this tool: nothing ran and no report was written")
+        _self_check()
         raise SystemExit(0)
     main()

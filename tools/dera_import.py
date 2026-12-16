@@ -105,10 +105,33 @@ def annual_values(quarter: str, cik: int, fy: int | None = None) -> dict:
             return float(best["v"]), tag
         return None, ""
 
+    def pick_shares() -> tuple[float | None, str]:
+        """A cover share count is dated near the cover, not at the period end.
+
+        It therefore cannot use the exact-period rule in `pick`; take the first
+        listed tag with a numeric share row and keep that filing's latest date.
+        """
+        part = num[num["tag"].isin(SHARES) & (num["qtrs"] == "0")
+                   & (num["uom"] == "shares") & (num["coreg"].fillna("") == "")]
+        if part.empty:
+            return None, ""
+        for tag in SHARES:
+            hit = part[part["tag"] == tag].copy()
+            if hit.empty:
+                continue
+            hit["v"] = pd.to_numeric(hit["value"], errors="coerce")
+            hit = hit[hit["v"].notna()]
+            if hit.empty:
+                continue
+            hit = hit.sort_values(["ddate", "v"])
+            best = hit.iloc[-1]
+            return float(best["v"]), tag
+        return None, ""
+
     assets, a_tag = pick(ASSETS, "0", "USD")
     rev, r_tag = pick(REV, "4", "USD")
     ni, n_tag = pick(NI, "4", "USD")
-    shares, s_tag = pick(SHARES, "0", "shares")
+    shares, s_tag = pick_shares()
     return {
         "cik": cik, "quarter": quarter, "found": True,
         "name": row.get("name", ""), "form": row.get("form", ""),

@@ -121,9 +121,9 @@ def main() -> None:
             lines += [f"- {k or '(empty)'}: {v:,}" for k, v in counts.items()]
             lines.append("")
     if "shares_basis" in new and set(new["shares_basis"].dropna()) == {"as_filed"}:
-        lines += ["The share count is as filed and the price is split-adjusted, exactly as in "
-                  "the saved panel. The old panel carries the same mismatch, so the comparison "
-                  "is fair; a later step needs split factors to remove it.", ""]
+        lines += ["Every share count is as filed while the price is split-adjusted. That is a "
+                  "mismatch: market-value ratios will be wrong wherever a split happened. "
+                  "Apply split factors before using this panel.", ""]
 
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text("\n".join(lines) + "\n")

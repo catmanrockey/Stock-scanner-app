@@ -1,6 +1,6 @@
 # What data we have
 
-Written 2026-12-16 03:01 UTC by `tools/source_coverage.py`.
+Written 2026-12-16 05:44 UTC by `tools/source_coverage.py`.
 
 The scan reads only saved files. A field with no saved data stays blank; nothing is filled in. This page shows what is saved, so a gap is visible before it reaches a screen.
 
@@ -26,13 +26,15 @@ The scan reads only saved files. A field with no saved data stays blank; nothing
 | prox | 6,824 of 6,824 | 100.0 |
 | roa | 6,824 of 6,824 | 100.0 |
 | asset_growth | 6,823 of 6,824 | 100.0 |
-| shares_chg | 6,823 of 6,824 | 100.0 |
-| rev1m | 6,823 of 6,824 | 100.0 |
 | shares_as_filed | 6,824 of 6,824 | 100.0 |
-| vol | 6,818 of 6,824 | 99.9 |
-| cfo_a | 6,815 of 6,824 | 99.9 |
+| facts_source | 6,824 of 6,824 | 100.0 |
+| shares_basis | 6,824 of 6,824 | 100.0 |
+| rev1m | 6,823 of 6,824 | 100.0 |
+| shares_chg | 6,823 of 6,824 | 100.0 |
 | max_ret | 6,818 of 6,824 | 99.9 |
 | accruals | 6,815 of 6,824 | 99.9 |
+| vol | 6,818 of 6,824 | 99.9 |
+| cfo_a | 6,815 of 6,824 | 99.9 |
 | fscore | 6,793 of 6,824 | 99.5 |
 | mom12_1 | 6,733 of 6,824 | 98.7 |
 | mom | 6,733 of 6,824 | 98.7 |
@@ -47,8 +49,6 @@ The scan reads only saved files. A field with no saved data stays blank; nothing
 | gpa | 4,299 of 6,824 | 63.0 |
 | gp_margin | 4,269 of 6,824 | 62.6 |
 | peg | 3,620 of 6,824 | 53.0 |
-| facts_source | 0 of 6,824 | 0.0 |
-| shares_basis | 0 of 6,824 | 0.0 |
 
 A signal under 50% leaves few names scored. The backtest page shows the fill rate for the signals a user picks, so a thin signal is not hidden.
 

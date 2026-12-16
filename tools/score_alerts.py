@@ -25,6 +25,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from quality_status import apply_quality_status, buy_alert_mask, enrich_from_archive
+
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "cache"
 SCANS = CACHE / "scan_log.csv"
@@ -116,8 +118,11 @@ def load_alerts() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     scans = (scans.sort_values("Version")
              .drop_duplicates(["Date", "Ticker"], keep="last")
              .reset_index(drop=True))
-    buys = scans[scans["Status"].astype(str).str.startswith("IN BUY ZONE")
-                 & (scans["Bucket"].astype(str) == "Core Quality")].copy()
+    # Apply the same buy guard as the app, with risk evidence from the complete
+    # saved scan for each day. Old raw IN BUY ZONE rows that fail quality,
+    # price, safe-buy or risk discipline are not buy alerts.
+    scans = apply_quality_status(enrich_from_archive(scans))
+    buys = scans[buy_alert_mask(scans)].copy()
     if SELLS.exists():
         sells = pd.read_csv(SELLS, dtype={"Date": str})
         sells["Date"] = pd.to_datetime(sells["Date"], errors="coerce")
@@ -250,7 +255,9 @@ def main() -> None:
              f"Sources: {len(scans)} scored rows on {len(days)} day(s) "
              f"({oldest} to {days[-1] if days else '-'}), "
              f"{len(buys)} buy alerts, {len(sells)} sell alerts.", "",
-             "A buy alert is `IN BUY ZONE` in `Core Quality`. "
+             "A buy alert is `IN BUY ZONE` in `Core Quality` after the shared quality, "
+             "risk and price guard with archived scan evidence. Older raw `IN BUY ZONE` rows that fail the current guard "
+             "are excluded. "
              "The spread is the alert's return minus the equal-weight average of "
              "every name scored that day, so a rising market does not flatter it. "
              "A sell alert is good when the spread is negative.", ""]
@@ -260,8 +267,7 @@ def main() -> None:
                   "No horizon has finished yet. A 3-month result needs a scan that is "
                   "at least 3 months old, and the log starts on "
                   f"{oldest}. The scorecard fills in as scans run: a scan adds a row per "
-                  "name (the scheduled runs are off until the data limits allow them), and "
-                  "this script needs no network.", ""]
+                  "name, and this script needs no network.", ""]
     else:
         lines += ["## Buy alerts", "",
                   "| Horizon | Signals | Average spread | Median | Best | Worst | Above the scan |",

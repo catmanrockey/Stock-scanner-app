@@ -9,6 +9,7 @@ will be near zero.
 Source: Kenneth R. French Data Library, free, no key.
 """
 import io
+import os
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -30,6 +31,7 @@ def fetch(name: str) -> pd.DataFrame:
     zf = zipfile.ZipFile(io.BytesIO(raw))
     text = zf.read(zf.namelist()[0]).decode("latin-1")
     rows = []
+    header = None
     started = False
     for line in text.splitlines():
         parts = [p.strip() for p in line.split(",")]
@@ -40,10 +42,15 @@ def fetch(name: str) -> pd.DataFrame:
                 continue
         if len(parts[0]) != 6 or not parts[0].isdigit():
             break
-        rows.append([parts[0]] + [float(p) for p in parts[1:] if p not in ("", "-99.99")])
-    header = ["yyyymm"] + [f"{name}_{i}" for i in range(len(rows[0]) - 1)]
+        values = [float("nan") if p in ("", "-99.99") else float(p) for p in parts[1:]]
+        if header is None:
+            header = ["yyyymm"] + [f"{name}_{i}" for i in range(len(values))]
+        if len(values) != len(header) - 1:
+            continue  # malformed row, never shift a column left into another factor
+        rows.append([int(parts[0])] + values)
+    if not rows:
+        raise RuntimeError(f"{name}: no monthly factor rows were parsed")
     d = pd.DataFrame(rows, columns=header)
-    d["yyyymm"] = d["yyyymm"].astype(int)
     return d
 
 
@@ -65,7 +72,9 @@ def main() -> None:
     if len(out) < 1100:
         print(f"refusing to save: only {len(out)} months (expected 1100+)")
         return
-    out.to_csv(OUT, index=False)
+    tmp = OUT.with_name(OUT.name + ".part")
+    out.to_csv(tmp, index=False)
+    os.replace(tmp, OUT)
     print(f"saved {len(out)} months, {out.yyyymm.min()} to {out.yyyymm.max()} -> {OUT}")
     print(out.tail(3).to_string(index=False))
 

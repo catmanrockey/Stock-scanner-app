@@ -4,10 +4,11 @@ name: Refresh research
 # aged, and the app kept quoting them. This job rebuilds the whole chain once a
 # week, then the figure file, so the record and the panels stay on the same page.
 on:
-  # ON 2026-12-15 again: one rebuild a week. It reads the saved files and the
-  # SEC XBRL frames endpoint (no key, same 10 requests/second fair-access rule),
-  # so it spends no paid quota. Saturday 04:00 UTC is before the Saturday price
-  # refresh at 06:20 and the monthly whole-market scan. See reports/update_plan.md.
+  # ON 2026-12-16: one rebuild a week. The S&P 500 panel is rebuilt from the
+  # local HF facts layer with no SEC frames, so it matches the panel the frozen
+  # record is measured on; the mid-cap builder keeps its existing saved/SEC
+  # path. No paid quota is spent. Saturday 04:00 UTC is before the Saturday
+  # price refresh at 06:20 and the monthly whole-market scan. See reports/update_plan.md.
   schedule:
     - cron: "0 4 * * 6"        # Saturdays, 04:00 UTC
   workflow_dispatch:
@@ -39,8 +40,10 @@ jobs:
         env:
           SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
         run: |
-          python tools/build_panel.py
+          python tools/build_panel.py --facts hf
+          python tools/build_panel.py --reasons
           python tools/build_panel_mid.py
+          python tools/membership_bias.py
           python tools/survivorship.py
           python tools/factor_lab.py --force
           python tools/factor_lab.py --force --panel data/panel_mid.csv --tag mid
@@ -52,7 +55,10 @@ jobs:
           python tools/preset_methods.py
           python tools/pit_check.py
           python tools/record_report.py
+          python tools/sensitivity.py
+          python tools/cross_universe.py
           python tools/build_figures.py
+          python tools/source_coverage.py
           python tools/data_check.py
 
       # A rebuild that leaves a FAIL line must not be committed, and the job

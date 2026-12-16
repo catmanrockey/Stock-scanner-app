@@ -90,15 +90,25 @@ def main() -> None:
     args = ap.parse_args()
 
     if args.check:
-        bad = 0
-        for panel in (ROOT / "data" / "panel.csv", ROOT / "data" / "panel_mid.csv"):
-            names = set(pd.read_csv(panel)["ticker"].str.upper())
-            bad += sum(1 for n, m in MEMBERSHIPS
-                       if any(str(c).strip() in ("", "nan") and t in names
-                              for t, c in zip(pd.read_csv(m, dtype=str).fillna("")["ticker"],
-                                              pd.read_csv(m, dtype=str).fillna("")["cik"])))
-        print(f"panel names with no CIK: {bad}")
-        raise SystemExit(0 if bad == 0 else 1)
+        # Check each panel against its own membership list. The same ticker can
+        # have a CIK in one index and be a blank row in another (JCP/RRD).
+        pairs = [
+            (ROOT / "data" / "panel.csv", ROOT / "sp500_membership.csv"),
+            (ROOT / "data" / "panel_mid.csv", ROOT / "data" / "sp400_membership.csv"),
+        ]
+        bad: set[str] = set()
+        for panel, membership in pairs:
+            if not (panel.exists() and membership.exists()):
+                continue
+            names = set(pd.read_csv(panel, usecols=["ticker"])["ticker"]
+                        .astype(str).str.upper())
+            m = pd.read_csv(membership, dtype=str).fillna("")
+            for t, c in zip(m["ticker"].str.upper(), m["cik"]):
+                if t in names and str(c).strip() in ("", "nan", "None"):
+                    bad.add(f"{panel.stem}:{t}")
+        print(f"panel names with no CIK: {len(bad)}"
+              + (f" ({', '.join(sorted(bad)[:10])})" if bad else ""))
+        raise SystemExit(0 if not bad else 1)
 
     lookup = read_lookup()
     print(f"SEC name list: {sum(len(v) for v in lookup.values()):,} rows, "

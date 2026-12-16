@@ -2,7 +2,7 @@
 
 Panel: 6,824 rows over 664 names, 2010-2025.
 Signals: book/market, earnings yield, gross profit/assets, Piotroski, accruals, Ohlson O (equal weight).
-Best fifth held one year, equal weight, no costs, no cash.
+The whole-index and sector-percentile runs hold the best fifth for one year, equal weight, no costs, no cash. The union-of-winners run holds the best fifth of each sector with at least five scored names, so its basket can be a different size.
 Sectors from data/sectors.csv: 6,078 of 6,824 rows have one (3,093 of 3,570 scored rows). 120 names have none.
 A sector enters only with at least 5 scored names.
 
@@ -39,6 +39,8 @@ Whole index: +0.52 points, 8 of 16 years. Union of sector winners: +0.54 points,
 
 ## Note
 
-A sector run holds fewer names when a sector is thin, so it is a little more
-concentrated than the whole-index run. Compare the spread, not the raw return.
+The union-of-winners run can hold a different number of names than the
+whole-index run when sectors are thin, so it can be more concentrated or more
+spread out. The sector percentile run keeps the whole-index basket size.
+Compare the spread, not the raw return.
 

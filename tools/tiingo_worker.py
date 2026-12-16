@@ -227,7 +227,27 @@ def save_batch(key: str) -> int:
             saved += 1
             time.sleep(2)
             continue
-        rows = pd.DataFrame(r.json())
+        try:
+            payload = r.json()
+        except ValueError:
+            # An HTML error page or a cut reply is not a price series. Do not
+            # mark the ticker bad; try again on a later pass.
+            log(f"{ticker}: reply is not JSON; skipped for now")
+            time.sleep(2)
+            continue
+        if not isinstance(payload, list):
+            detail = str(payload)
+            low = detail.lower()
+            if "monthly" in low or "symbol look up" in low:
+                log("monthly symbol limit reached; stopping")
+                return -2
+            if "hour" in low:
+                log("hour used up")
+                return -1
+            log(f"{ticker}: API error {detail[:160]}; skipped for now")
+            time.sleep(2)
+            continue
+        rows = pd.DataFrame(payload)
         if rows.empty or not set(COLUMNS) <= set(rows.columns):
             _mark_bad(ticker, "no rows")
             saved += 1

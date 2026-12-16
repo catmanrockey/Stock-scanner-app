@@ -10,6 +10,7 @@ and the same 1 request a second pace.
 The second number is the most names to try. A name that Yahoo does not know is
 counted and skipped, never written as an empty file.
 """
+import os
 import sys
 import time
 from pathlib import Path
@@ -43,7 +44,9 @@ def main() -> int:
             continue
         out = df.copy()
         out["date"] = out["date"].dt.strftime("%Y-%m-%d")
-        out.to_csv(CACHE / f"daily_{t}.csv", index=False)
+        tmp = CACHE / f"daily_{t}.csv.part"
+        out.to_csv(tmp, index=False)
+        os.replace(tmp, CACHE / f"daily_{t}.csv")
         saved += 1
         print(f"{t:6s} saved {len(df)} days", flush=True)
         time.sleep(1.0)  # one request a second keeps Yahoo from blocking us

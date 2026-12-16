@@ -19,8 +19,8 @@ created or used.
    Free data gives bars, not bid/ask history. IEX Cloud closed in August 2024.
    Cboe and NYSE quote/order-book history is paid.
 4. **The 30-day forward clock cannot be shortened.** A true 30-day forward test
-   needs 30 calendar days of new alerts. The repo has only 3 scan days and 69 buy
-   alerts so far. A local replay can test the code now, but it is a replay, not
+   needs 30 calendar days of new alerts. The repo has only 3 scan days and 7
+   guarded buy alerts so far (143 raw rows fail the current quality, risk and safe-buy guard). A local replay can test the code now, but it is a replay, not
    30-day forward evidence.
 
 ## What each source offers
@@ -58,17 +58,17 @@ Sources checked:
 
 - **Alpaca paper API, unauthenticated:** `GET https://paper-api.alpaca.markets/v2/clock` returned HTTP 401. Same for `data.alpaca.markets/v2/stocks/AAPL/bars/latest?feed=iex` (HTTP 401). A paper-only account and paper key are needed; I did not create one.
 - **Yahoo chart API, no key:** `AAPL range=5d interval=1h` returned HTTP 200 JSON.
-- **Yahoo via yfinance:** `HIG` and `MSFT` daily and 15m bars fetched for the 2026-12-12 alert. HIG 15m bars on 2026-12-14: 46 rows, first bar 09:30 open 126.55. MSFT 15m first bar 09:30 open 440.18, while the yfinance daily bar open was 441.00. **Daily and intraday opens can differ slightly. Pick one source and record it.**
-- **Local bar cache:** `cache/ohlcv_AAPL.csv`, `XOM`, `CVX` have 501 daily rows (2024-12-16 to 2026-12-15). Their 15m files have 1,536 rows (2026-09-22 to 2026-12-15, 60 days). The buy alert list has 63 unique tickers over 3 scan days, so the cache covers only a few names; the local job must fetch bars for alert names as they arrive.
-- **Saved alert record:** `cache/scan_log.csv` has 1,125 rows over 3 dates (2026-12-12, 2026-12-13, 2026-12-15). It holds **69 Core Quality buy alerts** across 63 tickers (58 on 2026-12-12, 3 on 2026-12-13, 8 on 2026-12-15) and 3 sell alerts. There is no time column in `scan_log.csv`.
+- **Yahoo via yfinance:** `HIG` and `MSFT` daily and 15m bars fetched for a raw 2026-12-12 row used as a fill-model example (the current guard gives 0 buy alerts on 2026-12-12). HIG 15m bars on 2026-12-14: 46 rows, first bar 09:30 open 126.55. MSFT 15m first bar 09:30 open 440.18, while the yfinance daily bar open was 441.00. **Daily and intraday opens can differ slightly. Pick one source and record it.**
+- **Local bar cache:** `cache/ohlcv_AAPL.csv`, `XOM`, `CVX` have 501 daily rows (2024-12-16 to 2026-12-15). Their 15m files have 1,536 rows (2026-09-22 to 2026-12-15, 60 days). The guarded buy alert list has 7 unique tickers over 2 scan days (2026-12-13 and 2026-12-15), so the cache covers only a few names; the local job must fetch bars for alert names as they arrive.
+- **Saved alert record:** `cache/scan_log.csv` has 1,124 rows over 3 dates (2026-12-12, 2026-12-13, 2026-12-15). After the shared quality, risk and safe-buy guard with evidence from the complete saved scans, it holds **7 Core Quality buy alerts** across 7 tickers (0 on 2026-12-12, 2 on 2026-12-13, 5 on 2026-12-15) and 3 sell alerts. The raw count of 150 includes 143 rows that fail the current guard. A row with no archived scan row and no saved action/reason evidence is left out (BR on 2026-12-13 is one). There is no time column in `scan_log.csv`.
 - **Local next-open test with existing `system_metrics.next_open_fill`:**
 
-| Alert | Alert price | Next session | Next daily open | Simulated buy fill (+0.05%) |
+| Raw row example (not a guarded alert) | Alert price | Next session | Next daily open | Simulated buy fill (+0.05%) |
 |---|---:|---|---:|---:|
 | HIG 2026-12-12 | 126.02 | 2026-12-14 | 126.55 | 126.6133 |
 | MSFT 2026-12-12 | 439.91 | 2026-12-14 | 441.00 | 441.2205 |
 
-  The HIG alert price 126.02 matches the 2026-12-11 close. The next open is Monday 2026-12-14 09:30 ET, about 65.5 hours later. This is a simulated fill, not a broker fill.
+  These are raw 2026-12-12 rows, not current guarded buy alerts (the guard gives 0 buys on that date). The HIG price 126.02 matches the 2026-12-11 close. The next open is Monday 2026-12-14 09:30 ET, about 65.5 hours later. This is a simulated fill, not a broker fill.
 - **Tiingo IEX, existing key:** `GET https://api.tiingo.com/iex/AAPL/prices?startDate=2026-12-14&resampleFreq=15min` returned HTTP 200 with 46 rows. Fields returned: `date`, `open`, `high`, `low`, `close`. No bid/ask fields in the historical bars response. Key was read from the environment and not printed.
 - **Stooq CSV:** `GET https://stooq.com/q/d/l/?s=aapl.us&i=5` returned HTTP 200 HTML challenge page, not CSV. I did not try to solve the CAPTCHA.
 - **Nasdaq public chart endpoint:** timed out after 15 seconds in this test. Existing daily Nasdaq history is still the known working path in `tools/fetch_nasdaq.py`.
@@ -185,7 +185,7 @@ If the owner wants broker-simulator routing timestamps:
 ## Next practical step
 
 Parent agent: add the local paper ledger with `--record`, `--update`, `--report`
-and `--check`, seeded from the existing 69 buy and 3 sell alerts as replay, then
+and `--check`, seeded from the existing 7 guarded buy and 3 sell alerts as replay, then
 start a fresh forward ledger. This needs no account, no key and no new library.
 Separately, ask the owner only if they want an Alpaca Paper Only account and
 paper key for measured broker-simulator timestamps. Until 30 calendar days pass,

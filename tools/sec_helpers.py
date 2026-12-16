@@ -39,7 +39,7 @@ def stored_data_status() -> str:
     parts = []
     try:
         f = pd.read_csv(DATA_DIR / "factors.csv", usecols=["yyyymm"])
-        m = int(f["yyyymm"].iloc[-1])
+        m = int(f["yyyymm"].max())
         parts.append(f"factors to {m // 100}-{m % 100:02d}")
     except FileNotFoundError:
         pass  # a fresh clone has no saved table yet, so the line stays short
@@ -197,8 +197,11 @@ def annual_facts(us_gaap: dict, tags: list, as_of: str = "9999",
 
 def fetch_gaap_facts(cik: str) -> dict:
     """us-gaap facts from companyfacts. Shares disk cache with the scanner."""
+    cik = str(cik or "").strip()
     if not cik:
         return {}
+    if cik.isdigit():
+        cik = cik.zfill(10)
     r = sec_get(
         f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json",
         cache_name=f"facts_{cik}.json",

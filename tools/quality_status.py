@@ -1,0 +1,461 @@
+#!/usr/bin/env python3
+"""Quality, buy-zone and sell-action guards shared by the app and merge tools.
+
+Keeping one copy stops a saved whole-market row from showing an action that the
+app would recompute differently.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from scoring import _num
+
+SCANS_DIR = Path(__file__).resolve().parent.parent / "cache" / "scans"
+
+FINANCIAL_TICKERS = {
+    "PGR", "SEIC", "ALL", "CB", "TRV", "CINF", "ACGL", "HIG", "WRB",
+    "AFL", "MET", "PRU", "BLK", "TROW", "AMP", "RJF", "AJG", "MMC",
+    "JPM", "BAC", "USB", "MTB", "FITB", "MKL", "BRK-B",
+}
+
+
+def _text(value) -> str:
+    """A clean string for a saved cell; missing and NaN read as blank, not "nan"."""
+    if value is None:
+        return ""
+    if isinstance(value, (float, np.floating)) and np.isnan(value):
+        return ""
+    s = str(value).strip()
+    return "" if s.lower() in ("nan", "none", "<na>") else s
+
+
+_ACTION_SEVERITY = {
+    "Hold / Accumulate": 0, "Hold (Watch Valuation)": 1, "Hold (Watch Risk)": 2,
+    "Trim / Overvalued": 3, "Review / Exit Risk": 4,
+}
+
+
+def _action_severity(action: str) -> int:
+    if not action:
+        return 0
+    return _ACTION_SEVERITY.get(action, 2)
+
+
+def _reason_action(reason: str) -> str:
+    """Classify a saved Sell Reason as risk evidence, independent of Action."""
+    low = _text(reason).lower()
+    if not low:
+        return ""
+    if low.startswith("two or more red flags"):
+        return "Review / Exit Risk"
+    if low.startswith("one red flag"):
+        return "Hold (Watch Risk)"
+    if "trim" in low or "overvalued" in low or "trails 10y" in low:
+        return "Trim / Overvalued"
+    if low.startswith("moat intact"):
+        return "Hold (Watch Valuation)"
+    if low.startswith("strong economic spread"):
+        return "Hold / Accumulate"
+    # An unknown saved reason is treated as risk evidence, not as a clean buy.
+    return "Hold (Watch Risk)"
+
+
+_CANONICAL_REASON = {
+    "Hold / Accumulate": "Strong economic spread with valuation cushion at or near institutional accumulation levels.",
+    "Hold (Watch Valuation)": "Moat intact; accumulate only at or below Safe Buy Target.",
+    "Hold (Watch Risk)": "Risk flag on file; hold and watch the risk.",
+    "Trim / Overvalued": "Valuation is stretched; trim excess valuation premium into strength.",
+    "Review / Exit Risk": "Two or more risk flags on file; review the position for exit risk.",
+}
+
+
+def _saved_evidence(action: str, reason: str) -> tuple[str, str]:
+    """One effective saved action and a reason that matches it."""
+    saved_act = _text(action)
+    saved_why = _text(reason)
+    reason_act = _reason_action(saved_why)
+    if _action_severity(reason_act) > _action_severity(saved_act):
+        return reason_act, saved_why
+    if saved_act:
+        if saved_act != "Hold / Accumulate" and (
+                not reason_act or _action_severity(reason_act) < _action_severity(saved_act)):
+            return saved_act, _CANONICAL_REASON.get(saved_act, f"Saved action: {saved_act}.")
+        return saved_act, saved_why
+    if reason_act:
+        return reason_act, saved_why
+    return "", ""
+
+
+def is_financial_sector(ticker: str, sector: str, industry: str) -> bool:
+    t = ticker.upper()
+    if t in FINANCIAL_TICKERS:
+        return True
+    txt = f"{sector or ''} {industry or ''}".lower()
+    return any(k in txt for k in [
+        "financial", "insurance", "bank", "asset management", "wealth", "capital market",
+    ])
+
+
+def apply_quality_status(df: pd.DataFrame) -> pd.DataFrame:
+    """Let quality open a buy and let weak quality veto one.
+
+    A buy-zone label needs every guard at once: a live positive price, a known
+    safe-buy or fair-value basis, a price at or below that basis, a quality score
+    of at least 50 (65 to open one from another status), and a passing quality
+    gate. Missing quality never keeps a buy-zone label. The sell action is
+    recomputed from the final status so a downgraded row cannot still say
+    "Hold / Accumulate".
+    """
+    if df is None or df.empty or "Status" not in df.columns:
+        return df
+    out = df.copy()
+    status = out["Status"].fillna("").astype(str)
+    buyish = status.str.lower().str.startswith("in buy zone")
+    if "Quality Score" not in out.columns:
+        # No quality evidence at all: keep the same path as an all-missing
+        # Quality Score column, so an old buy label and its action are cleared.
+        out["Quality Score"] = np.nan
+
+    def _num_col(name: str) -> pd.Series:
+        if name in out.columns:
+            return pd.to_numeric(out[name], errors="coerce")
+        return pd.Series(np.nan, index=out.index, dtype=float)
+
+    q = pd.to_numeric(out["Quality Score"], errors="coerce")
+    price = _num_col("Price")
+    fair = _num_col("Fair Value")
+    safe = _num_col("Safe Buy / Stop")
+    gate = (out["Quality Gate"].fillna("").astype(str).str.strip().str.upper()
+            if "Quality Gate" in out.columns else pd.Series("PASS", index=out.index))
+    gate_ok = gate.eq("PASS")
+    valid_price = price.notna() & np.isfinite(price) & price.gt(0)
+    valid_fair = fair.notna() & np.isfinite(fair) & fair.gt(0)
+    has_safe = bool(safe.notna().any())
+    if has_safe:
+        safe_ok = safe.notna() & np.isfinite(safe) & safe.gt(0)
+        cheap_enough = safe_ok & valid_price & price.le(safe)
+    else:
+        safe_ok = pd.Series(True, index=out.index)
+        cheap_enough = valid_fair & valid_price & price.le(fair)
+    strong = q.ge(65) & gate_ok & valid_price & cheap_enough
+    weak = q.notna() & q.lt(50)
+    no_q = q.isna()
+    # "Wait (N% dip)" means the audit wants a lower price, so it is never reopened.
+    open_slot = status.str.startswith(("Tactical", "Cheap, but", "Near ("))
+    out.loc[open_slot & strong, "Status"] = "IN BUY ZONE"
+
+    status = out["Status"].fillna("").astype(str)
+    buyish = status.str.lower().str.startswith("in buy zone")
+    # Any buy-zone label that fails a guard is downgraded. This catches
+    # "IN BUY ZONE (no 52W data)", "In Buy Zone (no dip)" and old saved rows too.
+    out.loc[buyish & ~valid_price, "Status"] = "Wait (no live price)"
+    bad_safe = buyish & valid_price & has_safe & ~safe_ok
+    out.loc[bad_safe, "Status"] = "Wait (no safe buy)"
+    above = buyish & valid_price & ~bad_safe & ~cheap_enough
+    out.loc[above, "Status"] = "Wait (above safe buy)"
+    still_cheap = buyish & valid_price & safe_ok & cheap_enough
+    out.loc[still_cheap & weak, "Status"] = "Buy Zone (weak quality)"
+    out.loc[still_cheap & no_q, "Status"] = "Buy Zone (quality not scored)"
+    out.loc[still_cheap & q.ge(50) & ~gate_ok, "Status"] = "Wait (quality gate failed)"
+    # A row with no archived scan and no saved action/reason has no risk evidence.
+    # It cannot stay a buy just because its columns look clean; fail closed.
+    if "_risk_missing" in out.columns:
+        miss_ev = out["_risk_missing"].fillna(False).astype(bool)
+        st_now = out["Status"].fillna("").astype(str)
+        buy_now = st_now.str.lower().str.startswith("in buy zone")
+        out.loc[miss_ev & buy_now, "Status"] = "Wait (missing risk evidence)"
+        out = out.drop(columns=["_risk_missing"])
+    # Normalise the surviving prefix so every alert sees the same spelling.
+    status = out["Status"].fillna("").astype(str)
+    still = status.str.lower().str.startswith("in buy zone")
+    if still.any():
+        out.loc[still, "Status"] = [
+            "IN BUY ZONE" + s[len("in buy zone"):] if s.lower().startswith("in buy zone") else s
+            for s in status[still]
+        ]
+    # A name with no quality score cannot be Core Quality. The label says so and
+    # the alert test (Bucket == "Core Quality") can no longer match it.
+    if "Bucket" in out.columns:
+        out.loc[no_q & (out["Bucket"].astype(str) == "Core Quality"), "Bucket"] = \
+            "Core (quality not scored)"
+    # Preserve a saved rank, but never add a rank to a Low Data or non-corporation
+    # row whose fields were cleared. A live scan has no rank yet, so fill it.
+    ranked = (q.rank(pct=True) * 100).round(0)
+    if "Quality Rank %" in out.columns:
+        old_rank = pd.to_numeric(out["Quality Rank %"], errors="coerce")
+        out["Quality Rank %"] = old_rank.where(old_rank.notna(), ranked)
+    else:
+        out["Quality Rank %"] = ranked
+    kind_col = (out["Entity Type"].fillna("").astype(str).str.strip()
+                if "Entity Type" in out.columns else pd.Series("", index=out.index))
+    corp = kind_col.eq("Corporation") | kind_col.eq("")
+    low_mask = (out["Status"].fillna("").astype(str).str.strip().str.lower()
+                .str.startswith("low data"))
+    cleared = low_mask | ~corp
+    out.loc[cleared, "Quality Rank %"] = np.nan
+    # A stale buy-zone label on a fund, partnership or other non-corporation is
+    # never valid, even if the caller skipped the entity mask.
+    non_buyish = (out["Status"].fillna("").astype(str).str.strip().str.lower()
+                  .str.startswith("in buy zone"))
+    out.loc[non_buyish & ~corp, "Status"] = "Not a corporation"
+    # Keep the action in step with the final status, so a downgraded row cannot
+    # still read "Hold / Accumulate". Rows from the whole-market file do not keep
+    # the private _risk dict, so rebuild the small risk input from saved columns.
+    if "Action" in out.columns or "Sell Reason" in out.columns:
+        actions, reasons, final_status = [], [], []
+        for rec in out.to_dict("records"):
+            entity_raw = rec.get("Entity Type")
+            entity = ("" if entity_raw is None or
+                      (isinstance(entity_raw, float) and np.isnan(entity_raw))
+                      else str(entity_raw).strip())
+            cur_status = str(rec.get("Status") or "")
+            # Low Data and non-corporation rows never carry a buy or sell action.
+            if cur_status.strip().lower().startswith("low data") or (entity and entity != "Corporation"):
+                actions.append(np.nan)
+                reasons.append(np.nan)
+                final_status.append(cur_status)
+                continue
+            risk = rec.get("_risk")
+            risk = dict(risk) if isinstance(risk, dict) else {}
+            if not risk.get("acc_flag"):
+                risk["acc_flag"] = rec.get("Accounting", "")
+            if not np.isfinite(_num(risk.get("roic_spread"))):
+                risk["roic_spread"] = _num(rec.get("ROIC Spread %"), 0.0)
+            if not np.isfinite(_num(risk.get("rf_pct"))):
+                risk["rf_pct"] = 0.0
+            if "is_fin" not in risk:
+                risk["is_fin"] = is_financial_sector(
+                    str(rec.get("Ticker") or ""), str(rec.get("Sector") or ""),
+                    str(rec.get("Industry") or ""))
+            act, why = sell_discipline({**rec, "Status": cur_status, "_risk": risk})
+            # A saved action or reason is evidence, not output to erase. Keep any
+            # saved non-Hold/Accumulate action instead of upgrading it, and treat a
+            # saved risk reason with a missing action as evidence too.
+            # Use the stronger of saved Action and saved Sell Reason, and keep a
+            # reason that matches the stronger action. A clean Action never hides
+            # a risk reason, and a clean reason never sits beside a risk action.
+            saved_eff, saved_eff_why = _saved_evidence(rec.get("Action"), rec.get("Sell Reason"))
+            if saved_eff and saved_eff != "Hold / Accumulate":
+                if _action_severity(act) < _action_severity(saved_eff):
+                    act = saved_eff
+                    why = saved_eff_why
+            # A risk watch, exit warning or trim label must not sit beside an
+            # IN BUY ZONE label. Leave only a clear Hold / Accumulate in a buy zone.
+            if cur_status.strip().upper().startswith("IN BUY ZONE") and act != "Hold / Accumulate":
+                if act == "Review / Exit Risk":
+                    cur_status = "Wait (exit risk)"
+                elif act == "Trim / Overvalued":
+                    cur_status = "Wait (overvalued)"
+                elif act == "Hold (Watch Risk)":
+                    cur_status = "Wait (risk watch)"
+                else:
+                    cur_status = "Wait (sell discipline)"
+            actions.append(act)
+            reasons.append(why)
+            final_status.append(cur_status)
+        out["Status"] = final_status
+        if "Action" in out.columns:
+            out["Action"] = actions
+        if "Sell Reason" in out.columns:
+            out["Sell Reason"] = reasons
+    return out
+
+
+def buy_alert_mask(frame: pd.DataFrame) -> pd.Series:
+    """Rows a person should see as a buy alert: guarded IN BUY ZONE Core Quality.
+
+    The row must also carry Action = Hold / Accumulate. A frame without an
+    Action column returns all False (fail closed), so a raw scan frame cannot
+    pass without saved or archived evidence.
+    """
+    if frame is None or len(frame) == 0:
+        return pd.Series(False, index=[])
+    if "Status" not in frame.columns or "Bucket" not in frame.columns:
+        return pd.Series(False, index=frame.index)
+    status = frame["Status"].fillna("").astype(str).str.strip().str.upper()
+    bucket = frame["Bucket"].fillna("").astype(str).str.strip()
+    mask = status.str.startswith("IN BUY ZONE") & bucket.eq("Core Quality")
+    if "Action" not in frame.columns:
+        # A frame with no saved action has not passed an evidence check; fail closed.
+        return pd.Series(False, index=frame.index)
+    action = frame["Action"].fillna("").astype(str).str.strip()
+    mask = mask & action.eq("Hold / Accumulate")
+    return mask
+
+
+def enrich_from_archive(frame: pd.DataFrame,
+                        scans_dir: Path | str | None = None) -> pd.DataFrame:
+    """Fill a log row's risk evidence from the complete saved scan of that day.
+
+    cache/scan_log.csv keeps the scoring columns; the archived scans keep every
+    column, including Action, Sell Reason, Gates, Accounting and the risk
+    inputs. Rows the archive covers take the archive's evidence before the buy
+    guard runs, so a risk-watch or exit-risk name cannot pass as a buy only
+    because the projected log dropped those columns. Rows without archive
+    coverage and without saved Action/Sell Reason are marked _risk_missing so
+    the guard fails closed. A missing archive folder, no matching file, or an
+    unreadable/corrupt archive file raises RuntimeError instead of falling back
+    to log-only rows.
+    """
+    if frame is None or len(frame) == 0 or "Date" not in frame.columns or "Ticker" not in frame.columns:
+        return frame
+    folder = Path(scans_dir) if scans_dir is not None else SCANS_DIR
+    if not folder.is_dir():
+        raise RuntimeError(f"archived scan folder is missing: {folder}")
+    base = frame.copy()
+    base["_guard_date"] = base["Date"].fillna("").astype(str).str[:10]
+    base["_guard_ticker"] = (base["Ticker"].fillna("").astype(str).str.strip().str.upper()
+                              .str.replace(".", "-", regex=False))
+    needed = set(base["_guard_date"])
+    files_by_date: dict[str, list[Path]] = {}
+    for path in sorted(folder.glob("*.csv*")):
+        day = path.name[:10]
+        if day in needed:
+            files_by_date.setdefault(day, []).append(path)
+    if not files_by_date:
+        raise RuntimeError(f"no archived scans matched the dates in {folder}")
+    pieces: list[pd.DataFrame] = []
+    for day, paths in sorted(files_by_date.items()):
+        day_frames = []
+        for p in paths:
+            try:
+                d = pd.read_csv(p)
+            except Exception as exc:
+                raise RuntimeError(f"cannot read archived scan {p.name}: {type(exc).__name__}") from exc
+            if "Ticker" not in d.columns:
+                raise RuntimeError(f"archived scan {p.name} has no Ticker column")
+            d["_guard_date"] = day
+            d["_guard_ticker"] = (d["Ticker"].fillna("").astype(str).str.strip().str.upper()
+                                    .str.replace(".", "-", regex=False))
+            if "saved_utc" in d.columns:
+                d["saved_utc"] = d["saved_utc"].astype(str)
+            day_frames.append(d)
+        if not day_frames:
+            continue
+        arch = pd.concat(day_frames, ignore_index=True, sort=False)
+        if "saved_utc" in arch.columns:
+            arch = arch.sort_values("saved_utc", kind="mergesort")
+        arch = arch.drop_duplicates(["_guard_date", "_guard_ticker"], keep="last")
+        pieces.append(arch)
+    if not pieces:
+        raise RuntimeError(f"no readable archived scans matched the dates in {folder}")
+    archive = pd.concat(pieces, ignore_index=True, sort=False)
+    archive["_archive_covered"] = True
+    archive_cols = [c for c in archive.columns if c not in ("_guard_date", "_guard_ticker")]
+    merged = base.merge(archive[["_guard_date", "_guard_ticker"] + archive_cols],
+                        on=["_guard_date", "_guard_ticker"], how="left",
+                        suffixes=("", "__archive"))
+    for col in archive_cols:
+        ac = f"{col}__archive"
+        if ac not in merged.columns:
+            continue
+        if col in base.columns:
+            merged[col] = merged[ac].where(merged[ac].notna(), merged[col])
+        else:
+            merged[col] = merged[ac]
+    # Every row without an archived scan row or saved action/reason is marked so
+    # the guard can fail closed instead of admitting a clean-looking log row.
+    covered = (merged["_archive_covered"].fillna(False).astype(bool)
+               if "_archive_covered" in merged.columns else pd.Series(False, index=merged.index))
+    def _has_text(col: str) -> pd.Series:
+        if col not in merged.columns:
+            return pd.Series(False, index=merged.index)
+        v = merged[col].fillna("").astype(str).str.strip().str.lower()
+        return ~v.isin(["", "nan", "none", "<na>"])
+    merged["_risk_missing"] = (~covered) & (~_has_text("Action")) & (~_has_text("Sell Reason"))
+    merged = merged.drop(columns=[c for c in merged.columns if c.endswith("__archive")]
+                         + ["_guard_date", "_guard_ticker", "_archive_covered"], errors="ignore")
+    return merged
+
+
+def guarded_buy_alerts(frame: pd.DataFrame) -> pd.DataFrame:
+    """The rows a buy alert may use, after applying the shared quality guard."""
+    if frame is None:
+        return pd.DataFrame()
+    if len(frame) == 0:
+        return pd.DataFrame(columns=getattr(frame, "columns", []))
+    if "Date" in frame.columns and "Ticker" in frame.columns:
+        prepared = enrich_from_archive(frame)
+    else:
+        # No archive join is possible without Date/Ticker. Still require saved
+        # action/reason evidence; otherwise mark the row missing and fail closed.
+        prepared = frame.copy()
+        def _has_text(col: str) -> pd.Series:
+            if col not in prepared.columns:
+                return pd.Series(False, index=prepared.index)
+            v = prepared[col].fillna("").astype(str).str.strip().str.lower()
+            return ~v.isin(["", "nan", "none", "<na>"])
+        prepared["_risk_missing"] = (~_has_text("Action")) & (~_has_text("Sell Reason"))
+    out = apply_quality_status(prepared)
+    if out is None or len(out) == 0:
+        return pd.DataFrame(columns=getattr(frame, "columns", []))
+    return out[buy_alert_mask(out)].copy()
+
+
+def sell_discipline(row: dict) -> tuple[str, str]:
+    """Sell / trim / hold rule. One rule for the audit and the re-price pass."""
+    risk = row.get("_risk") if isinstance(row.get("_risk"), dict) else {}
+    price = _num(row.get("Price"), 0.0)
+    fair = _num(row.get("Fair Value"))
+    upside = ((fair - price) / price * 100.0) if (np.isfinite(fair) and price > 0) else np.nan
+    # Gate names come from the row ("Gates": "BENEISH>-1.78, DEBT>60% OF ASSETS").
+    # risk["gates"] is sometimes a bool, so it is only a fallback.
+    gate_list = [g.strip() for g in _text(row.get("Gates", "")).split(",")
+                 if g.strip() and g.strip().upper() != "PASS"]
+    if not gate_list:
+        raw_gates = risk.get("gates")
+        if isinstance(raw_gates, (list, tuple, set)):
+            gate_list = [str(g) for g in raw_gates]
+        elif raw_gates:
+            gate_list = ["risk gate"]
+    # The Beneish M-score flags about 17 in 100 honest companies on its own, so
+    # on its own it is a warning, not an exit. A second gate or a red flag still is.
+    hard_gates = [g for g in gate_list if not g.upper().startswith("BENEISH")]
+    gates = bool(hard_gates)
+    debt_danger = bool(risk.get("debt_danger"))
+    acc_flag = _text(risk.get("acc_flag", ""))
+    roic_spread = _num(risk.get("roic_spread"), 0.0)
+    rf_pct = _num(risk.get("rf_pct"), 0.0)
+    is_fin = bool(risk.get("is_fin"))
+    fcf_ev_yield = _num(row.get("FCF/EV %"), 0.0)
+    ev_ebit = _num(row.get("EV / EBIT"))
+    status = str(row.get("Status", ""))
+    flags = []
+    if hard_gates:
+        # One flag a gate, so two independent gates read as two red flags and not
+        # as one combined warning that the exit rule cannot count.
+        for g in hard_gates:
+            flags.append(f"risk gate: {g}")
+    elif gate_list:
+        flags.append("Beneish M-score")
+    if roic_spread < 0:
+        flags.append(f"negative ROIC spread ({roic_spread:.1f}%)")
+    if acc_flag == "Red Flag":
+        flags.append("accruals red flag")
+    if debt_danger:
+        flags.append("leverage strain")
+    # One flag is common and is often a single-year artefact, so it is watched.
+    # Two independent flags is the exit signal.
+    if len(flags) >= 2:
+        return ("Review / Exit Risk", "Two or more red flags: " + "; ".join(flags) + ".")
+    if flags:
+        return ("Hold (Watch Risk)", "One red flag only: " + flags[0] + ".")
+    fcf_trails = (not is_fin and fcf_ev_yield > 0 and fcf_ev_yield < rf_pct - 1.5
+                  and np.isfinite(ev_ebit) and ev_ebit > 26.0)
+    rich = np.isfinite(upside) and upside <= -20.0
+    if rich or fcf_trails:
+        if rich and fcf_trails:
+            return ("Trim / Overvalued",
+                    "Price sits >20% above fair value and FCF/EV yield trails 10Y Treasury yields — trim euphoria.")
+        if fcf_trails:
+            return ("Trim / Overvalued",
+                    "FCF/EV yield trails 10Y Treasury yields on a stretched EV/EBIT — watch bond competition.")
+        return ("Trim / Overvalued",
+                "Price sits >20% above fair value — trim excess valuation premium into strength.")
+    if status.strip().upper().startswith("IN BUY ZONE"):
+        return ("Hold / Accumulate",
+                "Strong economic spread with valuation cushion at or near institutional accumulation levels.")
+    return "Hold (Watch Valuation)", "Moat intact; accumulate only at or below Safe Buy Target."

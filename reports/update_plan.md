@@ -1,6 +1,6 @@
 # Update plan: every source, its limit, and when it runs
 
-Written 2026-12-15 by the schedule worker. This page says what updates, how
+Written 2026-12-15 by the schedule worker; refresh-research source note updated 2026-12-16. This page says what updates, how
 often, and how close each job comes to the free limit of its source.
 `reports/jobs_off.md` says which jobs are on and which are off.
 
@@ -29,7 +29,7 @@ often, and how close each job comes to the free limit of its source.
 | Mon, Wed, Fri 08:00 | Update Twelve Data prices (`update-twelvedata.yml`) | 3 days a week | Twelve Data, 150 names a run | 40 min |
 | Mon 14:30, 17:00, 19:30 | Weekly Stock Scanner Alerts (`scheduled_scan.yml`) | Mondays, 3 slices | Yahoo + SEC through the scan path | 55 min each |
 | Wed 22:30 | Update prices (`update-prices.yml`) | Weekly | Yahoo/yfinance, about 1,472 saved daily files | 50 min |
-| Sat 04:00 | Refresh research (`refresh_research.yml`) | Weekly | SEC XBRL frames + saved files | 120 min |
+| Sat 04:00 | Refresh research (`refresh_research.yml`) | Weekly | Local HF facts layer + cached filings (S&P 500: no SEC frames; S&P 400: existing SEC frames path) | 120 min |
 | First Sat 07:00 | Whole Market Deep Scan (`whole_market_scan.yml`) | Monthly | Yahoo + SEC, 6,609 names in 12 slices | 120 min a slice + 20 min merge |
 | First Wed 02:00 | Update Nasdaq prices (`update-nasdaq.yml`) | Monthly | Nasdaq, all saved Nasdaq files | 45 min |
 | Days 1-10, 05:05 | Backfill prices (`backfill-prices.yml`) | Each month, 10 days | Tiingo, one batch of 48 symbols a day | 20 min |

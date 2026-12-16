@@ -87,8 +87,12 @@ def screen() -> pd.DataFrame:
 
 def wanted(d: pd.DataFrame) -> pd.DataFrame:
     """The rows with a gap the companyfacts file could fill."""
-    gap = d[[c for c in ("revenue", "ni", "ocf", "assets", "equity", "shares")
-             if c in d]].isna().any(axis=1)
+    # The saved screen exposes derived fields as well as the raw ones. A
+    # company with revenue and shares but no net income has blank net_margin
+    # and accruals, so test those columns too instead of skipping the company.
+    cols = ("revenue", "ni", "ocf", "assets", "equity", "shares",
+            "net_margin", "roe", "accruals", "liab_equity")
+    gap = d[[c for c in cols if c in d]].isna().any(axis=1)
     out = d[gap & d["cik"].notna() & d["ticker"].notna()].copy()
     out["cik"] = out["cik"].astype(int)
     out["ticker"] = out["ticker"].astype(str).str.upper()
@@ -159,12 +163,18 @@ def annual(unit_rows: list[dict]) -> dict[str, dict]:
 def nearest(unit_rows: list[dict], target: str, days: int) -> dict | None:
     if not target:
         return None
-    want = pd.Timestamp(target)
+    try:
+        want = pd.Timestamp(target)
+    except (TypeError, ValueError):
+        return None
     best, best_gap = None, None
     for row in unit_rows:
-        if not row.get("end"):
+        if not row.get("end") or row.get("form") not in FORMS or "val" not in row:
             continue
-        gap = abs((pd.Timestamp(row["end"]) - want).days)
+        try:
+            gap = abs((pd.Timestamp(row["end"]) - want).days)
+        except (TypeError, ValueError):
+            continue
         if best_gap is None or gap < best_gap:
             best, best_gap = row, gap
     return best if best is not None and best_gap <= days else None

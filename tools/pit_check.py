@@ -239,17 +239,20 @@ def main() -> None:
                   "every spread in the other reports as an estimate with this much measurement "
                   "noise, not as an exact figure.", ""]
     direction = "upward" if up_n > down_n else ("downward" if down_n > up_n else "in equal numbers")
-    lines += [f"Of the {len(moves)} company-years that changed by more than 0.5%, {up_n} were "
-              f"revised upward and {down_n} downward. So the gap between first-filed and "
-              f"latest-filed numbers is not a one-way optimism: it mostly moves {direction}. "
-              "It is noise of a known size, not a known bias. We cannot tell which names it "
-              "moves without a paid point-in-time feed. The share is out of company-years "
-              "that have a later filing of the same tag, not out of all rows.", "",
-              f"A further {switched:,} company-years are left out of the count because the company "
+    if len(moves):
+        lines += [f"Of the {len(moves)} company-years that changed by more than 0.5%, {up_n} were "
+                  f"revised upward and {down_n} downward. So the gap between first-filed and "
+                  f"latest-filed numbers is not a one-way optimism: it mostly moves {direction}. "
+                  "It is noise of a known size, not a known bias. We cannot tell which names it "
+                  "moves without a paid point-in-time feed. The share is out of company-years "
+                  "that have a later filing of the same tag, not out of all rows.", ""]
+    else:
+        lines += ["No company-year changed by more than 0.5% in this sample.", ""]
+    lines += [f"A further {switched:,} company-years are left out of the count because the company "
               "switched the line item it reports (for example from `Revenues` to "
               "`RevenueFromContractWithCustomerExcludingAssessedTax`). That is a change of label, "
-                              "not of the business, so it is not counted as drift. Any change inside the "
-                "tag that came first is not counted either, so the 3.3% is a lower bound.", "",
+              "not of the business, so it is not counted as drift. A year whose first tag has "
+              "only one filing is not counted either, so the share above is a lower bound.", "",
               "Run it again with:", "", "```", "python3 tools/pit_check.py", "```", "",
               "Limits: this checks 40 names, not the whole index. A company that files a "
               "reclassification of an old year (a sale moved between lines) counts as a change "
@@ -259,8 +262,11 @@ def main() -> None:
     print(f"tickers {names}, unreadable {unreadable}, company-years {total}")
     print(f"changed: any {any_change} ({any_change/total:.1%}), "
           f">5% {over5} ({over5/total:.1%}), >20% {over20} ({over20/total:.1%})")
-    print(f"moved rows: up {up_n} ({up_n / len(moves):.1%} of moved), "
-          f"down {down_n} ({down_n / len(moves):.1%} of moved)")
+    if len(moves):
+        print(f"moved rows: up {up_n} ({up_n / len(moves):.1%} of moved), "
+              f"down {down_n} ({down_n / len(moves):.1%} of moved)")
+    else:
+        print("moved rows: none")
 
 
 if __name__ == "__main__":

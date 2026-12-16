@@ -367,9 +367,11 @@ def main() -> None:
     n_trials = len(saved)
     # The grid is not the whole search. The subset pass and the random rounds
     # also count, and the deflation bar is wrong if they are left out.
+    trial_info: dict = {}
     try:
         import method_search as ms_mod
-        n_trials = max(n_trials, ms_mod.trial_count()["total"])
+        trial_info = ms_mod.trial_count()
+        n_trials = max(n_trials, trial_info["total"])
     except Exception:
         pass
     try:
@@ -450,8 +452,9 @@ def main() -> None:
                    f"{e['mean_year']:+.1f} | {r['boot'][0]:+.1f} to {r['boot'][1]:+.1f} | "
                    f"{r['boot'][2] * 100:.0f}% | {r['sharpe']:.2f} | {r['dsr'] * 100:.0f}% |")
 
-    out += ["", "The bootstrap resamples the 16 years, 2,000 times, seed fixed, and "
-                "recompounds each draw, so the interval belongs to the compounded spread.", ""]
+    out += ["", f"The bootstrap resamples the {len(rows_out[0]['e']['x'])} years, {N_BOOT:,} times, "
+                "seed fixed, and recompounds each draw, so the interval belongs to the "
+                "compounded spread.", ""]
 
     out += ["## Where the winner comes from", "",
             f"The saved table holds {len(saved)} rows ({len(labels)} distinct methods). It does "
@@ -473,10 +476,15 @@ def main() -> None:
 
     sd_all = np.sqrt(var_sr) if np.isfinite(var_sr) else float("nan")
     sd_kept = np.sqrt(var_kept) if np.isfinite(var_kept) else float("nan")
-    unread = int(n_trials - len(trials_all)) if n_trials > len(trials_all) else 0
+    grid_total = len(grid_labels) if grid_labels else len(trials_all)
+    unread = max(0, grid_total - len(trials_all))
+    extra_trials = max(0, n_trials - grid_total)
     out += [f"Methods tried in the search: {n_trials:,}. Spread of the Sharpe across the "
             f"{len(trials_all):,} grid methods this script could rebuild"
-            + (f" ({unread:,} have no readable weights or fewer than 5 years)" if unread else "")
+            + (f" ({unread:,} of the {grid_total:,} grid rows have no readable weights or fewer "
+               f"than 5 years)" if unread else "")
+            + (f"; the remaining {extra_trials:,} trials are the subset and random "
+               f"mixes whose labels are not in the grid table" if grid_labels and n_trials > grid_total else "")
             + f": {sd_all:.2f}; across the {len(trials)} "
             f"methods that survived their two halves: {sd_kept:.2f}. The deflation bar uses the "
             f"wider spread, because the search looked at every method: a Sharpe of "
@@ -523,8 +531,9 @@ def main() -> None:
                                 for r in walk_year)
         out.append(f"- Walk-forward: **passes in {len(good)} of {len(walk)} windows** with pooled ranks "
                    f"({detail}). Ranking each year on its own gives {len(good_year)} of "
-                   f"{len(walk_year)} ({detail_year}). One of the two windows fails either way, so "
-                   f"the out-of-sample test is not passed.")
+                   f"{len(walk_year)} ({detail_year})."
+                   + (" One of the two windows fails either way, so the out-of-sample test is not "
+                      "passed." if len(good) < len(walk) else ""))
         out.append(f"- Deflated Sharpe: **{'passes' if checks['deflated'] else 'fails'}**. With "
                    f"{n_trials:,} methods counted, the bar is a Sharpe of {best['sr0']:.2f}. The "
                    f"winner reaches {best['sharpe']:.2f}, so the deflated score is "
@@ -537,10 +546,11 @@ def main() -> None:
                        f"spread {pair['spread']:+.1f} points. Read it as: the signals are worth "
                        f"keeping, but the size of the edge is not established.")
 
-    out += ["", "Caveats: 16 yearly observations, so the range is wide. Costs are not included "
-                "in this file. The panel starts in 2010, so 16 years is the whole record. The "
-                "search table is frozen, but the panel under it has been rebuilt since, which is "
-                "why the winner is recomputed here."]
+    n_years = int(d["year"].nunique())
+    out += ["", f"Caveats: {n_years} yearly observations, so the range is wide. Costs are not "
+                "included in this file. The panel starts in 2010, so the panel years are the "
+                "whole record. The search table is frozen, but the panel under it has been "
+                "rebuilt since, which is why the winner is recomputed here."]
     REPORT.write_text("\n".join(out) + "\n")
 
     for r in rows_out:

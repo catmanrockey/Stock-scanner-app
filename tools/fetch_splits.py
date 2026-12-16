@@ -22,8 +22,9 @@ Limits, stated once here and printed by --check:
     price basis we hold.
   * A span starts at the first filing that used the new basis, not at the
     exchange date. A split window is usually one quarter wide.
-  * 1,075 of the 9,663 spans are `low` confidence, inferred from two or three
-    restated figures. They are kept and labelled, not dropped.
+  * 164 of the 1,187 factor spans in the saved table are `low` confidence,
+    inferred from two or three restated figures. They are kept and labelled,
+    not dropped.
   * A checked span in data/split_overrides.csv replaces the inferred spans for
     that ticker. The CSV holds the reason for each override.
 """

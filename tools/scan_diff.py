@@ -31,6 +31,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from quality_status import apply_quality_status, enrich_from_archive
+
 ROOT = Path(__file__).resolve().parent.parent
 LOG = ROOT / "cache" / "scan_log.csv"
 REPORT = ROOT / "reports" / "scan_changes.md"
@@ -87,13 +89,24 @@ def last_two_days(path: Path | str = LOG) -> tuple[pd.DataFrame, pd.DataFrame]:
     d = collapse(raw)
     if d.empty or "Date" not in d.columns:
         return pd.DataFrame(), pd.DataFrame()
+    # Compare guarded statuses with the same archived risk evidence as the app,
+    # not raw labels that fail the current buy guard.
+    d = apply_quality_status(enrich_from_archive(d))
     days = sorted(d["Date"].dropna().unique())
     if not days:
         return pd.DataFrame(), pd.DataFrame()
     newer = d[d["Date"] == days[-1]].reset_index(drop=True)
     if len(days) < 2:
         return pd.DataFrame(), newer
-    older = d[d["Date"] == days[-2]].reset_index(drop=True)
+    # A short test run is not a full scan. When the day just before the newest
+    # full scan holds fewer than 80% of its names, use the newest earlier full
+    # day instead; otherwise every name in the full scan reads as a "New entry".
+    older_day = days[-2]
+    for candidate in reversed(days[:-1]):
+        if len(d[d["Date"] == candidate]) >= COVERAGE_WARN * len(newer):
+            older_day = candidate
+            break
+    older = d[d["Date"] == older_day].reset_index(drop=True)
     return older, newer
 
 
@@ -204,6 +217,16 @@ def _warnings(older: pd.DataFrame, newer: pd.DataFrame) -> list[str]:
     if n_new < COVERAGE_WARN * n_old:
         notes.append(f"The newer scan covers {n_new:,} names against {n_old:,} before, so "
                      f"some names below are 'dropped' only because that run was smaller.")
+    elif n_old < COVERAGE_WARN * n_new:
+        notes.append(f"The older scan covers only {n_old:,} names against {n_new:,} now, so "
+                     f"most names below are 'new' only because that run was smaller.")
+    if "Ticker" in older.columns and "Ticker" in newer.columns:
+        shared = len(set(older["Ticker"].astype(str)) & set(newer["Ticker"].astype(str)))
+        smaller = min(n_old, n_new)
+        if smaller and shared / smaller < COVERAGE_WARN:
+            notes.append(f"The two scans share only {shared:,} of {smaller:,} names, so many "
+                         "entries and exits come from a different scan list, not from a company "
+                         "change.")
     v_old = sorted(older.get("Version", pd.Series(dtype=str)).dropna().unique())
     v_new = sorted(newer.get("Version", pd.Series(dtype=str)).dropna().unique())
     if v_old and v_new and set(v_old) != set(v_new):
@@ -320,6 +343,8 @@ def _selftest() -> None:
     checks.append(("empty diff returns empty frame with columns",
                    list(compute_scan_diff(old, old).columns) == ["Ticker", "Change", "From", "To", "Delta"]
                    and compute_scan_diff(old, old).empty))
+    checks.append(("older smaller scan warns about new entries",
+                   any("older scan covers only" in n for n in _warnings(old.iloc[:3], old))))
 
     fails = 0
     for name, ok in checks:

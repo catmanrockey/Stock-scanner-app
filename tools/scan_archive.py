@@ -22,6 +22,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from quality_status import apply_quality_status
+
 ROOT = Path(__file__).resolve().parent.parent
 SCANS = ROOT / "cache" / "scans"
 INDEX = SCANS / "index.csv"
@@ -49,6 +51,8 @@ def save_scan(df: pd.DataFrame, slot: str = "manual",
     """Write one scan in full. Returns the new file. Raises on an empty frame."""
     if df is None or len(df) == 0:
         raise ValueError("nothing to save: the scan frame is empty")
+    # Save and count only statuses that pass the current buy guard.
+    df = apply_quality_status(df)
     when = when or datetime.datetime.now(datetime.timezone.utc)
     folder = folder or SCANS
     folder.mkdir(parents=True, exist_ok=True)
@@ -135,11 +139,19 @@ def write_report(folder: Path | None = None) -> Path:
         size = f"{total / 1_048_576:.1f} MB" if total >= 1_048_576 else f"{total / 1024:.0f} KB"
         lines += [f"{len(index)} {noun} saved, {size} in total. "
                   f"Newest: {index['saved_utc'].iloc[-1]}.", "",
-                  "| Saved (UTC) | Run | Names | In buy zone | Median score | File |",
+                  "| Saved (UTC) | Run | Names | In buy zone (current guard) | Median score | File |",
                   "|---|---|---|---|---|---|"]
         for _, r in index.tail(40).iloc[::-1].iterrows():
+            n_buy = r["buy_zone"]
+            try:
+                saved = pd.read_csv((folder or SCANS) / str(r["file"]))
+                guarded = apply_quality_status(saved)
+                n_buy = int(guarded["Status"].astype(str).str.strip().str.upper()
+                            .str.startswith("IN BUY ZONE").sum())
+            except Exception:
+                pass
             lines.append(f"| {r['saved_utc']} | {r['slot']} | {r['names']} | "
-                         f"{r['buy_zone']} | {r['median_score']} | `{r['file']}` |")
+                         f"{n_buy} | {r['median_score']} | `{r['file']}` |")
         lines += ["", "Older rows are in `cache/scans/index.csv`. A scan is never overwritten.",
                   "", "These files are for reference and for backtests. They are not a promise "
                   "that a method works: read `reports/record.md` first."]

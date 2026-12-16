@@ -223,10 +223,12 @@ def recent_events(cik_map: dict, tickers, days_back: int = 30,
     return out
 
 
-def summary(events: pd.DataFrame) -> dict:
+def summary(events: pd.DataFrame | None) -> dict:
     """Counts by kind and by week. No event means zero, not a missing value."""
+    if events is None:
+        return {"by_kind": {}, "by_week": {}}
     counts = dict(events.attrs.get("counts", {}))
-    if events is None or events.empty:
+    if events.empty:
         return {**counts, "by_kind": {}, "by_week": {}}
     kind = events.assign(Kind=events["Form"].str.replace("/A", "", regex=False)
                          .map(lambda f: "8-K" if f.startswith("8-K") else "Form 4"))

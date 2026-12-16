@@ -86,7 +86,9 @@ def _cross_above_40_from_rsi(rsi_values, lookback: int = 10) -> dict:
     for t in range(1, n):
         if math.isfinite(r[t - 1]) and math.isfinite(r[t]) and r[t - 1] <= 40.0 < r[t]:
             start = max(0, t - int(lookback))
-            if any(math.isfinite(r[j]) and r[j] < 40.0 for j in range(start, t - 1)):
+            # Include t-1: a bar that closed below 40 and the next bar above 40
+            # is the simplest dip-then-cross pattern.
+            if any(math.isfinite(r[j]) and r[j] < 40.0 for j in range(start, t)):
                 last_cross = t
     if last_cross is None:
         latest = r[-1] if r else float("nan")
@@ -168,6 +170,12 @@ def self_check() -> bool:
     path = [50.0, 35.0, 38.0, 41.0, 42.0]
     c1 = _cross_above_40_from_rsi(path, lookback=10)
     assert c1["crossed_recent"] and c1["bars_since_cross"] == 1
+    # Immediate dip and cross on the next bar must count.
+    c_imm = _cross_above_40_from_rsi([50.0, 35.0, 41.0], lookback=10)
+    assert c_imm["crossed_recent"] and c_imm["bars_since_cross"] == 0
+    # Touching 40 but never dipping below it is not a dip.
+    c_touch = _cross_above_40_from_rsi([50.0, 40.0, 41.0], lookback=10)
+    assert not c_touch["crossed_recent"]
     c2 = _cross_above_40_from_rsi([50.0, 45.0, 42.0, 41.0], lookback=10)
     assert not c2["crossed_recent"]
     c3 = _cross_above_40_from_rsi([50.0, 35.0, 38.0, 41.0, 42.0, 43.0, 44.0, 45.0,

@@ -162,6 +162,11 @@
       "detail": "With 3,325 methods counted, the bar is a Sharpe of 0.75. The winner reaches 0.35, so the deflated score is 3%, below the 95% bar."
     },
     {
+      "name": "Alpha against market, size, value, profit, investment, momentum",
+      "result": "fail",
+      "detail": "+7.1% a year, t +2.05, two-sided p 0.071 with 9 degrees of freedom. The alpha does not clear the 5% bar, so it is not proof of an edge over a simple factor mix."
+    },
+    {
       "name": "Sector-neutral ranking",
       "result": "partly",
       "detail": "the sector rank scored +0.54 points a year against +0.52 for the whole-index rank (7/16 against 8/16 years beaten), so ranking inside sectors won by 0.02 points. The app ranks across the whole index, which this test does not ask it to change."
@@ -251,7 +256,7 @@
     "rule": "chosen from a list written down before it was tested, and it needs only numbers the app already computes"
   },
   "forward": {
-    "buy_alerts": 69,
+    "buy_alerts": 7,
     "sell_alerts": 3,
     "days": 3,
     "finished_12m": 0,
@@ -266,7 +271,7 @@
   "missing_sources": [],
   "panel_rows": 6824,
   "methods_tried": 3325,
-  "generated": "2026-12-16T03:01:30Z",
+  "generated": "2026-12-16T08:08:14Z",
   "source_files": [
     "factor_lab.csv",
     "factor_lab_mid.csv",

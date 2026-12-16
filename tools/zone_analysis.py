@@ -98,6 +98,8 @@ def volume_profile(df: pd.DataFrame, lookback: int = 60, bins: int = 24,
     d = df.tail(int(lookback)).reset_index(drop=True)
     if len(d) < 2:
         return {"ok": False, "error": "Need at least 2 bars."}
+    if int(bins) < 1:
+        return {"ok": False, "error": "Need at least one bin."}
     tp = ((d["high"].astype(float) + d["low"].astype(float) + d["close"].astype(float)) / 3.0).values
     vol = d["volume"].astype(float).fillna(0.0).values
     if vol.sum() <= 0:
@@ -106,7 +108,9 @@ def volume_profile(df: pd.DataFrame, lookback: int = 60, bins: int = 24,
     if hi <= lo:
         return {"ok": False, "error": "Price range is zero."}
     edges = np.linspace(lo, hi, int(bins) + 1)
-    idx = np.clip(np.digitize(tp, edges) - 1, 1, int(bins)) - 1
+    # digitize returns 1..bins for values inside the range; subtract one once
+    # and clip to 0..bins-1. The extra clip at 1 shifted every value down a bin.
+    idx = np.clip(np.digitize(tp, edges) - 1, 0, int(bins) - 1)
     by_bin = np.zeros(int(bins), dtype=float)
     for i, v in zip(idx, vol):
         by_bin[int(i)] += float(v)
@@ -168,11 +172,12 @@ def find_zones(df: pd.DataFrame, max_zones: int = 20, base_min: int = 2,
                 continue
             base = d.iloc[start:base_end + 1]
             base_low, base_high = float(base["low"].min()), float(base["high"].max())
-            if base_low <= 0 or (base_high - base_low) > tight_atr * atr_b:
+            if (not math.isfinite(base_low) or not math.isfinite(base_high)
+                    or base_low <= 0 or (base_high - base_low) > tight_atr * atr_b):
                 continue
             imp = d.iloc[base_end + 1]
             imp_range = float(imp["high"] - imp["low"])
-            if imp_range <= impulse_atr * atr_b:
+            if not math.isfinite(imp_range) or imp_range <= impulse_atr * atr_b:
                 continue
             prior_highs = [s for s in sw["highs"] if s["index"] + 2 <= start]
             prior_lows = [s for s in sw["lows"] if s["index"] + 2 <= start]
@@ -203,11 +208,11 @@ def find_zones(df: pd.DataFrame, max_zones: int = 20, base_min: int = 2,
                 overlap = (l <= base_high and h >= base_low)
                 if overlap:
                     in_zone_now = True
+                    last_touch_date = str(row["datetime"])[:10]
                     if not in_touch:
                         touches += 1
                         if not first_touch_date:
                             first_touch_date = str(row["datetime"])[:10]
-                        last_touch_date = str(row["datetime"])[:10]
                         in_touch = True
                     if eq is not None:
                         level = float(eq["level"])
@@ -217,6 +222,7 @@ def find_zones(df: pd.DataFrame, max_zones: int = 20, base_min: int = 2,
                             sweep = True
                 else:
                     in_touch = False
+                    in_zone_now = False
                 if touches == 0 and bars_since > expiry_bars:
                     expired, expiration_reason = True, "untested after 25 bars"
                     break
@@ -235,7 +241,7 @@ def find_zones(df: pd.DataFrame, max_zones: int = 20, base_min: int = 2,
                 "created_index": int(base_end), "impulse_index": int(base_end + 1),
                 "atr_at_creation": round(atr_b, 4), "impulse_atr": round(imp_range / atr_b, 2),
                 "touches": int(touches), "fresh": bool(active and touches <= 1),
-                "virgin": bool(active and touches == 0), "in_zone_now": bool(in_zone_now),
+                "virgin": bool(active and touches == 0), "in_zone_now": bool(active and in_zone_now),
                 "first_touch": first_touch_date, "last_touch": last_touch_date,
                 "sweep": bool(sweep),
                 "prior_equal_level": round(float(eq["level"]), 4) if eq else None,
@@ -243,7 +249,7 @@ def find_zones(df: pd.DataFrame, max_zones: int = 20, base_min: int = 2,
                 "expired": bool(expired), "expiration_reason": expiration_reason,
                 "active": bool(active),
             })
-            break  # shortest base first for this impulse
+            break  # longest base first for this impulse
     zones.sort(key=lambda z: z["created_index"])
     return zones[-int(max_zones):]
 
@@ -263,6 +269,8 @@ def plan_for(zone: dict, opposing: dict | None, atr_value: float) -> dict:
         entry_low, entry_high = bottom, bottom + 0.25 * width
         stop = top + 1.0 * a
     entry = (entry_low + entry_high) / 2.0
+    if not math.isfinite(stop) or stop <= 0:
+        return {"ok": False, "error": "Stop price is zero or below."}
     target = float("nan")
     if opposing and opposing.get("type") != zone["type"]:
         target = float(opposing["bottom"]) if demand else float(opposing["top"])
@@ -314,8 +322,9 @@ def cvd_proxy(df_intraday: pd.DataFrame, lookback: int = 20) -> dict:
     d = df_intraday.tail(max(5, int(lookback))).reset_index(drop=True)
     if len(d) < 2:
         return {"ok": False, "error": "Need at least 2 bars."}
-    delta = np.where(d["close"] > d["open"], d["volume"],
-                     np.where(d["close"] < d["open"], -d["volume"], 0.0))
+    vol = pd.to_numeric(d["volume"], errors="coerce").fillna(0.0)
+    delta = np.where(d["close"] > d["open"], vol,
+                     np.where(d["close"] < d["open"], -vol, 0.0))
     change = float(np.sum(delta))
     return {"ok": True, "cvd_proxy": change, "positive": bool(change > 0),
             "bars": int(len(d)), "note": "Bar-direction volume proxy, not bid/ask CVD.", "error": ""}
@@ -452,6 +461,16 @@ def self_check() -> bool:
 
     vp = volume_profile(d.tail(40), lookback=40, bins=12)
     assert vp["ok"] and vp["val"] <= vp["poc"] <= vp["vah"]
+    # Four equal-width bins: typical prices 10, 20, 30 and 40. The 100-volume
+    # bar at 30 must land in bin 3 (center 28.75), not one bin lower.
+    vp_test = volume_profile(pd.DataFrame({
+        "high": [10.5, 20.5, 30.5, 40.5], "low": [9.5, 19.5, 29.5, 39.5],
+        "close": [10.0, 20.0, 30.0, 40.0], "open": [10.0, 20.0, 30.0, 40.0],
+        "volume": [1.0, 1.0, 100.0, 1.0],
+        "datetime": pd.date_range("2025-01-01", periods=4, freq="D"),
+    }), lookback=4, bins=4)
+    assert vp_test["ok"] and abs(vp_test["poc"] - 28.75) < 1e-9
+    assert abs(vp_test["val"] - 25.0) < 1e-9 and abs(vp_test["vah"] - 32.5) < 1e-9
 
     zones = find_zones(d)
     assert zones, "toy demand zone was not found"
@@ -459,6 +478,7 @@ def self_check() -> bool:
     assert abs(z["bottom"] - 99.9) < 1e-9 and abs(z["top"] - 100.8) < 1e-9
     assert z["base_bars"] == 3 and z["touches"] == 1
     assert z["fresh"] and not z["virgin"] and z["active"] and not z["invalidated"]
+    assert not z["in_zone_now"]  # the last toy bar is above the zone
 
     # Sweep: wick under prior equal swing lows (94) and reclaim zone.
     rows = []

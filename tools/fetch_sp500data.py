@@ -16,6 +16,7 @@ Usage:
     python3 tools/fetch_sp500data.py https://github.com/.../prices.parquet
 """
 import io
+import os
 import sys
 from pathlib import Path
 
@@ -57,10 +58,12 @@ def main() -> None:
         t = row["ticker"]
         if have(t):
             continue
-        g = prices[prices["ticker"] == t]
+        g = prices[prices["ticker"] == t].copy()
         if g.empty:
             skipped += 1
             continue
+        g["date"] = pd.to_datetime(g["date"], errors="coerce")
+        g = g.dropna(subset=["date"])
         # Clip to the membership spell: this kills reused symbols and keeps the
         # rows the panel can actually use.
         lo, hi = row["start"] - pd.Timedelta(days=10), row["end"] + pd.Timedelta(days=20)
@@ -79,7 +82,9 @@ def main() -> None:
         if len(out) < MIN_ROWS:
             skipped += 1
             continue
-        out.to_csv(CACHE / f"daily_{t}.csv", index=False)
+        tmp = CACHE / f"daily_{t}.csv.part"
+        out.to_csv(tmp, index=False)
+        os.replace(tmp, CACHE / f"daily_{t}.csv")
         saved += 1
         print(f"{t:6s} saved {len(out)} days, {out.date.iloc[0]} to {out.date.iloc[-1]}", flush=True)
 

@@ -177,10 +177,9 @@ def _preset_short_list() -> dict:
     """The frozen mix on the six-method short list, read from its own report.
 
     Two reports carry two honest summaries of the same method. factor_lab.md
-    gives the compounded all-years spread (+4.0). preset_methods.md gives the
-    mean of the yearly spreads (+4.8) and the correction for six chosen tests.
-    The app quotes both, so this file must hold both, and the app must say which
-    one it means.
+    gives the compounded all-years spread. preset_methods.md gives the mean of
+    the yearly spreads and the correction for six chosen tests. The app quotes
+    both, so this file must hold both, and the app must say which one it means.
     """
     out = {"four_signal_mean": None, "four_signal_mean_years": None,
            "four_signal_p_adj6": None}
@@ -204,7 +203,7 @@ def _preset_short_list() -> dict:
             out["four_signal_mean_years"] = cells[3]
         adj_col = header.get("p after 6 tests", 8)
         try:
-            out["four_signal_p_adj6"] = round(float(cells[adj_col]), 2)
+            out["four_signal_p_adj6"] = round(float(cells[adj_col]), 3)
         except (ValueError, IndexError):
             pass
         return out
@@ -347,9 +346,9 @@ def main() -> None:
     for s in fig["source_files"]:
         lines.append(f"| {s['file']} | {s['mtime'] or 'missing'} |")
     lines += ["", "A stale file is dangerous: the app would quote an old result as today's. "
-              "`tools/data_check.py` fails the check named \"figures\" when this file is older "
-              "than any source above, when a required number is empty, or when a spread here "
-              "does not match the CSV it came from.", ""]
+              "`tools/data_check.py` fails the check named \"figures\" when a source above "
+              "changes after this build (content hash), when a required number is empty, or "
+              "when a spread here does not match the CSV it came from.", ""]
     REPORT.write_text("\n".join(lines))
 
     if fig["missing"]:

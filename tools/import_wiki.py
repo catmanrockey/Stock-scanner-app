@@ -98,7 +98,9 @@ def save(ticker: str, d: pd.DataFrame, overwrite: bool = False) -> bool:
     path = CACHE / f"wiki_{ticker}.csv"
     if path.exists() and not overwrite:
         return False
-    d.to_csv(path, index=False)
+    tmp = path.with_name(path.name + ".part")
+    d.to_csv(tmp, index=False)
+    os.replace(tmp, path)
     return True
 
 

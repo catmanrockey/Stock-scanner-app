@@ -115,10 +115,11 @@ different question: what would I have earned against the S&P 500 index fund?
 | Piotroski + shareholder yield + low PEG | 15.0% | 14.3% | 14.1% | +0.9 pts |
 | Earnings yield + low NOA + FCF/assets | 17.0% | 14.9% | 14.1% | +2.9 pts |
 
-The gap over the index is measured in this sample, but most of it is the equal-weight
-and small-size tilt, not stock picking. Adjust for market, size and value and the
-gap is about -1% (reports/factor_check.md). Part of the gap is also survivorship:
-40 of the 358 delisted members in our list have no daily price file, so their bad years are missing. Read the gap as an upper bound,
+The gap over the index is measured in this sample. It is not the same as
+the factor-adjusted alpha: reports/factor_check.md holds the current alpha
+after market, size, value, profitability, investment and momentum are
+controlled. Part of the gap is also survivorship:
+32 of the 358 delisted members in our list have no daily price file, so their bad years are missing. Read the gap as an upper bound,
 not a promise.
 
 ## Chosen on 2010-17, tested on 2018-25
@@ -126,7 +127,7 @@ not a promise.
 These five scored best in the first half. Their second-half number is the one that counts,
 because the choice was made before it was seen.
 
-| Method | 2010-17 | 2018-25 | Both halves positive |
+| Method | 2010-17 (gross) | 2018-25 (gross) | Both halves positive |
 |---|---|---|---|
 | book/market + earnings yield + one-month reversal | +4.5 | -2.6 | **no** |
 | momentum + one-month reversal + gross margin | +4.5 | -2.7 | **no** |

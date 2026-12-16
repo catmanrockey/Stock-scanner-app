@@ -8,6 +8,7 @@ an open end date. That is enough to widen the scan.
 Usage:
     python3 tools/fetch_sp600.py
 """
+import os
 from pathlib import Path
 
 import pandas as pd
@@ -38,7 +39,9 @@ def main() -> None:
         })
     df = pd.DataFrame(rows).drop_duplicates(subset="ticker")
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    df.to_csv(OUT, index=False)
+    tmp = OUT.with_name(OUT.name + ".part")
+    df.to_csv(tmp, index=False)
+    os.replace(tmp, OUT)
     print(f"wrote {OUT.relative_to(ROOT)}: {len(df)} members, {df.cik.ne('').sum()} with a CIK")
 
 

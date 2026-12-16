@@ -138,7 +138,7 @@ def render_investor_methods(df: pd.DataFrame) -> None:
         k1.metric("Max shares", shares)
         k2.metric("Position ($)", f"${position:,.2f}")
         k3.metric("Share of account", f"{pct:.1f}%")
-        st.caption("Shares = (account x risk %) / (entry - stop). This is the standard "
+        st.caption("Shares = (account × risk %) / (entry × stop %). This is the standard "
                    "1% risk rule: with a 7.5% stop, 1% risk gives a position of about 13% "
                    "of the account.")
         st.caption("Caps from the methods: Cramer caps one stock or sector at 20% of the "

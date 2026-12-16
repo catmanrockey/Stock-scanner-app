@@ -127,7 +127,10 @@ def insider_signal(ticker: str, months: int = 6, ins: pd.DataFrame | None = None
     mine = mine[mine["month"] <= anchor]
     if mine.empty:
         return None
-    end = pd.Period(anchor, freq="M")
+    try:
+        end = pd.Period(anchor, freq="M")
+    except ValueError:
+        return None
     start = end - (max(1, int(months)) - 1)
     win = mine[mine["month"] >= str(start)]
     buys = float(win["buy_dollars"].sum())

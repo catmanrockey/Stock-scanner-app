@@ -2,21 +2,19 @@
 """Build data/panel.csv: one row per company-year, for every S&P 500 member.
 
 The number a screen would see on July 1 of a year, plus the return over the next
-twelve months. Delisted members are included, and a price file that stops early
-marks the loss at its last trade, so failures stay in the sample. A row whose
-price series stops more than 20 days before the 12-month mark is skipped: a
-part-year return is not a 12-month return (see window_covered).
+twelve months. Delisted members are included. A price file that stops early is
+not used as a 12-month return: a row whose price series stops more than 20 days
+before the 12-month mark is skipped (see window_covered).
 
-Known limit: the SEC frames endpoint returns the value of record today, so a
-restated figure can include work filed after the cut. In the cached filings,
-9.1% of company-years were restated by more than 0.5%. A rebuild from
-companyfacts, keeping only facts with filed <= the cut, would remove that; it
-costs one request per company.
+The adopted rebuild path is `--facts hf`: it reads the local HF facts extract and
+cached companyfacts, with no SEC frames. The older frames path remains available
+(`--facts frames`) and `auto` can fall back to it when a row is thin. Frames hold
+the value of record today, so they are not strict point-in-time data.
 
-Fundamentals come from the SEC XBRL "frames" API: one request returns a tag for
-every company in one period, which is far lighter than a companyfacts file per
-name. Responses are cache in a temporary folder (PANEL_FRAME_DIR), because they
-are large and easy to fetch again.
+Fundamentals in the frames path come from the SEC XBRL "frames" API: one request
+returns a tag for every company in one period. Responses are cached in a
+temporary folder (PANEL_FRAME_DIR), because they are large and easy to fetch
+again.
 
 Usage:
     python3 tools/build_panel.py                  # years 2010-2025
@@ -541,7 +539,9 @@ def _facts_years(cik) -> tuple[int, int]:
     -1 means there is no cached companyfacts file, so the filing side cannot be
     tested without a download. A year is usable when the cache holds assets, net
     income and shares outstanding for it, which is what a panel row needs. This
-    only reads the cache: the panel itself is built from the SEC frames.
+    only reads the older `cache/facts_*.json` cache, which is used to explain
+    missing names; the panel itself is built from the HF facts layer and cached
+    companyfacts (with SEC frames only as an optional fallback).
     """
     path = CACHE / f"facts_{int(cik):010d}.json"
     if not path.exists():

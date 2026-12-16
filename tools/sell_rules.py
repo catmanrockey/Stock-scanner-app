@@ -157,6 +157,9 @@ def main() -> None:
             rows.append((y, t, entry.index[0], px))
             counts[y] = counts.get(y, 0) + 1
     print(f"{len(rows)} trades with price data, {len(prices)} names checked", flush=True)
+    if not rows:
+        print("No trades have a saved price; no report was written.")
+        return
 
     out = []
     per_rule = {}
@@ -192,8 +195,9 @@ def main() -> None:
              f"{d['ticker'].nunique()} names. The buy rule is the frozen four-signal mix "
              "(book/market, gross profit/assets, accruals, Ohlson O).",
              f"Trades: {len(rows)}. One trade is one name, bought at the first July close and "
-             f"held for up to a year. The buy rule takes the best fifth of the panel each July: "
-             f"{lo} to {hi} names a year, {per_year:.0f} on average.",
+             f"held for up to a year. The buy rule takes the best fifth of the panel each July; "
+             f"of those picks, {lo} to {hi} have a saved price each year, {per_year:.0f} on "
+             f"average.",
              f"Years {min(counts)}-{max(counts)}, every year the panel has a complete 12-month "
              "return for. 2026 has no complete 12-month return yet, so it is not used.",
              "Rules are checked on the last close of each full month after entry. The entry "
@@ -204,8 +208,9 @@ def main() -> None:
              "A price file that ends early means the company left the index. The trade then "
              "ends at the last price we have, which is how a real loss shows up.", "",
              "A rule that leaves early holds cash for the rest of the year at 0%, so its",
-             "column is not an annual rate: the 3-month row is three months of return, not",
-             "a year of it. Read those rows against hold within the same exposure.",
+             "column is not an annual rate: the 3-month row is the return through the third",
+             "full month after the entry month, not a year of it. Read those rows against",
+             "hold within the same exposure.",
              "",
              "| Exit rule | Return a year (then cash) | Meaning | vs hold | Trades | Worst trade | "
              "Stops | Targets |", "|---|---|---|---|---|---|---|---|"]

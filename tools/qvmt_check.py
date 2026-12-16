@@ -116,15 +116,18 @@ def value_growth(fund: dict | None, five_year_growth_pct=None,
     growth = _num(five_year_growth_pct)
     rows = []
     ey = float("nan")
-    if math.isfinite(mc) and math.isfinite(ebit) and mc > 0:
-        ev = mc + (debt if math.isfinite(debt) else 0.0) - (cash if math.isfinite(cash) else 0.0)
+    # EV needs both debt and cash. Treating a missing one as zero invents a
+    # cheaper enterprise value and a higher earnings yield.
+    if (math.isfinite(mc) and math.isfinite(ebit) and math.isfinite(debt)
+            and math.isfinite(cash) and mc > 0):
+        ev = mc + debt - cash
         if ev > 0:
             ey = ebit / ev * 100.0
             rows.append(_row("Earnings yield = EBIT / EV", f"{ey:.2f}%", "Shown",
                              "Higher is better. No fixed cut in the notes."))
     if not math.isfinite(ey):
         rows.append(_row("Earnings yield = EBIT / EV", "N/A", "Unknown",
-                         "EBIT, market cap or net debt is missing."))
+                         "EBIT, market cap, debt or cash is missing."))
     fcfy = (fcf / mc * 100.0) if (math.isfinite(fcf) and math.isfinite(mc) and mc > 0) else float("nan")
     if math.isfinite(fcfy):
         rows.append(_row("FCF yield = FCF / market cap", f"{fcfy:.2f}%", "Shown",
@@ -197,6 +200,14 @@ def self_check() -> bool:
     assert vg_missing["rows"][2]["Result"] == "Unknown"
     vg_zero = value_growth(vg_fund, five_year_growth_pct=0.0, dividend_yield_pct=0.0)
     assert vg_zero["rows"][2]["Result"] == "Unknown"
+    # Missing debt or cash leaves EV unknown; do not treat it as zero.
+    vg_no_debt = value_growth({**vg_fund, "total_debt": float("nan")},
+                              five_year_growth_pct=10.0, dividend_yield_pct=2.0)
+    assert vg_no_debt["rows"][0]["Result"] == "Unknown"
+    assert not math.isfinite(vg_no_debt["metrics"]["earnings_yield_pct"])
+    vg_no_cash = value_growth({**vg_fund, "total_cash": None},
+                              five_year_growth_pct=10.0, dividend_yield_pct=2.0)
+    assert vg_no_cash["rows"][0]["Result"] == "Unknown"
     print("qvmt_check: all hand-worked cases pass")
     return True
 

@@ -51,19 +51,23 @@ def _dataset() -> pd.DataFrame | None:
 
 def _ours(ticker: str) -> pd.Series | None:
     """Our saved series, split-adjusted, as a daily return indexed by date."""
-    for name in (f"daily_{ticker}.csv", f"tiingo2_{ticker}.csv"):
+    for name in (f"daily_{ticker}.csv", f"tiingo2_{ticker}.csv", f"wiki_{ticker}.csv"):
         path = CACHE / name
         if not path.exists():
             continue
         try:
-            d = pd.read_csv(path, usecols=["date", "adjClose"])
+            d = pd.read_csv(path)
+            col = "adjClose" if "adjClose" in d.columns else ("close" if "close" in d.columns else None)
+            if col is None or "date" not in d.columns:
+                continue
+            s = pd.Series(pd.to_numeric(d[col], errors="coerce").values,
+                          index=pd.to_datetime(d["date"], errors="coerce", utc=True).dt.tz_localize(None).dt.normalize())
+            s = s.dropna().sort_index()
         except (OSError, ValueError):
             continue
-        d["date"] = pd.to_datetime(d["date"], errors="coerce", utc=True).dt.tz_localize(None).dt.normalize()
-        d = d.dropna().sort_values("date")
-        if len(d) < 30:
+        if len(s) < 30:
             continue
-        return d.set_index("date")["adjClose"].astype(float)
+        return s
     return None
 
 
@@ -77,7 +81,9 @@ def fill(data: pd.DataFrame) -> list[str]:
     """Write a daily file for a member that has none. Returns the tickers saved."""
     m = members()
     have = {os.path.basename(p).split("_", 1)[1][:-4]
-            for p in glob.glob(str(CACHE / "daily_*.csv")) + glob.glob(str(CACHE / "tiingo2_*.csv"))}
+            for p in (glob.glob(str(CACHE / "daily_*.csv"))
+                      + glob.glob(str(CACHE / "tiingo2_*.csv"))
+                      + glob.glob(str(CACHE / "wiki_*.csv")))}
     saved = []
     for t in sorted(set(m["t"]) - have):
         part = data[data["ticker"] == t]

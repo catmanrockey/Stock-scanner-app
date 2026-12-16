@@ -101,7 +101,13 @@ def next_open_fill(signal_close: float, next_open: float, side: str = "buy",
     s = str(side or "").lower()
     if s not in ("buy", "sell"):
         return {"ok": False, "error": "Side must be buy or sell."}
-    slip = float(slippage_pct) / 100.0
+    try:
+        slip_pct = float(slippage_pct)
+    except (TypeError, ValueError):
+        return {"ok": False, "error": "Slippage must be a finite number >= 0."}
+    if not math.isfinite(slip_pct) or slip_pct < 0:
+        return {"ok": False, "error": "Slippage must be a finite number >= 0."}
+    slip = slip_pct / 100.0
     fill = op * (1.0 + slip) if s == "buy" else op * (1.0 - slip)
     return {"ok": True, "fill": round(fill, 6), "slippage_pct": float(slippage_pct),
             "open": op, "side": s}
@@ -139,6 +145,9 @@ def self_check() -> bool:
     sell = next_open_fill(100.0, 101.0, "sell", 0.05)
     assert abs(sell["fill"] - 100.9495) < 1e-9
     assert not next_open_fill(0, 10)["ok"]
+    assert not next_open_fill(100, 101, "buy", -0.05)["ok"]
+    assert not next_open_fill(100, 101, "buy", float("nan"))["ok"]
+    assert not next_open_fill(100, 101, "buy", None)["ok"]
     assert passes_min_thresholds(1.6, 2.1, 0.01)
     assert not passes_min_thresholds(1.5, 2.1, 0.01)
     assert not passes_min_thresholds(1.6, 2.0, 0.01)

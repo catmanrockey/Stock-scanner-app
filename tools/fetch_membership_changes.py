@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import os
 import urllib.parse
 from pathlib import Path
 
@@ -167,7 +168,9 @@ def main() -> None:
         events = events.drop_duplicates(["index", "date", "ticker", "action"])
         events = events.sort_values(["index", "date", "ticker"])
         OUT_CSV.parent.mkdir(parents=True, exist_ok=True)
-        events.to_csv(OUT_CSV, index=False)
+        tmp = OUT_CSV.with_name(OUT_CSV.name + ".part")
+        events.to_csv(tmp, index=False)
+        os.replace(tmp, OUT_CSV)
         print(f"wrote {OUT_CSV.relative_to(ROOT)}: {len(events):,} events")
         print(events.groupby(["index", "action"]).size().to_string())
         print(events.groupby("index")["date"].agg(["min", "max"]).to_string())

@@ -16,7 +16,7 @@ Why this one:
 - It keeps the most usable history. The biggest large-cap spread in the grid,
   shareholder yield + free cash flow/assets + gross margin at +3.7 points,
   falls to -2.1 in mid-caps. Piotroski + shareholder yield + low PEG scores
-  +0.6 in large caps and +1.3 in mid-caps, but a PEG is filled for only 53% of
+  +0.7 in large caps and +1.3 in mid-caps, but a PEG is filled for only 53% of
   the panel, so half the names cannot be scored. A method that cannot score
   half the list is not a method.
 
@@ -36,9 +36,11 @@ bar for the whole 3,325-method search, scored on the table winner.
 | Bootstrap of this mix's own yearly spread, 2,000 draws | **fails**: 92% of resamples keep the frozen mix's own gaps above zero, range -0.4 to +6.1 (the best-of-table robustness recompute gives 92%, -0.4 to +6.2) | not one lucky year, but not proven |
 | Walk-forward, weights frozen | **passes in 0 of 2 windows**: 2017-20 -4.1 (1/4 years), 2021-25 +3.3 (2/5) | fails |
 | Deflated Sharpe after 3,325 tries | **fails**: 0.35 against a bar of 0.75, so 3% | fails |
+| Factor alpha against market, size, value, profit, investment, momentum | **fails**: +7.1% a year, t +2.05, two-sided p 0.071 with 9 degrees of freedom; excluding 2025 it is +3.6%, t +1.26, p 0.244 | does not clear 5%; one year carries much of the alpha |
 
 Source: `reports/factor_lab.csv`, `reports/preset_methods.md`,
-`reports/robustness.md`, `data/record.json`.
+`reports/robustness.md`, `reports/factor_check.md`, `data/record.json`. One of
+the six checks passes (survivorship); the edge is still not proven.
 
 ## The search is closed
 

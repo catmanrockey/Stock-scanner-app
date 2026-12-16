@@ -95,9 +95,14 @@ def wash_sale_blocked(sales, ticker: str, buy_date) -> dict:
         if str(s.get("ticker", "")).strip().upper().replace(".", "-") != t:
             continue
         loss = s.get("loss")
+        if isinstance(loss, str):
+            loss = loss.strip().lower() in ("1", "true", "yes", "y")
         if loss is None:
             pnl = s.get("pnl")
-            loss = isinstance(pnl, (int, float)) and pnl < 0
+            try:
+                loss = float(pnl) < 0
+            except (TypeError, ValueError):
+                loss = False
         if not loss:
             continue
         sd = _date(s.get("sale_date"))
@@ -138,6 +143,12 @@ def self_check() -> bool:
     assert not wash_sale_blocked(before, "AAPL", "2026-01-15")["blocked"]
     pnl_sale = [{"ticker": "AAPL", "sale_date": "2026-01-01", "pnl": -25.0}]
     assert wash_sale_blocked(pnl_sale, "AAPL", "2026-01-10")["blocked"]
+    assert wash_sale_blocked([{"ticker": "AAPL", "sale_date": "2026-01-01", "pnl": "-25"}],
+                             "AAPL", "2026-01-10")["blocked"]
+    assert not wash_sale_blocked([{"ticker": "AAPL", "sale_date": "2026-01-01", "loss": "false"}],
+                                 "AAPL", "2026-01-10")["blocked"]
+    assert wash_sale_blocked([{"ticker": "AAPL", "sale_date": "2026-01-01", "loss": "true"}],
+                             "AAPL", "2026-01-10")["blocked"]
     assert not wash_sale_blocked(sales, "AAPL", "bad")["ok"]
     print("tax_rules: all hand-worked cases pass")
     return True

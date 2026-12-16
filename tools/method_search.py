@@ -85,6 +85,9 @@ def load(path: str | Path) -> pd.DataFrame:
 
 def score_frame(d: pd.DataFrame, weights: dict) -> pd.Series:
     """0-100 rank per stock, the mean of the chosen signals' percentiles."""
+    total = sum(float(w) for w in weights.values())
+    if total <= 0:
+        raise ValueError("a method needs at least one weight above zero")
     parts = []
     for name, w in weights.items():
         w = float(w)
@@ -101,9 +104,6 @@ def score_frame(d: pd.DataFrame, weights: dict) -> pd.Series:
     # A stock missing one signal must be dropped, not scored as if its percentile
     # were zero. sell_rules and factor_check already drop it.
     complete = pd.concat(parts, axis=1).notna().all(axis=1)
-    total = sum(float(w) for w in weights.values())
-    if total <= 0:
-        raise ValueError("a method needs at least one weight above zero")
     return (sum(parts) / total).where(complete)
 
 
@@ -217,16 +217,16 @@ def write_report(rows: list[dict], extra: str = "") -> None:
              "Years beaten (after) | 2010-17 | 2018-25 |",
              "|---|---|---|---|---|---|---|---|"]
     for r in top:
-        lines.append(f"| {r['method']} | {r['spread']:+.1f}% | {r['net_spread']:+.1f}% | "
+        lines.append(f"| {r['method']} | {r['spread']:+.1f} pts | {r['net_spread']:+.1f} pts | "
                      f"{r['turnover']:.0f}% | {r['trades']} | {r['beat_net']}/{r['years']} | "
-                     f"{r['first_net']:+.1f}% | {r['second_net']:+.1f}% |")
+                     f"{r['first_net']:+.1f} pts | {r['second_net']:+.1f} pts |")
     lines += ["", "## Ten best after costs", "",
               "| Method | Spread after | Spread before | Cost paid | Years beaten (after) |",
               "|---|---|---|---|---|",
               ""]
     for r in sorted(rows, key=lambda r: r["net_spread"], reverse=True)[:10]:
         paid = r["spread"] - r["net_spread"]
-        lines.append(f"| {r['method']} | {r['net_spread']:+.1f}% | {r['spread']:+.1f}% | "
+        lines.append(f"| {r['method']} | {r['net_spread']:+.1f} pts | {r['spread']:+.1f} pts | "
                      f"{paid:.1f} pts | {r['beat_net']}/{r['years']} |")
     lines += ["", extra]
     REPORT.write_text("\n".join(lines) + "\n")

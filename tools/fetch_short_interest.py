@@ -140,12 +140,17 @@ def main() -> None:
         OUT.parent.mkdir(parents=True, exist_ok=True)
         allrows = pd.concat(parts, ignore_index=True).drop_duplicates(["ticker", "settlement"])
         allrows, fixed = fix_change(allrows)
-        allrows.sort_values(["settlement", "ticker"]).to_csv(OUT, index=False, compression="gzip")
+        tmp = OUT.with_name(OUT.name + ".part")
+        allrows.sort_values(["settlement", "ticker"]).to_csv(tmp, index=False, compression="gzip")
+        os.replace(tmp, OUT)
         print(f"{stamp}: {len(d)} rows", flush=True)
         if fixed["rebuilt"] or fixed["blanked"]:
             print(f"  change_pct rebuilt on {fixed['rebuilt']} rows, set empty on "
                   f"{fixed['blanked']} rows", flush=True)
         time.sleep(0.5)
+    if not OUT.exists():
+        print("no short-interest report saved", flush=True)
+        return
     total = pd.read_csv(OUT)
     print(f"saved {len(total)} rows, {total.ticker.nunique()} tickers, "
           f"{total.settlement.min()} to {total.settlement.max()}", flush=True)

@@ -134,23 +134,31 @@ def rebalance_plan(current_values, target_weights, candidates=None,
                      "trim_amount": round(trim_amt, 2), "action": action})
     add_total = sum(max(0.0, r["target_value"] - r["current_value"])
                     for r in rows if r["action"] == "Add")
+    # Trim cash first funds the Add rows needed to reach target weights. Only
+    # cash left after those adds is offered to outside candidates; otherwise
+    # the same dollar is reported twice, once for a target Add and once for a
+    # redeploy candidate.
+    spare_cash = max(0.0, redeploy_cash - add_total)
     deploy = []
-    if candidates and add_total > 0 and redeploy_cash > 0:
+    if candidates and spare_cash > 0:
         uniq = []
         for c in candidates:
             t = str(c or "").strip().upper().replace(".", "-")
-            if t and t not in uniq and t not in vals:
+            if t and t not in uniq and t not in vals and t not in tw:
                 uniq.append(t)
         if uniq:
-            each = redeploy_cash / len(uniq)
+            each = spare_cash / len(uniq)
             deploy = [{"ticker": t, "amount": round(each, 2)} for t in uniq]
     return {"ok": True, "total_value": round(total, 2), "rows": rows,
             "trim_total": round(sum(trims.values()), 2),
             "cash_from_trims": round(redeploy_cash, 2),
+            "target_add_total": round(add_total, 2),
+            "redeploy_cash": round(spare_cash, 2),
             "trim_winners": [t for t in trims],
             "redeploy": deploy,
-            "note": ("Trim cash stays in cash until a candidate list is provided. "
-                     "No QVMT Top-20% list or fresh-zone test is done here."),
+            "note": ("Trim cash first fills target Add rows; any cash left stays in "
+                     "cash unless a candidate list is provided. No QVMT Top-20% list "
+                     "or fresh-zone test is done here."),
             "error": ""}
 
 
@@ -190,8 +198,16 @@ def self_check() -> bool:
     with_c = rebalance_plan({"AAA": 600.0, "BBB": 400.0},
                             {"AAA": 0.30, "BBB": 0.70},
                             candidates=["DDD", "EEE", "AAA"])
-    assert [x["ticker"] for x in with_c["redeploy"]] == ["DDD", "EEE"]
-    assert abs(sum(x["amount"] for x in with_c["redeploy"]) - 300.0) < 1e-9
+    # All 300 of trim cash funds BBB's target Add, so nothing is double-spent.
+    assert with_c["target_add_total"] == 300.0 and with_c["redeploy_cash"] == 0.0
+    assert with_c["redeploy"] == []
+    # With spare cash after target Adds, outside candidates split only the spare.
+    extra = rebalance_plan({"AAA": 700.0, "CCC": 300.0},
+                           {"AAA": 0.25, "BBB": 0.25, "CCC": 0.25},
+                           candidates=["DDD", "EEE", "AAA"])
+    assert extra["target_add_total"] == 250.0 and extra["redeploy_cash"] == 250.0
+    assert [x["ticker"] for x in extra["redeploy"]] == ["DDD", "EEE"]
+    assert abs(sum(x["amount"] for x in extra["redeploy"]) - 250.0) < 1e-9
 
     # Within 1.5x target (45 vs 30) -> not a winner trim; within band -> hold.
     calm = rebalance_plan({"AAA": 450.0, "BBB": 550.0},

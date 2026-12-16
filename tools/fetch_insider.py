@@ -105,9 +105,16 @@ def clean_saved(path: Path = OUT) -> int:
 
 
 def quarters(start: int):
-    for y in range(start, 2027):
+    """Completed calendar quarters from `start` through the latest one."""
+    today = pd.Timestamp.today()
+    last_year = int(today.year)
+    last_q = (int(today.month) - 1) // 3
+    if last_q == 0:
+        last_year -= 1
+        last_q = 4
+    for y in range(start, last_year + 1):
         for q in range(1, 5):
-            if y == 2026 and q > 3:
+            if y == last_year and q > last_q:
                 return
             yield y, q
 
@@ -197,8 +204,13 @@ def main() -> None:
             if moved:
                 print(f"  {moved} month totals above ${MAX_INSIDER_DOLLARS / 1e9:.0f}B "
                       f"set empty", flush=True)
-            allrows.sort_values(["ticker", "month"]).to_csv(OUT, index=False, compression="gzip")
+            tmp = OUT.with_name(OUT.name + ".part")
+            allrows.sort_values(["ticker", "month"]).to_csv(tmp, index=False, compression="gzip")
+            os.replace(tmp, OUT)
         time.sleep(0.3)
+    if not OUT.exists():
+        print("no insider report saved", flush=True)
+        return
     total = pd.read_csv(OUT)
     print(f"saved {len(total)} rows, {total.ticker.nunique()} tickers, "
           f"{total.month.min()} to {total.month.max()}", flush=True)

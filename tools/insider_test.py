@@ -47,6 +47,18 @@ def load_monthly_prices() -> pd.DataFrame:
     return pd.DataFrame(series)
 
 
+def tstat(values) -> float:
+    """Month-level t statistic; NaN when there is no spread in the sample."""
+    arr = np.asarray(values, dtype=float)
+    arr = arr[np.isfinite(arr)]
+    if len(arr) < 2:
+        return float("nan")
+    sd = float(arr.std(ddof=1))
+    if not np.isfinite(sd) or sd <= 1e-12 * max(1.0, abs(float(arr.mean()))):
+        return float("nan")
+    return float(arr.mean() / (sd / np.sqrt(len(arr))))
+
+
 def signals(ins: pd.DataFrame) -> dict[str, pd.Series]:
     """Each signal is a boolean table: True means the stock is a pick that month."""
     buy = ins["buy_dollars"]
@@ -101,7 +113,10 @@ def main() -> None:
                 vals = fwd[k].loc[stamp][picks].dropna()
                 if vals.empty:
                     continue
-                excess.append(float((vals - bench[k].loc[stamp]).mean()))
+                diff = (vals - bench[k].loc[stamp]).dropna()
+                if diff.empty:
+                    continue
+                excess.append(float(diff.mean()))
                 months.append(stamp)
             if len(excess) < 12:
                 row[f"{k}m"] = np.nan
@@ -110,14 +125,14 @@ def main() -> None:
                 continue
             arr = np.array(excess)
             row[f"{k}m"] = arr.mean() * 100
-            row[f"{k}m_t"] = arr.mean() / (arr.std(ddof=1) / np.sqrt(len(arr)))
+            row[f"{k}m_t"] = tstat(arr)
             row[f"{k}m_n"] = len(arr)
             if k == 12:
                 pairs = list(zip(months, excess))
                 first = [e for m, e in pairs if m.year <= SPLIT]
                 second = [e for m, e in pairs if m.year > SPLIT]
-                row["first_half"] = np.mean(first) * 100 if first else np.nan
-                row["second_half"] = np.mean(second) * 100 if second else np.nan
+                row["first_half"] = float(np.mean(first)) * 100 if first else np.nan
+                row["second_half"] = float(np.mean(second)) * 100 if second else np.nan
         row["name_months"] = int(mask.values.sum())
         rows.append(row)
 
@@ -148,12 +163,35 @@ def main() -> None:
     print("\n".join(lines[6:]))
 
 
+def _self_check() -> bool:
+    ins = pd.DataFrame({
+        "ticker": ["AAA", "AAA", "BBB", "CCC"],
+        "month": ["2020-01", "2020-02", "2020-01", "2020-02"],
+        "n_buyers": [2, 0, 1, 2],
+        "n_sellers": [0, 3, 0, 2],
+        "buy_dollars": [300_000.0, 0.0, 1_000_000.0, 0.0],
+        "sell_dollars": [0.0, 1000.0, 0.0, 0.0],
+        "stamp": pd.to_datetime(["2020-01-31", "2020-02-29", "2020-01-31", "2020-02-29"]),
+    })
+    sig = signals(ins)
+    assert list(sig["cluster buy: 2+ insiders"]) == [True, False, False, True]
+    assert list(sig["cluster buy and net buying"]) == [True, False, False, False]
+    assert list(sig["single big buy: one insider, $1m+"]) == [False, False, True, False]
+    assert list(sig["cluster sell: 2+ insiders"]) == [False, True, False, True]
+    flags = table_flags(ins, sig["cluster buy: 2+ insiders"], ["AAA", "BBB", "CCC"],
+                        pd.DatetimeIndex(["2020-01-31", "2020-02-29"]))
+    assert flags.loc["2020-01-31", "AAA"] and not flags.loc["2020-01-31", "BBB"]
+    assert flags.loc["2020-02-29", "CCC"] and not flags.loc["2020-02-29", "AAA"]
+    assert not np.isfinite(tstat([0.1, 0.1, 0.1]))
+    assert abs(tstat([0.1, -0.1]) - 0.0) < 1e-12
+    print("insider_test: all hand-worked cases pass")
+    return True
+
+
 if __name__ == "__main__":
     import sys
 
-    # This tool has no self-test. Say so instead of quietly running the whole
-    # job and rewriting its report when a reader types --check.
     if "--check" in sys.argv:
-        print("no self-test in this tool: nothing ran and no report was written")
+        _self_check()
         raise SystemExit(0)
     main()

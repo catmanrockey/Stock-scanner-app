@@ -98,7 +98,6 @@ def industry_percentiles(df: pd.DataFrame, min_names: int = 8,
     sector_col = "Sector" if "Sector" in df.columns else group_col
     industry = df[group_col].fillna("").astype(str).str.strip()
     sector = df[sector_col].fillna("").astype(str).str.strip()
-    industry = industry.where(industry != "", sector)
 
     out: list[dict] = []
     for col, higher, label in FIELDS:
@@ -113,6 +112,9 @@ def industry_percentiles(df: pd.DataFrame, min_names: int = 8,
             if level == "sector" and (ranked.notna().all() or len(ranked) == 0):
                 break
             for key, idx in keys.groupby(keys).groups.items():
+                key_txt = str(key).strip()
+                if not key_txt:
+                    continue                      # no blank "industry" group
                 part = values.loc[idx].dropna()
                 if len(part) < min_names:
                     continue
@@ -120,7 +122,7 @@ def industry_percentiles(df: pd.DataFrame, min_names: int = 8,
                     if np.isfinite(ranked.loc[i]):
                         continue                      # already ranked finer
                     ranked.loc[i] = pct
-                    group_name.loc[i] = key if level == "industry" else f"{key} (sector)"
+                    group_name.loc[i] = key_txt if level == "industry" else f"{key_txt} (sector)"
                     group_size.loc[i] = len(part)
 
         for i in df.index:
@@ -247,6 +249,26 @@ def _self_test() -> list[tuple[str, bool, str]]:
     text = sentence(d, str(cheap["Ticker"]))
     ok6 = bool(text) and "Semiconductors" in text
     out.append(("sentence names the industry", ok6, text[:110]))
+
+    # 7. A blank industry must fall back to the sector with a sector label, not
+    # be grouped as its own unnamed industry.
+    d5 = d.copy()
+    blank = d5.index[d5["Industry"] == "Utilities"][0]
+    d5.loc[blank, "Industry"] = ""
+    r5 = industry_percentiles(d5)
+    mine5 = r5[(r5["Ticker"] == d5.at[blank, "Ticker"]) & (r5["Field"] == "ROE %")]
+    ok7 = (not mine5.empty and str(mine5.iloc[0]["Group"]).endswith("(sector)")
+           and str(mine5.iloc[0]["Group"]) != "")
+    out.append(("blank industry falls back to a named sector", ok7,
+                f"{mine5.iloc[0]['Group'] if not mine5.empty else 'no row'}"))
+
+    # 8. If both industry and sector are blank, no percentile is made.
+    d6 = pd.DataFrame({"Ticker": [f"T{i}" for i in range(10)],
+                       "Industry": [""] * 10, "Sector": [""] * 10,
+                       "ROE %": list(range(10))})
+    ok8 = industry_percentiles(d6).empty
+    out.append(("blank groups are never ranked", ok8,
+                f"{len(industry_percentiles(d6))} rows"))
     return out
 
 
@@ -322,4 +344,12 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    import sys
+    if "--check" in sys.argv:
+        checks = _self_test()
+        for name, ok, detail in checks:
+            print(f"{'PASS' if ok else 'FAIL'}  {name}: {detail}")
+        failed = [c for c in checks if not c[1]]
+        print(f"industry_rank: {len(checks) - len(failed)} of {len(checks)} checks pass")
+        raise SystemExit(1 if failed else 0)
     main()

@@ -39,6 +39,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 from scoring import TEST_NAMES, MIN_SCORED_TESTS, MIN_SCORED_TESTS_FIN  # noqa: E402
 from entity_type import classify_frame as classify_entities  # noqa: E402
+from quality_status import apply_quality_status  # noqa: E402
 
 DATA = ROOT / "data"
 REPORTS = ROOT / "reports"
@@ -222,8 +223,11 @@ def apply_coverage_floor(frame: pd.DataFrame) -> pd.DataFrame:
             f"Low Data ({int(s)}/{int(d)} tests)"
             for s, d in zip(scored[low], denom[low])
         ]
-        for col in ("Safe Buy / Stop", "Fair Value Gap %", "Buy Zone Gap %"):
-            if col in out.columns:
+        # Thin evidence must not keep a score, valuation or action that reads
+        # like a recommendation. Clear the same corporate-only fields that a
+        # non-corporation row loses, leaving Status as Low Data.
+        for col in NON_CORP_CLEAR:
+            if col in out.columns and col != "Status":
                 out.loc[low, col] = np.nan
     return out
 
@@ -407,9 +411,16 @@ def merge(parts_dir: Path | None = None, out_path: Path | None = None,
     try:
         frame = classify_entities(frame)
         frame = apply_entity_mask(frame)
+        # Saved slice parts can predate a buy-zone guard change. Recompute the
+        # status and action here so the saved scan cannot show a stale buy.
+        # Run before the coverage floor so Low Data rows are blanked last.
+        frame = apply_quality_status(frame)
         frame = apply_coverage_floor(frame)
-    except Exception:
-        pass
+    except Exception as exc:
+        # Fail closed: writing rows without the entity mask could let a fund or
+        # partnership appear as a corporation with an action. Keep the old scan
+        # and let the job fail visibly instead.
+        raise RuntimeError(f"entity classification failed: {type(exc).__name__}: {exc}") from exc
     if "Composite Score" in frame.columns:
         frame["Composite Score"] = pd.to_numeric(frame["Composite Score"], errors="coerce")
         frame = frame.sort_values("Composite Score", ascending=False, na_position="last")
@@ -604,6 +615,14 @@ def _check() -> int:
     again = flatten(flat)
     if float(again[col].iloc[0]) != 1.0:
         errs.append("flattening an already flat row lost its test point")
+    thin = apply_coverage_floor(flatten([{"Ticker": "LOW", "Entity Type": "Corporation",
+                                        "Status": "IN BUY ZONE", "Composite Score": 60.0,
+                                        "Action": "BUY", "Safe Buy / Stop": "BUY",
+                                        "Test Breakdown": tb}]))
+    if (not str(thin["Status"].iloc[0]).startswith("Low Data")
+            or thin["Action"].notna().any() or thin["Composite Score"].notna().any()):
+        errs.append("a low-data corporation kept a score or action")
+    full_tb = {n: 1 for n in TEST_NAMES}
     with tempfile.TemporaryDirectory() as tmp:
         tmpd = Path(tmp)
         pd_dir = tmpd / "parts"
@@ -611,27 +630,27 @@ def _check() -> int:
         pd.DataFrame({"ticker": ["AAA", "BBB", "CCC"], "name": ["A", "B", "C"],
                       "cik": ["1", "2", "3"]}).to_csv(wide, index=False)
         save_part([{"Ticker": "AAA", "Price": 1.0, "Composite Score": 50.0,
-                    "Status": "WATCH", "Test Breakdown": tb},
+                    "Status": "WATCH", "Test Breakdown": full_tb},
                    {"Ticker": "BBB", "Price": 2.0, "Composite Score": 70.0,
-                    "Status": "IN BUY ZONE", "Test Breakdown": tb}],
+                    "Status": "IN BUY ZONE", "Test Breakdown": full_tb}],
                   slice_no=0, total=2, done=2, failed=[], finished=True, parts_dir=pd_dir)
         save_part([{"Ticker": "BBB", "Price": 2.5, "Composite Score": 75.0,
-                    "Status": "IN BUY ZONE", "Test Breakdown": tb}],
+                    "Status": "IN BUY ZONE", "Test Breakdown": full_tb}],
                   slice_no=1, total=2, done=1, failed=["CCC"], finished=True, parts_dir=pd_dir)
         # An unfinished slice rerun must keep the rows the earlier run saved;
         # a finished slice must replace them with its own fresh rows.
         prog = tmpd / "progress"
         save_part([{"Ticker": "AAA", "Price": 1.0, "Composite Score": 50.0,
-                    "Status": "WATCH", "Test Breakdown": tb}],
+                    "Status": "WATCH", "Test Breakdown": full_tb}],
                   slice_no=0, total=2, done=1, failed=[], finished=False, parts_dir=prog)
         save_part([{"Ticker": "BBB", "Price": 2.0, "Composite Score": 60.0,
-                    "Status": "WATCH", "Test Breakdown": tb}],
+                    "Status": "WATCH", "Test Breakdown": full_tb}],
                   slice_no=0, total=2, done=1, failed=[], finished=False, parts_dir=prog)
         kept = pd.read_csv(prog / "part_00.csv.gz", keep_default_na=False)
         if set(kept["Ticker"].astype(str)) != {"AAA", "BBB"}:
             errs.append("an unfinished save erased rows from an earlier run")
         save_part([{"Ticker": "BBB", "Price": 2.2, "Composite Score": 62.0,
-                    "Status": "WATCH", "Test Breakdown": tb}],
+                    "Status": "WATCH", "Test Breakdown": full_tb}],
                   slice_no=0, total=2, done=2, failed=[], finished=True, parts_dir=prog)
         final = pd.read_csv(prog / "part_00.csv.gz", keep_default_na=False)
         if list(final["Ticker"].astype(str)) != ["BBB"]:
@@ -646,6 +665,19 @@ def _check() -> int:
         elif float(back.loc[back["Ticker"] == "BBB", "Price"].iloc[0]) != 2.5 or \
                 int(back.loc[back["Ticker"] == "BBB", "Rank"].iloc[0]) != 1:
             errs.append("merge did not keep the last row or rank by score")
+        stale_dir = tmpd / "stale_parts"
+        save_part([{"Ticker": "OLD", "Price": 20.0, "Composite Score": 80.0,
+                    "Status": "Near (needs a 2% dip)", "Action": "Hold / Accumulate",
+                    "Quality Score": 55.0, "Quality Gate": "PASS",
+                    "Safe Buy / Stop": 25.0, "Entity Type": "Corporation",
+                    "Test Breakdown": full_tb}],
+                  slice_no=0, total=1, done=1, failed=[], finished=True, parts_dir=stale_dir)
+        stale_out = tmpd / "stale.csv.gz"
+        merge(stale_dir, stale_out, tmpd / "stale.json", tmpd / "stale.md",
+              tmpd / "one.csv")
+        old = pd.read_csv(stale_out)
+        if old["Action"].iloc[0] != "Hold (Watch Valuation)":
+            errs.append("merge kept a stale accumulate action outside a buy zone")
         js = json.loads(st.read_text())
         if js["audited"] != 2 or js["missing"] != 1 or js["missing_sample"] != ["CCC"]:
             errs.append("status counts are wrong")
@@ -659,7 +691,7 @@ def _check() -> int:
         if missing_names(wide, pd_dir) != ["CCC"]:
             errs.append("missing names were not read from the parts")
         got3 = add_rows([{"Ticker": "CCC", "Price": 3.0, "Composite Score": 60.0,
-                         "Status": "WATCH", "Test Breakdown": tb}],
+                         "Status": "WATCH", "Test Breakdown": full_tb}],
                         parts_dir=pd_dir, wide_path=wide)
         if got3["added"] != 1 or missing_names(wide, pd_dir):
             errs.append("add_rows did not fill the missing name")
@@ -672,7 +704,7 @@ def _check() -> int:
                       "cik": ["1", "2"]}).to_csv(wide_na, index=False)
         na_dir = tmpd / "na_parts"
         save_part([{"Ticker": "NA", "Price": 5.0, "Composite Score": 40.0,
-                    "Status": "WATCH", "Test Breakdown": tb}],
+                    "Status": "WATCH", "Test Breakdown": full_tb}],
                   slice_no=0, total=1, done=1, finished=True, parts_dir=na_dir)
         merge(na_dir, tmpd / "na.csv.gz", tmpd / "na.json", tmpd / "na.md", wide_na)
         na_back = pd.read_csv(tmpd / "na.csv.gz", keep_default_na=False)

@@ -1,8 +1,8 @@
 # The whole record
 
-Written 2026-12-16 03:01 UTC by `tools/record_report.py`.
+Written 2026-12-16 08:08 UTC by `tools/record_report.py`.
 
-We tested 3,325 ways to rank stocks on 6,824 company-years. One method is frozen for the forward record: the four-signal mix. After costs it beat the average member of the index by a few points a year. It is not a proven edge. The deflated Sharpe fails, the walk-forward test passed in 0 of 2 windows, and the alpha against a simple factor mix is +2.1% a year with t +0.71, which is inside the noise. The point of this page is that you can see all of that, not just the good part.
+We tested 3,325 ways to rank stocks on 6,824 company-years. One method is frozen for the forward record: the four-signal mix. After costs it beat the average member of the index by a few points a year. It is not a proven edge. The deflated Sharpe fails, the walk-forward test passed in 0 of 2 windows, and the alpha against a simple factor mix is +7.1% a year with t +2.05, two-sided p 0.071 (9 degrees of freedom), which does not clear 5%. The point of this page is that you can see all of that, not just the good part.
 
 ## The frozen method, year by year
 
@@ -40,12 +40,13 @@ Each row is one year's return, so the rows do not add up. The all-years figure c
 | Bootstrap of the yearly spread, 2,000 draws | fail | 92% of resamples keep the frozen mix above zero, and the range is -0.4 to +6.1 points a year. |
 | Walk-forward, weights frozen on old years | fail | passed in 0 of 2 windows. With pooled ranks (2017-2020 -4.1 points, 1/4 years; 2021-2025 +3.3 points, 2/5 years). Ranking each year on its own gives 1 of 2 (2017-2020 -4.2 points, 2/4 years; 2021-2025 +1.5 points, 3/5 years). One of the two windows fails either way, so the out-of-sample test is not passed. |
 | Deflated Sharpe, after every method tried | fail | With 3,325 methods counted, the bar is a Sharpe of 0.75. The winner reaches 0.35, so the deflated score is 3%, below the 95% bar. |
+| Alpha against market, size, value, profit, investment, momentum | fail | +7.1% a year, t +2.05, two-sided p 0.071 with 9 degrees of freedom. The alpha does not clear the 5% bar, so it is not proof of an edge over a simple factor mix. |
 | Sector-neutral ranking | partly | the sector rank scored +0.54 points a year against +0.52 for the whole-index rank (7/16 against 8/16 years beaten), so ranking inside sectors won by 0.02 points. The app ranks across the whole index, which this test does not ask it to change. |
 | Survivorship: the names that left the index | pass | with the missing names left out the spread is +2.5 points a year, 9/16 years. With every missing name counted as a total loss it is +10.1 points, 14/16 years. Counting the failures makes the result larger, not smaller. |
 
 Which portfolio each check is measured on: the bootstrap resamples the frozen mix's own yearly spread, and the walk-forward freezes the frozen mix's own weights. The deflated Sharpe covers the whole search that chose the method, so its bar is the bar for the search, not for one row; this page does not report a Sharpe for the frozen mix alone.
 
-1 of 5 checks pass. That is why this is sold as a research tool with a visible record, not as a signal service.
+1 of 6 checks pass. That is why this is sold as a research tool with a visible record, not as a signal service.
 
 ## Tests that did not work
 
@@ -67,7 +68,7 @@ Each of these is a well-known idea. Each one failed to earn a spread of half a p
 
 ## The forward record
 
-69 buy alerts and 3 sell alerts are logged over 3 scan day(s). 0 of them have a finished 12-month result. Verdict so far: **Too early. The bar needs 30 finished buy alerts at 12 months; there are 0. No verdict yet**.
+7 buy alerts and 3 sell alerts are logged over 3 scan day(s). 0 of them have a finished 12-month result. Verdict so far: **Too early. The bar needs 30 finished buy alerts at 12 months; there are 0. No verdict yet**.
 
 The bar was fixed before the answers arrived: 30 finished buy alerts at 12 months, an average spread above zero, and at least 55% beating the same day's scan.
 
@@ -79,7 +80,7 @@ The bar was fixed before the answers arrived: 30 finished buy alerts at 12 month
 
 ## What this page is not
 
-- The panel is a subset of the index: its S&P 500 names returned +2.9 points a year more than the members it left out, over 1 years; its S&P 400 names returned +0.9 points a year more than the members it left out, over 14 years. The record describes the names the panel kept.
+- The panel is a subset of the index: its S&P 500 names returned +7.6 points a year more than the members it left out, over 16 years; its S&P 400 names returned -1.0 points a year less than the members it left out, over 14 years. The record describes the names the panel kept.
 - It is not investment advice.
 - It is not a forecast. The past spreads are small and the correction for 3,325 tries leaves nothing significant.
 - It is not a promise that the app's top of the list will beat the index next year.

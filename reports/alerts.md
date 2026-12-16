@@ -1,12 +1,12 @@
 # Alert scorecard
 
-Run 2026-12-15 03:45. Sources: 1124 scored rows on 3 day(s) (2026-12-12 to 2026-12-15), 69 buy alerts, 3 sell alerts.
+Run 2026-12-16 08:08. Sources: 1124 scored rows on 3 day(s) (2026-12-12 to 2026-12-15), 7 buy alerts, 3 sell alerts.
 
-A buy alert is `IN BUY ZONE` in `Core Quality`. The spread is the alert's return minus the equal-weight average of every name scored that day, so a rising market does not flatter it. A sell alert is good when the spread is negative.
+A buy alert is `IN BUY ZONE` in `Core Quality` after the shared quality, risk and price guard with archived scan evidence. Older raw `IN BUY ZONE` rows that fail the current guard are excluded. The spread is the alert's return minus the equal-weight average of every name scored that day, so a rising market does not flatter it. A sell alert is good when the spread is negative.
 
 ## Result
 
-No horizon has finished yet. A 3-month result needs a scan that is at least 3 months old, and the log starts on 2026-12-12. The scorecard fills in as scans run: a scan adds a row per name (the scheduled runs are off until the data limits allow them), and this script needs no network.
+No horizon has finished yet. A 3-month result needs a scan that is at least 3 months old, and the log starts on 2026-12-12. The scorecard fills in as scans run: a scan adds a row per name, and this script needs no network.
 
 
 ## The bar, written before the answers arrive

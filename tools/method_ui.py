@@ -224,8 +224,10 @@ def render_method_lab(df: pd.DataFrame) -> None:
     if df is None or df.empty:
         st.info("Run a scan to use the today view. The past view still works.")
         today = pd.DataFrame()
+        had_scan = False
     else:
         today = df
+        had_scan = True
 
     # ------------------------------------------------------------------ limit
     with st.expander("Step 1: limits for today's list (optional)", expanded=False):
@@ -275,7 +277,11 @@ def render_method_lab(df: pd.DataFrame) -> None:
     # ------------------------------------------------------------------ today
     st.markdown("#### Today")
     if today.empty:
-        st.info("No scan yet, so there is nothing to rank today. The past view below still runs.")
+        if had_scan:
+            st.info("No name in today's scan passes your limits, so there is no today list. "
+                    "Loosen or remove the limits above; the past view below still runs.")
+        else:
+            st.info("No scan yet, so there is nothing to rank today. The past view below still runs.")
     elif not mapped:
         st.warning("None of your signals has a matching number in today's scan, so there is no "
                    "today list. The past view still runs on the saved panel.")

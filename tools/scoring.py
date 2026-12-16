@@ -386,29 +386,33 @@ def compute_pe_pb_fair_value(price, eps, bvps, roe, eps_growth, subsector, analy
                     if np.isfinite(_num(eps_growth)) else 0.0)
     target_pe = float(np.clip(bench["base_pe"] + roe_bonus + growth_bonus,
                               bench["min_pe"], bench["max_pe"]))
-    pe_fair = (norm_eps * target_pe) if norm_eps > 0 else price
+    # A missing EPS is unknown, not zero and not the current price. Using price
+    # here made a loss-making or data-poor bank look fairly valued.
+    pe_fair = (norm_eps * target_pe) if norm_eps > 0 else np.nan
     roe_spread = eff_roe - COST_OF_EQUITY if roe_known else np.nan
     growth_for_pb = max(eps_growth - 0.04, 0.0) if np.isfinite(_num(eps_growth)) else 0.0
     justified_pb = (float(np.clip(1.0 + max(roe_spread, -0.04) * 10.5 + growth_for_pb * 3.5, 0.85, 3.25))
                     if roe_known else np.nan)
     pb_fair = (bvps * justified_pb) if (bvps > 0 and np.isfinite(justified_pb)) else np.nan
-    if bvps > 0 and np.isfinite(pb_fair) and pe_fair > pb_fair * bench["cap_vs_pb"]:
+    if bvps > 0 and np.isfinite(pb_fair) and np.isfinite(pe_fair) and pe_fair > pb_fair * bench["cap_vs_pb"]:
         pe_fair = pb_fair * bench["cap_vs_pb"]
     if analyst_target and analyst_target > 0:
         cap = analyst_target * 1.12
-        pe_fair = min(pe_fair, cap)
-        pb_fair = min(pb_fair, cap)
+        if np.isfinite(pe_fair):
+            pe_fair = min(pe_fair, cap)
         if np.isfinite(pb_fair):
-            fair_val = (bench["pe_w"] * pe_fair + bench["pb_w"] * pb_fair
-                        + bench["analyst_w"] * analyst_target)
-        else:
-            fair_val = 0.80 * pe_fair + 0.20 * analyst_target
-    else:
-        if np.isfinite(pb_fair):
-            w_sum = bench["pe_w"] + bench["pb_w"]
-            fair_val = (bench["pe_w"] / w_sum) * pe_fair + (bench["pb_w"] / w_sum) * pb_fair
-        else:
-            fair_val = pe_fair
+            pb_fair = min(pb_fair, cap)
+    # Weight only the methods that produced a real number. An unavailable
+    # method must never poison the mean or get its weight counted.
+    parts = []
+    if np.isfinite(pe_fair):
+        parts.append((bench["pe_w"], pe_fair))
+    if np.isfinite(pb_fair):
+        parts.append((bench["pb_w"], pb_fair))
+    if analyst_target and analyst_target > 0:
+        parts.append((bench["analyst_w"], analyst_target))
+    w_sum = sum(w for w, _ in parts)
+    fair_val = (sum(w * v for w, v in parts) / w_sum) if (parts and w_sum > 0) else np.nan
     return {"target_pe": round(target_pe, 2), "justified_pb": round(justified_pb, 2),
             "pe_fair": round(pe_fair, 2), "pb_fair": round(pb_fair, 2),
             "fair_val": round(fair_val, 2)}
@@ -483,7 +487,12 @@ def _fv_median(values) -> float:
 
 
 def _fv_growth_inputs(f: Fundamentals) -> dict:
-    """Growth estimates that need no invented number. `Used in DCF` is their median."""
+    """Growth estimates that need no invented number.
+
+    The first three are shown as inputs. `Used in DCF` is the median of the
+    forward EPS and sustainable-growth estimates; the 3-year revenue CAGR is the
+    fallback when neither of those is available.
+    """
     ttm, fwd = _num(f.eps_ttm), _num(f.eps_fwd)
     fwd_g = (fwd / ttm - 1.0) if (np.isfinite(ttm) and ttm > 0
                                  and np.isfinite(fwd) and fwd > 0) else np.nan
@@ -492,7 +501,11 @@ def _fv_growth_inputs(f: Fundamentals) -> dict:
                                        and 0.0 <= payout <= 1.0) else np.nan
     vals = sorted(v for v in (fwd_g, sus_g) if np.isfinite(v))
     if not vals:
-        rev_g = _num(f.rev_growth)
+        # Prefer the 3-year filing CAGR over a single year's revenue growth;
+        # the input table names the 3-year figure.
+        rev_g = _num(f.rev_cagr_3y)
+        if not np.isfinite(rev_g):
+            rev_g = _num(f.rev_growth)
         vals = [rev_g] if np.isfinite(rev_g) else []
     if vals:
         mid = len(vals) // 2
@@ -582,7 +595,8 @@ def fair_value_methods(f: Fundamentals, sector_pe=None) -> dict:
         "rows": [{"Method": m,
                   "Value": (round(float(v), 2)
                             if np.isfinite(_num(v)) and _num(v) > 0 else np.nan),
-                  "In median": "Yes" if use else "No (reference only)"}
+                  "In median": ("Yes" if (use and np.isfinite(_num(v)) and _num(v) > 0)
+                                else ("No (not available)" if use else "No (reference only)"))}
                  for m, v, use, _ in rows],
     }
 
@@ -742,7 +756,7 @@ def _balance_sheet_test(f: Fundamentals, ctx: dict):
     altman = _num(f.altman_z)
     # Altman's safe zone starts at 2.99. Small caps get a higher bar (3.5)
     # because the same Z is noisier for them.
-    z_req = 3.5 if f.cap_tier == "Small-Cap" else 3.0
+    z_req = 3.5 if f.cap_tier in ("Small-Cap", "Unknown") else 3.0
     if nd <= 0.5 and (not np.isfinite(altman) or altman >= z_req):
         return 2
     if nd <= 2.0:
@@ -805,7 +819,7 @@ def _score_financial(f: Fundamentals):
     is_core = ((ms is None or ms >= 1)
                and (tests.get("Buffett Moat") or 0) >= 1
                and (not np.isfinite(vol) or vol <= 40.0) and not gates)
-    mos = FINANCIAL_SMALL_MOS if f.cap_tier == "Small-Cap" else FINANCIAL_MOS
+    mos = FINANCIAL_SMALL_MOS if f.cap_tier in ("Small-Cap", "Unknown") else FINANCIAL_MOS
     return dict(tests=tests, gates=gates, fair_val=fair_val,
                 roic_spread=roic_spread,
                 fcf_conv=fcf_conv,
@@ -833,8 +847,14 @@ def _value_quality_test(f: Fundamentals):
         checks.append(2 if bm >= 0.67 else (1 if bm >= 0.33 else 0))
     mc, debt, cash, ebit = (_num(f.market_cap), _num(f.total_debt),
                             _num(f.total_cash), _num(f.ebit))
-    ev = mc + (debt if np.isfinite(debt) else 0.0) - (cash if np.isfinite(cash) else 0.0)
-    ey = (ebit / ev * 100.0) if (np.isfinite(ebit) and np.isfinite(ev) and ev > 0) else np.nan
+    # EV needs both debt and cash. Treating a missing debt or cash number as
+    # zero made the earnings yield look better than the data supports.
+    ey = np.nan
+    if (np.isfinite(mc) and np.isfinite(debt) and np.isfinite(cash)
+            and np.isfinite(ebit)):
+        ev = mc + debt - cash
+        if ev > 0:
+            ey = ebit / ev * 100.0
     if np.isfinite(ey):
         checks.append(2 if ey >= 8.0 else (1 if ey >= 5.0 else 0))
     fs = _num(f.f_score)
@@ -920,7 +940,7 @@ def _score_nonfinancial(f: Fundamentals, sector_pe=None):
     ms = tests.get("Margin Stab")
     is_core = ((ms is None or ms == 2) and (tests.get("Buffett Moat") or 0) >= 1
                and (not np.isfinite(vol) or vol <= 42.0) and not gates)
-    mos = 0.75 if f.cap_tier == "Small-Cap" else 0.78
+    mos = 0.75 if f.cap_tier in ("Small-Cap", "Unknown") else 0.78
     return dict(tests=tests, gates=gates, fair_val=fair_val,
                 roic_spread=ctx["roic_spread"] if np.isfinite(ctx["roic_spread"])
                 else (roa - COST_OF_EQUITY) * 100.0,
@@ -963,6 +983,7 @@ def score_stock(f: Fundamentals, sector_pe=None) -> ScoreResult:
     composite = raw * GATE_PENALTY if gates else raw
 
     fair_val = branch["fair_val"]
+    eps_val = _num(branch.get("eps_used"))
     if branch["is_core"] and np.isfinite(fair_val) and fair_val > 0:
         safe_buy = round(fair_val * branch["mos"], 2)
         diff_pct = ((safe_buy - price) / price) * 100.0
@@ -970,13 +991,19 @@ def score_stock(f: Fundamentals, sector_pe=None) -> ScoreResult:
             pct_hi = _num(f.pct_from_hi())
             fin_ok = ((np.isfinite(pct_hi) and pct_hi <= -0.05)
                       or (np.isfinite(_num(f.eps_growth)) and _num(f.eps_growth) >= 0.08))
-            if price <= safe_buy and fin_ok:
+            if price <= safe_buy and not (np.isfinite(eps_val) and eps_val > 0):
+                # No positive earnings estimate means no earnings-based buy.
+                status = "No Buy Zone (no positive EPS)"
+            elif price <= safe_buy and fin_ok:
                 status = "IN BUY ZONE"
             elif price <= safe_buy and not np.isfinite(pct_hi):
-                status = "IN BUY ZONE (no 52W data)"
+                # Missing 52-week data cannot confirm the dip the buy rule
+                # needs. Never label this as a buy zone.
+                status = "No Buy Zone (no 52W data)"
             elif price <= safe_buy:
-                # Cheap, but no dip yet. "At 52W High" would be a false claim.
-                status = "In Buy Zone (no dip)"
+                # Cheap, but the buy trigger is not met yet. Do not claim a
+                # buy zone or a 52-week high that was not measured.
+                status = "Wait (needs dip or growth)"
             elif diff_pct >= -8.0:
                 # diff_pct is negative while the price is above the safe buy, so
                 # this is the dip still needed, not one already taken.
@@ -985,9 +1012,16 @@ def score_stock(f: Fundamentals, sector_pe=None) -> ScoreResult:
                 status = f"Wait ({_dip_text(diff_pct)} dip still needed)"
         else:
             pct_hi = _num(f.pct_from_hi())
+            eps_ok = ((np.isfinite(_num(f.eps_ttm)) and _num(f.eps_ttm) > 0)
+                      or (np.isfinite(_num(f.eps_fwd)) and _num(f.eps_fwd) > 0))
             # A missing 52-week range must not read as "at the high".
-            if price <= safe_buy and not np.isfinite(pct_hi):
-                status = "IN BUY ZONE (no 52W data)"
+            if price <= safe_buy and not eps_ok:
+                # No positive earnings estimate means no earnings-based buy.
+                status = "No Buy Zone (no positive EPS)"
+            elif price <= safe_buy and not np.isfinite(pct_hi):
+                # Missing 52-week data cannot confirm the 10% dip. Never label
+                # this as a buy zone.
+                status = "No Buy Zone (no 52W data)"
             elif price <= safe_buy and pct_hi <= -0.10:
                 status = "IN BUY ZONE"
             elif price <= safe_buy:
@@ -1163,6 +1197,8 @@ def _check() -> int:
          _balance_sheet_test(fund(cap_tier="Small-Cap"), {"nd_ebitda": 0.4}), 2)
     same("0.4x and Z 3.2 (small) -> 1",
          _balance_sheet_test(fund(cap_tier="Small-Cap", altman_z=3.2), {"nd_ebitda": 0.4}), 1)
+    same("unknown size uses the small-cap Z bar (3.2 -> 1)",
+         _balance_sheet_test(fund(cap_tier="Unknown", altman_z=3.2), {"nd_ebitda": 0.4}), 1)
     same("1.5x -> 1", _balance_sheet_test(fund(), {"nd_ebitda": 1.5}), 1)
     same("2.5x -> 0", _balance_sheet_test(fund(), {"nd_ebitda": 2.5}), 0)
     same("no debt data -> None", _balance_sheet_test(fund(), {"nd_ebitda": np.nan}), None)
@@ -1173,6 +1209,10 @@ def _check() -> int:
     same("11/12 -> 2", _value_quality_test(good), 2)
     same("thin data -> None",
          _value_quality_test(fund(pb=2.0, market_cap=1000.0, ebit=90.0)), None)
+    # Without debt and cash, EV is unknown. The earnings yield must not be
+    # invented as EBIT / market cap and turn two checks into a score.
+    same("missing debt/cash leaves too few checks -> None",
+         _value_quality_test(fund(pb=2.0, market_cap=1000.0, ebit=90.0, f_score=4.0)), None)
 
     print("Tests from one hand-worked company")
     # price 40, EPS 5, BVPS 25 -> Graham 53.03, so 40 is under it.
@@ -1227,6 +1267,11 @@ def _check() -> int:
                                nd_ebitda=np.nan, moat_count=0))
         same(f"beneish {value}", t["Beneish"], want)
 
+    print("Growth inputs use the 3-year revenue CAGR as the fallback")
+    growth_only = _fv_growth_inputs(fund(rev_cagr_3y=0.10, rev_growth=0.50))
+    same("3Y revenue is shown", growth_only["3Y revenue (SEC filings)"], 0.10)
+    same("3Y revenue is the fallback, not one-year growth", growth_only["Used in DCF"], 0.10)
+
     print("Fair-value label names only the methods that ran")
     only_eps = fund(price=40.0, eps_ttm=2.0, eps_fwd=2.0, shares_out=10.0,
                     fcf=np.nan, analyst_target=np.nan, sector="Technology")
@@ -1241,6 +1286,22 @@ def _check() -> int:
     same("label with every method keeps the old words", full_methods["label"],
          "Median of DCF, sector P/E, earnings power and analyst target")
     same("four methods used", float(full_methods["count"]), 4.0)
+    # A method whose value is missing did not enter the median. The table must
+    # not tell the reader that it did.
+    nan_row = next(r for r in fv["rows"] if r["Method"].startswith("Discounted"))
+    same("missing DCF row says not available", nan_row["In median"], "No (not available)")
+    same("only positive methods count in the median", float(fv["count"]), 2.0)
+
+    print("Financial fair value with no EPS or book value")
+    # Missing EPS is unknown, not the current price. With only an analyst target,
+    # the fair value is the target, not a blend with today's price.
+    bank_missing = compute_pe_pb_fair_value(40.0, np.nan, np.nan, np.nan, np.nan,
+                                            "Banking & Custody", 30.0)
+    same("no EPS/ROE -> P/E model unknown", np.isnan(bank_missing["pe_fair"]), True)
+    same("no EPS/ROE -> fair value is the target", bank_missing["fair_val"], 30.0)
+    bank_only = compute_pe_pb_fair_value(40.0, np.nan, np.nan, np.nan, np.nan,
+                                         "Banking & Custody", 0.0)
+    same("no inputs -> no fair value", np.isnan(bank_only["fair_val"]), True)
 
     print("Bank fair value, worked by hand")
     # EPS 2, book 20, ROE 12%, no growth, Banking & Custody row:
@@ -1289,7 +1350,7 @@ def _check() -> int:
                         fv={"rows": [], "growth": {}, "label": "test"},
                         no_val_basis=False, eps_used=1.0, norm_roe=0.2)
         globals()["_score_nonfinancial"] = fake
-        r = score_stock(fund(price=50.0, hi_52=100.0))
+        r = score_stock(fund(price=50.0, hi_52=100.0, eps_ttm=1.0, eps_fwd=1.0))
         same("composite", r.composite, 100.0, 1e-9)
         same("coverage", r.evidence_coverage, 1.0, 1e-9)
         same("safe buy = 78% of fair value", r.safe_buy, 78.0, 1e-9)
@@ -1301,7 +1362,7 @@ def _check() -> int:
                           for k in TEST_NAMES}
             return d
         globals()["_score_nonfinancial"] = fake_part
-        r = score_stock(fund(price=50.0, hi_52=100.0))
+        r = score_stock(fund(price=50.0, hi_52=100.0, eps_ttm=1.0, eps_fwd=1.0))
         missing = sum(WEIGHTS[k] for k in ("Beneish", "Low SBC", "Margin Stab"))
         same("coverage with three missing", r.evidence_coverage, 1.0 - missing, 1e-9)
         same("haircut is 30% of the gap", r.evidence_adjustment, 1.0 - 0.30 * missing, 1e-9)
@@ -1313,10 +1374,49 @@ def _check() -> int:
             d["gates"] = ["Z<1.8"]
             return d
         globals()["_score_nonfinancial"] = fake_gate
-        r = score_stock(fund(price=50.0, hi_52=100.0))
+        r = score_stock(fund(price=50.0, hi_52=100.0, eps_ttm=1.0, eps_fwd=1.0))
         same("a gate multiplies by 0.70", r.composite, 70.0, 1e-9)
+
+        # Missing 52-week data must never create a buy-zone label.
+        globals()["_score_nonfinancial"] = fake
+        r = score_stock(fund(price=50.0, hi_52=np.nan, eps_ttm=1.0, eps_fwd=1.0))
+        same("missing 52W data is not a buy zone", r.status.startswith("IN BUY ZONE"), False)
+        same("missing 52W data status", r.status, "No Buy Zone (no 52W data)")
+        r = score_stock(fund(price=50.0, hi_52=100.0))
+        same("missing EPS is not a buy zone", r.status.startswith("IN BUY ZONE"), False)
+        same("missing EPS status", r.status, "No Buy Zone (no positive EPS)")
     finally:
         globals()["_score_nonfinancial"] = saved
+
+    saved_fin = _score_financial
+    try:
+        def fake_fin(f2, sector_pe=None):
+            return dict(tests={k: (None if k == "Beneish" else 2) for k in TEST_NAMES},
+                        gates=[], fair_val=100.0, roic_spread=15.0, fcf_conv=1.2,
+                        moat_count=4, is_core=True, mos=0.85, val_model="test",
+                        weights={k: w / sum(WEIGHTS[x] for x in TEST_NAMES if x != "Beneish")
+                                 for k, w in WEIGHTS.items() if k != "Beneish"},
+                        fv={"rows": [], "growth": {}, "label": "test"},
+                        no_val_basis=False, eps_used=_num(f2.eps_ttm), norm_roe=0.2)
+        globals()["_score_financial"] = fake_fin
+        r = score_stock(fund(price=50.0, hi_52=np.nan, is_financial=True,
+                             eps_ttm=1.0, eps_fwd=1.0, eps_growth=np.nan))
+        same("bank with no 52W data and no growth is not a buy zone",
+             r.status.startswith("IN BUY ZONE"), False)
+        same("bank with no 52W data status", r.status, "No Buy Zone (no 52W data)")
+        r = score_stock(fund(price=50.0, hi_52=100.0, is_financial=True))
+        same("bank with no EPS is not a buy zone", r.status.startswith("IN BUY ZONE"), False)
+        same("bank with no EPS status", r.status, "No Buy Zone (no positive EPS)")
+    finally:
+        globals()["_score_financial"] = saved_fin
+
+    print("Unknown size class uses the tighter margin of safety")
+    same("nonfinancial unknown cap MOS", _score_nonfinancial(
+        fund(cap_tier="Unknown", price=40.0, eps_ttm=2.0, eps_fwd=2.0,
+             book_value_per_share=10.0, f_score=5.0))["mos"], 0.75)
+    same("financial unknown cap MOS", _score_financial(
+        fund(cap_tier="Unknown", is_financial=True, price=40.0, eps_ttm=2.0,
+             eps_fwd=2.0, book_value_per_share=10.0, roe=0.12))["mos"], FINANCIAL_SMALL_MOS)
 
     print("Graham P/B bands: 1.5 is a full pass and 3.0 is a half")
     same("P/B 1.5 -> 2", pb_points(1.5), 2)

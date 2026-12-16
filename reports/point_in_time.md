@@ -1,6 +1,6 @@
 # Point-in-time check
 
-Run 2026-12-16 03:01. Read 40 cached companyfacts files, 0 unreadable.
+Run 2026-12-16 05:38. Read 40 cached companyfacts files, 0 unreadable.
 
 The app shows the value from the latest filing, because that is what a live screen sees today. A backtest wants the value from the first filing, which is all an investor could read at the time. This check compares the two for every fiscal year it can.
 
@@ -47,7 +47,7 @@ The tag is named because a company can move revenue from one tag to another. A c
 
 Of the 149 company-years that changed by more than 0.5%, 42 were revised upward and 107 downward. So the gap between first-filed and latest-filed numbers is not a one-way optimism: it mostly moves downward. It is noise of a known size, not a known bias. We cannot tell which names it moves without a paid point-in-time feed. The share is out of company-years that have a later filing of the same tag, not out of all rows.
 
-A further 70 company-years are left out of the count because the company switched the line item it reports (for example from `Revenues` to `RevenueFromContractWithCustomerExcludingAssessedTax`). That is a change of label, not of the business, so it is not counted as drift. Any change inside the tag that came first is not counted either, so the 3.3% is a lower bound.
+A further 70 company-years are left out of the count because the company switched the line item it reports (for example from `Revenues` to `RevenueFromContractWithCustomerExcludingAssessedTax`). That is a change of label, not of the business, so it is not counted as drift. A year whose first tag has only one filing is not counted either, so the share above is a lower bound.
 
 Run it again with:
 

@@ -98,7 +98,9 @@ def main() -> None:
         if status == "stop":
             break
         if status == "ok" and d is not None and len(d) > MIN_ROWS:
-            d.to_csv(CACHE / f"td_{ticker}.csv", index=False)
+            tmp = CACHE / f"td_{ticker}.csv.part"
+            d.to_csv(tmp, index=False)
+            os.replace(tmp, CACHE / f"td_{ticker}.csv")
             saved += 1
             if saved % 20 == 0:
                 print(f"saved {saved}: {ticker} ({len(d)} rows)", flush=True)

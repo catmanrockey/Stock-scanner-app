@@ -14,17 +14,17 @@ on:
   schedule:
     - cron: "0 7 1-7 * 6"
   workflow_dispatch:
+    inputs:
+      limit:
+        description: "Names per slice (blank = all; 3 for a quick test)"
+        required: false
+        default: ""
   # A change to this job file starts one run, so the first copy of the job (and
   # any later edit to it) is tested without a manual click. Other pushes do not
   # start it: only this file is in the path filter.
   push:
     paths:
       - .github/workflows/whole_market_scan.yml
-    inputs:
-      limit:
-        description: "Names per slice (blank = all; 3 for a quick test)"
-        required: false
-        default: ""
 
 permissions:
   contents: write

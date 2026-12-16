@@ -2,7 +2,7 @@
 """Test every signal alone, every pair, every triple, and the published
 configurations that large investment firms use.
 
-The panel holds 23 signals over about 4,700 company-years (518 names, 2010-2025,
+The panel holds 23 signals over several thousand company-years (2010-2025,
 delisted names included). The exact count is printed in the report header. This tool holds the best fifth for one year, equal
 weight, and pays 10 basis points a side on the names that change.
 
@@ -182,9 +182,15 @@ def _check() -> int:
     t, p = t_and_p(rows, spread_bps=0.0)
     same("t of 1..5 point spreads", round(t, 4), 4.2426, 1e-4)
     same("p of that t is tiny", p < 1e-4, True)
-    # Cost must enter: 10 bp a side on a full turnover costs 0.20 points.
-    t0, _ = t_and_p([(2010, 0.05, 0.03, 10, 1.0), (2011, 0.05, 0.03, 10, 1.0)], 10.0)
-    same("two identical years after cost net zero", round(t0, 9), 0.0)
+    # Cost must enter: 10 bp a side on a full turnover costs 0.20 points a
+    # year. The three gross spreads 0.01, 0.02, 0.03 have mean 0.02 and sample
+    # standard deviation 0.01, so net of that charge their t falls from 3.4641
+    # to 3.1177.
+    cost_rows = [(2010 + i, 0.03 + 0.01 * (i + 1), 0.03, 10, 1.0) for i in range(3)]
+    t_gross, _ = t_and_p(cost_rows, spread_bps=0.0)
+    t_net, _ = t_and_p(cost_rows, spread_bps=10.0)
+    same("t without cost", round(t_gross, 4), 3.4641, 1e-4)
+    same("t after 20 bp round trip", round(t_net, 4), 3.1177, 1e-4)
 
     print("\nfactor_lab_check:", "PASS" if not fails else f"FAIL ({len(fails)})")
     return 0 if not fails else 1
@@ -283,8 +289,10 @@ def main() -> None:
         ff = ff[(ff.yyyymm >= 201001) & (ff.yyyymm <= 202512)].copy()
         ff["year"] = ff["yyyymm"] // 100
         mkt = ff.groupby("year").apply(lambda g: float(np.prod(1 + (g.mkt_rf + g.rf) / 100) - 1))
+        complete = ff.groupby("year").size()
+        mkt = mkt[complete.reindex(mkt.index).fillna(0) == 12]
         mkt_geo = float(np.prod(1 + mkt.values) ** (1 / len(mkt)) - 1)
-        member = d.groupby("year")["fwd"].mean()
+        member = d.groupby("year")["fwd"].mean().reindex(mkt.index)
         member_geo = float(np.prod(1 + member.values) ** (1 / len(member)) - 1)
         index_lines.append(f"| S&P 500 index fund | - | - | {mkt_geo * 100:.1f}% | - |")
         index_lines.append(f"| Average member, equal weight | - | {member_geo * 100:.1f}% | - | - |")
@@ -304,11 +312,13 @@ def main() -> None:
             rows_l, _ = ms.yearly(d, ms.score_frame(d, w))
             net = pd.Series({r[0]: r[1] - r[4] * 2 * ms.SPREAD_BPS / 10000.0 for r in rows_l})
             avg = pd.Series({r[0]: r[2] for r in rows_l})
-            yrs = len(net)
-            g_net = float(np.prod(1 + net.values) ** (1 / yrs) - 1)
-            g_avg = float(np.prod(1 + avg.values) ** (1 / yrs) - 1)
-            g_idx = float(np.prod(1 + mkt.reindex(net.index).dropna().values) **
-                          (1 / len(mkt.reindex(net.index).dropna())) - 1)
+            common = net.index.intersection(mkt.index)
+            if len(common) < 1:
+                continue
+            yrs = len(common)
+            g_net = float(np.prod(1 + net.reindex(common).values) ** (1 / yrs) - 1)
+            g_avg = float(np.prod(1 + avg.reindex(common).values) ** (1 / yrs) - 1)
+            g_idx = float(np.prod(1 + mkt.reindex(common).values) ** (1 / yrs) - 1)
             index_lines.append(f"| {label} | {g_net * 100:.1f}% | {g_avg * 100:.1f}% | {g_idx * 100:.1f}% | "
                                f"{(g_net - g_idx) * 100:+.1f} pts |")
         # Count the delisted names and the missing price files; never type them.
@@ -320,7 +330,7 @@ def main() -> None:
             # a one-month Nasdaq file, and then a name with no usable series would
             # be described as priced.
             _files = set()
-            for _pre in ("daily_", "tiingo2_", "td_"):
+            for _pre in ("daily_", "tiingo2_", "td_", "wiki_"):
                 for _p in (ROOT / "cache").glob(_pre + "*.csv"):
                     _files.add(_p.stem[len(_pre):].replace(".", "-").upper())
             _missing = _gone - _files
@@ -329,9 +339,10 @@ def main() -> None:
         except Exception:
             _surv = "some delisted members have no price file"
         index_lines += ["",
-                        "The gap over the index is measured in this sample, but most of it is the equal-weight",
-                        "and small-size tilt, not stock picking. Adjust for market, size and value and the",
-                        "gap is about -1% (reports/factor_check.md). Part of the gap is also survivorship:",
+                        "The gap over the index is measured in this sample. It is not the same as",
+                        "the factor-adjusted alpha: reports/factor_check.md holds the current alpha",
+                        "after market, size, value, profitability, investment and momentum are",
+                        "controlled. Part of the gap is also survivorship:",
                         f"{_surv}, so their bad years are missing. Read the gap as an upper bound,",
                         "not a promise."]
     except Exception as exc:
@@ -470,7 +481,7 @@ def main() -> None:
         "These five scored best in the first half. Their second-half number is the one that counts,",
         "because the choice was made before it was seen.",
         "",
-        "| Method | 2010-17 | 2018-25 | Both halves positive |",
+        "| Method | 2010-17 (gross) | 2018-25 (gross) | Both halves positive |",
         "|---|---|---|---|",
         *[f"| {r.label} | {r['first']:+.1f} | {r.second:+.1f} | "
           f"{'yes' if (r['first'] > 0 and r.second > 0) else '**no**'} |"

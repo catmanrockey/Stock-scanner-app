@@ -58,13 +58,14 @@ def _bias_text() -> str:
         "panel's names differ from the index"
     out = []
     for label in ("S&P 500", "S&P 400"):
-        m = re.search(rf"## {label}.*?Average gap over (\d+) years: ([+-]\d+\.\d+) points",
+        m = re.search(rf"## {label}.*?Average gap over (\d+) years?: ([+-]\d+\.\d+) points",
                       text, re.S)
         if m:
             years, gap = int(m.group(1)), float(m.group(2))
+            word = "year" if years == 1 else "years"
             out.append(f"its {label} names returned {gap:+.1f} points a year "
                        f"{'more' if gap > 0 else 'less'} than the members it left out, "
-                       f"over {years} years")
+                       f"over {years} {word}")
     if not out:
         return "the panel-coverage check wrote no usable number, so this page cannot say "
         "how the panel's names differ from the index"
@@ -193,19 +194,26 @@ def checks(years: list[dict] | None = None) -> list[dict]:
                     "detail": dfl.group(2).strip()})
 
     fc = _text(REPORTS / "factor_check.md")
-    alpha = re.search(r"\| alpha \| ([+-][\d.]+)% \| ([+-][\d.]+) \|", fc)
+    alpha = re.search(r"\| alpha \| ([+-][\d.]+)%(?: a year)? \| ([+-][\d.]+) \|", fc)
     if alpha:
         a, t = float(alpha.group(1)), float(alpha.group(2))
-        # The verdict and the sentence must agree. The old sentence said the
-        # strategy does not beat the factors whatever the number was.
-        ok = a > 0 and t > 2
+        pm = re.search(r"Two-sided p-value for alpha: ([0-9]+\.[0-9]+)", fc)
+        dm = re.search(r"Degrees of freedom: (\d+)", fc)
+        p = float(pm.group(1)) if pm else None
+        dof = int(dm.group(1)) if dm else None
+        # A t near 2 with only 9 degrees of freedom does not clear 5%.
+        ok = a > 0 and p is not None and p < 0.05
+        detail = f"{a:+.1f}% a year, t {t:+.2f}"
+        if p is not None:
+            detail += f", two-sided p {p:.3f}"
+        if dof is not None:
+            detail += f" with {dof} degrees of freedom"
+        detail += ". " + ("The alpha clears the 5% bar, so it is not explained by the factors."
+                           if ok else
+                           "The alpha does not clear the 5% bar, so it is not proof of an "
+                           "edge over a simple factor mix.")
         out.append({"name": "Alpha against market, size, value, profit, investment, momentum",
-                    "result": "pass" if ok else "fail",
-                    "detail": f"{a:+.1f}% a year, t {t:+.2f}. "
-                              + ("The alpha clears a t of 2, so it is not explained by the "
-                                 "factors." if ok else
-                                 "The alpha is inside the noise, so it is not proof of an "
-                                 "edge over a simple factor mix.")})
+                    "result": "pass" if ok else "fail", "detail": detail})
 
     sec = _text(REPORTS / "sector_test.md")
     # Read both rows of the table and compare them. The old code read one
@@ -231,10 +239,14 @@ def checks(years: list[dict] | None = None) -> list[dict]:
     bad = re.search(r"\| -100% \| App four-signal mix \| [\d.]+% \| [\d.]+% \| ([+-][\d.]+) pts \| (\d+/\d+) \|", surv)
     if none:
         detail = f"with the missing names left out the spread is {none.group(1)} points a year, {none.group(2)} years."
+        result = "pass"
         if bad:
+            none_pts, bad_pts = float(none.group(1)), float(bad.group(1))
+            direction = "larger, not smaller" if bad_pts >= none_pts else "smaller, so the edge depends on dropping failures"
+            result = "pass" if bad_pts >= none_pts else "fail"
             detail += (f" With every missing name counted as a total loss it is {bad.group(1)} points, "
-                       f"{bad.group(2)} years. Counting the failures makes the result larger, not smaller.")
-        out.append({"name": "Survivorship: the names that left the index", "result": "pass",
+                       f"{bad.group(2)} years. Counting the failures makes the result {direction}.")
+        out.append({"name": "Survivorship: the names that left the index", "result": result,
                     "detail": detail})
     return out
 
@@ -271,7 +283,8 @@ def failed_tests() -> list[dict]:
             note = "fails in both universes"
         out.append({"name": str(r["label"]), "large_cap": round(b, 1),
                     "mid_cap": None if not np.isfinite(m) else round(m, 1), "note": note})
-    return sorted(out, key=lambda x: min(x["large_cap"], x["mid_cap"] if x["mid_cap"] is not None else 0))
+    return sorted(out, key=lambda x: min(x["large_cap"],
+                                         x["mid_cap"] if x["mid_cap"] is not None else x["large_cap"]))
 
 
 # ------------------------------------------------------------------- summary
@@ -412,8 +425,17 @@ def write_report(rec: dict) -> None:
         row = next(ln for ln in fcm.splitlines() if ln.startswith("| alpha |"))
         cells = [c.strip() for c in row.strip("|").split("|")]
         t_val = float(cells[2])
-        alpha_txt = (f"the alpha against a simple factor mix is {cells[1]} with t {cells[2]}, "
-                     f"which is {'outside' if abs(t_val) >= 2 else 'inside'} the noise")
+        pm = re.search(r"Two-sided p-value for alpha: ([0-9]+\.[0-9]+)", fcm)
+        dm = re.search(r"Degrees of freedom: (\d+)", fcm)
+        if pm:
+            p_val = float(pm.group(1))
+            df_txt = f" ({dm.group(1)} degrees of freedom)" if dm else ""
+            verdict = "clears 5%" if p_val < 0.05 else "does not clear 5%"
+            alpha_txt = (f"the alpha against a simple factor mix is {cells[1]} with t {cells[2]}, "
+                         f"two-sided p {p_val:.3f}{df_txt}, which {verdict}")
+        else:
+            alpha_txt = (f"the alpha against a simple factor mix is {cells[1]} with t {cells[2]}; "
+                         "its p-value was not reported")
     except (OSError, StopIteration, ValueError, IndexError) as exc:
         print(f"factor_check.md not read for the alpha line: {type(exc).__name__}")
     bias_txt = _bias_text()

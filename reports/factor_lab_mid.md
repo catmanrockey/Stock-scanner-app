@@ -114,7 +114,7 @@ index comparison not built: the index comparison is only built for the S&P 500 p
 These five scored best in the first half. Their second-half number is the one that counts,
 because the choice was made before it was seen.
 
-| Method | 2010-17 | 2018-25 | Both halves positive |
+| Method | 2010-17 (gross) | 2018-25 (gross) | Both halves positive |
 |---|---|---|---|
 | momentum 12-1 + free cash flow/assets + gross margin | +7.9 | +0.5 | yes |
 | momentum 12-1 + one-month reversal + gross margin | +7.5 | -3.1 | **no** |

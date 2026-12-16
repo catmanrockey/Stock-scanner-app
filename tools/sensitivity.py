@@ -5,11 +5,11 @@
    6.4 bp a side for US large-cap momentum, so 10 bp was already generous.
 2. A size floor: the same method on names worth at least $500m and $2bn at the
    cut date. A small name is harder to trade than a large one.
-3. A delisting bound: each member with no row is counted. A name with no price cannot be
-   picked, so the pick side is unaffected. The equal-weight member average is
-   affected: it leaves the missing names out. The bound adds them back to that
-   average at 0% and at -30% (CRSP's fallback for a New York exit) and shows how
-   far the gap moves.
+3. A delisting bound: each missing member-year is counted when a member left the
+   index. A name with no price cannot be picked, so the pick side is unaffected.
+   The equal-weight member average is affected: it leaves the missing names out.
+   The bound adds each missing exit-year back to that average at 0% and at -30%
+   (CRSP's fallback for a New York exit) and shows how far the gap moves.
 
     python tools/sensitivity.py
 
@@ -52,7 +52,7 @@ def run(ms, signals, d, cost_bps: float) -> dict | None:
             "years": st["years"], "turnover": st["turnover"], "rows": rows}
 
 
-def market_cap(d: pd.DataFrame, bp) -> pd.Series:
+def market_cap(d: pd.DataFrame, bp, shares_basis, cik_of: dict[str, str]) -> pd.Series:
     """Price at the cut date times split-adjusted shares, per row."""
     cache: dict[str, pd.Series | None] = {}
     out = []
@@ -64,30 +64,48 @@ def market_cap(d: pd.DataFrame, bp) -> pd.Series:
             out.append(np.nan)
             continue
         window = s.loc[day:day + pd.Timedelta(days=10)]
-        out.append(float(window.iloc[0]) * float(shares) if len(window) else np.nan)
+        if not len(window):
+            out.append(np.nan)
+            continue
+        # shares_as_filed is on the filing date basis; the cached price is on
+        # today's split basis. Multiply the count by the same split factor.
+        adjusted = shares_basis.adjusted_shares(str(t), float(shares), day, cik_of.get(str(t).upper()))
+        out.append(float(window.iloc[0]) * float(adjusted)
+                   if np.isfinite(adjusted) and adjusted > 0 else np.nan)
     return pd.Series(out, index=d.index)
 
 
-def delisting_bounds(rows, panel: pd.DataFrame, members: pd.DataFrame) -> list[dict]:
-    """The gap when the missing names go back into the member average.
+def delisting_bounds(rows, panel: pd.DataFrame, members: pd.DataFrame,
+                     scored: pd.Series) -> tuple[list[dict], dict]:
+    """The gap when missing exits go back into the member average.
 
-    A name with no price file cannot be picked, so only the benchmark moves. The
-    missing name is added at 0% (it did about as well as the average) and at
-    -30% (a bad exit). The member count is the panel's own size for the year,
-    so a name that is missing is added to that count, not to the fifth.
+    A name with no price file cannot be picked, so only the benchmark moves. A
+    missing name is added in the July-June year it left the index, at 0% (it did
+    about as well as the average) and at -30% (a bad exit). A current member
+    with no row did not leave, so it is not added. The member count is the
+    number of *scored* names in the year, because that is what the yearly
+    average is taken over; using every panel row would overstate the denominator
+    when a signal is missing.
     """
     m = members.copy()
+    scored_by_year = scored.notna().groupby(panel["year"]).sum()
+    have_by_year = {int(y): set(g["ticker"].str.upper())
+                    for y, g in panel.groupby("year")}
     per_year = {}
+    left_names, left_events = set(), 0
     for y in sorted(panel["year"].unique()):
-        day = pd.Timestamp(year=int(y), month=7, day=1)
+        y = int(y)
+        day = pd.Timestamp(year=y, month=7, day=1)
         nxt = day + pd.DateOffset(years=1)
         # Only the names that left during this window are a survivorship test. A
         # member that is still in the index but lacks a row is a filing gap, not
         # a company that vanished.
         left = m[(m["end"] >= day) & (m["end"] < nxt) & (m["end"].dt.year < 9000)]
-        have = set(panel.loc[panel["year"] == y, "ticker"].str.upper())
+        have = have_by_year.get(y, set())
         gone = set(left["ticker"].str.upper()) - have
-        per_year[int(y)] = (len(gone), len(have))
+        per_year[y] = (len(gone), int(scored_by_year.get(y, 0)))
+        left_names |= gone
+        left_events += len(gone)
     out = []
     for label, ret in (("0% (average year)", 0.0), ("-30% (bad exit)", HAIRCUT)):
         picks, universe = [], []
@@ -100,7 +118,8 @@ def delisting_bounds(rows, panel: pd.DataFrame, members: pd.DataFrame) -> list[d
             universe.append(bot)
         growth = lambda xs: float(np.prod([1 + x for x in xs]) ** (1 / len(xs)) - 1)
         out.append({"where": label, "spread": (growth(picks) - growth(universe)) * 100})
-    return out
+    stats = {"events": left_events, "names": len(left_names), "left_names": left_names}
+    return out, stats
 
 
 def main() -> int:
@@ -113,6 +132,8 @@ def main() -> int:
              "A number that only works at one cost or one size is not a result.", ""]
 
     base = run(ms, signals, d, 10.0)
+    if base is None:
+        raise SystemExit("the frozen method produced no usable years")
     lines += ["## 1. Cost ladder", "",
               "| Cost a side | Spread a year | Years beaten | Turnover |",
               "|---|---|---|---|"]
@@ -133,14 +154,21 @@ def main() -> int:
               "Market cap at the cut date: the price then times the split-adjusted "
               "share count. Dollar volume cannot be tested: the Yahoo price files hold "
               "no volume column, and the Tiingo files hold volume only for the names "
-              "that have one.", "",
+              "that have one. All three size tests use the record's 10 bp a side, so the "
+              "all-names row matches the record.", "",
               "| Floor | Rows | Names | Spread a year | Years beaten |",
               "|---|---|---|---|---|"]
-    cap = market_cap(d, bp)
+    members = bp.apply_holding_map(bp.read_membership(ROOT / "sp500_membership.csv"))
+    cik_of = {}
+    for t, c in zip(members["ticker"].astype(str).str.upper(), members["cik"]):
+        if np.isfinite(c):
+            cik_of.setdefault(t, f"{int(c):010d}")
+    shares_basis = load("shares_basis")
+    cap = market_cap(d, bp, shares_basis, cik_of)
     size_rows = []
     for label, floor in FLOORS:
         sub = d if floor == 0 else d[cap >= floor]
-        r = run(ms, signals, sub, 20.0)
+        r = run(ms, signals, sub, 10.0)
         if not r:
             continue
         size_rows.append({"floor": label, "rows": len(sub), "names": sub["ticker"].nunique(),
@@ -148,35 +176,59 @@ def main() -> int:
         lines.append(f"| {label} | {len(sub):,} | {sub['ticker'].nunique()} | "
                      f"{r['spread']:+.1f} pts | {r['beat']}/{r['years']} |")
     unknown = int(cap.isna().sum())
-    lines += ["", f"{unknown:,} rows have no market cap (no price at the cut date), so a "
-              "floor drops them as well.", ""]
+    if unknown:
+        note = (f"{unknown:,} rows have no market cap (no price at the cut date or no known "
+                "split factor), so a floor drops them as well.")
+    else:
+        note = "0 rows have no market cap, so every row enters a floor test; rows below the floor are dropped."
+    lines += ["", note, ""]
 
-    members = bp.read_membership(ROOT / "sp500_membership.csv")
     member_years = bp._member_years(members)
-    missing_n = len(set(member_years) - set(d["ticker"].str.upper()))
+    missing_names = set(member_years) - set(d["ticker"].str.upper())
+    missing_n = len(missing_names)
+    scored = ms.score_frame(d, signals.FROZEN_MIX)
+    bounds, bstats = delisting_bounds(base["rows"], d, members, scored)
+    never_added = sorted(missing_names - bstats["left_names"])
     lines += ["## 3. Delisting bound", "",
-              f"{missing_n} members have no row. A name with no price cannot be picked, so the "
-              "pick side does not change. The equal-weight member average is missing "
-              "them, and that average is the benchmark, so the gap is too kind if the "
-              "missing names did badly. This puts each one back at two rates:", "",
-              "| Missing name's year | Spread a year, 10 bp |",
+              f"{missing_n} members have no row in any year. A name with no price cannot be "
+              "picked, so the pick side does not change. The equal-weight member average "
+              "is missing them, and that average is the benchmark, so the gap is too kind "
+              "if the missing names did badly. Separately from those no-row names, this adds "
+              "each member-year in which a name left the index and has no panel row for that "
+              f"year: {bstats['events']} missing exit-years across {bstats['names']} names. "
+              f"{len(never_added)} of the {missing_n} names with no row "
+              f"never left during a sample window and are not added"
+              + (f" ({', '.join(never_added)})" if never_added else "") + ". They stay "
+              "outside the bound. Each added exit-year is put back at two rates:", "",
+              "| Missing exit-year | Spread a year, 10 bp |",
               "|---|---|"]
-    bounds = delisting_bounds(base["rows"], d, members)
     for b in bounds:
         lines.append(f"| {b['where']} | {b['spread']:+.1f} pts |")
     lines += ["", f"As measured, with the missing names left out: **{base['spread']:+.1f} pts**, "
               f"{base['beat']}/{base['years']} years.", ""]
 
+    cost0 = next((r["spread"] for r in ladder if r["cost_bps"] == 0.0), np.nan)
+    cost60 = next((r["spread"] for r in ladder if r["cost_bps"] == 60.0), np.nan)
+    cost_txt = (f"from {cost0:+.1f} pts at no cost to {cost60:+.1f} pts at 60 bp a side"
+                if np.isfinite(cost0) and np.isfinite(cost60) else "check the cost table")
+    by_floor = {r["floor"]: r["spread"] for r in size_rows}
+    all_s = by_floor.get("all names", np.nan)
+    f500 = by_floor.get("$500m or more", np.nan)
+    f2bn = by_floor.get("$2bn or more", np.nan)
+    size_txt = (f"the $500m floor keeps {f500:+.1f} pts and the $2bn floor keeps {f2bn:+.1f} pts, "
+                f"against {all_s:+.1f} for all names" if np.isfinite(f500) and np.isfinite(f2bn) and np.isfinite(all_s)
+                else "check the size table")
+    b0 = next((b["spread"] for b in bounds if b["where"].startswith("0%")), np.nan)
+    b30 = next((b["spread"] for b in bounds if b["where"].startswith("-30%")), np.nan)
+    delist_dir = ("too low, not too high" if np.isfinite(b0) and b0 >= base["spread"]
+                  else "too high, not too low")
     lines += ["## What the three tests say", "",
-              "- Cost: half the edge is gone by 60 bp a side, and it stays positive. "
-              "At AQR's measured large-cap rate the result barely moves.",
-              "- Size: a $500m floor and a $2bn floor both keep about the same gap, so "
-              "the result is not built on names too small to trade. The two floor rows "
-              "are not in order, which is a warning about how thin the sample gets.",
-              f"- Delisting: if the {missing_n} missing names had bad years, the published gap "
-              "is too low, not too high. The bound shows by how much. This is the "
-              "widest uncertainty in the project and a paid archive is the only way "
-              "to close it.", ""]
+              f"- Cost: the gap runs {cost_txt}; read the table for the full ladder.",
+              f"- Size: {size_txt}; read the table for how thin the sample gets.",
+              f"- Delisting: if the {bstats['events']} missing exit-years had bad returns, the "
+              f"published gap is {delist_dir}. The bound shows by how much for exits; "
+              f"{len(never_added)} no-row names that never left are outside it. This is the "
+              "widest uncertainty in the project and a paid archive is the only way to close it.", ""]
 
     REPORT.write_text("\n".join(lines) + "\n")
     pd.DataFrame(ladder).to_csv(CSV, index=False)

@@ -16,6 +16,7 @@ Usage:
 """
 import datetime as dt
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -144,7 +145,9 @@ def build_membership() -> None:
     df = (pd.DataFrame(merged).sort_values(["ticker", "start_date"])
           .reset_index(drop=True))
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    df.to_csv(OUT, index=False)
+    tmp = OUT.with_name(OUT.name + ".part")
+    df.to_csv(tmp, index=False)
+    os.replace(tmp, OUT)
     no_cik = int((df["cik"] == "").sum())
     print(f"wrote {OUT.relative_to(ROOT)}: {len(df)} rows, {df.ticker.nunique()} tickers, "
           f"{no_cik} rows with no CIK")
@@ -201,7 +204,9 @@ def fetch_prices(limit: int, max_requests: int = 900) -> None:
         else:
             out = df.copy()
             out["date"] = out["date"].dt.strftime("%Y-%m-%d")
-            out.to_csv(CACHE / f"daily_{t}.csv", index=False)
+            tmp = CACHE / f"daily_{t}.csv.part"
+            out.to_csv(tmp, index=False)
+            os.replace(tmp, CACHE / f"daily_{t}.csv")
             saved += 1
             print(f"{t:6s} saved {len(df)} days", flush=True)
         time.sleep(1.0)

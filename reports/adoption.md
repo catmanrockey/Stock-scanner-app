@@ -1,5 +1,7 @@
 # Adopting the merged-source panel
 
+> **Historical record.** Written 2026-12-13 for the earlier 6,880-row panel. The current panel, rebuilt 2026-12-16, has 6,824 rows and 664 names. Current numbers are in `reports/pit_rebuild_check.md`, `reports/decisions.md` and `reports/record.md`.
+
 Written 2026-12-13 by the data rebuild. This page says what changed, what the
 numbers are now, and what is still missing. Every number below comes from the
 files named beside it.

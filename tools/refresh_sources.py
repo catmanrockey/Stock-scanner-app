@@ -3,7 +3,7 @@
 
 Each source runs on its own. A failure in one source is logged and the other
 sources still run, so a nightly job never loses the whole night to one bad
-feed. The script always exits 0 unless you pass --strict.
+feed. The script exits 0 unless you pass --strict, or every source fails.
 
 Usage:
     python3 tools/refresh_sources.py filings     # insider, short interest, factors
@@ -171,7 +171,7 @@ def main() -> None:
     steps = {"filings": filings, "cache": cache_files, "prices": prices,
              "membership": membership, "prune": prune, "stamp": stamp}
     if what == "all":
-        for fn in (filings, prices, membership, prune, stamp):
+        for fn in (filings, cache_files, prices, membership, prune, stamp):
             fn()
     elif what in steps:
         steps[what]()

@@ -39,6 +39,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 from system_metrics import next_open_fill  # noqa: E402
+from quality_status import apply_quality_status, buy_alert_mask, enrich_from_archive  # noqa: E402
 
 CACHE = ROOT / "cache"
 PAPER_DIR = CACHE / "paper"
@@ -262,11 +263,20 @@ def record(scan_log_path: Path | None = None, sell_log_path: Path | None = None,
         return base if n == 1 else f"{base}-{n}"
 
     buys = _read_table(scan_log_path)
+    if not buys.empty and {"Date", "Ticker"} <= set(buys.columns):
+        # A scoring-version change can leave the same alert twice on one day.
+        # Keep the newest version, or one buy becomes two paper orders.
+        if "Version" in buys.columns:
+            buys = buys.sort_values("Version").drop_duplicates(["Date", "Ticker"], keep="last")
+        else:
+            buys = buys.drop_duplicates(["Date", "Ticker"], keep="last")
     if not buys.empty:
-        for _, row in buys.iterrows():
-            status = str(row.get("Status", "")).strip()
-            bucket = str(row.get("Bucket", "")).strip()
-            if status != "IN BUY ZONE" or bucket != "Core Quality":
+        # The same guard as the app, with risk evidence from the complete saved
+        # scan for each day: only a valid guarded buy becomes an order.
+        buys = apply_quality_status(enrich_from_archive(buys))
+        eligible = buy_alert_mask(buys)
+        for idx, row in buys.iterrows():
+            if not bool(eligible.loc[idx]):
                 continue
             day = _date_text(row.get("Date", ""))
             ticker = _clean_ticker(row.get("Ticker", ""))
@@ -290,6 +300,8 @@ def record(scan_log_path: Path | None = None, sell_log_path: Path | None = None,
             existing_ids.add(order_id)
 
     sells = _read_table(sell_log_path)
+    if not sells.empty and {"Date", "Ticker"} <= set(sells.columns):
+        sells = sells.drop_duplicates(["Date", "Ticker"], keep="last")
     if not sells.empty:
         for _, row in sells.iterrows():
             day = _date_text(row.get("Date", ""))
@@ -658,10 +670,13 @@ def self_check() -> bool:
             sells = cache / "sell_log.csv"
             index = cache / "index.csv"
             scan.write_text(
-                "Date,Rank,Ticker,Price,Bucket,Status\n"
-                "2026-12-12,1,HIG,126.02,Core Quality,IN BUY ZONE\n"
-                "2026-12-15,2,MSFT,439.91,Core Quality,IN BUY ZONE\n"
-                "2026-12-12,3,OTHER,10.00,Tactical / Cyclical,IN BUY ZONE\n",
+                "Date,Rank,Ticker,Price,Bucket,Status,Quality Score,Quality Gate,Safe Buy / Stop,Action,Sell Reason\n"
+                "2026-12-12,1,HIG,126.02,Core Quality,IN BUY ZONE,85,PASS,130,Hold / Accumulate,Strong economic spread with valuation cushion at or near institutional accumulation levels.\n"
+                "2026-12-15,2,MSFT,439.91,Core Quality,IN BUY ZONE,85,PASS,450,Hold / Accumulate,Strong economic spread with valuation cushion at or near institutional accumulation levels.\n"
+                "2026-12-12,3,OTHER,10.00,Tactical / Cyclical,IN BUY ZONE,85,PASS,12,Hold / Accumulate,Strong economic spread with valuation cushion at or near institutional accumulation levels.\n"
+                "2026-12-12,4,BAD,10.00,Core Quality,IN BUY ZONE,,PASS,12,Hold / Accumulate,Strong economic spread with valuation cushion at or near institutional accumulation levels.\n"
+                "2026-12-12,5,NOEVID,10.00,Core Quality,IN BUY ZONE,85,PASS,12,,\n"
+                "2026-12-12,1,HIG,126.02,Core Quality,IN BUY ZONE,85,PASS,130,Hold / Accumulate,Strong economic spread with valuation cushion at or near institutional accumulation levels.\n",
                 encoding="utf-8",
             )
             sells.write_text(
@@ -689,6 +704,8 @@ def self_check() -> bool:
             assert by_id.loc["sell-2026-12-12-JPM-review-exit-risk", "side"] == "sell"
             assert by_id.loc["sell-2026-12-12-JPM-review-exit-risk", "signal_at_estimated"] == "true"
             assert "OTHER" not in set(by_id["ticker"])
+            assert "BAD" not in set(by_id["ticker"]), "a buy without a quality score was seeded"
+            assert "NOEVID" not in set(by_id["ticker"]), "a buy without risk evidence was seeded"
 
             again = record(scan, sells, index, paper, now=dt.datetime(2026, 12, 15, 12, 5, tzinfo=UTC))
             assert again["added"] == 0 and len(_load_orders(paper)) == 3
@@ -746,7 +763,7 @@ def self_check() -> bool:
             # New alerts after the first record are forward, even without an
             # exact clock time. A missing bar leaves status no_fill.
             with scan.open("a", encoding="utf-8") as fh:
-                fh.write("2026-12-16,3,AAPL,100.00,Core Quality,IN BUY ZONE\n")
+                fh.write("2026-12-16,3,AAPL,100.00,Core Quality,IN BUY ZONE,85,PASS,110,Hold / Accumulate,Strong economic spread with valuation cushion at or near institutional accumulation levels.\n")
             with sells.open("a", encoding="utf-8") as fh:
                 fh.write("2026-12-16,NOPE,5.0,Review / Exit Risk\n")
             fresh = record(scan, sells, index, paper, now=dt.datetime(2026, 12, 16, 12, tzinfo=UTC))

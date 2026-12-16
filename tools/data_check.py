@@ -468,6 +468,217 @@ def check_weights() -> None:
             f"{len(signals)} signals, and one frozen four-signal mix the same in {len(copies)} files")
 
 
+def check_guarded_consumers() -> None:
+    """User-facing buy counts must come from the shared quality guard."""
+    import re
+    import sys as _sys
+
+    tools_dir = str(ROOT / "tools")
+    if tools_dir not in _sys.path:
+        _sys.path.insert(0, tools_dir)
+    try:
+        import quality_status as qs
+        import score_alerts as sa
+        import scan_diff as sd
+    except Exception as exc:
+        add("buy guards", "WARN", f"guard consumer check did not run: {type(exc).__name__}")
+        return
+    problems: list[str] = []
+    try:
+        log_path = ROOT / "cache" / "scan_log.csv"
+        if not log_path.exists():
+            add("buy guards", "WARN", "no scan log to check")
+            return
+        raw = pd.read_csv(log_path, dtype={"Date": str})
+        raw = raw.dropna(subset=["Date", "Ticker"]).copy()
+        raw["Ticker"] = raw["Ticker"].astype(str).str.upper().str.replace(".", "-", regex=False)
+        if "Version" in raw.columns:
+            raw = (raw.sort_values("Version")
+                   .drop_duplicates(["Date", "Ticker"], keep="last")
+                   .reset_index(drop=True))
+        expected = qs.guarded_buy_alerts(raw)
+
+        _scans, buys, _sells = sa.load_alerts()
+        if len(buys) != len(expected):
+            problems.append(f"alerts report uses {len(buys)} buys, guard gives {len(expected)}")
+        if not qs.buy_alert_mask(buys).all():
+            problems.append("alerts report includes a buy that fails the guard")
+        # Compare against the complete archived scans directly: every guarded
+        # archive buy must be reported, and no risk-watch/exit-risk row may be.
+        reported_keys = set(zip(buys["Date"].dt.strftime("%Y-%m-%d"),
+                                buys["Ticker"].astype(str).str.upper()))
+        arch_dir = ROOT / "cache" / "scans"
+        if arch_dir.is_dir():
+            for path in sorted(arch_dir.glob("*.csv*")):
+                day = path.name[:10]
+                if not re.match(r"\d{4}-\d{2}-\d{2}$", day):
+                    continue
+                saved = pd.read_csv(path)
+                if "Ticker" not in saved.columns:
+                    continue
+                saved["Ticker"] = saved["Ticker"].astype(str).str.upper().str.replace(".", "-", regex=False)
+                arch_buys = set((day, t) for t in qs.guarded_buy_alerts(saved)["Ticker"])
+                missing = sorted(arch_buys - reported_keys)
+                if missing:
+                    problems.append(f"alerts miss archived guarded buys {missing[:3]}")
+                arch_guarded = qs.apply_quality_status(saved)
+                risk_keys = set(
+                    (day, str(t).upper()) for t, st in zip(arch_guarded["Ticker"], arch_guarded["Status"])
+                    if any(k in str(st).lower() for k in ("risk watch", "exit risk", "overvalued")))
+                bad = sorted(risk_keys & reported_keys)
+                if bad:
+                    problems.append(f"risk-watch rows reported as buys {bad[:3]}")
+
+        older, newer = sd.last_two_days()
+        for label, frame in (("older", older), ("newer", newer)):
+            if frame is not None and not frame.empty:
+                again = qs.apply_quality_status(frame)
+                if not again["Status"].fillna("").astype(str).equals(
+                        frame["Status"].fillna("").astype(str)):
+                    problems.append(f"scan diff {label} status is not guarded")
+
+        replay_txt = (ROOT / "reports" / "replay.md").read_text() if (ROOT / "reports" / "replay.md").exists() else ""
+        m = re.search(r"\|\s*IN BUY ZONE\s*\|\s*(\d+)\s*\|", replay_txt)
+        if m:
+            day = max(raw["Date"].astype(str))
+            today = qs.apply_quality_status(qs.enrich_from_archive(raw[raw["Date"].astype(str) == day]))
+            guarded_n = int(today["Status"].astype(str).str.strip().str.upper()
+                            .str.startswith("IN BUY ZONE").sum())
+            if int(m.group(1)) != guarded_n:
+                problems.append(f"replay report says {m.group(1)} IN BUY ZONE, guard gives {guarded_n}")
+        else:
+            problems.append("replay report has no IN BUY ZONE count")
+
+        # Saved risk action plus clean-looking columns must never become a buy.
+        syn = pd.DataFrame([{
+            "Ticker": "RISKTEST", "Status": "IN BUY ZONE", "Bucket": "Core Quality",
+            "Quality Score": 80, "Quality Gate": "PASS", "Price": 10.0,
+            "Fair Value": 12.0, "Safe Buy / Stop": 10.5, "Gates": "PASS",
+            "Accounting": "Clean", "ROIC Spread %": 5.0, "FCF/EV %": 5.0,
+            "EV / EBIT": 10.0, "Action": "Hold (Watch Risk)",
+            "Sell Reason": "One red flag only: leverage strain.",
+        }])
+        syn_out = qs.apply_quality_status(syn)
+        if bool(qs.buy_alert_mask(syn_out).any()):
+            problems.append("saved Watch Risk row still passes buy mask")
+        if str(syn_out["Action"].iloc[0]) != "Hold (Watch Risk)":
+            problems.append("saved Watch Risk action was overwritten")
+        if "risk watch" not in str(syn_out["Status"].iloc[0]).lower():
+            problems.append("saved Watch Risk row lacks risk-watch status")
+        rev = syn.copy()
+        rev["Action"] = "Review / Exit Risk"
+        rev["Sell Reason"] = "Two or more red flags: leverage strain; accruals red flag."
+        rev_out = qs.apply_quality_status(rev)
+        if bool(qs.buy_alert_mask(rev_out).any()) or str(rev_out["Action"].iloc[0]) != "Review / Exit Risk":
+            problems.append("saved exit-risk row was weakened or became a buy")
+        val = syn.copy()
+        val["Action"] = "Hold (Watch Valuation)"
+        val["Sell Reason"] = "Moat intact; accumulate only at or below Safe Buy Target."
+        val_out = qs.apply_quality_status(val)
+        if bool(qs.buy_alert_mask(val_out).any()) or str(val_out["Action"].iloc[0]) != "Hold (Watch Valuation)":
+            problems.append("saved Watch Valuation row was upgraded to a buy")
+        why = syn.copy()
+        why["Action"] = None
+        why["Sell Reason"] = "One red flag only: leverage strain."
+        why_out = qs.apply_quality_status(why)
+        if bool(qs.buy_alert_mask(why_out).any()) or str(why_out["Action"].iloc[0]) != "Hold (Watch Risk)":
+            problems.append("saved risk reason with blank action did not block buy")
+        for why_text, want_act in (
+            ("One red flag only: leverage strain.", "Hold (Watch Risk)"),
+            ("Two or more red flags: leverage strain; accruals red flag.", "Review / Exit Risk"),
+            ("Price sits >20% above fair value — trim excess valuation premium into strength.", "Trim / Overvalued"),
+        ):
+            conflict = syn.copy()
+            conflict["Action"] = "Hold / Accumulate"
+            conflict["Sell Reason"] = why_text
+            conflict_out = qs.apply_quality_status(conflict)
+            if bool(qs.buy_alert_mask(conflict_out).any()) or str(conflict_out["Action"].iloc[0]) != want_act:
+                problems.append(f"clean action hid risk reason ({want_act})")
+        for act in ("Hold (Watch Risk)", "Review / Exit Risk", "Trim / Overvalued"):
+            for reason_text in ("Strong economic spread with valuation cushion at or near institutional accumulation levels.", None):
+                reverse = syn.copy()
+                reverse["Action"] = act
+                reverse["Sell Reason"] = reason_text
+                reverse_out = qs.apply_quality_status(reverse)
+                got_act = str(reverse_out["Action"].iloc[0])
+                got_why = str(reverse_out["Sell Reason"].iloc[0] or "")
+                if bool(qs.buy_alert_mask(reverse_out).any()) or got_act != act:
+                    problems.append(f"saved risk action {act} was weakened or became a buy")
+                if not got_why.strip() or "strong economic spread" in got_why.lower():
+                    problems.append(f"saved risk action {act} kept a clean/blank reason")
+
+        # Every reported buy must have an archived scan row or saved action/reason.
+        enriched_raw = qs.enrich_from_archive(raw)
+        miss_mask = enriched_raw["_risk_missing"].fillna(False).astype(bool)
+        miss_keys = set(zip(enriched_raw.loc[miss_mask, "Date"].astype(str).str[:10],
+                            enriched_raw.loc[miss_mask, "Ticker"].astype(str).str.upper()))
+        no_evidence = sorted(reported_keys & miss_keys)
+        if no_evidence:
+            problems.append(f"buys without archive/risk evidence {no_evidence[:3]}")
+
+        # A clean-looking frame with no Date/Ticker and no saved action/reason
+        # must fail closed, and a bare mask must not pass an unguarded frame.
+        no_key = syn.drop(columns=["Action", "Sell Reason"], errors="ignore")
+        no_key_out = qs.guarded_buy_alerts(no_key)
+        if len(no_key_out):
+            problems.append("no-key no-evidence frame passed guarded_buy_alerts")
+        if bool(qs.buy_alert_mask(no_key).any()):
+            problems.append("buy_alert_mask passed a frame without saved Action")
+
+        # Missing, empty or corrupt archive evidence must fail closed, not fall
+        # back to log-only rows that could restore false buys.
+        import tempfile
+        sample = raw[raw["Date"].astype(str).str.startswith("2026-12-15")].head(5)
+        if sample.empty:
+            sample = raw.head(5)
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            cases = [base / "missing", base / "empty"]
+            (base / "empty").mkdir()
+            bad = base / "bad"
+            bad.mkdir()
+            (bad / "2026-12-15_corrupt.csv.gz").write_bytes(b"not, a, csv\x00\xff")
+            cases.append(bad)
+            for folder in cases:
+                try:
+                    qs.enrich_from_archive(sample, scans_dir=folder)
+                    problems.append(f"archive guard fell open for {folder.name}")
+                except Exception:
+                    pass
+
+            # Mixed dates: a covered date must not let an uncovered clean-looking
+            # row pass. Only the covered row may be a buy.
+            mixdir = base / "mix"
+            mixdir.mkdir()
+            pd.DataFrame([{
+                "Ticker": "AAA", "Status": "IN BUY ZONE", "Bucket": "Core Quality",
+                "Quality Score": 80, "Quality Gate": "PASS", "Price": 10.0,
+                "Fair Value": 12.0, "Safe Buy / Stop": 10.5, "Gates": "PASS",
+                "Accounting": "Clean", "ROIC Spread %": 5.0, "FCF/EV %": 5.0,
+                "EV / EBIT": 10.0, "Action": "Hold / Accumulate",
+                "Sell Reason": "Strong economic spread with valuation cushion at or near institutional accumulation levels.",
+            }]).to_csv(mixdir / "2026-12-15_test.csv", index=False)
+            mix = pd.DataFrame([
+                {"Date": "2026-12-15", "Ticker": "AAA", "Status": "IN BUY ZONE",
+                 "Bucket": "Core Quality", "Quality Score": 80, "Quality Gate": "PASS",
+                 "Price": 10.0, "Fair Value": 12.0, "Safe Buy / Stop": 10.5},
+                {"Date": "2026-12-14", "Ticker": "FAKE", "Status": "IN BUY ZONE",
+                 "Bucket": "Core Quality", "Quality Score": 80, "Quality Gate": "PASS",
+                 "Price": 10.0, "Fair Value": 12.0, "Safe Buy / Stop": 10.5},
+            ])
+            mix_out = qs.apply_quality_status(qs.enrich_from_archive(mix, scans_dir=mixdir))
+            mix_buys = set(mix_out.loc[qs.buy_alert_mask(mix_out), "Ticker"].astype(str))
+            if "FAKE" in mix_buys:
+                problems.append("mixed-date uncovered row passed as buy")
+            if "AAA" not in mix_buys:
+                problems.append("mixed-date covered buy was lost")
+    except Exception as exc:
+        problems.append(f"check error: {type(exc).__name__}: {exc}")
+    add("buy guards", "PASS" if not problems else "FAIL",
+        f"alerts {len(expected)} guarded buys; archive risk evidence is fail-closed and synthetic saved-risk rows are blocked"
+        if not problems else "; ".join(problems[:4]))
+
+
 def check_scans() -> None:
     """Every saved scan in cache/scans must match its index row.
 
@@ -682,6 +893,13 @@ def check_whole_market() -> None:
                                       & d["Status"].astype(str).str.upper().str.startswith("IN BUY ZONE")).any():
             bad.append("a partnership row has an IN BUY ZONE status")
         corp = d["Entity Type"].astype(str).eq("Corporation")
+        if "Status" in d.columns and "Action" in d.columns:
+            buy_status = d["Status"].fillna("").astype(str).str.strip().str.upper().str.startswith("IN BUY ZONE")
+            hold_action = d["Action"].fillna("").astype(str).str.strip().eq("Hold / Accumulate")
+            mismatch = corp & (buy_status != hold_action)
+            if mismatch.any():
+                bad.append(f"{int(mismatch.sum())} corporations have a buy-zone status and action out of step "
+                           f"(e.g. {', '.join(d.loc[mismatch, 'Ticker'].astype(str).head(3))})")
         sector = d.get("Sector", pd.Series("", index=d.index)).fillna("").astype(str)
         fin_corp = corp & sector.eq("Financial Services")
         if "Sector" in d.columns and "Applicable Tests" in d.columns:
@@ -701,9 +919,19 @@ def check_whole_market() -> None:
             if thin.any():
                 bad.append(f"{int(thin.sum())} low-data corporations sit outside Low Data "
                            f"(e.g. {', '.join(d.loc[thin, 'Ticker'].astype(str).head(3))})")
+            low_rows = corp & d["Status"].astype(str).str.startswith("Low Data")
+            clear_cols = [c for c in ("Composite Score", "Safe Buy / Stop", "Fair Value",
+                                      "Bucket", "Valuation Model", "Action", "Sell Reason",
+                                      "Gates", "Quality Gate", "Test Record", "Quality Rank %") if c in d.columns]
+            if clear_cols and low_rows.any():
+                leaked_low = d.loc[low_rows, clear_cols].notna().any(axis=1)
+                if leaked_low.any():
+                    bad.append(f"{int(leaked_low.sum())} Low Data corporations keep a "
+                               "score, valuation or action field "
+                               f"(e.g. {', '.join(d.loc[low_rows].loc[leaked_low, 'Ticker'].astype(str).head(3))})")
         clear_cols = [c for c in ("Composite Score", "Safe Buy / Stop", "Fair Value",
                                   "Bucket", "Valuation Model", "Action", "Sell Reason",
-                                  "Gates", "Quality Gate", "Test Record") if c in d.columns]
+                                  "Gates", "Quality Gate", "Test Record", "Quality Rank %") if c in d.columns]
         if clear_cols:
             leaked = d.loc[~corp, clear_cols].notna().any(axis=1)
             if leaked.any():
@@ -1330,13 +1558,16 @@ def main() -> None:
         en = pd.to_datetime(mem.get("end_date").replace("9999-12-31", "2100-01-01"),
                             errors="coerce")
         live_years = 0
-        for y in sorted(p["year"].dropna().unique()):
-            cut = pd.Timestamp(year=int(y), month=7, day=1)
+        # Count every year of the study, not only years already present in the
+        # panel. Otherwise a panel missing a whole year shrinks the denominator
+        # and can look like it covers more than it does.
+        for y in range(2010, 2026):
+            cut = pd.Timestamp(year=y, month=7, day=1)
             live_years += int(((st <= cut) & (en >= cut)).sum())
         cover = len(p) / live_years if live_years else float("nan")
         add("panel", "PASS" if np.isfinite(cover) and cover >= 0.9 else "WARN",
             f"covers {len(p):,} of {live_years:,} member-years ({cover:.0%}): the rest "
-            "have no price window or no filing tag" if live_years
+            "have no usable price window, CIK or filing tag" if live_years
             else "coverage against the membership list could not be counted")
         fwd = pd.to_numeric(p.get("fwd"), errors="coerce")
         have = fwd.dropna()
@@ -1473,6 +1704,92 @@ def main() -> None:
             level = "PASS" if all(got.get(k, 0) >= need for k in
                                   ("altman_z", "ohlson_o", "gp_assets_pct")) else "FAIL"
             add("app", level, f"filing metrics on {checked_names} cached names: {detail}")
+
+        # A debt tag from 2018 must not pair with a 2025 balance sheet.
+        class _FakeResp:
+            status_code = 200
+            def json(self):
+                return {"facts": {"us-gaap": fake}}
+
+        def _row(end, val, start=None):
+            d = {"end": end, "val": val, "form": "10-K", "filed": "2026-02-15"}
+            if start:
+                d["start"] = start
+            return d
+
+        fake = {
+            "Assets": {"units": {"USD": [_row("2024-12-31", 100e6), _row("2025-12-31", 120e6)]}},
+            "AssetsCurrent": {"units": {"USD": [_row("2025-12-31", 50e6)]}},
+            "LiabilitiesCurrent": {"units": {"USD": [_row("2025-12-31", 20e6)]}},
+            "RetainedEarningsAccumulatedDeficit": {"units": {"USD": [_row("2025-12-31", 30e6)]}},
+            "Liabilities": {"units": {"USD": [_row("2025-12-31", 60e6)]}},
+            "StockholdersEquity": {"units": {"USD": [_row("2025-12-31", 60e6)]}},
+            "GrossProfit": {"units": {"USD": [_row("2024-12-31", 35e6, "2024-01-01"),
+                                                 _row("2025-12-31", 40e6, "2025-01-01")]}},
+            "Revenues": {"units": {"USD": [_row("2024-12-31", 80e6, "2024-01-01"),
+                                             _row("2025-12-31", 100e6, "2025-01-01")]}},
+            "OperatingIncomeLoss": {"units": {"USD": [_row("2025-12-31", 15e6, "2025-01-01")]}},
+            "NetIncomeLoss": {"units": {"USD": [_row("2024-12-31", 8e6, "2024-01-01"),
+                                               _row("2025-12-31", 10e6, "2025-01-01")]}},
+            "NetCashProvidedByUsedInOperatingActivities": {"units": {"USD": [
+                _row("2024-12-31", 9e6, "2024-01-01"), _row("2025-12-31", 12e6, "2025-01-01")]}},
+            "LongTermDebtNoncurrent": {"units": {"USD": [_row("2018-12-31", 50e6)]}},
+            "CashAndCashEquivalentsAtCarryingValue": {"units": {"USD": [
+                _row("2024-12-31", 5e6), _row("2025-12-31", 6e6)]}},
+        }
+        orig_sec_get = app.sec_get
+        app.sec_get = lambda *a, **k: _FakeResp()
+        try:
+            syn = app.fetch_sec_xbrl_metrics("TEST", "0000000001", 1e9)
+        finally:
+            app.sec_get = orig_sec_get
+        syn_errs = []
+        if np.isfinite(syn.get("sec_net_debt", np.nan)):
+            syn_errs.append("stale 2018 debt paired with 2025 cash")
+        if np.isfinite(syn.get("roic_pct", np.nan)):
+            syn_errs.append("ROIC used stale debt")
+        if not np.isfinite(syn.get("altman_z", np.nan)):
+            syn_errs.append("aligned Altman inputs did not score")
+        if abs(float(syn.get("asset_growth_pct", np.nan)) - 20.0) > 0.1:
+            syn_errs.append("asset growth did not use 2024-2025")
+        if abs(float(syn.get("gp_assets_pct", np.nan)) - 33.3) > 0.2:
+            syn_errs.append("gross profit/assets did not use 2025")
+        if abs(float(syn.get("accruals_pct", np.nan)) - (-1.7)) > 0.2:
+            syn_errs.append("accruals did not use aligned 2025")
+        add("app", "PASS" if not syn_errs else "FAIL",
+            "synthetic fiscal-year alignment" + ("" if not syn_errs else ": " + "; ".join(syn_errs)))
+
+        # Multi-year inputs with different history lengths must share their early
+        # period key. Here EBIT/equity/cash start in 2023, debt only in 2024, and
+        # assets skip 2024: ROIIC uses common 2024-2025, growth stays blank.
+        fake2 = {
+            "Assets": {"units": {"USD": [_row("2023-12-31", 90e6), _row("2025-12-31", 120e6)]}},
+            "OperatingIncomeLoss": {"units": {"USD": [
+                _row("2023-12-31", 10e6, "2023-01-01"), _row("2024-12-31", 12e6, "2024-01-01"),
+                _row("2025-12-31", 14e6, "2025-01-01")]}},
+            "StockholdersEquity": {"units": {"USD": [
+                _row("2023-12-31", 50e6), _row("2024-12-31", 60e6), _row("2025-12-31", 70e6)]}},
+            "LongTermDebtNoncurrent": {"units": {"USD": [
+                _row("2024-12-31", 20e6), _row("2025-12-31", 20e6)]}},
+            "CashAndCashEquivalentsAtCarryingValue": {"units": {"USD": [
+                _row("2023-12-31", 5e6), _row("2024-12-31", 6e6), _row("2025-12-31", 6e6)]}},
+        }
+        class _FakeResp2:
+            status_code = 200
+            def json(self):
+                return {"facts": {"us-gaap": fake2}}
+        app.sec_get = lambda *a, **k: _FakeResp2()
+        try:
+            syn2 = app.fetch_sec_xbrl_metrics("TEST2", "0000000002", 1e9)
+        finally:
+            app.sec_get = orig_sec_get
+        syn2_errs = []
+        if abs(float(syn2.get("roiic_pct", np.nan)) - 15.8) > 0.2:
+            syn2_errs.append(f"ROIIC mixed history lengths ({syn2.get('roiic_pct')})")
+        if np.isfinite(syn2.get("asset_growth_pct", np.nan)):
+            syn2_errs.append("asset growth read across a missing year")
+        add("app", "PASS" if not syn2_errs else "FAIL",
+            "synthetic ROIIC period alignment" + ("" if not syn2_errs else ": " + "; ".join(syn2_errs)))
     except Exception as exc:
         add("app", "WARN", f"filing metrics check did not run: {type(exc).__name__}")
 
@@ -1484,6 +1801,7 @@ def main() -> None:
 
     # ------------------------------------------------------- every saved scan
     check_scans()
+    check_guarded_consumers()
     check_scan_columns()
     check_whole_market()
 

@@ -11,84 +11,89 @@ decimal.
 Usage:
     python3 tools/factor_check.py
 """
+import math
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from signals import FROZEN_MIX, SIGNALS as SIGNAL_TABLE
+from signals import FROZEN_MIX
 
 ROOT = Path(__file__).resolve().parent.parent
-CACHE = ROOT / "cache"
 PANEL = ROOT / "data" / "panel.csv"
 FACTORS = ROOT / "data" / "factors.csv"
 REPORT = ROOT / "reports" / "factor_check.md"
-CLIP = {"bm": (-0.5, 5.0), "ey": (-50, 50), "gpa": (-1, 2), "accruals": (-1, 1),
-        "sy": (-20, 20)}
-# Column name -> is a bigger number better, from the frozen mix. It used
-# Piotroski here while the frozen mix uses gross profit/assets, so the alpha in
-# this report belonged to a different method than the one on the record page.
-SIGNALS = {SIGNAL_TABLE[name][0]: SIGNAL_TABLE[name][1] for name in FROZEN_MIX}
 FACTOR_COLS = ["mkt_rf", "smb", "hml", "rmw", "cma", "umd"]
 
 
-def load_prices(ticker: str):
-
-    for name in (f"daily_{ticker}.csv", f"tiingo2_{ticker}.csv"):
-        path = CACHE / name
-        if not path.exists():
-            continue
-        try:
-            d = pd.read_csv(path)
-            col = "adjClose" if "adjClose" in d.columns else "close"
-            s = pd.Series(pd.to_numeric(d[col], errors="coerce").values,
-                          index=pd.to_datetime(d["date"], errors="coerce", utc=True).dt.tz_localize(None))
-            s = s.dropna().sort_index()
-            # Same rule as the panel builder: a 10x day is a reused ticker or an
-            # unadjusted split, so the series is refused; real squeeze days are kept.
-            if len(s) > 60 and float(s.pct_change().abs().max() or 0.0) < 10.0:
-                return s
-        except Exception:
-            continue
-    return None
-
-
-def score(d: pd.DataFrame) -> pd.Series:
-    parts = []
-    for col, higher in SIGNALS.items():
-        r = pd.to_numeric(d[col], errors="coerce").rank(pct=True)
-        parts.append(r if higher else 1.0 - r)
-    total = sum(parts)
-    return total.where(pd.concat(parts, axis=1).notna().all(axis=1)) / len(parts)
-
-
 def strategy_years() -> pd.Series:
-    d = pd.read_csv(PANEL).dropna(subset=["fwd"]).copy()
-    for col, (lo, hi) in CLIP.items():
-        if col in d.columns:
-            d[col] = d[col].clip(lo, hi)
-    d["score"] = score(d)
-    prices, per_year = {}, {}
-    for y in sorted(y for y in d["year"].unique() if 2010 <= y <= 2024):
-        g = d[d["year"] == y].dropna(subset=["score"])
-        if len(g) < 8:
-            continue
-        for _, stock in g.nlargest(max(2, int(len(g) * 0.2)), "score").iterrows():
-            t = stock["ticker"]
-            if t not in prices:
-                prices[t] = load_prices(t)
-            px = prices[t]
-            if px is None:
-                continue
-            start = px.loc[px.index >= pd.Timestamp(year=y, month=7, day=1)]
-            if start.empty:
-                continue
-            entry, end = start.index[0], pd.Timestamp(year=y + 1, month=6, day=30)
-            window = px.loc[entry:end]
-            if window.empty:
-                continue
-            per_year.setdefault(y, []).append(float(window.iloc[-1]) / float(window.iloc[0]) - 1)
-    return pd.Series({y: np.mean(v) for y, v in per_year.items()}).sort_index()
+    """The frozen mix's net yearly returns, using the same engine as the record."""
+    import method_search as ms
+
+    d = ms.load(PANEL)
+    rows, _skipped = ms.yearly(d, ms.score_frame(d, FROZEN_MIX))
+    if not rows:
+        return pd.Series(dtype=float)
+    cost = ms.SPREAD_BPS * 2 / 10000.0
+    return pd.Series({int(y): float(basket - turnover * cost)
+                      for y, basket, _member, _holdings, turnover in rows}).sort_index()
+
+
+def _betacf(a: float, b: float, x: float) -> float:
+    """Continued fraction for the incomplete beta function (no scipy needed)."""
+    MAXIT, EPS, FPMIN = 200, 3e-14, 1e-300
+    qab, qap, qam = a + b, a + 1.0, a - 1.0
+    c = 1.0
+    d = 1.0 - qab * x / qap
+    if abs(d) < FPMIN:
+        d = FPMIN
+    d = 1.0 / d
+    h = d
+    for m in range(1, MAXIT + 1):
+        m2 = 2 * m
+        aa = m * (b - m) * x / ((qam + m2) * (a + m2))
+        d = 1.0 + aa * d
+        if abs(d) < FPMIN:
+            d = FPMIN
+        c = 1.0 + aa / c
+        if abs(c) < FPMIN:
+            c = FPMIN
+        d = 1.0 / d
+        h *= d * c
+        aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2))
+        d = 1.0 + aa * d
+        if abs(d) < FPMIN:
+            d = FPMIN
+        c = 1.0 + aa / c
+        if abs(c) < FPMIN:
+            c = FPMIN
+        d = 1.0 / d
+        delta = d * c
+        h *= delta
+        if abs(delta - 1.0) < EPS:
+            break
+    return h
+
+
+def _betai(a: float, b: float, x: float) -> float:
+    """Regularized incomplete beta I_x(a, b)."""
+    if x <= 0:
+        return 0.0
+    if x >= 1:
+        return 1.0
+    bt = math.exp(math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b)
+                  + a * math.log(x) + b * math.log(1.0 - x))
+    if x < (a + 1.0) / (a + b + 2.0):
+        return bt * _betacf(a, b, x) / a
+    return 1.0 - bt * _betacf(b, a, 1.0 - x) / b
+
+
+def t_two_sided_p(t_stat: float, dof: int) -> float:
+    """Two-sided p-value for a Student t statistic with dof degrees of freedom."""
+    if not np.isfinite(t_stat) or dof <= 0:
+        return float("nan")
+    x = dof / (dof + float(t_stat) ** 2)
+    return float(_betai(dof / 2.0, 0.5, x))
 
 
 def ols(y: np.ndarray, x: np.ndarray):
@@ -108,25 +113,34 @@ def main() -> None:
     f = pd.read_csv(FACTORS)
     f["year"] = f["yyyymm"] // 100
     f["month"] = f["yyyymm"] % 100
-    windows, risk_free = {}, {}
+    windows, risk_free, incomplete = {}, {}, []
     for y in strat.index:
         m = f[((f.year == y) & (f.month >= 7)) | ((f.year == y + 1) & (f.month <= 6))]
-        windows[y] = m[FACTOR_COLS].sum() / 100.0
-        risk_free[y] = m["rf"].sum() / 100.0
+        if len(m) != 12 or not m[FACTOR_COLS + ["rf"]].notna().all().all():
+            incomplete.append(int(y))
+            continue
+        # Compound the twelve monthly returns; summing them understates a
+        # volatile year and does not match the strategy's compounded return.
+        windows[y] = ((1.0 + m[FACTOR_COLS] / 100.0).prod() - 1.0).to_dict()
+        risk_free[y] = float((1.0 + m["rf"] / 100.0).prod() - 1.0)
     df = pd.DataFrame(windows).T.join(strat.rename("strat"), how="inner").dropna()
     # The factors are excess returns, so the strategy must be excess too. Leaving
     # the T-bill rate inside the intercept inflated alpha by about 1.4 points a year.
     df["excess"] = df["strat"] - pd.Series(risk_free).reindex(df.index)
     beta, t, r2 = ols(df["excess"].values, df[FACTOR_COLS].values)
     panel = pd.read_csv(PANEL).dropna(subset=["fwd"])
+    last_window = f"{int(df.index.max())}" if len(df) else "none"
     lines = ["# Factor check", "",
              f"The method is the frozen four-signal mix: book/market, gross profit/assets, "
              f"accruals, Ohlson O. Panel: {len(panel):,} company-years, "
              f"{panel['ticker'].nunique()} names, 2010-2025.",
-             f"Years: {len(df)} ({df.index.min()}-{df.index.max()}). "
-             f"The factor file ends in {df.index.max()}, one year before the panel. "
-             f"Strategy {df['strat'].mean() * 100:+.1f}% a year, market excess "
-             f"{df['mkt_rf'].mean() * 100:+.1f}%.", "",
+             f"Years: {len(df)} ({df.index.min()}-{df.index.max()}). Factor file runs through "
+             f"{int(f['yyyymm'].max()) // 100}-{int(f['yyyymm'].max()) % 100:02d}; the last "
+             f"complete July-June window is {last_window}. Strategy returns are after 10 bp a "
+             f"side, the same series as the record: {df['strat'].mean() * 100:+.1f}% a year, "
+             f"market excess {df['mkt_rf'].mean() * 100:+.1f}%."
+             + (f" Skipped {len(incomplete)} panel year(s) with missing factor months."
+                if incomplete else ""), "",
              "| Term | Alpha or beta | t |", "|---|---|---|"]
     # Alpha is a return in percent a year. A factor row is a beta: 1.18 means the
     # strategy moves 18% more than that factor. Printing a beta as "+118.3%"
@@ -135,9 +149,22 @@ def main() -> None:
     for i, (n, b, ti) in enumerate(zip(names, beta, t)):
         cell = f"{b * 100:+.1f}% a year" if i == 0 else f"{b:+.2f}"
         lines.append(f"| {n} | {cell} | {ti:+.2f} |")
-    lines += ["", f"R squared: {r2:.2f}.", "",
-              "Alpha is what the value, quality, size, investment and momentum factors "
-              "do not explain. A t below about 2 is inside the noise.", "",
+    dof = len(df) - len(FACTOR_COLS) - 1
+    p_alpha = t_two_sided_p(float(t[0]), dof)
+    lines += ["", f"R squared: {r2:.2f}.",
+              f"Degrees of freedom: {dof} ({len(df)} years minus {len(FACTOR_COLS) + 1} parameters). "
+              f"Two-sided p-value for alpha: {p_alpha:.3f}. The 5% cutoff is p < 0.05.", ""]
+    if len(df) > 6:
+        b2, t2, _ = ols(df["excess"].iloc[:-1].values, df[FACTOR_COLS].iloc[:-1].values)
+        dof2 = len(df) - 1 - len(FACTOR_COLS) - 1
+        p2 = t_two_sided_p(float(t2[0]), dof2)
+        lines += [f"Excluding the last year ({int(df.index.max())}), alpha is "
+                  f"{b2[0] * 100:+.1f}% a year with t {t2[0]:+.2f} (two-sided p {p2:.3f}, "
+                  f"{dof2} degrees of freedom). One year can move a short sample, so read "
+                  "both numbers.", ""]
+    lines += ["Alpha is what the value, quality, size, investment and momentum factors "
+              "do not explain. A t-stat near 2 is not enough with this few years: read "
+              "the p-value and degrees of freedom above.", "",
               "Factor rows are betas, not returns: 1.00 means the strategy moves with "
               "that factor, 0.00 means it does not."]
     REPORT.write_text("\n".join(lines) + "\n")

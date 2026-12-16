@@ -24,7 +24,9 @@ REPORTS = ROOT / "reports"
 
 import sys
 sys.path.insert(0, str(ROOT / "tools"))
-from build_panel import read_membership, price_series  # same dates, same prices
+from build_panel import read_membership, price_series, apply_holding_map, window_covered  # same dates, same prices
+
+MIN_GROUP = 10          # fewer than this many names in a group is too noisy to compare
 
 
 def at(s: pd.Series, day: pd.Timestamp) -> float:
@@ -45,30 +47,36 @@ def main() -> None:
     lines = ["# Is the panel a fair slice of the index?", "",
              "Prices only, 12-month return from 1 July to 1 July, no costs.",
              "`In panel` means the name has a row in the saved panel that year.",
-             "A name with no cached price file is left out of both columns.", ""]
+             f"Only years with at least {MIN_GROUP} priced names in both groups are shown, and a name "
+             "whose price series does not cover the full 12 months is left out of both columns.", ""]
     verdicts = []
     for label, mem_path, _p, panel_path in sets:
-        members = read_membership(mem_path)
-        have = set(pd.read_csv(panel_path)["ticker"].str.upper())
+        members = apply_holding_map(read_membership(mem_path))
+        panel_df = pd.read_csv(panel_path)
         lines += [f"## {label}", "",
                   "| Year | Live members | In panel | Return, in panel | Return, not in panel | "
                   "Gap |", "|---|---|---|---|---|---|"]
         gaps = []
+        skipped = 0
         cache: dict[str, pd.Series | None] = {}
         for year in range(2010, 2026):
             day = pd.Timestamp(year=year, month=7, day=1)
             nxt = day + pd.DateOffset(years=1)
             live = members[(members["start"] <= day) & (members["end"] >= day)]
+            have = set(panel_df.loc[panel_df["year"] == year, "ticker"].str.upper())
             a, b = [], []
             for ticker in live["ticker"].str.upper():
                 if ticker not in cache:
                     cache[ticker] = price_series(ticker)
                 s = cache[ticker]
+                if s is None or s.empty or not window_covered(s.index[-1], nxt):
+                    continue
                 p0, p1 = at(s, day), at(s, nxt)
                 if not (np.isfinite(p0) and np.isfinite(p1) and p0 > 0):
                     continue
                 (a if ticker in have else b).append(p1 / p0 - 1.0)
-            if len(a) < 20 or len(b) < 20:
+            if len(a) < MIN_GROUP or len(b) < MIN_GROUP:
+                skipped += 1
                 continue
             ma, mb = float(np.mean(a)), float(np.mean(b))
             gaps.append(ma - mb)
@@ -77,19 +85,30 @@ def main() -> None:
         if gaps:
             m = float(np.mean(gaps))
             verdicts.append((label, m, len(gaps)))
-            lines += ["", f"Average gap over {len(gaps)} years: {m * 100:+.1f} points a year. "
+            years_word = "year" if len(gaps) == 1 else "years"
+            lines += ["", f"Average gap over {len(gaps)} {years_word}: {m * 100:+.1f} points a year. "
                           "A positive number means the panel holds the better-returning "
                           "members.", ""]
+        if skipped:
+            lines += [f"{skipped} year(s) skipped because one group had fewer than {MIN_GROUP} "
+                      "priced names with a full 12-month window.", ""]
 
     lines += ["## Reading", ""]
     for label, m, n in verdicts:
-        if abs(m) < 0.01:
-            lines.append(f"- {label}: the gap is small ({m * 100:+.1f} points over {n} years), "
-                         "so the panel is a fair sample of returns in these years.")
+        if n < 5:
+            lines.append(f"- {label}: only {n} year(s) had enough priced names in both groups; "
+                         f"the gap is {m * 100:+.1f} points a year, which is too few years to "
+                         "call the panel a fair sample.")
+        elif abs(m) < 0.01:
+            lines.append(f"- {label}: the gap is small ({m * 100:+.1f} points a year over "
+                         f"{n} year{'s' if n != 1 else ''}), so the panel is close to the "
+                         "index in these years.")
         else:
+            direction = "more" if m > 0 else "less"
             lines.append(f"- {label}: the panel's names returned {m * 100:+.1f} points a year "
-                         f"more than the members it left out, over {n} years. The ranking "
-                         "record describes the names the panel kept, not the whole index.")
+                         f"{direction} than the members it left out, over {n} "
+                         f"year{'s' if n != 1 else ''}. The ranking record describes the "
+                         "names the panel kept, not the whole index.")
     lines += ["",
               "This test cannot say which way a *signal* is biased, because it has no",
               "fundamentals for the missing names. It says only that the panel and the",

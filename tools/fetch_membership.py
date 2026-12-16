@@ -15,6 +15,7 @@ Usage:
     python3 tools/fetch_membership.py --dry-run
 """
 import io
+import os
 import sys
 from datetime import date
 from pathlib import Path
@@ -91,11 +92,33 @@ def update(path: Path, page: pd.DataFrame, ciks: dict, today: str) -> str:
     # name joined, so a name that left and came back gets its true start date
     # instead of the day this script first saw it.
     closed = d[d["end_date"] != OPEN].copy()
+    open_rows = d[d["end_date"] == OPEN].copy()
+    page_ciks = set()
+    if "cik" in page.columns:
+        page_ciks = {int(x) for x in pd.to_numeric(page["cik"], errors="coerce").dropna()}
+    # A company that left the index must keep its history as a closed spell.
+    # If the same CIK is still on the page under a new ticker, it is a rename
+    # and the page row already represents it, so the old open row is dropped.
+    kept_gone = []
+    for _, row in open_rows[open_rows["ticker"].isin(gone)].iterrows():
+        rcik = pd.to_numeric(pd.Series([row.get("cik")]), errors="coerce").iloc[0]
+        if pd.notna(rcik) and int(rcik) in page_ciks:
+            continue
+        rec = row.to_dict()
+        rec["end_date"] = today
+        kept_gone.append(rec)
+    if kept_gone:
+        closed = pd.concat([closed, pd.DataFrame(kept_gone)], ignore_index=True)
     new = page.copy()
     new["end_date"] = OPEN
+    if "cik" not in new.columns:
+        new["cik"] = pd.NA
     new["cik"] = new["cik"].astype("object")
-    # Keep the saved CIK when the page has none.
-    saved = dict(zip(live_before, d.loc[d["end_date"].str.startswith("9999"), "cik"]))
+    # Keep the saved CIK when the page has none. Build the map from the same
+    # rows, not from the unordered live_before set, or a ticker can inherit a
+    # different company's CIK.
+    open_mask = d["end_date"].str.startswith("9999")
+    saved = dict(zip(d.loc[open_mask, "ticker"], d.loc[open_mask, "cik"]))
     new["cik"] = [c if pd.notna(c) and str(c) != "<NA>" else saved.get(t)
                   for t, c in zip(new["ticker"], new["cik"])]
     out = pd.concat([closed, new], ignore_index=True)
@@ -106,7 +129,9 @@ def update(path: Path, page: pd.DataFrame, ciks: dict, today: str) -> str:
     # spell, once as today's open row. Keep the last, which is the open one,
     # or the company looks delisted and drops out of the scan.
     out = out.drop_duplicates(["ticker", "start_date"], keep="last").sort_values(["ticker", "start_date"])
-    out.to_csv(path, index=False)
+    tmp = path.with_name(path.name + ".part")
+    out.to_csv(tmp, index=False)
+    os.replace(tmp, path)
     return (f"{path.name}: +{len(came)} -{len(gone)} "
             f"(now {int((out['end_date'] == OPEN).sum())} live, {len(out)} rows)")
 

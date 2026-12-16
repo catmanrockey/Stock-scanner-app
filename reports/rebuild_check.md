@@ -1,5 +1,7 @@
 # Rebuild check: the merged facts panel against the old frames panel
 
+> **Historical record.** Written 2026-12-13 for the 6,880-row merged panel. The current panel, rebuilt 2026-12-16 after the share-count and membership fixes, has 6,824 rows and 664 names; see `reports/pit_rebuild_check.md` for the current checks.
+
 Every number on this page comes from `data/panel.csv`, the run logs of the
 commands that made it, or the old panel in commit `dbba931`. The old panel is
 called "frames panel" below because it was built from the SEC frames endpoint.

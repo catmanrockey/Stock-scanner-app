@@ -1,15 +1,15 @@
 # What to buy, what it costs, and how long the copy takes
 
-Checked 2026-12-13 against each vendor's own page. Prices are USD.
+Checked 2026-12-13 against each vendor's own page; gap counts updated 2026-12-16. Prices are USD.
 
 ## 1. What we are missing
 
 | Gap | Size today | What closes it |
 |---|---|---|
-| S&P 500 names with no price file | 31 | A delisted-inclusive US price archive |
+| S&P 500 tickers with no price file | 32 | A delisted-inclusive US price archive |
 | S&P 600 history with no CIK | 1,337 of 1,685 spells | Free SEC name matching, not a purchase |
 | Point-in-time fundamentals for the whole market | 2,077 filings | A vendor with as-reported vintages |
-| Delisting returns | 150 names | CRSP-style field; not sold to retail |
+| Delisting returns | 114 names | CRSP-style field; not sold to retail |
 | Membership history for the 400 and 600 | free archive | Already free |
 
 ## 2. The options, with the price each one really costs
@@ -42,7 +42,7 @@ Two traps in that table:
 |---|---|---|
 | **MarketParquet $79 + Sharadar Fundamentals $399** | **$478** | All US prices with delisted names to 2007-2012, plus as-reported fundamentals |
 | **Sharadar Bundle, annual, full history** | **$499** | The same, one vendor, one licence, prices back to 1997 |
-| MarketParquet alone | $79 | Prices only: closes the 31 missing names, not the fundamentals gap |
+| MarketParquet alone | $79 | Prices only: closes the 32 missing price files, not the fundamentals gap |
 
 **Buy the $499 annual bundle, or the $478 pair if the fundamentals gap matters more
 than pre-2007 prices.** One year, one payment, then cancel. Both allow a retained
@@ -89,7 +89,7 @@ outside the checkpointed folder. Import only the tickers the panel uses, as now.
 4. Rebuild the panel and the whole report chain (about 25 minutes).
 5. Cancel and delete nothing. The annual plan allows the copy.
 
-Total: half a day of work, one payment, and the 31 missing names plus the
+Total: half a day of work, one payment, and the 32 missing price files plus the
 fundamentals vintage gap close together.
 
 ## 7. What money does not fix

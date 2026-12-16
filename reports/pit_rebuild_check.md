@@ -58,7 +58,7 @@ The earlier rebuild reached **6,741 rows and 659 names**. The weighted-share
 fallback described below adds **83 rows and 5 names** (TAP, MKC, LEN, NWS and
 NWSA) with no old rows lost. Against the old 6,840-row panel, the new names are
 DELL, LEN, MKC, NWS, NWSA, SPG and TAP; the lost tickers are COG, DLPH, FB,
-FLT, KORS, LUK, OI, TSO and WLTW. Twenty names still have a missing year inside
+FLT, KORS, LUK, OI, TSO and WLTW. Eighteen names still have a missing year inside
 their span; EW, SYY, CTRA, TGT and WAT are the worst. Forward returns did not
 change: `fwd` is identical in all 6,692 common rows.
 
@@ -163,8 +163,10 @@ passes 0 of 2 windows (pooled 2017-20 -4.1 with 1/4 years, 2021-25 +3.3 with
 2/5), and the bootstrap keeps the frozen mix's own yearly gaps above zero in
 92% of resamples (-0.4 to +6.1; the best-of-table robustness recompute gives
 92%, -0.4 to +6.2). `t` is +1.38, p 0.084 normal /
-0.094 exact, and p after six tests 0.503. Factor alpha is +2.1% a year with
-t +0.71. Mid-caps are -0.8 points. The frozen record and all dependent reports
+0.094 exact, and p after six tests 0.503. Factor alpha is +7.1% a year with
+t +2.05, two-sided p 0.071 with 9 degrees of freedom (excluding 2025: +3.6%,
+t +1.26, p 0.244); it does not clear 5%. One of six record checks passes.
+Mid-caps are -0.8 points. The frozen record and all dependent reports
 were refreshed; `reports/decisions.md`, `reports/record.md` and
 `data/record.json` hold the current numbers.
 
@@ -172,7 +174,7 @@ were refreshed; `reports/decisions.md`, `reports/record.md` and
 
 All regular checks pass:
 
-- `tools/data_check.py`: **83 pass, 1 warn, 0 fail**. The new list check confirms
+- `tools/data_check.py`: **86 pass, 1 warn, 0 fail**. The new list check confirms
   no same-CIK ordinary share overlap on 1 July of 2010-2025 (4 dual-class pairs
   are expected). The one warning is coverage: 6,824 of 7,969 member-years (86%).
   The price-jump warning now checks whether a jump falls inside a panel row's

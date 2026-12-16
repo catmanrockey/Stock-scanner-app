@@ -201,9 +201,11 @@ The owner chose **Option A**. The first gate step is built and run:
   marked Low Data are left out. A new **🤝 Partnerships** tab shows the 44
   lines. It hides Status and Safe Buy, so no partnership shows a buy zone. The
   top caption no longer says "Excludes K-1 Partnerships".
-- **Counts after the quality fixes:** 133 corporations show IN BUY ZONE. No
-  partnership shows one; each partnership row is set to "Partnership (reference
-  only)". Corporate tables: 3,570 corporations with enough data; 3,520
+- **Counts after the quality fixes:** 23 corporations show IN BUY ZONE, after the
+  merge reapplied the quality and action guard (the earlier 133 included rows
+  that failed the quality guard). No partnership shows one; each partnership row
+  is set to "Partnership (reference only)". Corporate tables: 3,570 corporations
+  with enough data; 3,520
   multi-test winners; median composite 34.7 (down from 5,489 before the Low
   Data and entity filters). The first 137 / 3,704 / 3,651 figures were from the
   first merge before the expanded entity gate and audit fixes.

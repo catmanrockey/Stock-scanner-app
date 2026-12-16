@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Measure how much the restated-value look-ahead moves the frozen mix.
 
-The panel builder reads the SEC "frames" endpoint, which returns the value of
-record today. A company that restated a year can therefore enter the backtest
-with a number nobody could read at the time.
+The panel reads cached companyfacts, which holds the latest value filed for a
+period. A company that restated a year can therefore enter the backtest with a
+number nobody could read at the time.
 
 This script measures that gap from filings already on disk. cache/facts_*.json
-holds the full companyfacts file for 516 companies, and every value in it
+holds the full companyfacts file for each cached company, and every value in it
 carries the date it was filed. For each panel row it builds the four frozen
 signals (book/market, gross profit/assets, accruals, Ohlson O) three ways:
 
@@ -335,10 +335,10 @@ def main() -> None:
             verdict += (" More than the 0.3-point bar, so a rebuild on first-filed values "
                         "would change the record.")
         lines += ["## Verdict", "", verdict, "",
-                  "Read the three columns against each other, not against the +4.3 in "
-                  "reports/record.md. This table holds only names whose four inputs are "
-                  "tagged and whose price file reaches the cut-off, and that subset earns "
-                  "more than the full panel does.", ""]
+                  "Read the three columns against each other, not against the full-panel record "
+                  "in reports/record.md. This table holds only names whose four inputs are "
+                  "tagged and whose price file reaches the cut-off, so it is a subset, not the "
+                  "whole index.", ""]
         if st["panel"]:
             lines += [f"Against the panel as saved, the first-filing rebuild differs by "
                       f"{abs(total):.2f} points. That number carries two changes at once: the "
@@ -365,15 +365,26 @@ def main() -> None:
             diff = (t["a"] - t["b"]).abs()
             lines.append(f"| {LABEL[col]} | {len(t):,} | {diff.median():.3f} | "
                          f"{diff.quantile(0.9):.3f} |")
-        worst = max((pd.DataFrame({"a": dec[f"panel_{c}"], "b": dec[f"latest_{c}"]})
-                     .dropna().pipe(lambda t: (t["a"] - t["b"]).abs().quantile(0.9))
-                     for c in SIGNALS_ if dec[f"panel_{c}"].notna().any()))
-        lines += ["",
-                  f"The median gap is zero and the 90th percentile stays at or below "
-                  f"{worst:.2f}, so the extraction reads the same value the panel holds "
-                  "wherever the two periods line up. The gap against the panel above "
-                  "therefore comes from the non-December filers, not from a reading "
-                  "error.", ""]
+        gaps_dec = []
+        for c in SIGNALS_:
+            t = pd.DataFrame({"a": dec[f"panel_{c}"], "b": dec[f"latest_{c}"]}).dropna()
+            if len(t):
+                diff = (t["a"] - t["b"]).abs()
+                gaps_dec.append((c, float(diff.median()), float(diff.quantile(0.9))))
+        worst_med = max((g[1] for g in gaps_dec), default=0.0)
+        worst90 = max((g[2] for g in gaps_dec), default=0.0)
+        if worst_med <= 0.005:
+            lines += ["",
+                      f"The largest median gap is {worst_med:.3f} and the 90th percentile stays at "
+                      f"or below {worst90:.2f}, so the extraction reads close to the same value the "
+                      "panel holds wherever the two periods line up. A gap against the panel above "
+                      "therefore comes from the non-December filers or from small restatement "
+                      "differences, not from a reading error.", ""]
+        else:
+            lines += ["",
+                      f"The largest median gap is {worst_med:.3f} and the 90th percentile reaches "
+                      f"{worst90:.2f}. The December-filer check does not agree exactly, so do not "
+                      "read the gap as only non-December period mixing.", ""]
 
     lines += ["## Limits", "",
               f"- This reads {files} cached filing files, not the whole index. Only "
