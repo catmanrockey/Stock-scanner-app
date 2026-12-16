@@ -904,6 +904,37 @@ def check_guarded_consumers() -> None:
                 problems.append("archive without Bucket column passed the buy guard")
             if "bucket" not in str(nobucket_out["Status"].iloc[0]).lower():
                 problems.append("archive without Bucket column lacks missing-bucket status")
+            # An all-blank Bucket column reads from CSV as float; the guard must
+            # fail closed, not crash on the string assignment.
+            try:
+                nan_out = qs.apply_quality_status(
+                    pd.DataFrame([{**base_row, "Ticker": "NANBUCKET", "Bucket": np.nan}]))
+                if (bool(qs.buy_alert_mask(nan_out).any())
+                        or "bucket" not in str(nan_out["Status"].iloc[0]).lower()):
+                    problems.append("NaN Bucket direct frame did not fail closed")
+            except Exception as exc:
+                problems.append(f"NaN Bucket direct frame crashed: {type(exc).__name__}")
+            allblank_dir = base / "allblank"
+            allblank_dir.mkdir()
+            pd.DataFrame([{**base_row, "Ticker": "ALLBLANK", "Bucket": np.nan}]).to_csv(
+                allblank_dir / "2026-12-15_allblank.csv", index=False)
+            allblank_base = pd.DataFrame([{
+                "Date": "2026-12-15", "Ticker": "ALLBLANK", "Status": "IN BUY ZONE",
+                "Bucket": "Core Quality", "Quality Score": 80, "Quality Gate": "PASS",
+                "Price": 10.0, "Fair Value": 12.0, "Safe Buy / Stop": 10.5,
+                "Gates": "PASS", "Accounting": "Clean", "FCF/EV %": 5.0,
+                "EV / EBIT": 10.0, "ROIC Spread %": 5.0, "Interest Cov": 20.0,
+                "Action": "Hold / Accumulate",
+                "Sell Reason": "Strong economic spread with valuation cushion at or near institutional accumulation levels.",
+            }])
+            try:
+                allblank_out = qs.apply_quality_status(
+                    qs.enrich_from_archive(allblank_base, scans_dir=allblank_dir))
+                if (bool(qs.buy_alert_mask(allblank_out).any())
+                        or "bucket" not in str(allblank_out["Status"].iloc[0]).lower()):
+                    problems.append("all-blank Bucket archive did not fail closed")
+            except Exception as exc:
+                problems.append(f"all-blank Bucket archive crashed: {type(exc).__name__}")
     except Exception as exc:
         problems.append(f"check error: {type(exc).__name__}: {exc}")
     add("buy guards", "PASS" if not problems else "FAIL",

@@ -286,6 +286,10 @@ def apply_quality_status(df: pd.DataFrame) -> pd.DataFrame:
     out = df.copy()
     # Strip Status once, so every gate sees the same spelling and spacing.
     out["Status"] = out["Status"].fillna("").astype(str).str.strip()
+    if "Bucket" in out.columns:
+        # An all-blank CSV column reads as float; keep Bucket as text so a
+        # missing value fails closed instead of crashing the string assignment.
+        out["Bucket"] = out["Bucket"].astype(object).where(out["Bucket"].notna(), "")
     status = out["Status"]
     buyish = status.str.lower().str.startswith("in buy zone")
     if "Quality Score" not in out.columns:
@@ -373,8 +377,9 @@ def apply_quality_status(df: pd.DataFrame) -> pd.DataFrame:
     # A name with no quality score cannot be Core Quality. The label says so and
     # the alert test (Bucket == "Core Quality") can no longer match it.
     if "Bucket" in out.columns:
-        out.loc[no_q & (out["Bucket"].astype(str) == "Core Quality"), "Bucket"] = \
-            "Core (quality not scored)"
+        core_uns = no_q & (out["Bucket"].astype(str) == "Core Quality")
+        if core_uns.any():
+            out.loc[core_uns, "Bucket"] = "Core (quality not scored)"
     # Preserve a saved rank, but never add a rank to a Low Data or non-corporation
     # row whose fields were cleared. A live scan has no rank yet, so fill it.
     ranked = (q.rank(pct=True) * 100).round(0)
