@@ -43,7 +43,7 @@ def main() -> None:
         sys.exit(f"{where} is empty.")
 
     app = load_app()
-    cik_map = app.load_sec_cik_map()
+    cik_map = app.load_sec_cik_map(fresh=True)
     macro = app.fetch_macro_regime()
     table, sells = app.evaluate_user_holdings_list(rows, cik_map, macro)
     if table.empty:

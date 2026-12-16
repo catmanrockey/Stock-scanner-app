@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-16 17:34. 86 pass, 1 warn, 0 fail.
+Run 2026-12-16 19:38. 88 pass, 1 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -48,6 +48,7 @@ Run 2026-12-16 17:34. 86 pass, 1 warn, 0 fail.
 | app | PASS | filing metrics on 3 cached names: ohlson_o 3/3, gp_assets_pct 3/3, altman_z 2/3 |
 | app | PASS | synthetic fiscal-year alignment |
 | app | PASS | synthetic ROIIC period alignment |
+| live scan | PASS | live audit uses the fresh path by default |
 | weights | PASS | 14 signals, and one frozen four-signal mix the same in 3 files |
 | sources | PASS | 1472 Yahoo names, 1814 SEC files, 6824 panel rows |
 | scans | PASS | 2 scans, all readable, row counts match |
@@ -87,6 +88,7 @@ Run 2026-12-16 17:34. 86 pass, 1 warn, 0 fail.
 | math | PASS | facts layer: wrote reports/facts_sources.md |
 | math | PASS | multiclass cover: multiclass check: PASS (16 rows, 1 companies) |
 | math | PASS | framework check: framework_check: 54 items; Have 11, Partial 42, Missing 0, Blocked 1 |
+| live scan | PASS | live scan refresh bypasses the SEC cache and keeps a timed copy |
 | page | PASS | cold page and a saved scan both draw; 1084 draws, 21 tabs |
 | segments | PASS | 13 rules hold on a document built to trap them (double tag, subtotal, bookkeeping member, country code) |
 | figures | PASS | 40 headline numbers match their sources, from 11 files |

@@ -1320,6 +1320,59 @@ def check_math() -> None:
             f"{label}: {tail[0].strip()[:120]}")
 
 
+def check_live_freshness() -> None:
+    """A live scan must be able to bypass a fresh SEC cache and keep a time."""
+    import datetime as dt
+    import tempfile
+
+    try:
+        import sec_helpers as sh
+    except Exception as exc:
+        add("live scan", "WARN", f"SEC freshness check did not run: {type(exc).__name__}")
+        return
+    old_dir, old_session, old_last = sh.CACHE_DIR, sh._session_get, sh._last_call
+    calls: list[str] = []
+    problems: list[str] = []
+
+    class _Resp:
+        status_code = 200
+        content = b'{"version": 2}'
+
+    class _Sess:
+        def get(self, url, timeout=20):
+            calls.append(url)
+            return _Resp()
+
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            sh.CACHE_DIR = Path(tmp)
+            sh._session_get = lambda: _Sess()
+            sh._last_call = 0.0
+            name = "fresh_test.json"
+            (Path(tmp) / name).write_text('{"version": 1}')
+            stamp = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+            (Path(tmp) / (name + ".date")).write_text(stamp)
+
+            r1 = sh.sec_get("https://example.test/fresh", cache_name=name, max_age_days=7)
+            if r1 is None or b'"version": 1' not in r1.content or calls:
+                problems.append("a fresh saved copy was not reused")
+            r2 = sh.sec_get("https://example.test/fresh", cache_name=name,
+                            max_age_days=7, refresh=True)
+            if r2 is None or b'"version": 2' not in r2.content or len(calls) != 1:
+                problems.append("refresh=True did not ask SEC again")
+            r3 = sh.sec_get("https://example.test/fresh", cache_name=name, max_age_days=7)
+            if r3 is None or b'"version": 2' not in r3.content or len(calls) != 1:
+                problems.append("the refreshed copy was not saved")
+            if "T" not in (Path(tmp) / (name + ".date")).read_text():
+                problems.append("the cache sidecar did not keep a time")
+    finally:
+        sh.CACHE_DIR, sh._session_get, sh._last_call = old_dir, old_session, old_last
+
+    add("live scan", "PASS" if not problems else "FAIL",
+        "live scan refresh bypasses the SEC cache and keeps a timed copy"
+        if not problems else "; ".join(problems))
+
+
 def check_page() -> None:
     """Every tab must draw with a saved scan, with no network.
 
@@ -2092,6 +2145,22 @@ def main() -> None:
             syn2_errs.append("asset growth read across a missing year")
         add("app", "PASS" if not syn2_errs else "FAIL",
             "synthetic ROIIC period alignment" + ("" if not syn2_errs else ": " + "; ".join(syn2_errs)))
+
+        # A live audit is the default; it must call the fresh compute path,
+        # not the six-hour Streamlit result cache built for saved views.
+        seen: list[bool] = []
+        orig_compute = app._audit_ticker_compute
+        orig_quality = app._quality_status_row
+        app._audit_ticker_compute = lambda *a, **kw: (seen.append(bool(kw.get("fresh"))), None)[1]
+        app._quality_status_row = lambda r: r
+        try:
+            app.analyze_single_ticker("TEST", {"TEST": "0000000001"})
+        finally:
+            app._audit_ticker_compute = orig_compute
+            app._quality_status_row = orig_quality
+        add("live scan", "PASS" if seen == [True] else "FAIL",
+            "live audit uses the fresh path by default" if seen == [True]
+            else f"live audit used fresh={seen!r}, expected [True]")
     except Exception as exc:
         add("app", "WARN", f"filing metrics check did not run: {type(exc).__name__}")
 
@@ -2112,6 +2181,7 @@ def main() -> None:
     check_math()
 
     # --------------------------------------------------------- every tab draws
+    check_live_freshness()
     check_page()
 
     # ------------------------------------------------------------ one figure file

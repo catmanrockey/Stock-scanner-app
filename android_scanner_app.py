@@ -782,8 +782,7 @@ def evaluate_scan_log(log: pd.DataFrame, min_days: int = 30) -> pd.DataFrame:
 # ==============================================================================
 _SUBUNITS = {"GBp": ("GBP", 0.01), "GBX": ("GBP", 0.01), "ZAc": ("ZAR", 0.01), "ILA": ("ILS", 0.01)}
 
-@st.cache_data(ttl=21600, show_spinner=False)
-def fx_multiplier(fin_ccy: str, px_ccy: str):
+def _fx_multiplier_live(fin_ccy: str, px_ccy: str):
     """Multiply an amount in the reporting currency by this to get the share-price currency.
     Uses the latest Yahoo exchange rate; None if no rate can be found."""
     fb, fs = _SUBUNITS.get(fin_ccy, (fin_ccy, 1.0))
@@ -799,6 +798,17 @@ def fx_multiplier(fin_ccy: str, px_ccy: str):
         except Exception as exc:
             _swallow('fx_multiplier', exc)
     return None
+
+
+@st.cache_data(ttl=21600, show_spinner=False)
+def _cached_fx_multiplier(fin_ccy: str, px_ccy: str):
+    return _fx_multiplier_live(fin_ccy, px_ccy)
+
+
+def fx_multiplier(fin_ccy: str, px_ccy: str, fresh: bool = False):
+    """Cached FX rate for page views; a live scan asks Yahoo again."""
+    return (_fx_multiplier_live(fin_ccy, px_ccy) if fresh
+            else _cached_fx_multiplier(fin_ccy, px_ccy))
 
 def current_rf_pct() -> float:
     """Latest 10Y Treasury yield (%); unavailable rather than a stale fixed proxy."""
@@ -990,8 +1000,7 @@ def fetch_macro_regime() -> dict:
 # ==============================================================================
 # 3. SEC EDGAR & UNIVERSE DISCOVERY HELPERS
 # ==============================================================================
-@st.cache_data(ttl=86400, show_spinner=False)
-def load_sec_cik_map() -> dict:
+def _load_sec_cik_map_live() -> dict:
     try:
         r = requests.get("https://www.sec.gov/files/company_tickers.json", headers=SEC_HEADERS, timeout=10)
         if r.status_code == 200:
@@ -1000,6 +1009,16 @@ def load_sec_cik_map() -> dict:
     except Exception as exc:
         _swallow('load_sec_cik_map', exc)
     return {}
+
+
+@st.cache_data(ttl=86400, show_spinner=False)
+def _cached_load_sec_cik_map() -> dict:
+    return _load_sec_cik_map_live()
+
+
+def load_sec_cik_map(fresh: bool = False) -> dict:
+    """Ticker to CIK map. A live scan fetches the current SEC list."""
+    return _load_sec_cik_map_live() if fresh else _cached_load_sec_cik_map()
 
 def _norm_issuer_name(raw: str) -> str:
     txt = re.sub(r"[^A-Z0-9 ]", " ", (raw or "").upper())
@@ -1073,8 +1092,7 @@ EIGHT_K_ITEMS = {
     "2.06": ("Material Impairment", "Medium"),
 }
 
-@st.cache_data(ttl=43200, show_spinner=False)
-def fetch_sec_sub_8k_and_links(cik: str) -> dict:
+def _fetch_sec_sub_8k_and_links_live(cik: str) -> dict:
     out = {"k10_url": "", "def14a_url": "", "flags_8k": [], "high_8k": False, "checked": False,
            "latest_filing_url": "", "latest_filing_form": "", "latest_filing_date": ""}
     if not cik:
@@ -1116,6 +1134,18 @@ def fetch_sec_sub_8k_and_links(cik: str) -> dict:
     except Exception as exc:
         _swallow('fetch_sec_sub_8k_and_links', exc)
     return out
+
+
+@st.cache_data(ttl=43200, show_spinner=False)
+def _cached_fetch_sec_sub_8k_and_links(cik: str) -> dict:
+    return _fetch_sec_sub_8k_and_links_live(cik)
+
+
+def fetch_sec_sub_8k_and_links(cik: str, fresh: bool = False) -> dict:
+    """Latest filing links and 8-K flags. A live scan asks SEC again."""
+    return (_fetch_sec_sub_8k_and_links_live(cik) if fresh
+            else _cached_fetch_sec_sub_8k_and_links(cik))
+
 
 @st.cache_data(ttl=43200, show_spinner=False)
 def compute_piotroski_f(us_gaap: dict) -> float:
@@ -1215,7 +1245,7 @@ def compute_piotroski_f(us_gaap: dict) -> float:
 
 def fetch_sec_xbrl_metrics(ticker: str, cik: str, mkt_cap: float = np.nan,
                           partnership: bool = False, fx_m: float | None = 1.0,
-                          ord_per_adr: float = 1.0) -> dict:
+                          ord_per_adr: float = 1.0, fresh: bool = False) -> dict:
     """SEC XBRL metrics, with totals in the share-price currency when known.
 
     `fx_m` is price currency per reporting currency. `ord_per_adr` converts a
@@ -1259,7 +1289,7 @@ def fetch_sec_xbrl_metrics(ticker: str, cik: str, mkt_cap: float = np.nan,
     cik = str(cik).strip().zfill(10)
     try:
         url = f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
-        r = sec_get(url, cache_name=f"facts_{cik}.json", timeout=15)
+        r = sec_get(url, cache_name=f"facts_{cik}.json", timeout=15, refresh=bool(fresh))
         if r is None or r.status_code != 200:
             return out
         us_gaap = r.json().get("facts", {}).get("us-gaap", {})
@@ -1682,8 +1712,7 @@ def _sp500_list(meta_map: dict) -> list[str]:
     return names
 
 
-@st.cache_data(ttl=3600, show_spinner=False)
-def discover_market_candidates(max_candidates: int = 150) -> tuple[list, dict]:
+def _discover_market_candidates_live(max_candidates: int = 150) -> tuple[list, dict]:
     meta_map = {k: dict(v) for k, v in GLOBAL_ADR_META.items()}
     if FINVIZ_AVAILABLE:
         try:
@@ -1743,6 +1772,17 @@ def discover_market_candidates(max_candidates: int = 150) -> tuple[list, dict]:
         return clean[:max_candidates], meta_map
     fallback = ["SEIC", "TEL", "JKHY", "STRL", "PGR", "ALL", "NYT", "FIX", "CINF", "AOS", "MU", "LLY", "MLI"] + list(GLOBAL_ADR_META.keys())
     return fallback, meta_map
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def _cached_discover_market_candidates(max_candidates: int = 150) -> tuple[list, dict]:
+    return _discover_market_candidates_live(max_candidates)
+
+
+def discover_market_candidates(max_candidates: int = 150, fresh: bool = False) -> tuple[list, dict]:
+    """Current scan candidates. A live scan reads the lists again."""
+    return (_discover_market_candidates_live(max_candidates) if fresh
+            else _cached_discover_market_candidates(max_candidates))
 
 # ==============================================================================
 # 3.9 QUANTITATIVE INSTITUTIONAL EDGE & FORENSIC MODELS
@@ -2054,8 +2094,8 @@ def _price_precision(x) -> float:
 # ==============================================================================
 # 4. 16-TEST SCORING ENGINE & SINGLE-STOCK AUDIT (WITH RATE-LIMIT PROTECTION)
 # ==============================================================================
-@st.cache_data(ttl=21600, show_spinner=False)
-def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector: str = "", fv_industry: str = "", fv_country: str = "", cache_ver: str = "unversioned", allow_partnership: bool = False) -> dict | None:
+def _audit_ticker_compute(ticker: str, cik: str, fv_company: str = "", fv_sector: str = "", fv_industry: str = "", fv_country: str = "", cache_ver: str = "unversioned", allow_partnership: bool = False, fresh: bool = False) -> dict | None:
+    """One full audit. `fresh=True` asks Yahoo and SEC for current data."""
     try:
         tk = yf.Ticker(ticker)
         info = {}
@@ -2270,7 +2310,7 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
         ccy_blocked, ccy_note = False, ""
         fx_use, ord_per_adr = 1.0, 1.0
         if fin_ccy and px_ccy and fin_ccy != px_ccy:
-            fx_m = fx_multiplier(fin_ccy, px_ccy)
+            fx_m = fx_multiplier(fin_ccy, px_ccy, fresh=fresh)
             adr_sh = (mkt_cap / float(price)) if (mkt_cap and mkt_cap > 0 and price > 0) else None
             if fx_m is None or adr_sh is None or px_ccy in _SUBUNITS:
                 ccy_blocked = True
@@ -2385,7 +2425,7 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             _swallow('_cached_audit_ticker', exc)
 
         sec = fetch_sec_xbrl_metrics(ticker, cik, mkt_cap, partnership=partnership_flag,
-                                     fx_m=fx_use, ord_per_adr=ord_per_adr)
+                                     fx_m=fx_use, ord_per_adr=ord_per_adr, fresh=fresh)
         # A missing 52-week range is not "in the middle of its range". 50.0 here
         # was an invented number on the screen and in a leader rank.
         pos_52w = ((price - lo_52) / (hi_52 - lo_52) * 100.0
@@ -2648,7 +2688,7 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
             "Accounting & Accruals": (acc_pts, f"{acc_flag} (Accr {accruals_pct:+.1f}%)" if np.isfinite(accruals_pct) else acc_flag, acc_flag),
         }
 
-        sec_links = fetch_sec_sub_8k_and_links(cik)
+        sec_links = fetch_sec_sub_8k_and_links(cik, fresh=fresh)
         short_pct = info.get("shortPercentOfFloat")
         short_pct_val = round(float(short_pct) * 100.0, 1) if short_pct else np.nan
         short_days = info.get("shortRatio")
@@ -2673,7 +2713,9 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
 
         # Quantitative Institutional Edge & Forensic Radar
         try:
-            gaap = fetch_gaap_facts(cik)
+            # A live audit's first SEC read just refreshed facts_<CIK>.json.
+            # Reuse that copy here instead of asking SEC for the same file twice.
+            gaap = fetch_gaap_facts(cik, max_age_days=1.0 if fresh else 7.0)
         except Exception as exc:
             _swallow('_cached_audit_ticker', exc)
             gaap = {}
@@ -2870,14 +2912,21 @@ def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector:
         return None
 
 
-def analyze_single_ticker(ticker: str, cik_map: dict, meta_map: dict | None = None, pace: bool = False, allow_partnership: bool = False) -> dict | None:
+@st.cache_data(ttl=21600, show_spinner=False)
+def _cached_audit_ticker(ticker: str, cik: str, fv_company: str = "", fv_sector: str = "", fv_industry: str = "", fv_country: str = "", cache_ver: str = "unversioned", allow_partnership: bool = False) -> dict | None:
+    return _audit_ticker_compute(ticker, cik, fv_company, fv_sector, fv_industry,
+                                  fv_country, cache_ver, allow_partnership, fresh=False)
+
+
+def analyze_single_ticker(ticker: str, cik_map: dict, meta_map: dict | None = None, pace: bool = False, allow_partnership: bool = False, fresh: bool = True) -> dict | None:
+    """Audit one name. Live scans use fresh data; only an explicit saved view opts out."""
     sym = ticker.strip().upper().replace(".", "-")
     if not sym:
         return None
     meta = (meta_map or {}).get(sym, {})
     if not meta and sym in GLOBAL_ADR_META:
         meta = GLOBAL_ADR_META[sym]
-    res = _cached_audit_ticker(
+    args = (
         sym,
         cik_map.get(sym, ""),
         meta.get("Company", ""),
@@ -2885,8 +2934,11 @@ def analyze_single_ticker(ticker: str, cik_map: dict, meta_map: dict | None = No
         meta.get("Industry", ""),
         meta.get("Country", ""),
         SCORING_VERSION,
-        allow_partnership=allow_partnership,
     )
+    if fresh:
+        res = _audit_ticker_compute(*args, allow_partnership=allow_partnership, fresh=True)
+    else:
+        res = _cached_audit_ticker(*args, allow_partnership=allow_partnership)
     if pace:
         time.sleep(0.15)
     return _quality_status_row(res)
@@ -2920,7 +2972,7 @@ def render_ticker_list(tickers: list[str], limit: int = 12) -> None:
     if not names:
         st.info("No ticker in the box.")
         return
-    cik_map = load_sec_cik_map()
+    cik_map = load_sec_cik_map(fresh=True)
     rows: list[dict] = []
     failed: list[str] = []
     started = time.time()
@@ -7804,8 +7856,8 @@ def run_scheduled_headless():
     # a page visit, so it can spend the time, and the next page visit finds the
     # files already saved.
     print(f"SEC filings: {keep_sec_cache_warm()}.")
-    cik_map = load_sec_cik_map()
-    candidates, meta_map = discover_market_candidates(max_candidates=1600)
+    cik_map = load_sec_cik_map(fresh=True)
+    candidates, meta_map = discover_market_candidates(max_candidates=1600, fresh=True)
     # The weekly job runs three times on Monday. Each run takes one third of the
     # list, so no run hits the 40 minute limit and the whole index is covered by
     # the last run of the day. A single run of the app by hand takes a slice too.
@@ -8042,7 +8094,7 @@ def run_whole_market_headless():
     if not mine:
         raise SystemExit("Whole-market scan failed: the slice is empty. "
                          "Check data/wide_screen.csv.")
-    cik_map = load_sec_cik_map()
+    cik_map = load_sec_cik_map(fresh=True)
     meta_map = {}
     for _, r in uni.iterrows():
         sym = str(r["ticker"])
@@ -8258,8 +8310,8 @@ with st.container(border=True):
         sym_now = lookup_ticker.strip().upper().replace(".", "-")
         if run_lookup:
             with st.spinner(f"Auditing {lookup_ticker.upper()} across SEC EDGAR & Yahoo Finance..."):
-                cik_map = load_sec_cik_map()
-                res = analyze_single_ticker(lookup_ticker, cik_map)
+                cik_map = load_sec_cik_map(fresh=True)
+                res = analyze_single_ticker(lookup_ticker, cik_map, fresh=True)
             st.session_state["lookup_result"] = res
             st.session_state["lookup_symbol"] = sym_now
             st.session_state["lookup_error"] = sym_now if not res else ""
@@ -8631,7 +8683,7 @@ with st.expander("💼 My Real Holdings & Sell-Alert Monitor", expanded=False):
         placeholder='[{"ticker": "AAPL", "sale_date": "2025-12-01", "loss": true}]')
     if st.session_state["my_holdings"]:
         if st.button("🚨 Audit Holdings & Email Sell Alerts Now"):
-            cik_map_h = load_sec_cik_map()
+            cik_map_h = load_sec_cik_map(fresh=True)
             sales_rows: list[dict] = []
             if h_sales_txt.strip():
                 try:
@@ -8928,8 +8980,8 @@ with st.expander("⚙️ Market Scan Parameters", expanded=False):
 
 if st.button("🚀 Run Full Market Discovery Scan", type="primary"):
     progress = st.progress(0, text="Discovering top U.S. corporations (excluding L.P. partnerships)...")
-    cik_map = load_sec_cik_map()
-    candidates, meta_map = discover_market_candidates(max_candidates=max_stocks)
+    cik_map = load_sec_cik_map(fresh=True)
+    candidates, meta_map = discover_market_candidates(max_candidates=max_stocks, fresh=True)
 
     results = []
     total = max(len(candidates), 1)
@@ -9154,7 +9206,7 @@ if "scan_df" in st.session_state:
         st.caption(f"**Saved data in the repo** — {data_line}. The daily update refreshes "
                    "these files.")
     st.caption(f"**SEC filings on disk** — {keep_sec_cache_warm()}. "
-               "The page reads these files; a missing one is fetched once, then kept.")
+               "A live scan asks SEC for a fresh copy; other views reuse the saved copy.")
 
     tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8, tab9, tab10, tab11 = st.tabs([
         "🏆 Top 10",

@@ -99,25 +99,41 @@ def _throttle() -> None:
     _last_call = time.monotonic()
 
 
+def _cache_age_days(path: Path) -> float | None:
+    """Age of a cached response in days from its `.date` sidecar.
+
+    New sidecars hold an ISO UTC time, so a live scan can tell a filing fetched
+    an hour ago from one fetched yesterday. Old sidecars still hold a plain
+    date and remain readable. None means the sidecar is missing or unreadable.
+    """
+    try:
+        raw = Path(str(path) + ".date").read_text().strip()
+        if "T" in raw:
+            stamp = datetime.datetime.fromisoformat(raw.replace("Z", "+00:00"))
+            if stamp.tzinfo is None:
+                stamp = stamp.replace(tzinfo=datetime.timezone.utc)
+            now = datetime.datetime.now(datetime.timezone.utc)
+            return max(0.0, (now - stamp.astimezone(datetime.timezone.utc)).total_seconds() / 86400.0)
+        return float((datetime.date.today() - datetime.date.fromisoformat(raw[:10])).days)
+    except (OSError, ValueError):
+        return None
+
+
 def sec_get(url: str, cache_name: str | None = None, timeout: int = 20,
-            max_age_days: float = 7.0) -> requests.Response | None:
+            max_age_days: float = 7.0, refresh: bool = False) -> requests.Response | None:
     """GET with throttle + retry. Disk-caches successful responses for a week.
 
     A cached file is used only while its sidecar `.date` file says it is younger
-    than `max_age_days`. The file date survives a fresh clone; a file's own
-    modification time does not. A fresh 10-K would otherwise never reach a run
-    that already holds the old filing. The save is atomic, so a killed process
-    cannot leave a half-written JSON that every later run trusts.
+    than `max_age_days`. `refresh=True` skips that copy and asks SEC again; a
+    live scan uses it so a new filing cannot sit behind an old cache. If the
+    refresh cannot reach SEC, the saved copy is used instead of blanking every
+    filing metric for the name. The save is atomic, so a killed process cannot
+    leave a half-written JSON that every later run trusts.
     """
     path = CACHE_DIR / cache_name if cache_name else None
-    if path is not None and path.exists():
-        age = max_age_days + 1.0
-        try:
-            stamp = Path(str(path) + ".date").read_text().strip()
-            age = (datetime.date.today() - datetime.date.fromisoformat(stamp)).days
-        except (OSError, ValueError):
-            age = max_age_days + 1.0
-        if age <= max_age_days:
+    if path is not None and path.exists() and not refresh:
+        age = _cache_age_days(path)
+        if age is not None and age <= max_age_days:
             try:
                 content = path.read_bytes()
                 json.loads(content)      # a truncated file must not be served
@@ -142,6 +158,17 @@ def sec_get(url: str, cache_name: str | None = None, timeout: int = 20,
         # Say which request failed and why. A caller that gets None back would
         # otherwise show a company with no filings and no reason.
         print(f"note: SEC request failed: {url} ({type(exc).__name__})", flush=True)
+        if refresh and path is not None and path.exists():
+            try:
+                content = path.read_bytes()
+                json.loads(content)
+            except (OSError, ValueError):
+                return None
+            print(f"note: using the saved SEC copy for {cache_name}", flush=True)
+            fallback = requests.Response()
+            fallback.status_code = 200
+            fallback._content = content
+            return fallback
         return None
     if r.status_code == 200 and path is not None:
         try:
@@ -149,7 +176,8 @@ def sec_get(url: str, cache_name: str | None = None, timeout: int = 20,
             tmp = Path(str(path) + ".tmp")
             tmp.write_bytes(r.content)
             os.replace(tmp, path)
-            Path(str(path) + ".date").write_text(datetime.date.today().isoformat())
+            Path(str(path) + ".date").write_text(
+                datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"))
         except OSError:
             pass  # read-only deploy: keep the response, skip the save
     return r
@@ -195,7 +223,7 @@ def annual_facts(us_gaap: dict, tags: list, as_of: str = "9999",
     return dict(sorted(merged.items()))
 
 
-def fetch_gaap_facts(cik: str) -> dict:
+def fetch_gaap_facts(cik: str, max_age_days: float = 7.0) -> dict:
     """us-gaap facts from companyfacts. Shares disk cache with the scanner."""
     cik = str(cik or "").strip()
     if not cik:
@@ -206,6 +234,7 @@ def fetch_gaap_facts(cik: str) -> dict:
         f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json",
         cache_name=f"facts_{cik}.json",
         timeout=20,
+        max_age_days=max_age_days,
     )
     if r is None or r.status_code != 200:
         return {}
