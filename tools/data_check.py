@@ -717,6 +717,8 @@ def check_guarded_consumers() -> None:
                 {**base_row, "Ticker": "RFEDGE", "FCF/EV %": 2.6, "EV / EBIT": 40.0,
                  "Risk: RF %": 1.0},
                 {**base_row, "Ticker": "NOBUCKET", "Bucket": ""},
+                {**base_row, "Ticker": "JUNKBUCKET", "Bucket": "x"},
+                {**base_row, "Ticker": "QINF", "Quality Score": "inf"},
             ]
             pd.DataFrame(risk_rows).to_csv(riskdir / "2026-12-15_risk.csv", index=False)
             probe = pd.DataFrame([{"Date": "2026-12-15", "Ticker": r["Ticker"]} for r in risk_rows])
@@ -727,12 +729,16 @@ def check_guarded_consumers() -> None:
             by_t = risk_out.set_index("Ticker")
             for ticker in ("DEBTRISK", "RFRISK", "RFKNOWN", "RFLOW", "RFLOW1", "RFLOW25",
                            "NOIC", "BLANKEV", "LEGACY", "LEGJUNK", "PADSTATUS", "BLANKRISK",
-                           "BLANKROIC", "EVLOW", "ACCLOWER", "ACCSAVED", "RFEDGE", "NOBUCKET"):
+                           "BLANKROIC", "EVLOW", "ACCLOWER", "ACCSAVED", "RFEDGE", "NOBUCKET",
+                           "JUNKBUCKET", "QINF"):
                 if str(by_t.loc[ticker, "Action"]) == "Hold / Accumulate":
                     problems.append(f"archive risk row {ticker} kept a clean action")
-            for ticker in ("PADSTATUS", "BLANKRISK", "BLANKROIC", "EVLOW", "ACCLOWER", "ACCSAVED", "RFEDGE", "NOBUCKET"):
+            for ticker in ("PADSTATUS", "BLANKRISK", "BLANKROIC", "EVLOW", "ACCLOWER", "ACCSAVED",
+                           "RFEDGE", "NOBUCKET", "JUNKBUCKET"):
                 if "wait" not in str(by_t.loc[ticker, "Status"]).lower():
                     problems.append(f"guard row {ticker} did not fail closed")
+            if str(by_t.loc["QINF", "Status"]).strip().upper() == "IN BUY ZONE":
+                problems.append("non-finite Quality Score row kept a buy-zone status")
             if "risk watch" not in str(by_t.loc["NOIC", "Status"]).lower():
                 problems.append("archive row without leverage evidence did not fail closed")
             for ticker in ("LEGACY", "LEGJUNK"):
@@ -935,6 +941,17 @@ def check_guarded_consumers() -> None:
                     problems.append("all-blank Bucket archive did not fail closed")
             except Exception as exc:
                 problems.append(f"all-blank Bucket archive crashed: {type(exc).__name__}")
+            # Non-finite quality score must not open a buy, even from Tactical.
+            qinf_dir = base / "qinf"
+            qinf_dir.mkdir()
+            qinf_arch = {**base_row, "Ticker": "QINFARCH", "Quality Score": "inf",
+                         "Status": "Tactical (no buy zone)"}
+            pd.DataFrame([qinf_arch]).to_csv(qinf_dir / "2026-12-15_qinf.csv", index=False)
+            qinf_probe = pd.DataFrame([{"Date": "2026-12-15", "Ticker": "QINFARCH"}])
+            qinf_out = qs.apply_quality_status(qs.enrich_from_archive(qinf_probe, scans_dir=qinf_dir))
+            if (bool(qs.buy_alert_mask(qinf_out).any())
+                    or str(qinf_out["Status"].iloc[0]).strip().upper() == "IN BUY ZONE"):
+                problems.append("non-finite Quality Score opened or kept a buy")
     except Exception as exc:
         problems.append(f"check error: {type(exc).__name__}: {exc}")
     add("buy guards", "PASS" if not problems else "FAIL",

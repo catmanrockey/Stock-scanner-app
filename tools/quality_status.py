@@ -161,29 +161,24 @@ def _pick_rf(*values) -> float:
     return max(valid) if valid else np.nan
 
 
-def _acc_rank(value) -> int:
-    s = _text(value).lower()
-    if s == "red flag" or (s and s not in ("clean", "watch", "insufficient data")):
-        return 4
-    if s == "watch":
-        return 3
-    if s == "insufficient data":
-        return 2
-    return 1
+_ACC_CANON = {"red flag": "Red Flag", "watch": "Watch",
+              "insufficient data": "Insufficient Data", "clean": "Clean"}
+_ACC_RANK = {"Red Flag": 4, "Watch": 3, "Insufficient Data": 2, "Clean": 1}
+# Bucket labels the scorer can produce (plus the guard's unscored Core label).
+VALID_BUCKETS = {"Core Quality", "Tactical / Cyclical", "Core (quality not scored)"}
 
 
 def _canonical_acc(value) -> str:
     """One of the four known labels; an unknown label fails closed as Red Flag."""
     s = _text(value).lower()
-    if s == "red flag":
-        return "Red Flag"
-    if s == "watch":
-        return "Watch"
-    if s == "insufficient data":
-        return "Insufficient Data"
-    if s == "clean":
-        return "Clean"
-    return "Red Flag" if s else ""
+    if not s:
+        return ""
+    return _ACC_CANON.get(s, "Red Flag")
+
+
+def _acc_rank(value) -> int:
+    canon = _canonical_acc(value)
+    return _ACC_RANK.get(canon, 1) if canon else 1
 
 
 def _risk_from_row(rec: dict) -> dict:
@@ -303,6 +298,8 @@ def apply_quality_status(df: pd.DataFrame) -> pd.DataFrame:
         return pd.Series(np.nan, index=out.index, dtype=float)
 
     q = pd.to_numeric(out["Quality Score"], errors="coerce")
+    q = q.where(np.isfinite(q) & q.ge(0) & q.le(100))
+    out["Quality Score"] = q
     price = _num_col("Price")
     fair = _num_col("Fair Value")
     safe = _num_col("Safe Buy / Stop")
@@ -373,7 +370,10 @@ def apply_quality_status(df: pd.DataFrame) -> pd.DataFrame:
     btxt = (out["Bucket"].fillna("").astype(str).str.strip()
             if "Bucket" in out.columns else pd.Series("", index=out.index))
     buy_exact = out["Status"].fillna("").astype(str).str.strip().str.upper().eq("IN BUY ZONE")
-    out.loc[buy_exact & btxt.eq(""), "Status"] = "Wait (missing bucket evidence)"
+    blank_b = btxt.eq("")
+    out.loc[buy_exact & blank_b, "Status"] = "Wait (missing bucket evidence)"
+    bad_b = buy_exact & ~blank_b & ~btxt.isin(VALID_BUCKETS)
+    out.loc[bad_b, "Status"] = "Wait (unknown bucket)"
     # A name with no quality score cannot be Core Quality. The label says so and
     # the alert test (Bucket == "Core Quality") can no longer match it.
     if "Bucket" in out.columns:
