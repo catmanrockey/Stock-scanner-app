@@ -364,6 +364,12 @@ def apply_quality_status(df: pd.DataFrame) -> pd.DataFrame:
     status = out["Status"].fillna("").astype(str)
     still = status.str.strip().str.lower().eq("in buy zone")
     out.loc[still, "Status"] = "IN BUY ZONE"
+    # A buy label needs the bucket evidence: an absent or blank Bucket cell
+    # cannot sit beside an IN BUY ZONE status. Valid other buckets stay.
+    btxt = (out["Bucket"].fillna("").astype(str).str.strip()
+            if "Bucket" in out.columns else pd.Series("", index=out.index))
+    buy_exact = out["Status"].fillna("").astype(str).str.strip().str.upper().eq("IN BUY ZONE")
+    out.loc[buy_exact & btxt.eq(""), "Status"] = "Wait (missing bucket evidence)"
     # A name with no quality score cannot be Core Quality. The label says so and
     # the alert test (Bucket == "Core Quality") can no longer match it.
     if "Bucket" in out.columns:

@@ -716,6 +716,7 @@ def check_guarded_consumers() -> None:
                  "Risk: Acc Flag": " RED FLAG "},
                 {**base_row, "Ticker": "RFEDGE", "FCF/EV %": 2.6, "EV / EBIT": 40.0,
                  "Risk: RF %": 1.0},
+                {**base_row, "Ticker": "NOBUCKET", "Bucket": ""},
             ]
             pd.DataFrame(risk_rows).to_csv(riskdir / "2026-12-15_risk.csv", index=False)
             probe = pd.DataFrame([{"Date": "2026-12-15", "Ticker": r["Ticker"]} for r in risk_rows])
@@ -726,10 +727,10 @@ def check_guarded_consumers() -> None:
             by_t = risk_out.set_index("Ticker")
             for ticker in ("DEBTRISK", "RFRISK", "RFKNOWN", "RFLOW", "RFLOW1", "RFLOW25",
                            "NOIC", "BLANKEV", "LEGACY", "LEGJUNK", "PADSTATUS", "BLANKRISK",
-                           "BLANKROIC", "EVLOW", "ACCLOWER", "ACCSAVED", "RFEDGE"):
+                           "BLANKROIC", "EVLOW", "ACCLOWER", "ACCSAVED", "RFEDGE", "NOBUCKET"):
                 if str(by_t.loc[ticker, "Action"]) == "Hold / Accumulate":
                     problems.append(f"archive risk row {ticker} kept a clean action")
-            for ticker in ("PADSTATUS", "BLANKRISK", "BLANKROIC", "EVLOW", "ACCLOWER", "ACCSAVED", "RFEDGE"):
+            for ticker in ("PADSTATUS", "BLANKRISK", "BLANKROIC", "EVLOW", "ACCLOWER", "ACCSAVED", "RFEDGE", "NOBUCKET"):
                 if "wait" not in str(by_t.loc[ticker, "Status"]).lower():
                     problems.append(f"guard row {ticker} did not fail closed")
             if "risk watch" not in str(by_t.loc["NOIC", "Status"]).lower():
@@ -881,6 +882,28 @@ def check_guarded_consumers() -> None:
                 problems.append("archive without ROIC/EV columns inherited clean base fields")
             if "wait" not in str(nofields_out["Status"].iloc[0]).lower():
                 problems.append("archive without ROIC/EV columns did not fail closed")
+            # An archive schema with no Bucket column cannot count as a buy.
+            nobucket_dir = base / "nobucket"
+            nobucket_dir.mkdir()
+            nobucket_arch = {k: v for k, v in base_row.items() if k != "Bucket"}
+            nobucket_arch["Ticker"] = "NOBUCKETSCHEMA"
+            pd.DataFrame([nobucket_arch]).to_csv(
+                nobucket_dir / "2026-12-15_nobucket.csv", index=False)
+            nobucket_base = pd.DataFrame([{
+                "Date": "2026-12-15", "Ticker": "NOBUCKETSCHEMA", "Status": "IN BUY ZONE",
+                "Bucket": "Core Quality", "Quality Score": 80, "Quality Gate": "PASS",
+                "Price": 10.0, "Fair Value": 12.0, "Safe Buy / Stop": 10.5,
+                "Gates": "PASS", "Accounting": "Clean", "FCF/EV %": 5.0,
+                "EV / EBIT": 10.0, "ROIC Spread %": 5.0, "Interest Cov": 20.0,
+                "Action": "Hold / Accumulate",
+                "Sell Reason": "Strong economic spread with valuation cushion at or near institutional accumulation levels.",
+            }])
+            nobucket_out = qs.apply_quality_status(
+                qs.enrich_from_archive(nobucket_base, scans_dir=nobucket_dir))
+            if bool(qs.buy_alert_mask(nobucket_out).any()):
+                problems.append("archive without Bucket column passed the buy guard")
+            if "bucket" not in str(nobucket_out["Status"].iloc[0]).lower():
+                problems.append("archive without Bucket column lacks missing-bucket status")
     except Exception as exc:
         problems.append(f"check error: {type(exc).__name__}: {exc}")
     add("buy guards", "PASS" if not problems else "FAIL",
