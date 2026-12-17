@@ -3457,7 +3457,7 @@ def whole_market_scan_frame() -> pd.DataFrame | None:
         # keep_default_na=False: "NA" is a real Nasdaq ticker, and the default
         # reader would turn it into a missing value. Only an empty cell is NaN.
         frame = pd.read_csv(WHOLE_SCAN_PATH, dtype={"Ticker": str},
-                            keep_default_na=False, na_values=[""])
+                            keep_default_na=False, na_values=[""], low_memory=False)
     except (OSError, ValueError) as exc:
         _swallow("whole_market_read", exc)
         return None
@@ -6067,6 +6067,102 @@ def render_formula_screen(df: pd.DataFrame) -> None:
         _swipe_hint()
         st.caption("This screen tests the rule you wrote. It does not test whether the rule "
                    "makes money. A rule that fits last year's winners is not a method.")
+
+
+def _saved_scan_when(value) -> str:
+    """A saved scan time in plain words, in UTC."""
+    raw = str(value or "").strip()
+    if not raw:
+        return "date unknown"
+    try:
+        stamp = pd.to_datetime(raw, errors="coerce", utc=True)
+        if pd.notna(stamp):
+            return stamp.strftime("%d %b %Y, %H:%M UTC")
+    except Exception:
+        pass
+    return raw
+
+
+def render_saved_scans() -> None:
+    """Saved scans, newest first, each with a button to open it in the app."""
+    helper = _helper("scan_archive")
+    if helper is None:
+        st.info("The saved-scan list could not load (tools/scan_archive.py: "
+                f"{_helper_reason('scan_archive')}).")
+        return
+    try:
+        index = helper.read_index()
+    except Exception as exc:
+        st.warning(f"The saved scans could not be read: {exc}")
+        return
+    if index is None or index.empty:
+        st.info("No scans are saved yet. Run a scan, or save the current scan in the "
+                "🕒 Scan history tab. Saved scans will appear here in date order.")
+        return
+    listed = index.copy()
+    listed["_sort"] = listed["saved_utc"].astype(str)
+    listed = listed.sort_values("_sort", ascending=False, kind="stable").reset_index(drop=True)
+    opened = str((st.session_state.get("loaded_saved_scan") or {}).get("file", "")
+                 or (st.session_state.get("auto_saved") or {}).get("file", ""))
+    noun = "scan" if len(listed) == 1 else "scans"
+    st.caption(f"{len(listed)} saved {noun}, newest first. Press Open this scan to load it "
+               "into the scorecard tabs.")
+    folder = Path(__file__).resolve().parent / "cache" / "scans"
+    for pos, row in listed.iterrows():
+        file_name = str(row.get("file", "") or "").strip()
+        when = _saved_scan_when(row.get("saved_utc", ""))
+        names_v = _num(row.get("names"))
+        buy_v = _num(row.get("buy_zone"))
+        names = int(names_v) if np.isfinite(names_v) else 0
+        buy_zone = int(buy_v) if np.isfinite(buy_v) else 0
+        median = _num(row.get("median_score"))
+        bytes_v = _num(row.get("bytes"))
+        size_kb = int(round(bytes_v / 1024)) if np.isfinite(bytes_v) else 0
+        slot = str(row.get("slot", "") or "").strip()
+        slot_txt = {"manual": "Saved by hand", "scan": "In-app scan",
+                    "slot1": "Scheduled scan, part 1",
+                    "slot2": "Scheduled scan, part 2",
+                    "slot3": "Scheduled scan, part 3"}.get(slot, slot or "Scan")
+        bits = [slot_txt, f"{buy_zone:,} in buy zone when saved"]
+        if np.isfinite(median):
+            bits.append(f"median score {median:.1f}")
+        if size_kb > 0:
+            bits.append(f"{size_kb:,} KB")
+        with st.container(border=True):
+            st.markdown(f"**{when}** — {names:,} stocks")
+            st.caption(" · ".join(bits))
+            if file_name and file_name == opened:
+                st.caption("This scan is open now.")
+                continue
+            if not file_name:
+                st.caption("This row has no file name, so it cannot be opened.")
+                continue
+            if st.button("Open this scan", key=f"open_saved_scan_{pos}_{file_name}"):
+                path = folder / Path(file_name).name
+                try:
+                    loaded = pd.read_csv(path)
+                except Exception as exc:
+                    st.error(f"{file_name} could not be read: {exc}")
+                    continue
+                if loaded.empty or "Ticker" not in loaded.columns:
+                    st.error(f"{file_name} has no stock rows, so it was not opened.")
+                    continue
+                try:
+                    top = build_top10_portfolio(loaded, 100.0)
+                except Exception as exc:
+                    _swallow("open_saved_scan_top10", exc)
+                    top = pd.DataFrame()
+                st.session_state["scan_df"] = loaded
+                st.session_state["top10_df"] = top
+                st.session_state["scan_meta"] = {"scanned": len(loaded)}
+                st.session_state["loaded_saved_scan"] = {
+                    "file": file_name,
+                    "saved_utc": str(row.get("saved_utc", "") or ""),
+                    "slot": slot,
+                    "names": len(loaded),
+                }
+                st.session_state.pop("auto_saved", None)
+                st.rerun()
 
 
 def render_filings() -> None:
@@ -8992,11 +9088,18 @@ with st.container(border=True):
     has_scan = (isinstance(st.session_state.get("scan_df"), pd.DataFrame)
                 and not st.session_state["scan_df"].empty)
     if has_scan:
-        st.success(f"A saved scan is ready with {len(st.session_state['scan_df']):,} stocks. "
-                   "Use the scorecard tabs near the bottom of the page to browse it.")
+        opened_scan = st.session_state.get("loaded_saved_scan") or {}
+        if opened_scan:
+            st.success(f"Opened saved scan from {_saved_scan_when(opened_scan.get('saved_utc'))} "
+                       f"with {len(st.session_state['scan_df']):,} stocks. Use the scorecard "
+                       "tabs near the bottom of the page to browse it.")
+        else:
+            st.success(f"A saved scan is ready with {len(st.session_state['scan_df']):,} stocks. "
+                       "Use the scorecard tabs near the bottom of the page to browse it.")
     else:
-        st.info("No scan is loaded yet. Check one stock below, or use **Run Full Market "
-                "Discovery Scan** further down the page to build a scan.")
+        st.info("No scan is loaded yet. Open the **📂 Saved scans** tab just below to load a "
+                "saved scan, check one stock below, or use **Run Full Market Discovery Scan** "
+                "further down the page to build a new scan.")
     with st.expander("📖 New here? Read the 60-second guide", expanded=False):
         st.markdown("**The four words that matter**")
         _html_table(pd.DataFrame([
@@ -9017,6 +9120,9 @@ with st.container(border=True):
         ], columns=["If you want to…", "Go to"]))
         st.caption("Screens filter the list. They are not a promise of profit. Only exact "
                    "IN BUY ZONE is the app's buy status.")
+
+with st.tabs(["📂 Saved scans"])[0]:
+    render_saved_scans()
 
 macro = fetch_macro_regime()
 
@@ -9872,6 +9978,7 @@ if st.button("🚀 Run Full Market Discovery Scan", type="primary"):
         except Exception as exc:
             _swallow("auto_save_scan", exc)
         st.session_state["auto_saved"] = auto
+        st.session_state.pop("loaded_saved_scan", None)
         top10 = build_top10_portfolio(df, budget)
         st.session_state["scan_df"] = df
         st.session_state["top10_df"] = top10

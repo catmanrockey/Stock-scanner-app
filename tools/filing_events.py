@@ -94,23 +94,29 @@ def _cache_date(path: Path) -> datetime.date | None:
         return None
 
 
-def _load(cik, max_age_days: int = 1) -> tuple[dict | None, str]:
-    """Cached submissions JSON for one company, with where it came from."""
+def _load(cik, max_age_days: int = 1) -> tuple[dict | None, str, bool]:
+    """Cached submissions JSON for one company, where it came from, and its age.
+
+    A stale saved copy is still returned, marked stale=True, so a cache-only
+    read can show the saved filings instead of claiming there are none. The
+    caller decides whether to refresh a stale copy from the SEC.
+    """
     for path in (cache_file(cik), _app_cache_file(cik)):
         if not path or not path.exists():
             continue
         day = _cache_date(path)
         if day is None:
             continue
-        if (datetime.date.today() - day).days > max_age_days and path == cache_file(cik):
-            continue
+        stale = ((datetime.date.today() - day).days > max_age_days
+                 and path == cache_file(cik))
         try:
-            return json.loads(path.read_text()), ("cache" if path == cache_file(cik) else "app cache")
+            return (json.loads(path.read_text()),
+                    ("cache" if path == cache_file(cik) else "app cache"), stale)
         except (OSError, ValueError) as exc:
             print(f"note: {path.name} will not parse ({type(exc).__name__}); "
                   "the next copy is tried", flush=True)
             continue
-    return None, "none"
+    return None, "none", False
 
 
 def _save(cik, payload: dict) -> None:
@@ -169,14 +175,15 @@ def recent_events(cik_map: dict, tickers, days_back: int = 30,
         if not cik or str(cik) in ("", "nan"):
             no_cik += 1
             continue
-        payload, source = _load(cik)
-        if payload is None and allow_fetch and fetched < MAX_FETCH:
-            payload = _fetch(cik)
-            source = "network" if payload else "none"
+        payload, source, stale = _load(cik)
+        if (payload is None or stale) and allow_fetch and fetched < MAX_FETCH:
+            fresh = _fetch(cik)
             fetched += 1
             if fetched % 10 == 0:
                 print(f"  fetched {fetched} of at most {MAX_FETCH} ...")
             time.sleep(PAUSE)
+            if fresh is not None:
+                payload, source, stale = fresh, "network", False
         if payload is None:
             missing_payload += 1
             continue
