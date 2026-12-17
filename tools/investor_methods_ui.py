@@ -45,12 +45,11 @@ def _show(frame: pd.DataFrame, height: int | None = None) -> None:
 
 def render_investor_methods(df: pd.DataFrame) -> None:
     im = _im()
-    st.markdown("### Investor methods: what they look for, and what today's scan can check")
+    st.markdown("### 📚 Investor methods — what famous investors look for")
     st.caption("The rules come from the investors' own letters, books and filings. "
-               "Every screen uses only numbers the scan holds. A missing number fails its "
-               "check and is never filled in. A screen filters today's list; it does not "
-               "show that a method makes money. Cards marked 'Part in this data' list the "
-               "rules the scan cannot check.")
+               "Pick one method, read what passes in today's scan, then open the sections "
+               "below for rules, price zones, position size and limits. A screen filters "
+               "today's list; it does not show that a method makes money.")
 
     if df is None or df.empty:
         st.info("Run a scan first. The screens rank the names in today's scan.")
@@ -58,7 +57,16 @@ def render_investor_methods(df: pd.DataFrame) -> None:
 
     methods = im.METHODS
     labels = [m["name"] for m in methods]
-    pick = st.selectbox("Pick an investor or method", labels, key="im_method")
+    screens = sum(1 for item in methods
+                  if item.get("func") and im.EVALUATORS.get(item.get("func")))
+    k1, k2, k3 = st.columns(3)
+    k1.metric("Methods", len(methods), help="Investor methods and rules on this tab.")
+    k2.metric("Numeric screens", screens,
+              help="Methods with a rule that can run on the saved numbers today.")
+    k3.metric("Stocks in scan", len(df),
+              help="Stocks available to the screens in today's saved scan.")
+    pick = st.selectbox("Step 1 — Pick an investor or method", labels, key="im_method",
+                        help="Choose one method to see its checklist and today's passing stocks.")
     m = methods[labels.index(pick)] if pick in labels else methods[0]
 
     st.markdown(f"**{m['who']}** — {m['what']}")
@@ -81,22 +89,25 @@ def render_investor_methods(df: pd.DataFrame) -> None:
         scored = int(t["Scored"].sum())
         passed = int(t["Pass"].sum())
         c1, c2 = st.columns(2)
-        c1.metric("Names scored", scored)
-        c2.metric("Names that pass", passed)
+        c1.metric("Stocks with data", scored,
+                  help="Stocks that hold every number this rule needs.")
+        c2.metric("Stocks that pass", passed,
+                  help="Stocks that meet this rule using today's saved numbers.")
         if scored == 0:
-            st.info("No name in today's scan holds the numbers this screen needs. "
+            st.info("No stock in today's scan holds the numbers this screen needs. "
                     "The check stays blank rather than guess.")
         else:
-            st.caption(f"{passed} of {scored} scored names pass.")
+            st.caption(f"{passed} of {scored} stocks with data pass. "
+                       "Each row in the table is one stock.")
             drop = [c for c in ("Scored",) if c in t.columns]
             passing = t[t["Pass"]].drop(columns=drop)
             if passed == 0:
-                st.info("No name passes this screen today.")
+                st.info("No stock passes this screen today.")
             else:
                 if passed > MAX_SHOWN:
-                    st.caption(f"First {MAX_SHOWN} of {passed} names that pass.")
+                    st.caption(f"First {MAX_SHOWN} of {passed} stocks that pass.")
                 _show(passing.head(MAX_SHOWN))
-            with st.expander(f"All {scored} scored names", expanded=False):
+            with st.expander(f"All {scored} stocks with data", expanded=False):
                 _show(t[t["Scored"]].drop(columns=drop))
 
     with st.expander("All methods at a glance", expanded=False):
@@ -104,7 +115,7 @@ def render_investor_methods(df: pd.DataFrame) -> None:
         st.caption("A scored count of 0 means no name in the scan holds the numbers that "
                    "method needs. Pass counts are today's screen only.")
 
-    with st.expander("Buy and sell zones for one stock", expanded=False):
+    with st.expander("Buy and sell price zones for one stock", expanded=False):
         tickers = [str(x) for x in df["Ticker"].dropna().tolist()] if "Ticker" in df.columns else []
         if not tickers:
             st.info("This scan has no tickers to pick.")
@@ -164,14 +175,14 @@ def render_investor_methods(df: pd.DataFrame) -> None:
                    "a small error in the win rate, so half Kelly is the common choice. "
                    "A negative Kelly means the edge is negative: do not bet.")
 
-    with st.expander("What trade history and the evidence teach", expanded=False):
+    with st.expander("Lessons from history", expanded=False):
         _show(pd.DataFrame([{"Lesson": a, "Evidence": b, "Source": c}
                             for a, b, c in im.LESSONS]))
         st.caption("These are documented facts and test results. They do not change any "
                    "frozen score or buy zone. A screen is a filter, not a promise of returns. "
                    "Lagged holdings reports show where a manager was, not where the price is going.")
 
-    with st.expander("What is not in this data", expanded=False):
+    with st.expander("What this app cannot check yet", expanded=False):
         _show(pd.DataFrame([{"Rule": a, "Needs": b, "Why it is not run": c}
                             for a, b, c in im.NOT_IN_DATA]))
         st.caption("These rules are not guessed. A method that needs them says so on its "

@@ -3144,7 +3144,7 @@ def render_wide_screen(bare: bool = False) -> None:
     box = st.container(border=False) if bare else st.container(border=True)
     with box:
         if not bare:
-            st.subheader("🧮 Wide Screen (every name the free data covers)")
+            st.subheader("🧮 All names: prices and ratios")
         frame = wide_screen_frame()
         if frame is None or frame.empty:
             st.caption("No wide screen file yet. Build it once with "
@@ -3170,7 +3170,7 @@ def render_wide_screen(bare: bool = False) -> None:
                                   key="ws_roe")
         max_pe = c4.number_input("P/E at most (0 = any)", min_value=0.0, value=0.0, step=5.0,
                                  key="ws_pe")
-        rule = st.selectbox("Rule from the Investor Methods tab (optional)", [
+        rule = st.selectbox("Rule from the Investor methods tab (optional)", [
             "None",
             "Cramer: 5-10% below the 52-week high",
             "O'Neil: above the 200-day line",
@@ -4566,7 +4566,7 @@ def render_whole_stock_detail(row: pd.Series) -> None:
         with st.expander("All other saved fields for this stock", expanded=False):
             st.dataframe(pd.DataFrame(others), width="stretch", hide_index=True)
     st.caption(f"To run a fresh live audit for {ticker} with today's price and headlines, "
-               f"paste **{ticker}** into the 🔍 Instant Single-Stock 16-Test Lookup.")
+               f"paste **{ticker}** into the 🔍 Check one stock box near the top.")
 
 
 def _markdown_table(path: Path) -> pd.DataFrame:
@@ -4658,7 +4658,7 @@ def render_whole_market_scan(bare: bool = False) -> None:
     box = st.container(border=False) if bare else st.container(border=True)
     with box:
         if not bare:
-            st.subheader("🌐 Whole Market Deep Scan (every name in the wide list, same 16 tests)")
+            st.subheader("🌐 Whole-market results (every name, same 16 tests)")
         scan = whole_market_scan_frame()
         # Only read the saved status when its file is there: a cached copy must not
         # speak for a scan file that is gone.
@@ -4702,7 +4702,7 @@ def render_whole_market_scan(bare: bool = False) -> None:
                    "enough data; partnerships are on their own tab. A blank cell is a gap in the "
                    "free data or a test that does not apply, not a zero. This is a ranking of "
                    "today's free-data list: the tested evidence comes from the S&P 500 and "
-                   "mid-cap lists (see 🏛️ The Whole Record).")
+                   "mid-cap lists (see 🏛️ Track record & proof).")
         corp_scan, part_scan = split_scan_entities(scan)
         corp_enough = enough_corporation_data(corp_scan)
         score = (pd.to_numeric(corp_enough["Composite Score"], errors="coerce")
@@ -4718,10 +4718,15 @@ def render_whole_market_scan(bare: bool = False) -> None:
         else:
             n_pass2 = 0
         k1, k2, k3, k4 = st.columns(4)
-        k1.metric("Names audited", f"{audited:,}")
-        k2.metric("Eligible pass 2+ tests", f"{n_pass2:,}")
-        k3.metric("In buy zone", f"{int(st_txt.str.strip().str.upper().eq('IN BUY ZONE').sum()):,}")
-        k4.metric("Median score", f"{score.median():.1f}" if score.notna().any() else "N/A")
+        k1.metric("Stocks checked", f"{audited:,}",
+                  help="Names with a saved audit in the whole-market file.")
+        k2.metric("Passed 2+ tests", f"{n_pass2:,}",
+                  help="Eligible corporations that earned points on at least 2 of the 16 tests.")
+        k3.metric("In buy zone",
+                  f"{int(st_txt.str.strip().str.upper().eq('IN BUY ZONE').sum()):,}",
+                  help="Eligible corporations with the exact status IN BUY ZONE.")
+        k4.metric("Median score", f"{score.median():.1f}" if score.notna().any() else "N/A",
+                  help="The middle Composite Score. Half the stocks score higher and half lower.")
         st.caption(f"Passed 2+ tests, buy zone, and median score use the {len(corp_enough):,} "
                    "eligible corporations with enough data (at least 9 scored tests; 8 for "
                    "financials). Partnerships are kept out and shown on their own tab.")
@@ -4735,9 +4740,9 @@ def render_whole_market_scan(bare: bool = False) -> None:
         render_coverage_gaps(corp_scan)
         st.caption("For a fresh audit of one name — live price, fair value, filed numbers, "
                    "investor buy and sell zones, and headlines — paste its symbol into the "
-                   "**🔍 Instant Single-Stock 16-Test Lookup** above.")
-        top_n = int(st.number_input("Names in each list (minimum 3)", min_value=3, max_value=100,
-                                    value=25, step=1, key="wm_top_n"))
+                   "**🔍 Check one stock** box near the top.")
+        top_n = int(st.number_input("How many names to show in each list (minimum 3)", min_value=3,
+                                    max_value=100, value=25, step=1, key="wm_top_n"))
         page = whole_market_leaders(top_n)
         pcount = int((page.get("partnerships") or {}).get("count", 0) or 0)
         wm_tabs = st.tabs(["⭐ Passed 2+ tests",
@@ -4867,7 +4872,7 @@ def render_whole_market_scan(bare: bool = False) -> None:
                         st.caption(f"{block['passed']:,} names passed at least part of this test; "
                                    f"{block['scored']:,} names had the numbers needed to score it.")
         with wm_tabs[2]:
-            st.caption("The tests from the 🏅 Test Leaders tab, each ranked inside this "
+            st.caption("The tests from the 🏅 Test leaders tab, each ranked inside this "
                        "whole-market scan, corporations with enough data only. The proof line is the measured result from our two "
                        "test lists; it does not change with today's names.")
             for block in page["leaders"]:
@@ -4938,19 +4943,19 @@ def render_whole_market_scan(bare: bool = False) -> None:
 def render_market_section() -> None:
     """One container, two tabs: the whole-market deep scan and the wide table."""
     with st.container(border=True):
-        st.subheader("🌐 Whole Market Scan")
+        st.subheader("🌐 Search the whole market")
         wide_now = wide_screen_frame()
         n_names = int(len(wide_now)) if wide_now is not None else 0
-        scope = (f"every ticker in the free-data wide list ({n_names:,} names)"
-                 if n_names else "every ticker in the free-data wide list")
-        st.caption(f"This is the main search. It covers {scope}, not only the S&P 500 index "
-                   "list. Use the first tab to see eligible corporations that passed 2+ tests, "
-                   "which tests they passed, and whether they are in the buy zone. Pick one "
-                   "corporation there to see all saved facts and test results. A blank cell is "
-                   "missing free data, not a zero. Scores rank today's free-data list; the tested "
-                   "evidence comes from the S&P 500 and mid-cap test lists.")
-        mkt_tab_whole, mkt_tab_wide = st.tabs(["🌐 Whole Market Deep Scan — passed tests & buy zone",
-                                                "🧮 Wide Screen (prices & ratios)"])
+        scope = (f"every ticker in the free-data list ({n_names:,} names)"
+                 if n_names else "every ticker in the free-data list")
+        st.caption(f"Use this search to see {scope}, not only the S&P 500 list. The first tab "
+                   "lists eligible corporations that passed 2+ tests, which tests they passed, "
+                   "and whether they are in the buy zone. Pick one corporation there to see all "
+                   "saved facts and test results. A blank cell is missing free data, not a zero. "
+                   "Scores rank today's free-data list; the tested evidence comes from the S&P 500 "
+                   "and mid-cap test lists.")
+        mkt_tab_whole, mkt_tab_wide = st.tabs(["🌐 Results: tests & buy zone",
+                                                "🧮 All names: prices & ratios"])
         with mkt_tab_whole:
             render_whole_market_scan(bare=True)
         with mkt_tab_wide:
@@ -7646,7 +7651,7 @@ def render_investor_zones(item_data) -> None:
         st.caption("Each line uses one investor rule and the numbers in this audit. A zone "
                    "reads N/A when an input it needs is missing. The Neff zone uses the "
                    "median P/E of the latest scan (or the wide screen) as the market P/E. "
-                   "These are the rules in the Investor Methods tab; they are not a forecast.")
+                   "These are the rules in the Investor methods tab; they are not a forecast.")
 
 
 def cash_cushion_pct(macro: dict) -> float:
@@ -8420,7 +8425,7 @@ def fetch_credit_stress() -> pd.DataFrame:
             _swallow('fetch_credit_stress', exc)
     return pd.DataFrame(rows)
 
-def render_buy_zone_metric(subset_df: pd.DataFrame, label: str = "Buy Zone"):
+def render_buy_zone_metric(subset_df: pd.DataFrame, label: str = "In buy zone"):
     if subset_df is None or subset_df.empty or "Status" not in subset_df.columns:
         n = 0
     else:
@@ -8433,9 +8438,10 @@ def render_buy_zone_metric(subset_df: pd.DataFrame, label: str = "Buy Zone"):
             n = 0
     st.metric(
         label,
-        f"{n} Stocks",
-        "Wait for Dips" if n == 0 else "Ready to Buy",
+        f"{n} stocks",
+        "None in buy zone now" if n == 0 else "Passed all buy rules",
         delta_color="normal" if n > 0 else "off",
+        help="Count of stocks with the exact status IN BUY ZONE. A buy zone is a filter result, not a promise of profit.",
     )
 
 def render_test_inspector(subset_df: pd.DataFrame, key_prefix: str):
@@ -8795,9 +8801,8 @@ st.markdown(
     "Catman Softworks</div></div></div>",
     unsafe_allow_html=True,
 )
-st.caption("Market scanner first: find stocks that passed the tests and are in the buy zone. "
-           "Then use the Backtest Area to test a method on past years. "
-           "16-Test Audit • Macro Forecaster • Pullback Guardrail • Partnerships on a separate board")
+st.caption("Find stocks that passed the 16 tests and sit in the buy zone. Check one stock, "
+           "browse a scan, or test a rule on past years. Research only — not investment advice.")
 
 # Ten tabs do not fit a phone. Let the tab strip scroll sideways, so it cannot
 # push the page wider than the screen.
@@ -8812,8 +8817,51 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-render_market_section()
-render_backtest_area()
+with st.container(border=True):
+    st.markdown("#### 👋 Start here — three ways to use Stock Genie")
+    st.caption("A stock scanner checks many rules for you. It shows which stocks pass and why. "
+               "It does not promise that a stock will go up.")
+    s1, s2, s3 = st.columns(3)
+    with s1:
+        st.markdown("**1. Check one stock**")
+        st.caption("Use the **Check one stock** box below. Type a ticker to see its score, buy "
+                   "zone, fair value and the reason for each test.")
+    with s2:
+        st.markdown("**2. Find names to review**")
+        st.caption("Open **Search the whole market** below, or run a scan and use the result "
+                   "tabs. Start with names that passed 2 or more tests and are in the buy zone.")
+    with s3:
+        st.markdown("**3. Test an idea**")
+        st.caption("Use **Backtest Area** to test a rule on past years. Open **Investor methods** "
+                   "to see what famous investors look for.")
+    has_scan = (isinstance(st.session_state.get("scan_df"), pd.DataFrame)
+                and not st.session_state["scan_df"].empty)
+    if has_scan:
+        st.success(f"A saved scan is ready with {len(st.session_state['scan_df']):,} stocks. "
+                   "Use the scorecard tabs near the bottom of the page to browse it.")
+    else:
+        st.info("No scan is loaded yet. Check one stock below, or use **Run Full Market "
+                "Discovery Scan** further down the page to build a scan.")
+    with st.expander("📖 New here? Read the 60-second guide", expanded=False):
+        st.markdown("**The four words that matter**")
+        st.dataframe(pd.DataFrame([
+            ("Composite Score", "A 0-100 total from the 16 tests. A higher score means more tests passed and stronger numbers."),
+            ("Tests passed", "How many of the 16 tests earned points. A full pass earns 2, a part pass earns 1, and a fail earns 0."),
+            ("In buy zone", "The exact status IN BUY ZONE. The price is at or below the safe buy price and the quality rules passed. It is not a promise of profit."),
+            ("Data coverage", "The share of test weight with real data. A blank cell means missing data, not a zero."),
+        ], columns=["Word", "Plain meaning"]), width="stretch", hide_index=True)
+        st.markdown("**Where to find things**")
+        st.dataframe(pd.DataFrame([
+            ("Check one stock", "The **Check one stock** box near the top: full 16-test audit for one ticker."),
+            ("Today's market", "📌 Today at a glance."),
+            ("Best names in today's scan", "Scorecard tabs: 🏆 Top 10 picks, 💎 Core Quality, ⚡ Tactical, 🌍 International."),
+            ("Whole market list", "🌐 Search the whole market: passed tests, buy zone and one-stock detail."),
+            ("Test a rule on past years", "📊 Backtest Area."),
+            ("Famous investor checklists", "📚 Investor methods tab."),
+            ("Proof and warnings", "🏛️ Track record & proof, and 📖 What the words mean."),
+        ], columns=["If you want to…", "Go to"]), width="stretch", hide_index=True)
+        st.caption("Screens filter the list. They are not a promise of profit. Only exact "
+                   "IN BUY ZONE is the app's buy status.")
 
 macro = fetch_macro_regime()
 
@@ -8824,7 +8872,8 @@ def _macro_fmt(key: str, template: str, dash: str = "N/A") -> str:
     return template.format(value) if np.isfinite(value) else dash
 
 
-with st.expander(f"🌍 Macro Market Forecaster — {macro['regime']} (Buffett {_macro_fmt('buffett_pct', '{:.1f}%')} | Curve {_macro_fmt('spread_10_2', '{:+.2f}%')})", expanded=False):
+with st.expander(f"🌍 Market conditions — {macro['regime']} (Buffett {_macro_fmt('buffett_pct', '{:.1f}%')} | Curve {_macro_fmt('spread_10_2', '{:+.2f}%')})", expanded=False):
+    st.caption("Background for the whole market. These numbers do not change any stock's score or buy zone.")
     buffett_now = _num(macro.get("buffett_pct"))
     spread_now = _num(macro.get("spread_10_2"))
     mc1, mc2 = st.columns(2)
@@ -8863,7 +8912,8 @@ def render_today_summary(macro: dict) -> None:
             st.session_state["my_watchlist"] = watch
         c1, c2, c3 = st.columns(3)
         with c1:
-            st.metric("Market regime", regime.split(" — ")[0][:30] or "N/A")
+            st.metric("Market regime", regime.split(" — ")[0][:30] or "N/A",
+                      help="The market's current background label. It is context, not a buy or sell call for one stock.")
         if isinstance(scan, pd.DataFrame) and not scan.empty:
             if "Bucket" in scan.columns and "Status" in scan.columns:
                 try:
@@ -8875,16 +8925,19 @@ def render_today_summary(macro: dict) -> None:
             else:
                 core_buy = scan.iloc[0:0]
             with c2:
-                st.metric("Core Quality in buy zone", f"{len(core_buy)} of {len(scan)}")
+                st.metric("Core Quality in buy zone", f"{len(core_buy)} of {len(scan)}",
+                          help="Core Quality stocks with the exact status IN BUY ZONE, out of all stocks in this scan.")
             with c3:
                 if "Composite Score" in scan.columns:
                     top_row = scan.dropna(subset=["Composite Score"]).sort_values(
                         "Composite Score", ascending=False).head(1)
                     st.metric("Top name in this scan",
                               f"{top_row['Ticker'].iloc[0]} ({top_row['Composite Score'].iloc[0]:.0f})"
-                              if not top_row.empty else "N/A")
+                              if not top_row.empty else "N/A",
+                              help="The stock with the highest Composite Score in this scan. The score ranks today's list.")
                 else:
-                    st.metric("Top name in this scan", "N/A")
+                    st.metric("Top name in this scan", "N/A",
+                              help="The stock with the highest Composite Score in this scan. The score ranks today's list.")
         else:
             with c2:
                 st.metric("Scan", "None loaded")
@@ -8920,18 +8973,20 @@ def render_today_summary(macro: dict) -> None:
 render_today_summary(macro)
 
 with st.container(border=True):
-    st.subheader("🔍 Instant Single-Stock 16-Test Lookup")
+    st.subheader("🔍 Check one stock — full 16-test audit")
+    st.caption("Type a ticker to see its score, buy zone, fair value and the reason for each test. "
+               "This is a live lookup; it does not change the saved scan.")
     col_t1, col_t2 = st.columns([2, 1])
     with col_t1:
         lookup_ticker = st.text_input(
-            "Enter any stock ticker",
-            placeholder="e.g., SEIC, or paste a list: AAPL, MSFT, KO",
+            "Enter a stock ticker",
+            placeholder="e.g. SEIC, or paste a list: AAPL, MSFT, KO",
             label_visibility="collapsed",
         )
         st.caption("One ticker opens the full audit. Two or more, separated by commas or spaces, "
-                   "are audited and ranked in a table (up to 12 at a time).")
+                   "are checked and ranked in a table (up to 12 at a time).")
     with col_t2:
-        run_lookup = st.button("Audit Ticker", type="primary")
+        run_lookup = st.button("Check this stock", type="primary")
 
     # Tavily is configured once through Streamlit Cloud Secrets (or the
     # TAVILY_API_KEY environment variable). No key entry or checkbox is needed
@@ -9118,12 +9173,12 @@ with st.container(border=True):
                         st.caption(f"Read at {feed['fetched']} UTC. The answer is cached for 24 "
                                    "hours, so a page refresh asks the feed again only once a day.")
 
-with st.expander("📖 What the Words Mean (Glossary)", expanded=False):
+with st.expander("📖 What the words mean (glossary)", expanded=False):
     st.caption("Plain meanings for the labels this app uses. The same word is used the "
                "same way in every table.")
     glossary = [
-        ("Wide Screen", "A table of every US ticker the free data covers: one row a ticker, with its yearly SEC facts and its saved price."),
-        ("Whole Market Deep Scan", "The same 16-test audit as the index scan, run over every ticker in the wide screen by a GitHub job and saved for the app. It ranks today's free-data list; the tested edge comes from the S&P 500 and mid-cap lists."),
+        ("All names (wide screen)", "A table of every US ticker the free data covers: one row a ticker, with its yearly SEC facts and its saved price."),
+        ("Search the whole market (wide screen)", "The same 16-test audit as the index scan, run over every ticker in the free-data list by a GitHub job and saved for the app. It ranks today's list; the tested edge comes from the S&P 500 and mid-cap lists."),
         ("Composite Score", "The 0-100 total from the 16 tests. A higher score means more tests passed and stronger numbers."),
         ("Core Quality", "A business that passed the Core Quality rules: steady margins, at least one moat sign, low enough volatility, and no red-flag gates. It gets the long-term buy check."),
         ("Tactical", "A name below Core Quality that can be held only with a hard 7.5% stop."),
@@ -9177,6 +9232,9 @@ with st.expander("📖 What the Words Mean (Glossary)", expanded=False):
     ]
     st.dataframe(pd.DataFrame(glossary, columns=["Term", "Plain meaning"]),
                  width="stretch", hide_index=True)
+
+render_market_section()
+render_backtest_area()
 
 with st.expander("🔔 Phone & Email Alert Settings", expanded=False):
     st.markdown("**Option A — Instant Phone Push (Zero Login Needed)**")
@@ -9851,18 +9909,22 @@ if "scan_df" in st.session_state:
     st.caption(f"**SEC filings on disk** — {keep_sec_cache_warm()}. "
                "A live scan asks SEC for a fresh copy; other views reuse the saved copy.")
 
+    st.markdown("#### 📊 Scan results")
+    st.caption("**Top 10 picks** is the short list. **Core Quality** and **Tactical** split the names "
+               "by quality. Use **Track record & proof** to see how the rules did over time, and "
+               "**Investor methods** for famous investor checklists.")
     tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8, tab9, tab10, tab11 = st.tabs([
-        "🏆 Top 10",
+        "🏆 Top 10 picks",
         "💎 Core Quality",
         "⚡ Tactical",
         "🌍 International",
-        "🏭 Top 10 / Industry",
-        "🧪 Top 3 / Test",
-        "🕒 Scan History",
-        "🏅 Test Leaders",
-        "🏛️ The Whole Record",
-        "📰 New Filings",
-        "📚 Investor Methods",
+        "🏭 Top 10 by industry",
+        "🧪 Top 3 per test",
+        "🕒 Scan history",
+        "🏅 Test leaders",
+        "🏛️ Track record & proof",
+        "📰 New filings",
+        "📚 Investor methods",
     ])
 
     with tab8:
@@ -9926,7 +9988,7 @@ if "scan_df" in st.session_state:
         intl_df = df[df["Is International"] == "Yes"] if "Is International" in df.columns else pd.DataFrame()
         render_buy_zone_metric(intl_df)
         if intl_df.empty:
-            st.info("No international ADRs found in the current scan universe. Use Instant Single-Stock Lookup above to audit global ADR tickers like TSM, ASML, NVO, SAP, AZN.")
+            st.info("No international ADRs found in the current scan universe. Use the Check one stock box above to audit global ADR tickers like TSM, ASML, NVO, SAP, AZN.")
         else:
             intl_view = intl_df[[
                 "Ticker", "Composite Score", "Evidence Coverage %", "Price", "Safe Buy / Stop", "Status",
@@ -10084,7 +10146,7 @@ if "scan_df" in st.session_state:
             render_test_inspector(df, "test_all")
 
     with tab7:
-        st.subheader("🕒 Scan History & Accuracy Scorecard")
+        st.subheader("🕒 Scan history & accuracy scorecard")
         coverage = _helper("source_coverage")
         if coverage is not None:
             with st.expander("📚 What data this scan could read", expanded=False):
