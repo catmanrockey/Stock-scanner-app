@@ -15,6 +15,7 @@ The app loads this through the usual helper path:
 """
 from __future__ import annotations
 
+import html as _html
 import importlib.util
 import re
 from pathlib import Path
@@ -23,6 +24,35 @@ import pandas as pd
 import streamlit as st
 
 MAX_SHOWN = 100
+
+
+def _html_table(frame: pd.DataFrame, cards: bool = False) -> None:
+    """Text table that wraps on a phone. cards=True stacks each row as a card."""
+    if frame is None or frame.empty:
+        return
+    show = frame.copy()
+    for c in show.columns:
+        if pd.api.types.is_float_dtype(show[c]):
+            show[c] = show[c].round(2)
+    cols = [str(c) for c in show.columns]
+    cls = "sg-table sg-cards" if cards else "sg-table"
+    parts = [f"<table class='{cls}'><thead><tr>"]
+    parts += [f"<th>{_html.escape(c)}</th>" for c in cols]
+    parts.append("</tr></thead><tbody>")
+    for _, row in show.iterrows():
+        parts.append("<tr>")
+        for c in cols:
+            val = row.get(c)
+            try:
+                if val is None or bool(pd.isna(val)):
+                    val = "—"
+            except (TypeError, ValueError):
+                pass
+            cell = _html.escape(str(val)).replace("\n", "<br>")
+            parts.append(f"<td data-label='{_html.escape(c, quote=True)}'>{cell}</td>")
+        parts.append("</tr>")
+    parts.append("</tbody></table>")
+    st.markdown("".join(parts), unsafe_allow_html=True)
 
 
 def pooled_rank_numbers() -> dict | None:
@@ -247,13 +277,13 @@ def render_method_lab(df: pd.DataFrame) -> None:
     st.markdown("#### Step 2: your method")
     names = cb.signal_names()
     edited = st.data_editor(
-        _starter(names, cb), num_rows="dynamic", key="method_picks",
+        _starter(names, cb), num_rows="dynamic", key="method_picks", hide_index=True,
         column_config={
             "Field": st.column_config.SelectboxColumn("Field", options=names, required=True,
-                                                      width="medium"),
+                                                      width=100),
             "Weight": st.column_config.NumberColumn("Weight", min_value=0.0, max_value=5.0,
-                                                    step=0.5, format="%.1f", width="small"),
-            "Higher is better": st.column_config.CheckboxColumn("Higher is better"),
+                                                    step=0.5, format="%.1f", width=70),
+            "Higher is better": st.column_config.CheckboxColumn("Higher is better", width=120),
         })
     picks = _picks(edited, names)
     dupes = _duplicate_rows(edited, names)
@@ -301,6 +331,8 @@ def render_method_lab(df: pd.DataFrame) -> None:
             st.dataframe(rows[cols].head(MAX_SHOWN), width="stretch", hide_index=True,
                          column_config={"Your Score": st.column_config.NumberColumn(format="%.1f"),
                                         "Price": st.column_config.NumberColumn(format="$%.2f")})
+            st.markdown("<div class='sg-hint'>Swipe the table sideways to see more columns.</div>",
+                        unsafe_allow_html=True)
             if len(rows) > MAX_SHOWN:
                 st.caption(f"The table shows the top {MAX_SHOWN} of {len(rows)}. The CSV holds "
                            "all of them.")
@@ -373,6 +405,8 @@ def render_method_lab(df: pd.DataFrame) -> None:
                          "Basket % (after cost)": st.column_config.NumberColumn(format="%.2f"),
                          "Member %": st.column_config.NumberColumn(format="%.2f"),
                          "Spread pts": st.column_config.NumberColumn(format="%+.2f")})
+        st.markdown("<div class='sg-hint'>Swipe the table sideways to see more columns.</div>",
+                    unsafe_allow_html=True)
         st.caption("Each row adds up: basket after cost minus member equals the spread. Single "
                    "years do not add up to the all-years figure, which compounds them.")
         st.download_button("📥 Download these years (CSV)",
@@ -406,8 +440,8 @@ def render_method_lab(df: pd.DataFrame) -> None:
                        + ", ".join(thin) + ".")
 
     with st.expander("What each signal means"):
-        st.dataframe(pd.DataFrame([{"Signal": k, "In one line": cb.SIGNAL_HELP.get(k, "")}
-                                   for k in names]), width="stretch", hide_index=True)
+        _html_table(pd.DataFrame([{"Signal": k, "In one line": cb.SIGNAL_HELP.get(k, "")}
+                                  for k in names]))
 
     st.caption("The saved 2,062-method grid and its correction are in reports/factor_lab.md, and "
                "3,325 tries in all (the grid, 63 subset mixes and 1,200 random mixes). The frozen "

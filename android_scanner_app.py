@@ -1,4 +1,5 @@
 import io
+import html as _html
 import base64
 import hashlib
 import os
@@ -227,8 +228,122 @@ if "--scheduled" not in sys.argv and "--whole-market" not in sys.argv:
         div[data-testid="stMetricValue"] { font-size: 1.25rem; }
         .stButton>button { width: 100%; border-radius: 10px; font-weight: 600; padding: 0.55rem 0.9rem; }
         div[data-testid="stDataFrame"] td, div[data-testid="stDataFrame"] th { padding: 4px 6px !important; font-size: 0.82rem !important; }
+        /* Small text tables that wrap on a phone instead of clipping. */
+        .sg-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; line-height: 1.4; margin: 0.3rem 0 0.65rem; }
+        .sg-table th, .sg-table td { border: 1px solid rgba(128,128,128,.28); padding: 6px 8px; text-align: left; vertical-align: top; overflow-wrap: break-word; word-break: normal; }
+        .sg-table th { background: rgba(128,128,128,.12); font-weight: 600; }
+        .sg-table tr:nth-child(even) td { background: rgba(128,128,128,.05); }
+        .sg-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.5rem; margin: 0.35rem 0 0.6rem; }
+        .sg-stat { border: 1px solid rgba(128,128,128,.25); border-radius: 8px; padding: 0.4rem 0.55rem; }
+        .sg-stat .k { font-size: 0.78rem; opacity: .75; line-height: 1.25; }
+        .sg-stat .v { font-size: 1.05rem; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
+        .sg-hint { display: none; }
+        @media (max-width: 760px) {
+            .sg-hint { display: block; font-size: 0.8rem; opacity: .8; margin: -0.3rem 0 0.6rem; }
+            .block-container { padding-left: 0.6rem; padding-right: 0.6rem; }
+            /* Wrap tabs on a phone, so no label is cut off at the edge. */
+            div[data-baseweb="tab-list"], div[role="tablist"] {
+                flex-wrap: wrap !important; overflow-x: visible !important;
+                white-space: normal !important; height: auto !important;
+                row-gap: 2px; padding-bottom: 2px;
+            }
+            div[data-baseweb="tab-list"] [role="tab"], div[role="tablist"] [role="tab"] {
+                flex: 0 1 auto !important; min-width: 0 !important;
+                white-space: normal !important; height: auto !important;
+                line-height: 1.25; padding: 0.36rem 0.42rem !important;
+                font-size: 0.81rem !important; text-align: left;
+            }
+            div[role="tablist"] [role="tab"] p { font-size: 0.81rem !important; line-height: 1.25 !important; }
+            /* Help icons get a bigger touch area on a touch screen. */
+            [data-testid="stTooltipIcon"] { min-width: 24px; min-height: 24px; display: inline-flex; align-items: center; justify-content: center; }
+            /* Wrapped two- and three-column tables: keep the first column wide enough for whole words. */
+            .sg-table:not(.sg-cards) { table-layout: fixed; }
+            .sg-table:not(.sg-cards) th:first-child, .sg-table:not(.sg-cards) td:first-child { width: 36%; }
+            /* On a phone, a cards table stacks each row as one readable card. */
+            .sg-table.sg-cards td { overflow-wrap: anywhere; }
+            .sg-table.sg-cards, .sg-table.sg-cards tbody, .sg-table.sg-cards tr, .sg-table.sg-cards td { display: block; width: 100%; }
+            .sg-table.sg-cards thead { display: none; }
+            .sg-table.sg-cards tr { border: 1px solid rgba(128,128,128,.28); border-radius: 8px; padding: 0.45rem 0.6rem; margin: 0 0 0.55rem; background: transparent; }
+            .sg-table.sg-cards tr:nth-child(even) td { background: transparent; }
+            .sg-table.sg-cards td { border: none; padding: 2px 0; display: flex; gap: 8px; align-items: baseline; }
+            .sg-table.sg-cards td::before { content: attr(data-label); flex: 0 0 37%; font-weight: 600; opacity: .75; font-size: 0.78rem; }
+            .sg-table.sg-cards td:first-child { display: block; font-weight: 650; font-size: 0.95rem; padding: 0 0 4px; margin-bottom: 3px; border-bottom: 1px solid rgba(128,128,128,.2); }
+            .sg-table.sg-cards td:first-child::before { display: none; }
+            /* Report tables drawn from markdown wrap inside the screen. */
+            div[data-testid="stMarkdownContainer"] table:not(.sg-table) {
+                display: table; width: 100% !important; table-layout: fixed;
+                border-collapse: collapse; font-size: 0.78rem; line-height: 1.35;
+            }
+            div[data-testid="stMarkdownContainer"] table:not(.sg-table) th,
+            div[data-testid="stMarkdownContainer"] table:not(.sg-table) td {
+                padding: 3px 4px !important; white-space: normal !important;
+                overflow-wrap: break-word; word-break: normal;
+                text-align: left; vertical-align: top;
+            }
+        }
     </style>
     """, unsafe_allow_html=True)
+
+
+def _html_cell(value) -> str:
+    """One table cell as safe HTML text. A missing value shows a dash."""
+    if value is None:
+        return "—"
+    try:
+        if bool(pd.isna(value)):
+            return "—"
+    except (TypeError, ValueError):
+        pass
+    return _html.escape(str(value)).replace("\n", "<br>")
+
+
+def _html_table(frame, cards: bool = False, link_cols: tuple = ()) -> None:
+    """Draw a small text table that wraps on a phone and never clips.
+
+    cards=True stacks each row as a card on narrow screens, with the column
+    name beside each value. link_cols holds link cells drawn as 'Open filing'.
+    """
+    if frame is None or frame.empty:
+        return
+    show = frame.copy()
+    for c in show.columns:
+        if pd.api.types.is_float_dtype(show[c]):
+            show[c] = show[c].round(2)
+    cols = [str(c) for c in show.columns]
+    cls = "sg-table sg-cards" if cards else "sg-table"
+    parts = [f"<table class='{cls}'><thead><tr>"]
+    parts += [f"<th>{_html.escape(c)}</th>" for c in cols]
+    parts.append("</tr></thead><tbody>")
+    for _, row in show.iterrows():
+        parts.append("<tr>")
+        for c in cols:
+            val = row.get(c)
+            if c in link_cols and str(val or "").strip() and str(val).strip().lower() != "nan":
+                url = _html.escape(str(val).strip(), quote=True)
+                cell = f"<a href='{url}' target='_blank' rel='noopener'>Open filing ↗</a>"
+            else:
+                cell = _html_cell(val)
+            parts.append(f"<td data-label='{_html.escape(c, quote=True)}'>{cell}</td>")
+        parts.append("</tr>")
+    parts.append("</tbody></table>")
+    st.markdown("".join(parts), unsafe_allow_html=True)
+
+
+def _stat_grid(items: list) -> None:
+    """Key numbers as a grid: two across on a phone, up to four on a wide screen."""
+    parts = ["<div class='sg-stats'>"]
+    for name, value in items:
+        parts.append("<div class='sg-stat'>"
+                     f"<div class='k'>{_html.escape(str(name))}</div>"
+                     f"<div class='v'>{_html.escape(str(value))}</div></div>")
+    parts.append("</div>")
+    st.markdown("".join(parts), unsafe_allow_html=True)
+
+
+def _swipe_hint() -> None:
+    """Tell a phone reader that a wide table scrolls sideways."""
+    st.markdown("<div class='sg-hint'>Swipe the table sideways to see more columns.</div>",
+                unsafe_allow_html=True)
 
 # ==============================================================================
 # 2. CONSTANTS, WEIGHTS, FINANCIAL VALUATION SPECS & CARRIER GATEWAYS
@@ -3213,14 +3328,31 @@ def render_wide_screen(bare: bool = False) -> None:
             return
         cols = ["ticker", "name", "price", "pe", "revenue", "net_margin", "roe",
                 "mom12_1", "high_52", "low_52", "dma_200", "vol_1y", "as_of"]
-        st.dataframe(keep.head(50)[cols], width="stretch", hide_index=True)
+        wide_show = keep.head(50)[cols].rename(columns={
+            "ticker": "Ticker", "name": "Name", "price": "Price", "pe": "P/E",
+            "revenue": "Revenue ($)", "net_margin": "Net margin (%)", "roe": "ROE (%)",
+            "mom12_1": "12-1 momentum (%)", "high_52": "52W high", "low_52": "52W low",
+            "dma_200": "200-day avg", "vol_1y": "1Y volatility (%)", "as_of": "Price date",
+        })
+        st.dataframe(wide_show, width="stretch", hide_index=True,
+                     column_config={
+                         "Ticker": st.column_config.TextColumn("Ticker", width=70),
+                         "Name": st.column_config.TextColumn("Name", width=150),
+                         "Price": st.column_config.NumberColumn("Price", format="$%.2f", width=70),
+                         "P/E": st.column_config.NumberColumn("P/E", format="%.1f", width=70),
+                         "52W high": st.column_config.NumberColumn("52W high", format="$%.2f", width="small"),
+                         "52W low": st.column_config.NumberColumn("52W low", format="$%.2f", width="small"),
+                         "200-day avg": st.column_config.NumberColumn("200-day avg", format="$%.2f", width="small"),
+                         "Price date": st.column_config.TextColumn("Price date", width="small")})
+        st.markdown("<div class='sg-hint'>Swipe the table sideways to see more columns.</div>",
+                    unsafe_allow_html=True)
         st.caption("The first 50 rows, sorted by net margin. Revenue is in dollars. "
-                   f"`high_52` and `low_52` need 200 saved closes ({int(frame['high_52'].notna().sum()):,} "
-                   f"names have them), `dma_200` is the 200-day mean, and `vol_1y` is the "
+                   f"`52W high` and `52W low` need 200 saved closes ({int(frame['high_52'].notna().sum()):,} "
+                   f"names have them), `200-day avg` is the 200-day mean, and `1Y volatility (%)` is the "
                    f"yearly volatility from the last 252 saved sessions ({int(frame['vol_1y'].notna().sum()):,} "
                    "names have it; 200 returns are needed). A blank cell means the price file is "
-                   "too short or missing. `mom12_1` is the 12-1 price momentum in percent, and "
-                   "`as_of` is the date of the last close. The sort is a reading order, not a "
+                   "too short or missing. `12-1 momentum (%)` is the 12-1 price momentum in percent, and "
+                   "`Price date` is the date of the last close. The sort is a reading order, not a "
                    "recommendation.")
         top = [str(t) for t in keep["ticker"].head(12)]
         st.caption(f"The first 12 in this order: {', '.join(top)}.")
@@ -3874,11 +4006,11 @@ def _render_test_meanings() -> None:
         st.caption("Each test earns 2 points for a full pass, 1 point for a partial pass and "
                    "0 for a fail. A blank cell means the free data did not have the number, "
                    "or the test does not apply (for example Beneish for a financial firm).")
-        st.dataframe(pd.DataFrame([{
+        _html_table(pd.DataFrame([{
             "Test": t,
             "Short name": TEST_SHORT.get(t, t),
             "What it checks": TEST_PLAIN.get(t, ""),
-        } for t in TEST_NAMES]), width="stretch", hide_index=True)
+        } for t in TEST_NAMES]), cards=True)
 
 
 def _fmt_change_value(value, unit: str) -> str:
@@ -3959,21 +4091,20 @@ def render_stock_headline(item_data, saved: bool = False) -> None:
     rank = _num(item_data.get("Rank"))
     sector_rank = _num(item_data.get("Sector Rank %"))
     gap = _num(item_data.get("Buy Zone Gap %"))
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Score", f"{score:.1f}" if np.isfinite(score) else "N/A")
-    c2.metric("Data coverage", f"{cov:.1f}%" if np.isfinite(cov) else "N/A")
-    c3.metric("Price", _detail_value("Price", item_data.get("Price")))
-    c4.metric("Safe buy / stop", _detail_value("Safe Buy / Stop", item_data.get("Safe Buy / Stop")))
-    d1, d2, d3, d4 = st.columns(4)
-    d1.metric("Status", status)
-    d2.metric("Action", action)
-    d3.metric("Forecaster", forecaster)
-    d4.metric("Test record", record)
-    e1, e2, e3, e4 = st.columns(4)
-    e1.metric("Bucket", bucket)
-    e2.metric("Rank", f"#{int(rank)}" if np.isfinite(rank) else "—")
-    e3.metric("Sector rank", f"{sector_rank:.0f}%" if np.isfinite(sector_rank) else "—")
-    e4.metric("Fair value", _detail_value("Fair Value", item_data.get("Fair Value")))
+    _stat_grid([
+        ("Score", f"{score:.1f}" if np.isfinite(score) else "N/A"),
+        ("Data coverage", f"{cov:.1f}%" if np.isfinite(cov) else "N/A"),
+        ("Price", _detail_value("Price", item_data.get("Price"))),
+        ("Safe buy / stop", _detail_value("Safe Buy / Stop", item_data.get("Safe Buy / Stop"))),
+        ("Status", status),
+        ("Action", action),
+        ("Forecaster", forecaster),
+        ("Test record", record),
+        ("Bucket", bucket),
+        ("Rank", f"#{int(rank)}" if np.isfinite(rank) else "—"),
+        ("Sector rank", f"{sector_rank:.0f}%" if np.isfinite(sector_rank) else "—"),
+        ("Fair value", _detail_value("Fair Value", item_data.get("Fair Value"))),
+    ])
     if np.isfinite(gap):
         st.caption(f"Gap to buy price: {gap:+.1f}%. "
                    + ("Price is at or below the safe buy price." if gap >= 0
@@ -4015,8 +4146,7 @@ def render_why_score(item_data) -> None:
             "Points": v if np.isfinite(v) else np.nan,
             "Required data": str(d.get("Required data") or TEST_DATA_REQUIREMENTS.get(t, "")),
         })
-    st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True,
-                 column_config={"Points": st.column_config.NumberColumn(format="%.0f")})
+    _html_table(pd.DataFrame(rows), cards=True)
     missing = str(item_data.get("Data Quality / Missing Inputs", "") or "").strip()
     if missing and missing.lower() not in {"nan", "none"}:
         st.caption(f"Missing inputs: {missing}")
@@ -4066,7 +4196,7 @@ def render_stock_changes(item_data, allow_network: bool = False, key_prefix: str
                 "Now": f"${pc['latest_close']:,.2f}",
                 "Change": _fmt_change(p.get("change_pct"), "%"),
             })
-        st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+        _html_table(pd.DataFrame(rows), cards=True)
         st.caption(f"52-week range: ${pc['low_52']:,.2f} ({pc['low_date']}) to "
                    f"${pc['high_52']:,.2f} ({pc['high_date']}). Price is "
                    f"{pc['pct_from_high']:+.1f}% from the high and "
@@ -4106,7 +4236,7 @@ def render_stock_changes(item_data, allow_network: bool = False, key_prefix: str
                       "Change from prior month": _fmt_change(m.get("change_pct"), "%")}
                      for m in monthly]
             with st.expander("Month-end closes (last 12 months)", expanded=False):
-                st.dataframe(pd.DataFrame(mrows), width="stretch", hide_index=True)
+                _html_table(pd.DataFrame(mrows))
     else:
         st.caption("No saved price history for this ticker. A live lookup can fetch it.")
 
@@ -4128,7 +4258,7 @@ def render_stock_changes(item_data, allow_network: bool = False, key_prefix: str
                 "1 year change": _fmt_change(r.get("year_change_pct"), r.get("change_unit", "%")),
                 "Filed": r.get("latest_filed", ""),
             })
-        st.dataframe(pd.DataFrame(frows), width="stretch", hide_index=True)
+        _html_table(pd.DataFrame(frows), cards=True)
         st.caption("Quarterly when the filing tags it; otherwise yearly. A blank means the "
                    "filing did not tag that line. Margins show the change in percentage "
                    "points (pp).")
@@ -4149,7 +4279,7 @@ def render_stock_changes(item_data, allow_network: bool = False, key_prefix: str
                 "% of shares out": f"{pct_out:.1f}%" if np.isfinite(pct_out) else "—",
             })
         st.markdown("**Short interest** — FINRA, twice a month.")
-        st.dataframe(pd.DataFrame(srows), width="stretch", hide_index=True)
+        _html_table(pd.DataFrame(srows), cards=True)
     else:
         st.caption("No saved FINRA short-interest rows for this ticker.")
 
@@ -4166,7 +4296,7 @@ def render_stock_changes(item_data, allow_network: bool = False, key_prefix: str
                 "Sellers": _int_or_zero(r.get("n_sellers")),
             })
         st.markdown("**Insider trades** — SEC Form 4 monthly totals.")
-        st.dataframe(pd.DataFrame(irows), width="stretch", hide_index=True)
+        _html_table(pd.DataFrame(irows), cards=True)
     else:
         st.caption("No saved SEC Form 4 rows for this ticker.")
 
@@ -4181,8 +4311,7 @@ def render_stock_changes(item_data, allow_network: bool = False, key_prefix: str
         frows = [{"Filed": r.get("filed", ""), "Form": r.get("form", ""),
                   "What it says": r.get("description", ""), "Link": r.get("link", "")}
                  for r in (material + insider)[:15]]
-        st.dataframe(pd.DataFrame(frows), width="stretch", hide_index=True,
-                     column_config={"Link": st.column_config.LinkColumn("Filing")})
+        _html_table(pd.DataFrame(frows), cards=True, link_cols=("Link",))
         if material and insider:
             st.caption("Company reports and events are listed first; insider forms (3, 4, 5, 144) follow.")
     else:
@@ -4204,7 +4333,7 @@ def render_stock_changes(item_data, allow_network: bool = False, key_prefix: str
                 "Action": r.get("action", ""),
                 "Test record": r.get("test_record", ""),
             })
-        st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+        _html_table(pd.DataFrame(rows), cards=True)
     else:
         st.caption("No earlier saved scan has this ticker yet.")
     return ch
@@ -4318,7 +4447,7 @@ def render_refined_buyzone_view(
                     "Effect": effect_text,
                     "Plain reading": reason.get("plain_reading", ""),
                 })
-            st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+            _html_table(pd.DataFrame(rows), cards=True)
         else:
             st.caption("No confidence adjustments matched.")
         if result.get("missing_fields"):
@@ -4456,7 +4585,7 @@ def render_dividend_view(item_data, changes: dict | None = None) -> None:
         add("Price vs safe buy", f"{gap:+.1f}%",
             "Price is at or below the safe buy price." if price <= safe
             else "Price is above the safe buy price.")
-    st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+    _html_table(pd.DataFrame(rows), cards=True)
     with st.expander("Dividend lessons used in this view", expanded=False):
         st.markdown(
             "- Total return is price change plus dividends. A high yield alone is not the goal.\n"
@@ -4535,8 +4664,8 @@ def render_whole_stock_detail(row: pd.Series) -> None:
     render_dividend_view(row, changes)
     render_why_score(row)
 
-    st.markdown("##### All saved facts for this stock")
     seen: set[str] = set()
+    fact_groups = []
     for group_title, columns in DETAIL_GROUPS:
         facts = []
         for col in columns:
@@ -4547,8 +4676,13 @@ def render_whole_stock_detail(row: pd.Series) -> None:
             facts.append({"Field": label, "Saved value": _detail_value(col, row.get(col)),
                           "Plain meaning": meaning})
         if facts:
-            st.markdown(f"**{group_title}**")
-            st.dataframe(pd.DataFrame(facts), width="stretch", hide_index=True)
+            fact_groups.append((group_title, facts))
+    n_fields = sum(len(f) for _, f in fact_groups)
+    if fact_groups:
+        with st.expander(f"All saved facts for this stock ({n_fields} fields)", expanded=False):
+            for group_title, facts in fact_groups:
+                st.markdown(f"**{group_title}**")
+                _html_table(pd.DataFrame(facts), cards=True)
     others = []
     skip_internal = {"Test Breakdown", "Test Detail Breakdown", "_risk", "Quality Parts",
                      "Fair Value Methods", "Growth Inputs", "Forecaster Breakdown",
@@ -4564,7 +4698,7 @@ def render_whole_stock_detail(row: pd.Series) -> None:
             others.append({"Field": label, "Saved value": shown, "Plain meaning": meaning})
     if others:
         with st.expander("All other saved fields for this stock", expanded=False):
-            st.dataframe(pd.DataFrame(others), width="stretch", hide_index=True)
+            _html_table(pd.DataFrame(others), cards=True)
     st.caption(f"To run a fresh live audit for {ticker} with today's price and headlines, "
                f"paste **{ticker}** into the 🔍 Check one stock box near the top.")
 
@@ -4623,7 +4757,7 @@ def render_backtest_area() -> None:
                            "Points show how much the method beat the average member after costs. "
                            f"p after {len(presets)} tests above 0.05 means the result could still be luck. "
                            "A higher t is stronger evidence; above 2 is usually called strong.")
-                st.dataframe(presets, width="stretch", hide_index=True)
+                _html_table(presets, cards=True)
             with st.expander("Read the full whole record and its checks", expanded=False):
                 try:
                     st.markdown((Path(__file__).resolve().parent / "reports" / "record.md").read_text())
@@ -4634,7 +4768,7 @@ def render_backtest_area() -> None:
             st.caption("A backtest repeats one rule on past years and compares it with the "
                        "average stock in the same list. Start with the method tab, then read "
                        "these words:")
-            st.dataframe(pd.DataFrame([
+            _html_table(pd.DataFrame([
                 {"Word": "Points a year", "What it means": "The average yearly return gap after costs: method minus the average member."},
                 {"Word": "All years together", "What it means": "The same gap compounded across all years. It is not the sum of single years."},
                 {"Word": "Years beaten", "What it means": "How many single years the method beat the average member."},
@@ -4643,7 +4777,7 @@ def render_backtest_area() -> None:
                 {"Word": "Turnover", "What it means": "The share of the basket replaced each year, in percent. More turnover means more trading cost."},
                 {"Word": "Frozen mix", "What it means": "One method fixed before the forward record started. Changing the method after seeing results does not prove an edge."},
                 {"Word": "Survivorship bias", "What it means": "Old lists often leave out companies that failed or were bought out, which can make past returns look too good."},
-            ]), width="stretch", hide_index=True)
+            ]))
             st.caption("The detailed price-history backtest with a 7-check quality score is in "
                        "the 🔬 Backtest section below. It downloads prices and needs a few "
                        "minutes; this area uses the saved panel and shows its answer at once.")
@@ -4788,12 +4922,20 @@ def render_whole_market_scan(bare: bool = False) -> None:
                                         "Sector", "Company") if c in shown.columns]
                     st.dataframe(shown.head(limit)[cols], width="stretch", hide_index=True,
                                  column_config={
-                                     "Composite Score": st.column_config.NumberColumn(format="%.1f", help="Weighted total of the 16 tests, 0-100."),
-                                     "Price": st.column_config.NumberColumn(format="$%.2f", help="Latest saved share price."),
-                                     "Safe Buy / Stop": st.column_config.NumberColumn(format="$%.2f", help="Reference buy price: fair value times a safety margin. It is one condition, not a buy signal by itself."),
-                                     "Buy Zone": st.column_config.TextColumn(help="YES means the guarded status is exactly IN BUY ZONE."),
-                                     "Status": st.column_config.TextColumn(help="The full guarded status. IN BUY ZONE needs the Core Quality bucket, a price at or below the safe buy price, and the quality guard. Names scored directly by the tests also met the dip or growth trigger."),
-                                     "Which tests": st.column_config.TextColumn(help="The 16 score tests that earned part or full points.")})
+                                     "Ticker": st.column_config.TextColumn("Ticker", width=70),
+                                     "Tests passed (of 16)": st.column_config.NumberColumn("Passed /16", format="%.0f", width=70, help="How many of the 16 tests earned part or full points."),
+                                     "Which tests": st.column_config.TextColumn("Which tests", width="large", help="The 16 score tests that earned part or full points."),
+                                     "Tests scored (of 16)": st.column_config.NumberColumn("Scored /16", format="%.0f", width=70, help="Tests with enough data to score."),
+                                     "Composite Score": st.column_config.NumberColumn("Score", format="%.1f", width=70, help="Weighted total of the 16 tests, 0-100."),
+                                     "Price": st.column_config.NumberColumn(format="$%.2f", width=70, help="Latest saved share price."),
+                                     "Safe Buy / Stop": st.column_config.NumberColumn("Safe buy", format="$%.2f", width=75, help="Reference buy price: fair value times a safety margin. It is one condition, not a buy signal by itself."),
+                                     "Buy Zone": st.column_config.TextColumn("Buy zone", width=70, help="YES means the guarded status is exactly IN BUY ZONE."),
+                                     "Status": st.column_config.TextColumn("Status", width=240, help="The full guarded status. IN BUY ZONE needs the Core Quality bucket, a price at or below the safe buy price, and the quality guard. Names scored directly by the tests also met the dip or growth trigger."),
+                                     "Test Record": st.column_config.TextColumn("Test record", width=95),
+                                     "Sector": st.column_config.TextColumn("Sector", width=130),
+                                     "Company": st.column_config.TextColumn("Company", width=220)})
+                    st.markdown("<div class='sg-hint'>Swipe the table sideways to see more columns.</div>",
+                                unsafe_allow_html=True)
                     if only_buy:
                         st.caption(f"Showing all {len(shown):,} eligible corporations in the buy zone that passed 2+ tests.")
                     else:
@@ -4843,6 +4985,8 @@ def render_whole_market_scan(bare: bool = False) -> None:
                              column_config={
                                  "Price": st.column_config.NumberColumn(format="$%.2f"),
                                  "Composite Score": st.column_config.NumberColumn(format="%.1f")})
+                st.markdown("<div class='sg-hint'>Swipe the table sideways to see more columns.</div>",
+                            unsafe_allow_html=True)
                 st.caption(f"{ocount:,} names appear in 2 or more top lists. Showing the first "
                            f"{min(top_n, len(orows))}. '…' after the list names means more "
                            "lists than fit.")
@@ -4869,6 +5013,7 @@ def render_whole_market_scan(bare: bool = False) -> None:
                                          "Composite Score": st.column_config.NumberColumn(format="%.1f"),
                                          "Price": st.column_config.NumberColumn(format="$%.2f"),
                                          "Safe Buy / Stop": st.column_config.NumberColumn(format="$%.2f")})
+                        _swipe_hint()
                         st.caption(f"{block['passed']:,} names passed at least part of this test; "
                                    f"{block['scored']:,} names had the numbers needed to score it.")
         with wm_tabs[2]:
@@ -4890,6 +5035,7 @@ def render_whole_market_scan(bare: bool = False) -> None:
                             cfg["Safe Buy / Stop"] = st.column_config.NumberColumn(format="$%.2f")
                         st.dataframe(rows.head(top_n), width="stretch", hide_index=True,
                                      column_config=cfg)
+                        _swipe_hint()
                     else:
                         st.caption("Not enough names in the saved scan hold the numbers this "
                                    "test needs.")
@@ -4916,6 +5062,8 @@ def render_whole_market_scan(bare: bool = False) -> None:
                         st.caption(f"{block['pass']:,} of {block['scored']:,} scored names pass. "
                                    f"Showing the first {n_show} in the method's own order.")
                         st.dataframe(rows.head(top_n), width="stretch", hide_index=True)
+                        st.markdown("<div class='sg-hint'>Swipe the table sideways to see more columns.</div>",
+                                    unsafe_allow_html=True)
         with wm_tabs[4]:
             st.caption("Partnerships (MLPs, LPs and LLCs taxed as partnerships). They are scored "
                        "only on the tests that apply to them: Momentum, Margin Stab, Low SBC and "
@@ -4935,6 +5083,7 @@ def render_whole_market_scan(bare: bool = False) -> None:
                 st.dataframe(prows.head(top_n)[pcols], width="stretch", hide_index=True,
                              column_config={
                                  "Price": st.column_config.NumberColumn(format="$%.2f")})
+                _swipe_hint()
                 st.caption(f"{ptotal:,} partnership names flagged. Showing the first "
                            f"{min(top_n, len(prows))}. The counts use the four tests that apply "
                            "to partnerships; the other 12 are blank.")
@@ -5784,6 +5933,7 @@ def render_whole_record() -> None:
                                     "Basket % (after cost)": st.column_config.NumberColumn(format="%.2f"),
                                     "Member %": st.column_config.NumberColumn(format="%.2f"),
                                     "Spread pts": st.column_config.NumberColumn(format="%+.2f")})
+        _swipe_hint()
         won = int(years["beaten"].sum())
         mean_row = float(pd.to_numeric(years["spread"], errors="coerce").mean())
         st.caption(f"Each row adds up after rounding: basket after cost minus member equals the spread. "
@@ -5801,6 +5951,7 @@ def render_whole_record() -> None:
         st.dataframe(checks.rename(columns={"name": "Check", "result": "Result",
                                             "detail": "What it showed"}),
                      width="stretch", hide_index=True)
+        _swipe_hint()
 
     failed = pd.DataFrame(rec.get("failed_tests", []))
     if not failed.empty:
@@ -5808,6 +5959,7 @@ def render_whole_record() -> None:
         st.caption("Published ideas that failed in at least one of our two test universes. "
                    "They stay on the page so you can see what we tried.")
         st.dataframe(failed, width="stretch", hide_index=True)
+        _swipe_hint()
 
     fwd = rec.get("forward", {})
     if fwd:
@@ -5873,6 +6025,7 @@ def render_scan_changes() -> None:
                "changes, fair value gaps of 10 points or more, price moves of 5% or more, "
                "new names and dropped names.")
     st.dataframe(diff.head(200), width="stretch", hide_index=True)
+    _swipe_hint()
     if len(diff) > 200:
         st.caption(f"Showing the first 200 of {len(diff)}. The full list is in "
                    "reports/scan_changes.md.")
@@ -5911,6 +6064,7 @@ def render_formula_screen(df: pd.DataFrame) -> None:
         st.dataframe(filtered[cols].sort_values("Composite Score", ascending=False)
                      if "Composite Score" in cols else filtered[cols],
                      width="stretch", hide_index=True)
+        _swipe_hint()
         st.caption("This screen tests the rule you wrote. It does not test whether the rule "
                    "makes money. A rule that fits last year's winners is not a method.")
 
@@ -5959,11 +6113,19 @@ def render_filings() -> None:
     st.caption("Only the names with a saved SEC page are covered. A name with no filing here "
                "may still have filed; the cache is built in small batches.")
     show = events.copy()
+    filing_cfg = {
+        "Ticker": st.column_config.TextColumn("Sym", width="small"),
+        "Date": st.column_config.TextColumn("Date", width="small"),
+        "Form": st.column_config.TextColumn("Form", width="small"),
+        "Item": st.column_config.TextColumn("Item", width="small"),
+        "Description": st.column_config.TextColumn("What happened", width="medium"),
+        "Level": st.column_config.TextColumn("Level", width="small"),
+    }
     if "Link" in show.columns:
-        st.dataframe(show, width="stretch", hide_index=True,
-                     column_config={"Link": st.column_config.LinkColumn("Filing")})
-    else:
-        st.dataframe(show, width="stretch", hide_index=True)
+        filing_cfg["Link"] = st.column_config.LinkColumn("Filing", width="small",
+                                                         display_text="Open filing")
+    st.dataframe(show, width="stretch", hide_index=True, column_config=filing_cfg)
+    _swipe_hint()
 
 
 def render_test_leaders(df: pd.DataFrame) -> None:
@@ -6063,6 +6225,7 @@ def render_test_leaders(df: pd.DataFrame) -> None:
         st.dataframe(board, width="stretch", hide_index=True,
                      column_config={"Price": st.column_config.NumberColumn(format="$%.2f"),
                                     "Composite Score": st.column_config.NumberColumn(format="%.1f")})
+        _swipe_hint()
     else:
         st.caption("No name is in more than one top ten today.")
 
@@ -6077,6 +6240,7 @@ def render_test_leaders(df: pd.DataFrame) -> None:
         st.dataframe(block["rows"], width="stretch", hide_index=True,
                      column_config={"Price": st.column_config.NumberColumn(format="$%.2f"),
                                     "Score": st.column_config.NumberColumn(format="%.0f")})
+        _swipe_hint()
 
     if failed:
         st.markdown(f"#### {len(failed)} tests with no edge in our data")
@@ -6090,6 +6254,7 @@ def render_test_leaders(df: pd.DataFrame) -> None:
             st.dataframe(block["rows"], width="stretch", hide_index=True,
                          column_config={"Price": st.column_config.NumberColumn(format="$%.2f"),
                                         "Score": st.column_config.NumberColumn(format="%.0f")})
+            _swipe_hint()
 
     if unmeasured:
         st.markdown(f"#### {len(unmeasured)} tests we have not measured yet")
@@ -6102,6 +6267,7 @@ def render_test_leaders(df: pd.DataFrame) -> None:
             st.dataframe(block["rows"], width="stretch", hide_index=True,
                          column_config={"Price": st.column_config.NumberColumn(format="$%.2f"),
                                         "Score": st.column_config.NumberColumn(format="%.0f")})
+            _swipe_hint()
 
     if not board.empty:
         st.markdown("#### The strongest names in detail")
@@ -6123,6 +6289,7 @@ def render_test_leaders(df: pd.DataFrame) -> None:
                     ["ROIC spread", _fmt_value(_num(r.get('ROIC Spread %')), '%'),
                      _lean(r.get('ROIC Spread %'), "roic"), "return above the cost of money"],
                 ], columns=["Number", "Value", "Lean", "What it means"]), width="stretch", hide_index=True)
+                _swipe_hint()
                 prof = _name_profile(df, str(r["Ticker"]))
                 if not prof.empty:
                     st.caption("How it ranks in today's scan (0 = worst, 100 = best)")
@@ -8478,6 +8645,7 @@ def render_test_inspector(subset_df: pd.DataFrame, key_prefix: str):
     detail_rows = row.get("Test Detail Breakdown", [])
     if isinstance(detail_rows, list) and detail_rows:
         st.dataframe(pd.DataFrame(detail_rows), width="stretch", hide_index=True)
+        _swipe_hint()
     c1, c2, c3, c4 = st.columns(4)
     with c1:
         st.markdown(f"**✅ Passed ({len(passed)})**")
@@ -8804,19 +8972,6 @@ st.markdown(
 st.caption("Find stocks that passed the 16 tests and sit in the buy zone. Check one stock, "
            "browse a scan, or test a rule on past years. Research only — not investment advice.")
 
-# Ten tabs do not fit a phone. Let the tab strip scroll sideways, so it cannot
-# push the page wider than the screen.
-st.markdown(
-    "<style>@media (max-width: 760px) {"
-    "div[data-baseweb='tab-list'], div[role='tablist'] {"
-    "flex-wrap: nowrap !important; overflow-x: auto !important;"
-    "scrollbar-width: thin; padding-bottom: 4px; }"
-    "div[data-baseweb='tab-list'] button, div[role='tablist'] button {"
-    "flex: 0 0 auto; }"
-    "}</style>",
-    unsafe_allow_html=True,
-)
-
 with st.container(border=True):
     st.markdown("#### 👋 Start here — three ways to use Stock Genie")
     st.caption("A stock scanner checks many rules for you. It shows which stocks pass and why. "
@@ -8844,22 +8999,22 @@ with st.container(border=True):
                 "Discovery Scan** further down the page to build a scan.")
     with st.expander("📖 New here? Read the 60-second guide", expanded=False):
         st.markdown("**The four words that matter**")
-        st.dataframe(pd.DataFrame([
+        _html_table(pd.DataFrame([
             ("Composite Score", "A 0-100 total from the 16 tests. A higher score means more tests passed and stronger numbers."),
             ("Tests passed", "How many of the 16 tests earned points. A full pass earns 2, a part pass earns 1, and a fail earns 0."),
             ("In buy zone", "The exact status IN BUY ZONE. The price is at or below the safe buy price and the quality rules passed. It is not a promise of profit."),
             ("Data coverage", "The share of test weight with real data. A blank cell means missing data, not a zero."),
-        ], columns=["Word", "Plain meaning"]), width="stretch", hide_index=True)
+        ], columns=["Word", "Plain meaning"]))
         st.markdown("**Where to find things**")
-        st.dataframe(pd.DataFrame([
-            ("Check one stock", "The **Check one stock** box near the top: full 16-test audit for one ticker."),
+        _html_table(pd.DataFrame([
+            ("Check one stock", "The 'Check one stock' box near the top: full 16-test audit for one ticker."),
             ("Today's market", "📌 Today at a glance."),
             ("Best names in today's scan", "Scorecard tabs: 🏆 Top 10 picks, 💎 Core Quality, ⚡ Tactical, 🌍 International."),
             ("Whole market list", "🌐 Search the whole market: passed tests, buy zone and one-stock detail."),
             ("Test a rule on past years", "📊 Backtest Area."),
             ("Famous investor checklists", "📚 Investor methods tab."),
             ("Proof and warnings", "🏛️ Track record & proof, and 📖 What the words mean."),
-        ], columns=["If you want to…", "Go to"]), width="stretch", hide_index=True)
+        ], columns=["If you want to…", "Go to"]))
         st.caption("Screens filter the list. They are not a promise of profit. Only exact "
                    "IN BUY ZONE is the app's buy status.")
 
@@ -9230,8 +9385,7 @@ with st.expander("📖 What the words mean (glossary)", expanded=False):
         ("Evidence coverage", "The share of test importance that had data to score. It is weighted by each test's weight, not a simple count of tests."),
         ("Not in this data", "The rule needs data the free sources here do not hold. It is named, not guessed."),
     ]
-    st.dataframe(pd.DataFrame(glossary, columns=["Term", "Plain meaning"]),
-                 width="stretch", hide_index=True)
+    _html_table(pd.DataFrame(glossary, columns=["Term", "Plain meaning"]))
 
 render_market_section()
 render_backtest_area()
@@ -9958,6 +10112,7 @@ if "scan_df" in st.session_state:
             "Industry", "Company", "Rank"
         ]]
         st.dataframe(top10_display, width="stretch", hide_index=True, column_config=COMPACT_COL_CFG)
+        _swipe_hint()
         st.caption("`Sector Rank %` is the percentile of the Composite Score inside the name's "
                    "own industry (8 or more names in this scan list; otherwise its sector). "
                    "It is an aid, not a core input of the 16-test score.")
@@ -9972,6 +10127,7 @@ if "scan_df" in st.session_state:
             "Forecaster", "Test Record", "Industry", "Company", "ROE %", "Altman Z", "Rank"
         ]]
         st.dataframe(core_view, width="stretch", hide_index=True, column_config=COMPACT_COL_CFG)
+        _swipe_hint()
         render_test_inspector(core_df, "core")
 
     with tab3:
@@ -9982,6 +10138,7 @@ if "scan_df" in st.session_state:
             "Forecaster", "Test Record", "Industry", "Company", "3Y Vol %", "Gates", "Rank"
         ]]
         st.dataframe(tac_view, width="stretch", hide_index=True, column_config=COMPACT_COL_CFG)
+        _swipe_hint()
         render_test_inspector(tac_df, "tactical")
 
     with tab4:
@@ -9995,6 +10152,7 @@ if "scan_df" in st.session_state:
                 "Forecaster", "Test Record", "Country", "Industry", "Company", "ROE %", "Currency Note", "Rank"
             ]]
             st.dataframe(intl_view, width="stretch", hide_index=True, column_config=COMPACT_COL_CFG)
+            _swipe_hint()
             render_test_inspector(intl_df, "intl")
 
     with tab5:
@@ -10026,16 +10184,20 @@ if "scan_df" in st.session_state:
                 "Status", "Test Record", "Bucket", "Company", "ROE %", "Rank"
             ]]
             st.dataframe(ind_view, width="stretch", hide_index=True, column_config=COMPACT_COL_CFG)
+            _swipe_hint()
             render_test_inspector(ind_sub, "industry_single")
         else:
             render_buy_zone_metric(df)
+            st.markdown("<div class='sg-hint'>Tap an industry to open its table. "
+                        "Swipe each table sideways to see more columns.</div>",
+                        unsafe_allow_html=True)
             for ind in industries_sorted:
                 ind_sub = df[df["Industry"] == ind].sort_values(
                     by=["Composite Score", "Inst Pts (/20)", "ROIC Spread %"],
                     ascending=[False, False, False],
                 ).head(10).copy()
                 ind_sub.insert(0, "Ind #", range(1, len(ind_sub) + 1))
-                with st.expander(f"🏭 {ind} — Top {len(ind_sub)}", expanded=True):
+                with st.expander(f"🏭 {ind} — Top {len(ind_sub)}", expanded=False):
                     ind_view = ind_sub[[
                         "Ind #", "Ticker", "Composite Score", "Price", "Safe Buy / Stop",
                         "Status", "Test Record", "Bucket", "Company"
@@ -10075,6 +10237,7 @@ if "scan_df" in st.session_state:
                                               "Test Rating", "Status", "Test Record", "Industry",
                                               "Company", "Verdict"]],
                                  width="stretch", hide_index=True, column_config=TEST_COL_CFG)
+                    _swipe_hint()
                 top_passers = pd.DataFrame()
             else:
                 top_passers = get_top_passers_for_test(df, chosen_test, top_n=3)
@@ -10087,13 +10250,17 @@ if "scan_df" in st.session_state:
                     "Test Rating", "Status", "Test Record", "Industry", "Company"
                 ]]
                 st.dataframe(t_view, width="stretch", hide_index=True, column_config=TEST_COL_CFG)
+                _swipe_hint()
                 render_test_inspector(top_passers, "test_single")
         else:
             render_buy_zone_metric(df)
+            st.markdown("<div class='sg-hint'>Tap a test to open its table. "
+                        "Swipe each table sideways to see more columns.</div>",
+                        unsafe_allow_html=True)
             new_best = scan_value_quality_rank(df, top_n=10)
             rank_title = (f"🏅 Six-signal rank — best {len(new_best)}" if not new_best.empty
                           else "🏅 Six-signal rank")
-            with st.expander(rank_title, expanded=True):
+            with st.expander(rank_title, expanded=False):
                 if new_best.empty:
                     st.caption("Needs six numbers on at least five stocks: P/B, EV/EBIT, gross profit / "
                                "assets, Piotroski, accruals and Ohlson O.")
@@ -10124,7 +10291,7 @@ if "scan_df" in st.session_state:
                                "so it is a ranking aid, not a proven edge. See data/figures.json "
                                "for the exact numbers.")
             vq_top = get_top_value_quality(df, top_n=3)
-            with st.expander(f"💵 Value + Quality — Top {len(vq_top)} Passers", expanded=True):
+            with st.expander(f"💵 Value + Quality — Top {len(vq_top)} Passers", expanded=False):
                 if vq_top.empty:
                     st.caption("No stock had 6 or more of the 7 value and quality checks in this scan.")
                 else:
@@ -10134,7 +10301,7 @@ if "scan_df" in st.session_state:
                     st.dataframe(vq_view, width="stretch", hide_index=True, column_config=TEST_COL_CFG)
             for t_name in TEST_NAMES:
                 top_passers = get_top_passers_for_test(df, t_name, top_n=3)
-                with st.expander(f"🧪 {t_name} — Top {len(top_passers)} Passers", expanded=True):
+                with st.expander(f"🧪 {t_name} — Top {len(top_passers)} Passers", expanded=False):
                     if top_passers.empty:
                         st.caption("No stocks passed this test in the current scan.")
                     else:
@@ -10151,6 +10318,7 @@ if "scan_df" in st.session_state:
         if coverage is not None:
             with st.expander("📚 What data this scan could read", expanded=False):
                 st.dataframe(coverage.scan_fill(df), width="stretch", hide_index=True)
+                _swipe_hint()
                 st.caption("A blank field is a gap in the saved data, not a zero. Every saved "
                            "source and its fill rate is in reports/sources.md.")
         render_scan_changes()
@@ -10217,6 +10385,7 @@ if "scan_df" in st.session_state:
             k2.metric("Avg Buy Return", "N/A" if pd.isna(avg_g) else f"{avg_g:+.1f}%")
             k3.metric("Stocks Tracked", f"{len(snap_sub)}")
             st.dataframe(snap_sub[["Ticker", "Status", "Price", "Price Now", "% Change", "Composite Score", "Bucket"]], width="stretch", hide_index=True)
+            _swipe_hint()
             st.download_button("📥 Export Snapshot CSV", _download_csv(snap_sub), f"snapshot_{sel_d}.csv", "text/csv")
         elif not had_log:
             st.info("No snapshots saved yet. Click 'Save Current Scan Snapshot' above to record your first baseline.")

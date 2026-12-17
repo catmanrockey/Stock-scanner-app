@@ -12,6 +12,7 @@ The app loads it through the usual helper path:
 """
 from __future__ import annotations
 
+import html as _html
 import importlib.util
 from pathlib import Path
 
@@ -20,6 +21,35 @@ import pandas as pd
 import streamlit as st
 
 MAX_SHOWN = 50
+
+
+def _html_table(frame: pd.DataFrame, cards: bool = False) -> None:
+    """Text table that wraps on a phone. cards=True stacks each row as a card."""
+    if frame is None or frame.empty:
+        return
+    show = frame.copy()
+    for c in show.columns:
+        if pd.api.types.is_float_dtype(show[c]):
+            show[c] = show[c].round(2)
+    cols = [str(c) for c in show.columns]
+    cls = "sg-table sg-cards" if cards else "sg-table"
+    parts = [f"<table class='{cls}'><thead><tr>"]
+    parts += [f"<th>{_html.escape(c)}</th>" for c in cols]
+    parts.append("</tr></thead><tbody>")
+    for _, row in show.iterrows():
+        parts.append("<tr>")
+        for c in cols:
+            val = row.get(c)
+            try:
+                if val is None or bool(pd.isna(val)):
+                    val = "—"
+            except (TypeError, ValueError):
+                pass
+            cell = _html.escape(str(val)).replace("\n", "<br>")
+            parts.append(f"<td data-label='{_html.escape(c, quote=True)}'>{cell}</td>")
+        parts.append("</tr>")
+    parts.append("</tbody></table>")
+    st.markdown("".join(parts), unsafe_allow_html=True)
 
 
 def _im():
@@ -41,6 +71,9 @@ def _show(frame: pd.DataFrame, height: int | None = None) -> None:
     if height:
         kw["height"] = height
     st.dataframe(show, **kw)
+    if len(show.columns) >= 4:
+        st.markdown("<div class='sg-hint'>Swipe the table sideways to see more columns.</div>",
+                    unsafe_allow_html=True)
 
 
 def render_investor_methods(df: pd.DataFrame) -> None:
@@ -75,8 +108,8 @@ def render_investor_methods(df: pd.DataFrame) -> None:
         st.caption(f"**What 'pass' means here:** {m['pass']}")
 
     with st.expander("The rules and numbers", expanded=False):
-        _show(pd.DataFrame([{"Rule": a, "Number or test": b, "Source": c}
-                            for a, b, c in m["rules"]]))
+        _html_table(pd.DataFrame([{"Rule": a, "Number or test": b, "Source": c}
+                                  for a, b, c in m["rules"]]), cards=True)
         st.caption(f"**Buy zone:** {m['buy']}")
         st.caption(f"**Sell rule:** {m['sell']}")
         st.caption(f"**Data it needs:** {m['needs']}")
@@ -176,14 +209,14 @@ def render_investor_methods(df: pd.DataFrame) -> None:
                    "A negative Kelly means the edge is negative: do not bet.")
 
     with st.expander("Lessons from history", expanded=False):
-        _show(pd.DataFrame([{"Lesson": a, "Evidence": b, "Source": c}
-                            for a, b, c in im.LESSONS]))
+        _html_table(pd.DataFrame([{"Lesson": a, "Evidence": b, "Source": c}
+                                  for a, b, c in im.LESSONS]), cards=True)
         st.caption("These are documented facts and test results. They do not change any "
                    "frozen score or buy zone. A screen is a filter, not a promise of returns. "
                    "Lagged holdings reports show where a manager was, not where the price is going.")
 
     with st.expander("What this app cannot check yet", expanded=False):
-        _show(pd.DataFrame([{"Rule": a, "Needs": b, "Why it is not run": c}
-                            for a, b, c in im.NOT_IN_DATA]))
+        _html_table(pd.DataFrame([{"Rule": a, "Needs": b, "Why it is not run": c}
+                                  for a, b, c in im.NOT_IN_DATA]), cards=True)
         st.caption("These rules are not guessed. A method that needs them says so on its "
                    "card and its screen leaves that part out.")
