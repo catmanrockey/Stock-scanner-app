@@ -152,6 +152,64 @@ def insider_signal(ticker: str, months: int = 6, ins: pd.DataFrame | None = None
     }
 
 
+def short_history(ticker: str, months: int = 12, shares_out: float | None = None,
+                  si: pd.DataFrame | None = None) -> pd.DataFrame:
+    """FINRA short-interest rows for one ticker in the last N saved months."""
+    cols = ["settlement", "short_shares", "days_to_cover", "change_pct",
+            "short_pct_shares_out"]
+    d = _short_frame() if si is None else si.copy()
+    if d is None or d.empty:
+        return pd.DataFrame(columns=cols)
+    t = _clean_ticker(ticker)
+    d["ticker"] = d["ticker"].astype(str).str.upper().str.strip()
+    d["settlement"] = pd.to_datetime(d["settlement"], errors="coerce")
+    mine = d[d["ticker"] == t].dropna(subset=["settlement"]).sort_values("settlement")
+    if mine.empty:
+        return pd.DataFrame(columns=cols)
+    anchor = mine["settlement"].max()
+    cutoff = anchor - pd.DateOffset(months=max(1, int(months)))
+    mine = mine[mine["settlement"] >= cutoff].copy()
+    for col in ("short_shares", "days_to_cover", "change_pct"):
+        mine[col] = pd.to_numeric(mine[col], errors="coerce")
+    mine.loc[mine["days_to_cover"] >= 999, "days_to_cover"] = np.nan
+    so = _num(shares_out)
+    if np.isfinite(so) and so > 0:
+        mine["short_pct_shares_out"] = (mine["short_shares"] / so * 100.0).round(2)
+    else:
+        mine["short_pct_shares_out"] = np.nan
+    return mine[cols].reset_index(drop=True)
+
+
+def insider_history(ticker: str, months: int = 12,
+                    ins: pd.DataFrame | None = None) -> pd.DataFrame:
+    """SEC Form 4 monthly buys and sells for one ticker in the last N months."""
+    cols = ["month", "buy_dollars", "sell_dollars", "net_dollars",
+            "n_buyers", "n_sellers"]
+    d = _insider_frame() if ins is None else ins.copy()
+    if d is None or d.empty:
+        return pd.DataFrame(columns=cols)
+    t = _clean_ticker(ticker)
+    d["ticker"] = d["ticker"].astype(str).str.upper().str.strip()
+    d["month"] = d["month"].astype(str).str[:7]
+    mine = d[d["ticker"] == t].copy()
+    if mine.empty:
+        return pd.DataFrame(columns=cols)
+    for col in ("buy_dollars", "sell_dollars", "n_buyers", "n_sellers"):
+        mine[col] = pd.to_numeric(mine[col], errors="coerce").fillna(0.0)
+    mine = mine[mine["month"].str.match(r"^\d{4}-\d{2}$")]
+    if mine.empty:
+        return pd.DataFrame(columns=cols)
+    anchor = str(mine["month"].max())
+    try:
+        end = pd.Period(anchor, freq="M")
+    except ValueError:
+        return pd.DataFrame(columns=cols)
+    start = end - (max(1, int(months)) - 1)
+    win = mine[(mine["month"] >= str(start)) & (mine["month"] <= anchor)].copy()
+    win["net_dollars"] = win["buy_dollars"] - win["sell_dollars"]
+    return win[cols].sort_values("month").reset_index(drop=True)
+
+
 def signals_for(ticker: str, shares_out: float | None = None, months: int = 6) -> dict:
     """Both saved free signals for one ticker. Missing data stays None."""
     short = short_signal(ticker, shares_out=shares_out)
@@ -296,6 +354,15 @@ def self_check() -> bool:
     assert len(lines) == 2 and "2026-11-30" in lines[0] and "999" not in lines[0]
     assert "2026-09" in lines[1] and "-$2K" in lines[1]
     assert format_signals(None, None) == []
+
+    sh = short_history("AAA", months=12, shares_out=100000, si=si)
+    assert len(sh) == 3 and sh["settlement"].iloc[-1].date().isoformat() == "2026-11-30"
+    assert abs(sh["short_pct_shares_out"].iloc[-1] - 1.3) < 1e-9
+    assert np.isnan(sh["days_to_cover"].iloc[-1])
+    assert short_history("ZZZ", si=si).empty
+    ih = insider_history("AAA", months=6, ins=ins)
+    assert len(ih) == 2 and ih["net_dollars"].iloc[-1] == -2500.0
+    assert insider_history("ZZZ", ins=ins).empty
     print("market_signals: all hand-worked cases pass")
     return True
 

@@ -10,7 +10,7 @@ prompt (`scratch/gemini_advice.md`), and the saved app data. Prices marked
 **No, we do not compete with big-firm screeners today, and we should not try to
 copy them head-on.** They sell point-in-time data, broker-level estimates, daily
 short and ownership data, transcripts, options, and API feeds. We have a free,
-transparent 16-test audit over 6,537 US names and 20 investor-style screens.
+transparent 16-test audit over 6,537 US names and 23 investor-style screens.
 That is closer to Koyfin, TIKR, Finviz or Fiscal.ai than to a Bloomberg or
 FactSet terminal.
 
@@ -57,8 +57,8 @@ It is **point-in-time history plus data that is expensive to collect**.
 - Full US list: 6,537 of 6,609 names audited; corporations, funds, preferred,
   warrants and partnerships separated.
 - 16 transparent tests from SEC XBRL and quotes; no hidden black box.
-- 20 investor-style screens (Graham, Buffett, Greenblatt, Lynch, Neff, Zweig,
-  etc.) with hand-worked checks.
+- 23 investor-style screens (Graham, Buffett, Greenblatt, Lynch, Neff, Zweig,
+  Schloss, Minervini, AQR quality, etc.) with hand-worked checks.
 - A frozen method with a written rule, so we do not fool ourselves with new
   backtests.
 - A separate partnership board with only 4 valid tests and no buy zone.

@@ -563,6 +563,75 @@ def rule_of_thumb(df: pd.DataFrame) -> pd.DataFrame:
     return t.sort_values(["Pass", "Rule of Thumb score"], ascending=[False, False])
 
 
+def schloss(df: pd.DataFrame) -> pd.DataFrame:
+    """Schloss: below book, profitable, modest debt, neglected and near the low."""
+    d = _derived(df)
+    price, pe, pb = d["price"], d["pe"], d["pb"]
+    de = _n(df, "Debt / Equity")
+    pos = _n(df, "52W Pos %")
+    med_de = de.median()
+    low_cut = pos.quantile(1.0 / 3.0)
+    t = pd.DataFrame({**_base(df), "Price": price, "P/B": pb, "P/E": pe,
+                      "Debt / Equity": de, "Scan median Debt/Equity": med_de,
+                      "52W Pos %": pos, "Near-low cut (bottom third)": low_cut})
+    _checks(t, {
+        "Below book (P/B < 1)": pb < 1.0,
+        "Positive earnings (P/E > 0)": pe > 0,
+        "Debt/Equity below scan median": de < med_de,
+        "In bottom third of 52W range": pos <= low_cut,
+    })
+    t["Pass"] = t["Checks"] == 4
+    t = _finish(t, price.notna() & pe.notna() & pb.notna() & de.notna() & pos.notna())
+    return t.sort_values(["Pass", "Checks", "P/B"], ascending=[False, False, True])
+
+
+def minervini(df: pd.DataFrame) -> pd.DataFrame:
+    """Minervini trend template: the four parts today's scan can check."""
+    d = _derived(df)
+    price = d["price"]
+    low, high = _n(df, "52W Low"), _n(df, "52W High")
+    mom = _n(df, "12-1M Mom %")
+    trend = _text(df, "200 Trend")
+    trend_known = trend.isin(["Above 200-DMA", "Below 200-DMA"])
+    above_200 = trend == "Above 200-DMA"
+    rs = _rank(mom, True)
+    in_range = (low > 0) & (high > 0)
+    t = pd.DataFrame({**_base(df), "Price": price, "52W Low": low, "52W High": high,
+                      "12-1M Mom %": mom, "RS percentile": rs, "200 Trend": trend})
+    _checks(t, {
+        "Price above 200-DMA": above_200,
+        "At least 30% above 52-week low": in_range & (price >= 1.3 * low),
+        "Within 25% of 52-week high": in_range & (price >= 0.75 * high),
+        "RS percentile >= 70": rs >= 70,
+    })
+    t["Pass"] = t["Checks"] == 4
+    t = _finish(t, price.notna() & low.notna() & high.notna() & mom.notna() & trend_known)
+    return t.sort_values(["Pass", "Checks", "RS percentile"], ascending=[False, False, False])
+
+
+def qmj(df: pd.DataFrame) -> pd.DataFrame:
+    """AQR Quality minus Junk, using the scan's stand-ins for each part."""
+    roe, gpa, acc = _n(df, "ROE %"), _n(df, "GP/Assets %"), _n(df, "Accruals %")
+    eg, rev3 = _n(df, "EPS Growth %"), _n(df, "3Y Revenue Growth %")
+    de, vol, beta = _n(df, "Debt / Equity"), _n(df, "3Y Vol %"), _n(df, "Beta")
+    sy = _n(df, "Shareholder Yield %")
+    profit = _row_mean([_rank(roe, True), _rank(gpa, True), _rank(acc, False)])
+    growth = _row_mean([_rank(eg, True), _rank(rev3, True)])
+    safety = _row_mean([_rank(de, False), _rank(vol, False), _rank(beta, False)])
+    payout = _rank(sy, True)
+    comp = _row_mean([profit, growth, safety, payout])
+    pct = _rank(comp, True)
+    n_scored = int(comp.notna().sum())
+    top_cut = max(1, n_scored // 3)
+    t = pd.DataFrame({**_base(df), "Price": _derived(df)["price"],
+                      "Profitability (0-100)": profit, "Growth (0-100)": growth,
+                      "Safety (0-100)": safety, "Payout (0-100)": payout,
+                      "Quality composite (0-100)": comp, "Percentile": pct})
+    t["Pass"] = comp.rank(ascending=False, method="min") <= top_cut
+    t = _finish(t, comp.notna())
+    return t.sort_values(["Pass", "Quality composite (0-100)"], ascending=[False, False])
+
+
 EVALUATORS = {
     "buffett": buffett, "graham": graham, "lynch": lynch, "greenblatt": greenblatt,
     "piotroski": piotroski, "oneil": oneil, "cramer": cramer, "vanguard": vanguard,
@@ -570,6 +639,7 @@ EVALUATORS = {
     "oshaughnessy": oshaughnessy, "weiss": weiss, "fama_french": fama_french,
     "pabrai": pabrai, "zweig": zweig, "carlisle": acquirers_multiple,
     "fundsmith": fundsmith, "rule_of_thumb": rule_of_thumb,
+    "schloss": schloss, "minervini": minervini, "qmj": qmj,
 }
 
 
@@ -1063,22 +1133,181 @@ METHODS: list[dict] = [
         "func": "rule_of_thumb",
     },
     {
+        "key": "schloss",
+        "name": "Walter Schloss — deep value",
+        "who": "Walter Schloss",
+        "what": "Buy neglected stocks below asset value, keep debt low, own a basket, "
+                "and wait for price to close the gap to value.",
+        "status": "Part in this data",
+        "pass": "4 of 4 checks (P/B under 1, positive earnings, Debt/Equity below the scan "
+                "median, 52-week range position in the bottom third of today's scan).",
+        "rules": [
+            ("Below asset value", "He looked for stocks selling below book or asset value, "
+             "often at new lows. The app uses P/B below 1.0 as the price-below-book test.", "AAII Schloss profile; Ivey interview (2008)"),
+            ("Neglected stocks", "Stocks at or near new lows and out of favour. The app "
+             "takes the bottom third of today's scan by 52-week range position as the "
+             "stand-in; he gave no fixed rule.", "AAII Schloss profile; Outstanding Investor Digest (1989)"),
+            ("Debt and survival", "Check the balance sheet and avoid heavy debt. The app "
+             "requires Debt/Equity below the scan median; he published no fixed number.", "AAII Schloss profile"),
+            ("Diversification", "Own a basket: AAII reports up to about 100 holdings and no "
+             "more than 20% in one stock.", "AAII Schloss profile"),
+            ("Sell rule", "Sell when price reaches what he judged reasonable or fair value. "
+             "He said he sometimes sold too soon; there is no fixed percentage rule.", "Outstanding Investor Digest (1989)"),
+            ("Reported record", "AAII reports 15.7% a year for 1956-2000 against 11.2% for "
+             "the market. That is a reported record, not a test of this screen.", "AAII Schloss profile"),
+        ],
+        "source": "AAII, 'Stock Screening With Walter Schloss'; Walter Schloss interviews in "
+                  "Outstanding Investor Digest (1989) and Ivey Business Journal (2008)",
+        "needs": "a net-net test needs current assets, all liabilities and preferred stock; "
+                 "the scan holds P/B and current ratio only",
+        "buy": "P/B below 1.0, positive earnings, Debt/Equity below the scan median, and a "
+               "52-week range position in the bottom third of today's scan.",
+        "sell": "When price approaches your estimate of value; no published fixed multiple.",
+        "func": "schloss",
+    },
+    {
+        "key": "minervini",
+        "name": "Mark Minervini — trend template",
+        "who": "Mark Minervini",
+        "what": "Buy leaders in a confirmed uptrend, close to their 52-week high and well "
+                "above their 52-week low; sell into strength and cut risk fast.",
+        "status": "Part in this data",
+        "pass": "4 of 4 available checks (price above the 200-DMA, at least 30% above the "
+                "52-week low, within 25% of the 52-week high, 12-1 momentum percentile >= 70).",
+        "rules": [
+            ("Trend template (8 parts)", "Price above the 50-, 150- and 200-day averages; "
+             "150 above 200; 200-day rising at least one month; 50 above 150 and 200; at "
+             "least 30% above the 52-week low; within 25% of the 52-week high; relative "
+             "strength rank 70 or more.", "Trade Like a Stock Market Wizard (2013)"),
+            ("What the scan can check", "Price above 200-DMA, at least 30% above the 52-week "
+             "low, within 25% of the 52-week high, and the 12-1 momentum percentile at 70 "
+             "or more as the relative strength stand-in.", "Trade Like a Stock Market Wizard; app adaptation"),
+            ("Not in the scan", "The 50-day and 150-day averages, their order against the "
+             "200-day average, the 200-day slope, and the IBD relative strength rating.", "Trade Like a Stock Market Wizard; IBD"),
+            ("Risk and sell", "Average gain about 10% with risk about 7%; sell half at +20%; "
+             "move the stop to breakeven at 2R; in hostile markets tighten stops to 5-6% "
+             "and take 10-12% profits.", "Think & Trade Like a Champion (2017)"),
+        ],
+        "source": "Mark Minervini, Trade Like a Stock Market Wizard (2013) and Think & Trade "
+                  "Like a Champion (2017)",
+        "needs": "50-day and 150-day moving averages, the 200-day slope and the IBD relative "
+                 "strength rating",
+        "buy": "All four available trend tests pass. The full template needs the two missing "
+               "moving averages and the RS rating.",
+        "sell": "He sells half at +20% and moves the stop to breakeven at 2R. This repo's "
+                "2010-2025 test found holding 12 months did better than tight stops and targets.",
+        "func": "minervini",
+    },
+    {
+        "key": "qmj",
+        "name": "AQR — Quality minus Junk",
+        "who": "AQR (Asness, Frazzini and Pedersen)",
+        "what": "Own profitable, growing, safe companies that pay cash to owners; avoid junk.",
+        "status": "Part in this data",
+        "pass": "Top third of today's scored names by the four-part quality composite "
+                "(profitability, growth, safety, payout).",
+        "rules": [
+            ("Quality score", "Quality = profitability + growth + safety + payout. AQR scores "
+             "each part from many accounting and market inputs.", "Asness, Frazzini & Pedersen, 'Quality Minus Junk' (2019)"),
+            ("Profitability (stand-in)", "AQR uses gross profits, margins, return on equity and "
+             "low accruals. The app averages the percentile ranks of ROE %, GP/Assets % and "
+             "low Accruals %.", "'Quality Minus Junk' (2019)"),
+            ("Growth (stand-in)", "AQR uses five-year growth in profitability. The app uses "
+             "EPS growth and 3-year revenue growth.", "'Quality Minus Junk' (2019)"),
+            ("Safety (stand-in)", "AQR uses low beta, low leverage and low volatility. The "
+             "app ranks Debt/Equity, 3Y Vol % and Beta from low to high.", "'Quality Minus Junk' (2019)"),
+            ("Payout (stand-in)", "AQR uses dividends, buybacks and low share issuance. The "
+             "app uses Shareholder Yield % only.", "'Quality Minus Junk' (2019)"),
+            ("Evidence", "US July 1957-December 2016: quality minus junk earned 0.29% a month "
+             "(t 3.62) and was positive in 23 of 24 countries. Much of the gain reflects "
+             "profitability.", "'Quality Minus Junk', Review of Accounting Studies (2019)"),
+        ],
+        "source": "Asness, Frazzini & Pedersen, 'Quality Minus Junk', Review of Accounting "
+                  "Studies (2019)",
+        "needs": "five-year profitability growth, share issuance and the full AQR inputs; "
+                 "one-year growth and shareholder yield are the stand-ins",
+        "buy": "Top third of today's scan by the composite quality score.",
+        "sell": "AQR rebalances periodically and publishes no single-stock sell rule. In this "
+                "app a name leaves when it drops out of the top third.",
+        "func": "qmj",
+    },
+    {
+        "key": "fisher",
+        "name": "Philip Fisher — 15 points",
+        "who": "Philip Fisher, Common Stocks and Uncommon Profits",
+        "what": "Find exceptional growth companies through scuttlebutt research on products, "
+                "management, margins and integrity; buy for the long term.",
+        "status": "No numeric screen",
+        "pass": "",
+        "rules": [
+            ("1-5: products, R&D and sales", "Products with years of sales potential; "
+             "management committed to new products; effective R&D for its size; an "
+             "above-average sales team; worthwhile margins.", "Common Stocks and Uncommon Profits"),
+            ("6-10: operations and people", "A plan to keep or improve margins; strong "
+             "employee and executive relations; management depth; good cost analysis and "
+             "accounting controls; industry-specific strengths.", "Common Stocks and Uncommon Profits"),
+            ("11-15: outlook and integrity", "A long-range profit outlook; future growth "
+             "without heavy share dilution; candid management about problems; unquestioned "
+             "integrity.", "Common Stocks and Uncommon Profits"),
+            ("Scuttlebutt", "Check the business with customers, suppliers, competitors and "
+             "former employees, not with market gossip.", "Common Stocks and Uncommon Profits"),
+            ("Sell rule", "Sell when the reasons for owning the company no longer hold, not "
+             "simply because the price rose. No PEG, target or fixed stop.", "Common Stocks and Uncommon Profits"),
+        ],
+        "source": "Philip Fisher, Common Stocks and Uncommon Profits (1958, revised 2003)",
+        "needs": "judgment and company research; no numeric screen was published",
+        "buy": "Not a formula. The scan shows the numbers; the 15 points need your own research.",
+        "sell": "When the business or management quality deteriorates or the reason to own it "
+                "no longer holds.",
+        "func": None,
+    },
+    {
+        "key": "spier",
+        "name": "Guy Spier — mistake checklist",
+        "who": "Guy Spier, Aquamarine Fund",
+        "what": "Run a fixed checklist of past mistakes before buying and while holding; "
+                "keep new positions small and avoid leverage and promotional management.",
+        "status": "No numeric screen",
+        "pass": "",
+        "rules": [
+            ("Debt and expansion", "Has the company taken on new debt, and why? Has leverage "
+             "changed materially? Is it building a large new plant?", "Aquamarine Fund 2015 annual report"),
+            ("Management and business", "Is it a roll-up? Does it have a promotional manager? Is "
+             "it price-gouging customers?", "Aquamarine Fund 2015 annual report; YIS interview (2016)"),
+            ("Motive check", "Does the investment produce a psychic rather than a financial "
+             "gain?", "Aquamarine Fund 2015 annual report"),
+            ("Sizing", "Limit a new position to 5-7% of the portfolio at purchase.", "Aquamarine Fund 2015 annual report"),
+            ("Holdings list", "Run the checklist on existing holdings too, not only new buys. "
+             "Sell when accounting or leverage deteriorates or the thesis changes.", "Aquamarine Fund 2015 annual report"),
+            ("Reported record", "About 9.4% a year from September 1997 to 2025 against 9.2% "
+             "for the S&P 500; 2008 was -46.7%. The fund wound down in 2026.", "Opalesque (2026); Aquamarine Fund reports"),
+        ],
+        "source": "Guy Spier, Aquamarine Fund 2015 annual report; YIS interview (2016); "
+                  "Opalesque report on the 2026 wind-down",
+        "needs": "judgment; Debt/Equity and Current Ratio are proxies for the leverage questions",
+        "buy": "Not a formula. Use the checklist, and keep a new position at 5-7% of the portfolio.",
+        "sell": "When accounting or leverage deteriorates or the reason you own it changes.",
+        "func": None,
+    },
+    {
         "key": "judgment",
-        "name": "Howard Marks, Seth Klarman, Philip Fisher, John Templeton",
-        "who": "Four more well-known investors",
+        "name": "Howard Marks, Seth Klarman, John Templeton",
+        "who": "Three more well-known investors",
         "what": "They publish a process, not a formula. Read them for judgment, not for a threshold.",
         "status": "No numeric screen",
         "pass": "",
         "rules": [
             ("Howard Marks", "Second-level thinking: how much optimism is already in the price? "
-             "You cannot predict, you can prepare.", "Oaktree memos"),
-            ("Seth Klarman", "Margin of safety, private-market value and scenario analysis.", "Margin of Safety"),
-            ("Philip Fisher", "15 qualitative points and scuttlebutt research; allow three years "
-             "before judging a buy.", "Common Stocks and Uncommon Profits"),
-            ("John Templeton", "Buy at the point of maximum pessimism; keep a wish list with "
-             "prices set in advance.", "Templeton interviews"),
+             "Risk is the chance of permanent loss, not volatility. You cannot predict; you can "
+             "prepare. He warns against selling just because a stock is up or down.", "Oaktree memos, 'Risk' (2006), 'Selling Out' (2022)"),
+            ("Seth Klarman", "Margin of safety with room to be wrong; no single margin percentage. "
+             "Buy in stages, keep cash as optionality, and sell when price against value and "
+             "alternatives makes holding unattractive.", "Margin of Safety (1991); Goldman Sachs interview; 'Margin of Safety' excerpt"),
+            ("John Templeton", "Buy at the point of maximum pessimism, when price is a fraction "
+             "of appraised worth; sell when others are avidly buying or a much better bargain "
+             "appears. Keep a wish list with prices set in advance.", "Templeton 1979 address; Templeton Foundation biography"),
         ],
-        "source": "Oaktree memos; Margin of Safety; Common Stocks and Uncommon Profits",
+        "source": "Oaktree memos; Margin of Safety; Templeton 1979 address and Foundation biography",
         "needs": "judgment",
         "buy": "No formula.",
         "sell": "No formula.",
@@ -1119,6 +1348,59 @@ NOT_IN_DATA = [
     ("AAII Rule of Thumb liabilities/assets by industry",
      "total liabilities, total assets and industry medians",
      "The scan holds Debt/Equity only; the scan median Debt/Equity is the stand-in."),
+    ("Schloss net-net value", "current assets, all liabilities and preferred stock",
+     "The scan holds P/B and current ratio only; P/B under 1 is the asset-value stand-in."),
+    ("Minervini 50- and 150-day averages, 200-day slope and IBD RS rating",
+     "daily prices and the IBD relative strength rank",
+     "The scan holds the 200-DMA, 52-week range and 12-1 momentum only."),
+    ("AQR full quality inputs", "five-year profitability growth, share issuance and the full "
+     "factor set",
+     "The scan holds one-year growth, shareholder yield and the safety proxies."),
+    ("Marks, Klarman, Templeton, Fisher, Spier", "judgment",
+     "They publish no numeric screen. The checklist cards say so and do not guess."),
+]
+
+# Documented trade history and evidence that changes how a screen should be read.
+LESSONS = [
+    ("13F filings are a lagged snapshot",
+     "Form 13F reports long US-listed holdings at quarter-end and is due up to 45 days "
+     "later. It has no cost basis, no short positions and no reason for a trade.",
+     "SEC Form 13F FAQ"),
+    ("A 13F cut can be a size decision",
+     "Berkshire sold a small part of Apple in 2020 and still raised its ownership share from "
+     "5.2% to 5.4%, because Apple bought back stock. A change in a 13F is not always a "
+     "changed view.", "Berkshire 2020 annual letter"),
+    ("Even Buffett sells",
+     "Berkshire sold its US Airways preferred stock after 'sloppy analysis', and sold all "
+     "four airline holdings in 2020 when the outlook changed.",
+     "Berkshire 1994, 1996 and 2007 letters; 2020 annual meeting"),
+    ("Concentration can lag for a decade",
+     "Pabrai's funds lagged the S&P 500 over the 10 years to 2025 (6.9%, 8.9% and 4.0% a "
+     "year against 13.1%). A concentrated manager can underperform for a long time.",
+     "Pabrai Funds 2025 annual report"),
+    ("Trim at value",
+     "Ackman named failing to trim or sell positions near his estimate of intrinsic value "
+     "as a 2015 lesson after the Valeant loss.", "Pershing Square 2015 annual letter"),
+    ("Check the reasons, not the crowd",
+     "Einhorn called MDC Holdings 'bad analysis' after a roughly 40% loss over nearly five "
+     "years. A famous buyer does not make a thesis right.",
+     "Greenlight 2009 Value Investing Congress speech"),
+    ("Stops and targets cost return in our tests",
+     "On the saved 2010-2025 panels, holding 12 months beat all 19 tested stop, trailing-stop, "
+     "target and trim rules in all three size groups. Tight stops cut the worst trade but cost "
+     "more in return.", "reports/buyzone_research/sell_rules_extended.md"),
+    ("Targets cut the winners",
+     "Selling at +20% to +25% takes profit where the few large winners begin. Our large-panel "
+     "test: a +25% target cut average return by 6.7 points.",
+     "reports/buyzone_research/sell_rules_extended.md; Bessembinder (2018)"),
+    ("Published factors weaken after publication",
+     "Across 97 predictors, returns were 26% lower out-of-sample and 58% lower after "
+     "publication. Treat a screen as a filter, not a promise.",
+     "McLean & Pontiff, Journal of Finance (2016)"),
+    ("Factor timing is hard",
+     "AQR found contrarian factor timing hard to profit from after costs. This repo's macro "
+     "overlays cut compounded return in every test.",
+     "Asness, Chandra, Israel & Moskowitz (2017); reports/buyzone_research/macro_adjusted_mos.md"),
 ]
 
 
@@ -1150,8 +1432,14 @@ def _fmt_money(x) -> str:
     return f"${x:,.2f}" if pd.notna(x) and np.isfinite(x) else "N/A"
 
 
+def _first_num(series: pd.Series) -> float:
+    """The first value of a numeric series as a float, or NaN."""
+    value = pd.to_numeric(series, errors="coerce").iloc[0]
+    return float(value) if pd.notna(value) else np.nan
+
+
 def zones(df: pd.DataFrame, ticker: str, market_pe: float | None = None) -> pd.DataFrame:
-    """Price zones for one stock, from its own numbers and each method's rule.
+    """Buy and sell zones for one stock, from its own numbers and each method's rule.
 
     `market_pe` is the market median P/E for the Neff rule. Leave it None on a
     full scan and the scan's own median is used; a one-row frame has no median
@@ -1165,16 +1453,20 @@ def zones(df: pd.DataFrame, ticker: str, market_pe: float | None = None) -> pd.D
     row = match.iloc[0]
     r = _one(row)
     d = _derived(r)
-    price = float(d["price"].iloc[0]) if pd.notna(d["price"].iloc[0]) else np.nan
-    eps = float(d["eps"].iloc[0]) if pd.notna(d["eps"].iloc[0]) else np.nan
-    growth = float(d["growth"].iloc[0]) if pd.notna(d["growth"].iloc[0]) else np.nan
-    gn = float(np.sqrt(22.5 * d["eps"].iloc[0] * d["bvps"].iloc[0])) if pd.notna(d["eps"].iloc[0]) and pd.notna(d["bvps"].iloc[0]) else np.nan
-    pe = float(d["pe"].iloc[0]) if pd.notna(d["pe"].iloc[0]) else np.nan
-    hi = float(d["hi"].iloc[0]) if pd.notna(d["hi"].iloc[0]) else np.nan
-    fv = float(_n(r, "Fair Value").iloc[0]) if pd.notna(_n(r, "Fair Value").iloc[0]) else np.nan
-    sb = float(_n(r, "Safe Buy / Stop").iloc[0]) if pd.notna(_n(r, "Safe Buy / Stop").iloc[0]) else np.nan
-    ev_ebit = float(_n(r, "EV / EBIT").iloc[0]) if pd.notna(_n(r, "EV / EBIT").iloc[0]) else np.nan
-    net_cash_ps = float(_n(r, "Net Cash / Sh ($)").iloc[0]) if pd.notna(_n(r, "Net Cash / Sh ($)").iloc[0]) else np.nan
+    price = _first_num(d["price"])
+    eps = _first_num(d["eps"])
+    growth = _first_num(d["growth"])
+    bvps = _first_num(d["bvps"])
+    gn = (float(np.sqrt(22.5 * eps * bvps))
+          if np.isfinite(eps) and np.isfinite(bvps) and eps > 0 and bvps > 0 else np.nan)
+    hi = _first_num(d["hi"])
+    fv = _first_num(_n(r, "Fair Value"))
+    sb = _first_num(_n(r, "Safe Buy / Stop"))
+    ev_ebit = _first_num(_n(r, "EV / EBIT"))
+    net_cash_ps = _first_num(_n(r, "Net Cash / Sh ($)"))
+    low = _first_num(_n(r, "52W Low"))
+    high = _first_num(_n(r, "52W High"))
+    dma = _first_num(_n(r, "200-DMA"))
     if market_pe is None:
         pe_scan = _n(df, "P/E").where(lambda s: s > 0)
         market_pe = (float(pe_scan.median())
@@ -1229,6 +1521,27 @@ def zones(df: pd.DataFrame, ticker: str, market_pe: float | None = None) -> pd.D
                                 f"below {_fmt_money(10.0 * ebit_ps + net_cash_ps)} at 10x",
                     "Sell / trim": "No fixed sell rule; the 2019 podcast named 15-20x as a selling range",
                     "Basis": "EV/EBIT from the row, with its EBIT per share and net cash per share held fixed."})
+    out.append({"Investor": "Schloss",
+                "Buy zone": (f"At or below {_fmt_money(bvps)} (book value, P/B 1)"
+                             if np.isfinite(bvps) else "N/A"),
+                "Sell / trim": "When price approaches your estimate of value; no fixed multiple",
+                "Basis": "Below book value per share, from the row's P/B; also needs low debt "
+                         "and a 52-week position in the bottom third of the scan."})
+    floor = (max(1.3 * low, 0.75 * high, dma)
+             if low > 0 and high > 0 and np.isfinite(dma) else np.nan)
+    out.append({"Investor": "Minervini",
+                "Buy zone": (f"At or above {_fmt_money(floor)} (30% above 52W low, within "
+                             "25% of 52W high, above 200-DMA)" if np.isfinite(floor) else "N/A"),
+                "Sell / trim": (f"Sell half at +20% = {_fmt_money(price * 1.20)}; "
+                                "stop 5-8% below entry" if np.isfinite(price) else "N/A"),
+                "Basis": "Price floor is the highest of 1.3 x 52-week low, 0.75 x 52-week "
+                         "high and the 200-DMA. His 50/150-day averages and relative strength "
+                         "rank are not price zones."})
+    out.append({"Investor": "AQR Quality minus Junk",
+                "Buy zone": "Top third of today's quality composite (rank, not a price)",
+                "Sell / trim": "Drops out of the top third at a rebalance",
+                "Basis": "Profitability, growth, safety and payout percentile ranks; a scan "
+                         "rank, not a price formula."})
     out.append({"Investor": "Weiss", "Buy zone": "Not in this data",
                 "Sell / trim": "Not in this data",
                 "Basis": "Needs 7-20 years of dividends and prices per stock."})
@@ -1295,9 +1608,8 @@ def write_report(df: pd.DataFrame | None = None) -> Path:
     for _, r in sm.iterrows():
         passed = "-" if pd.isna(r["Pass"]) else f"{int(r['Pass'])}"
         lines.append(f"| {r['Method']} | {r['Status']} | {int(r['Scored'])} | {passed} |")
-    lines += ["", "A scored count of 0 means the saved scan does not hold a number the screen needs "
-              "(this file was saved before the EPS growth and debt/equity columns were added), "
-              "so no name could be scored. The live scan fills those columns.", "",
+    lines += ["", "Methods with no numeric screen show 0 scored; their pass cell is '-'. "
+              "They are judgment cards, not filters.", "",
               "## The methods, rule by rule", ""]
     for m in METHODS:
         lines += [f"### {m['name']}", "",
@@ -1313,11 +1625,24 @@ def write_report(df: pd.DataFrame | None = None) -> Path:
                   f"- **Needs:** {m['needs']}",
                   f"- **Source:** {m['source']}",
                   ""]
-    lines += ["## Not in this data", "",
+    lines += ["## What trade history and the evidence teach", "",
+              "| Lesson | Evidence | Source |", "|---|---|---|"]
+    for subject, body, source in LESSONS:
+        lines.append(f"| {subject} | {body} | {source} |")
+    lines += ["", "## Not in this data", "",
               "| Rule | Needs | Why it is not run |", "|---|---|---|"]
     for rule, needs, why in NOT_IN_DATA:
         lines.append(f"| {rule} | {needs} | {why} |")
     lines += ["", "## How a check is counted", "",
+              "- Schloss, Minervini and AQR QMJ are app adaptations of published rules. "
+              "Their missing inputs are listed on each card; the stand-ins use only scan fields.",
+              "- Minervini's RS percentile is the 12-1 momentum percentile inside today's scan, "
+              "not the IBD relative strength rating. His 50- and 150-day averages are not in the scan.",
+              "- AQR QMJ averages percentile ranks of ROE %, GP/Assets % and low Accruals % "
+              "(profitability), EPS growth and 3-year revenue growth (growth), low Debt/Equity, "
+              "3Y Vol % and Beta (safety), and Shareholder Yield % (payout).",
+              "- Schloss uses the bottom third of today's scan by 52-week range position as the "
+              "'near lows' stand-in; his published profiles give no fixed threshold.",
               "- A check turns true only when the number is present and meets the rule. "
               "A blank number counts as a failed check, never as a pass.",
               "- Graham Number = sqrt(22.5 x EPS x book value per share). EPS and book per share "
@@ -1377,6 +1702,10 @@ def _check() -> int:
         "Is International": ["No", "No", "Yes"],
         "Sector": ["Technology", "Financial Services", "Consumer Cyclical"],
         "Industry": ["Software", "Banks", "Retail"],
+        "52W Low": [60.0, 95.0, 40.0],
+        "52W Pos %": [10.0, 80.0, 50.0],
+        "200 Trend": ["Above 200-DMA", "Below 200-DMA", "N/A (history <200d)"],
+        "Beta": [0.8, 2.0, 1.0],
     }
     df = pd.DataFrame({
         "Ticker": ["AAA", "BBB", "CCC"],
@@ -1500,6 +1829,50 @@ def _check() -> int:
     want("BB Rule of Thumb pass", rt.loc["BBB", "Pass"], False)
     want("CC Rule of Thumb pass", rt.loc["CCC", "Pass"], False)
 
+    # Schloss: a separate 3-name frame, so the medians and cut-offs are exact.
+    sch = pd.DataFrame({
+        "Ticker": ["S1", "S2", "S3"],
+        "Price": [50.0, 50.0, 50.0], "P/E": [8.0, -5.0, 30.0],
+        "P/B": [0.8, 0.6, 2.0], "Debt / Equity": [0.1, 0.2, 3.0],
+        "52W Pos %": [7.0, 20.0, 90.0],
+    })
+    sc = schloss(sch).set_index("Ticker")
+    # Median D/E = 0.2; bottom-third cut of [7, 20, 90] = 15.67.
+    want("S1 Schloss pass", sc.loc["S1", "Pass"], True)
+    want("S1 Schloss checks", sc.loc["S1", "Checks"], 4)
+    want("S2 Schloss negative P/E fails", sc.loc["S2", "Positive earnings (P/E > 0)"], False)
+    want("S2 Schloss scored", sc.loc["S2", "Scored"], False)
+    want("S3 Schloss below book fails", sc.loc["S3", "Below book (P/B < 1)"], False)
+    want("S3 Schloss checks", sc.loc["S3", "Checks"], 1)
+
+    # Minervini: AAA is above the 200-DMA, 67% above its low, 9% below its high, top RS.
+    mi = minervini(df).set_index("Ticker")
+    want("AA Minervini checks", mi.loc["AAA", "Checks"], 4)
+    want("AA Minervini pass", mi.loc["AAA", "Pass"], True)
+    want("AA Minervini 30% above low", mi.loc["AAA", "At least 30% above 52-week low"], True)
+    want("BB Minervini above 200 fails", mi.loc["BBB", "Price above 200-DMA"], False)
+    want("BB Minervini checks", mi.loc["BBB", "Checks"], 1)
+    want("CC Minervini N/A history unscored", mi.loc["CCC", "Scored"], False)
+    want("CC Minervini RS", mi.loc["CCC", "RS percentile"], 200.0 / 3.0)
+
+    # QMJ: AAA is best on every field, BBB worst, CCC middle.
+    q = qmj(df).set_index("Ticker")
+    want("AA QMJ composite", q.loc["AAA", "Quality composite (0-100)"], 100.0)
+    want("AA QMJ profit", q.loc["AAA", "Profitability (0-100)"], 100.0)
+    want("AA QMJ pass", q.loc["AAA", "Pass"], True)
+    want("BB QMJ composite", q.loc["BBB", "Quality composite (0-100)"], 100.0 / 3.0)
+    want("BB QMJ pass", q.loc["BBB", "Pass"], False)
+    want("CC QMJ safety", q.loc["CCC", "Safety (0-100)"], 200.0 / 3.0)
+    want("CC QMJ pass (only top third)", q.loc["CCC", "Pass"], False)
+
+    # A zero 52-week range is not a real low or high, so it must not pass.
+    zr = minervini(pd.DataFrame({
+        "Ticker": ["Z"], "Price": [10.0], "52W Low": [0.0], "52W High": [0.0],
+        "12-1M Mom %": [5.0], "200 Trend": ["Above 200-DMA"],
+    })).iloc[0]
+    want("zero range fails low check", bool(zr["At least 30% above 52-week low"]), False)
+    want("zero range fails high check", bool(zr["Within 25% of 52-week high"]), False)
+
     # A missing column must not stop a screen: every name is then unscored.
     blank = pd.DataFrame({"Ticker": ["ZZZ"], "Price": [10.0]})
     for name, func in EVALUATORS.items():
@@ -1517,6 +1890,12 @@ def _check() -> int:
          "At or below $300.00 (P/E 1.5x the market median); P/E floor 5 = $50.00")
     want("Carlisle zone", z.loc["Carlisle (Acquirer's Multiple)", "Buy zone"],
          "At or below $147.50 (12x); below $123.75 at 10x")
+    want("Schloss zone", z.loc["Schloss", "Buy zone"],
+         "At or below $100.00 (book value, P/B 1)")
+    want("Minervini zone", z.loc["Minervini", "Buy zone"],
+         "At or above $90.00 (30% above 52W low, within 25% of 52W high, above 200-DMA)")
+    want("QMJ zone", z.loc["AQR Quality minus Junk", "Buy zone"],
+         "Top third of today's quality composite (rank, not a price)")
 
     sm = summary(df)
     want("summary rows", len(sm), len(METHODS))

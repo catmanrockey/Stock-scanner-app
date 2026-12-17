@@ -1289,6 +1289,9 @@ def check_math() -> None:
                         ("investor forward", ["tools/investor_forward.py", "--check"]),
                         ("watchlist", ["tools/watchlist.py", "--check"]),
                         ("price refresh", ["tools/refresh_small_prices.py", "--check"]),
+                        ("prices online", ["tools/prices_online.py", "--check"]),
+                        ("stock changes", ["tools/stock_changes.py", "--check"]),
+                        ("snapshot ledger", ["tools/snapshot_ledger.py", "--check"]),
                         ("tavily budget", ["tools/tavily_budget.py", "--check"]),
                         ("market signals", ["tools/market_signals.py", "--check"]),
                         ("gemini brief", ["tools/gemini_brief.py", "--check"]),
@@ -1307,11 +1310,16 @@ def check_math() -> None:
                         ("eodhd probe", ["tools/eodhd_probe.py", "--check"]),
                         ("portfolio rebalance", ["tools/portfolio_rebalance.py", "--check"]),
                         ("facts layer", ["tools/facts_sources.py", "--selfcheck"]),
+                        ("CIK fill names", ["tools/fill_ciks.py", "--selfcheck"]),
                         ("multiclass cover", ["tools/fetch_multiclass_shares.py", "--check"]),
                         ("framework check", ["tools/framework_check.py", "--check"])):
         try:
             run = subprocess.run([sys.executable] + args, cwd=ROOT, capture_output=True,
                                  text=True, timeout=240)
+        except subprocess.TimeoutExpired:
+            # A self-test that hangs is a failure, not a skipped check.
+            add("math", "FAIL", f"{label}: self-test did not finish in 240 s")
+            continue
         except Exception as exc:
             add("math", "WARN", f"{label} self-test did not run: {type(exc).__name__}")
             continue

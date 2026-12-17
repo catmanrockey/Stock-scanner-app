@@ -47,11 +47,21 @@ def _num(x) -> float:
 
 
 def atr(df: pd.DataFrame, period: int = 14) -> pd.Series:
+    """Wilder ATR: simple average of the first `period` true ranges, then
+    ATR_t = (ATR_{t-1} * (period - 1) + TR_t) / period."""
     d = df.copy()
     h, l, c = d["high"].astype(float), d["low"].astype(float), d["close"].astype(float)
     prev = c.shift(1)
     tr = pd.concat([h - l, (h - prev).abs(), (l - prev).abs()], axis=1).max(axis=1)
-    return tr.ewm(alpha=1.0 / period, adjust=False, min_periods=period).mean()
+    out = pd.Series(np.nan, index=tr.index, dtype=float)
+    if len(tr) < period or period < 1:
+        return out
+    avg = float(tr.iloc[:period].mean())
+    out.iloc[period - 1] = avg
+    for i in range(period, len(tr)):
+        avg = (avg * (period - 1) + float(tr.iloc[i])) / period
+        out.iloc[i] = avg
+    return out
 
 
 def swings(df: pd.DataFrame, left: int = 2, right: int = 2) -> dict:
@@ -94,7 +104,7 @@ def anchored_vwap(df: pd.DataFrame, anchor_index: int | None = None) -> dict:
 
 def volume_profile(df: pd.DataFrame, lookback: int = 60, bins: int = 24,
                    value_area: float = 0.70) -> dict:
-    """Close-binned volume profile: POC, value area low and high."""
+    """Typical-price-binned volume profile: POC, value area low and high."""
     d = df.tail(int(lookback)).reset_index(drop=True)
     if len(d) < 2:
         return {"ok": False, "error": "Need at least 2 bars."}
@@ -447,6 +457,21 @@ def self_check() -> bool:
     d = _toy_df()
     a = atr(d, 14)
     assert len(a) == len(d) and pd.notna(a.iloc[-1]) and float(a.iloc[-1]) > 0
+    # Exact Wilder check: the first value is the simple mean of the first 14
+    # true ranges, and the next is the recursive (previous * 13 + TR) / 14.
+    tr_h, tr_l, tr_c = d["high"].astype(float), d["low"].astype(float), d["close"].astype(float)
+    tr_want = []
+    for i in range(len(d)):
+        if i == 0:
+            tr_want.append(tr_h.iloc[0] - tr_l.iloc[0])
+        else:
+            tr_want.append(max(tr_h.iloc[i] - tr_l.iloc[i],
+                               abs(tr_h.iloc[i] - tr_c.iloc[i - 1]),
+                               abs(tr_l.iloc[i] - tr_c.iloc[i - 1])))
+    seed_first = float(np.mean(tr_want[:14]))
+    assert abs(float(a.iloc[13]) - seed_first) < 1e-12
+    assert abs(float(a.iloc[14]) - ((seed_first * 13 + tr_want[14]) / 14)) < 1e-12
+    assert a.iloc[:13].isna().all()
     # Anchored VWAP hand check on two bars.
     two = pd.DataFrame({
         "datetime": pd.to_datetime(["2025-01-01", "2025-01-02"]),

@@ -6,11 +6,11 @@ name: Refresh wide screen prices
 #   data/wide_screen.csv          yearly SEC facts from the frames endpoint
 # This job refreshes both once a month, on the first Friday at 23:00 UTC, the
 # night before the first-Saturday whole-market deep scan. The prices come from
-# the free Yahoo spark endpoint (20 tickers a request, no key), the same source
-# the weekly refresh of the names you use uses. No Tiingo or Twelve Data call is
-# made.
+# a batched free Yahoo download (200 tickers a request, no key), with the older
+# spark endpoint as a fallback for names the batch misses. No Tiingo or Twelve
+# Data call is made.
 #
-# Limits: the spark endpoint has no published quota; 331 requests once a month
+# Limits: Yahoo has no published quota; about 34 batched requests once a month
 # is small. The SEC frames endpoint answers to the same 10 requests/second
 # fair-access rule as the other SEC jobs; the build sleeps 0.15 s between calls.
 

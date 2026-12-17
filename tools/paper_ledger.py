@@ -7,7 +7,7 @@ never changes a score, rank, bucket or buy zone. It reads alerts from
 after the signal, and uses the repo's written 0.05% slippage rule through
 `tools/system_metrics.py`.
 
-Files under `cache/paper/` (ignored in git):
+Files under `cache/paper/` (kept in git so the forward record survives a run):
     orders.csv  one row per simulated order
     fills.csv   one row per filled order
     runs.csv    one row per ledger update
@@ -398,7 +398,9 @@ def _pick_fill_bar(bars: pd.DataFrame | None, signal_dt: dt.datetime) -> dict | 
 def _fetch_daily_bars(ticker: str) -> tuple[pd.DataFrame | None, str]:
     try:
         import ohlcv
-        got = ohlcv.fetch_ohlcv(ticker, period="max", refresh=False)
+        # A forward fill needs the newest daily bar. A saved file can be old,
+        # so ask Yahoo again; a network error stays a fetch_error for a retry.
+        got = ohlcv.fetch_ohlcv(ticker, period="max", refresh=True)
         if not got.get("ok"):
             error = str(got.get("error", "unknown error"))
             # A valid symbol with no history has no bar to fill. A network or

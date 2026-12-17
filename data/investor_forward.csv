@@ -4,6 +4,11 @@ Date,Method,Rank,Ticker,Price,Pass
 2026-12-15,AAII — Fundamental Rule of Thumb,3,DINO,81.65,True
 2026-12-15,AAII — Fundamental Rule of Thumb,4,GOOG,263.04,True
 2026-12-15,AAII — Fundamental Rule of Thumb,5,EXPD,199.36,True
+2026-12-15,AQR — Quality minus Junk,1,CPT,98.19,True
+2026-12-15,AQR — Quality minus Junk,2,SHOO,32.4,True
+2026-12-15,AQR — Quality minus Junk,3,UNH,339.82,True
+2026-12-15,AQR — Quality minus Junk,4,IRDM,46.04,True
+2026-12-15,AQR — Quality minus Junk,5,CVX,196.88,True
 2026-12-15,Benjamin Graham,1,MPT,1.78,True
 2026-12-15,Benjamin Graham,2,VRTS,102.28,True
 2026-12-15,Benjamin Graham,3,BXMT,10.29,True
@@ -64,6 +69,11 @@ Date,Method,Rank,Ticker,Price,Pass
 2026-12-15,Joseph Piotroski — F-score,3,HOG,28.15,True
 2026-12-15,Joseph Piotroski — F-score,4,SCHL,36.14,True
 2026-12-15,Joseph Piotroski — F-score,5,CPF,33.18,True
+2026-12-15,Mark Minervini — trend template,1,IRDM,46.04,True
+2026-12-15,Mark Minervini — trend template,2,XNCR,37.5,True
+2026-12-15,Mark Minervini — trend template,3,CAKE,96.65,True
+2026-12-15,Mark Minervini — trend template,4,SEZL,150.39,True
+2026-12-15,Mark Minervini — trend template,5,CON,43.0,True
 2026-12-15,Martin Zweig — GARP growth,1,SNDK,86.2,True
 2026-12-15,Martin Zweig — GARP growth,2,SEZL,150.39,True
 2026-12-15,Martin Zweig — GARP growth,3,LQDT,32.51,True
@@ -94,6 +104,11 @@ Date,Method,Rank,Ticker,Price,Pass
 2026-12-15,Vanguard — factor funds,3,OXY,49.13,True
 2026-12-15,Vanguard — factor funds,4,CVX,196.88,True
 2026-12-15,Vanguard — factor funds,5,CNC,60.08,True
+2026-12-15,Walter Schloss — deep value,1,GNW,7.0,True
+2026-12-15,Walter Schloss — deep value,2,FG,19.0,True
+2026-12-15,Walter Schloss — deep value,3,DMC,26.14,True
+2026-12-15,Walter Schloss — deep value,4,VRTS,102.28,True
+2026-12-15,Walter Schloss — deep value,5,IIPR,45.22,True
 2026-12-15,William O'Neil — CANSLIM,1,IRDM,46.04,True
 2026-12-15,William O'Neil — CANSLIM,2,CAKE,96.65,True
 2026-12-15,William O'Neil — CANSLIM,3,SEZL,150.39,True

@@ -39,6 +39,13 @@ def _row(check, value_txt, result, note=""):
     return {"Check": check, "Value": value_txt, "Result": result, "Note": note}
 
 
+def _flag(value) -> bool:
+    """A true/false field. Text 'false', '0' and 'no' mean False, not True."""
+    if isinstance(value, str):
+        return value.strip().lower() in {"true", "1", "yes"}
+    return bool(value)
+
+
 def quality_gate(fund: dict | None, dollar_volume=None) -> dict:
     """Evaluate the four QVMT quality gates for one company.
 
@@ -46,7 +53,7 @@ def quality_gate(fund: dict | None, dollar_volume=None) -> dict:
     field names). A missing value is "Unknown", never a pass.
     """
     f = fund if isinstance(fund, dict) else {}
-    is_fin = bool(f.get("is_financial"))
+    is_fin = _flag(f.get("is_financial"))
     rows = []
 
     roic = _num(f.get("roic_pct"))
@@ -170,6 +177,11 @@ def self_check() -> bool:
             "net_debt_ebitda": float("nan"), "is_financial": True}
     bk = quality_gate(bank)
     assert bk["passed"] == 2 and bk["not_applicable"] == 1 and bk["unknown"] == 1
+    # Text "False" is not a financial company; the leverage gate still runs.
+    text_false = quality_gate({**good, "is_financial": "False"})
+    assert text_false["rows"][2]["Result"] == "Pass" and text_false["not_applicable"] == 0
+    text_true = quality_gate({**good, "is_financial": "True"})
+    assert text_true["rows"][2]["Result"] == "Not applicable"
 
     loss = {"roic_pct": 20.0, "fcf": -10.0, "net_income": -5.0,
             "net_debt_ebitda": 1.0, "is_financial": False}

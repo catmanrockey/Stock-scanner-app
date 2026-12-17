@@ -275,7 +275,7 @@ def write_report() -> Path:
         saved_day = datetime.date.fromtimestamp(summary_file.stat().st_mtime).isoformat()
         lines += [
             "## Missing-name probe", "",
-            f"Saved probe summary from {saved_day} covered **{len(summary)}** of the 72 missing "
+            f"Saved probe summary from {saved_day} covered **{len(summary)}** of the missing "
             "whole-market names. Each call asked for EOD bars with `limit=5`.", "",
             f"- Returned rows: **{len(good)}** names: "
             + (", ".join(f"{r['ticker']} ({r['rows']} row(s), last {r['last_date']} close {r['last_close']})"
@@ -285,7 +285,7 @@ def write_report() -> Path:
             "- Earlier single-name test call (2026-12-15 report): AAPL.US returned 251 "
             "daily bars ending 2026-12-14, close 332.67.",
             "- The free plan allows only 20 calls a day and about 1 year of history. "
-            "A 1-2 row result is too short for the 3-year audit. The 72-name gap is "
+            "A 1-2 row result is too short for the 3-year audit. The missing-name gap is "
             "not closed, and no score, rank, bucket or buy zone changed.", "",
             "| Ticker | Rows | Last date | Last close | Result |",
             "|---|---:|---|---:|---|",

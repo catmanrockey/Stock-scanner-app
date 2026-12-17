@@ -8,7 +8,7 @@ These screens filter today's list. They are not backtests. The project's measure
 
 | Method | Status in this app | Names scored | Names that pass |
 |---|---|---:|---:|
-| Berkshire Hathaway — Buffett & Munger | Part in this data | 487 | 64 |
+| Berkshire Hathaway — Buffett & Munger | Part in this data | 75 | 10 |
 | Benjamin Graham | Part in this data | 467 | 19 |
 | Peter Lynch | Part in this data | 413 | 162 |
 | Joel Greenblatt — Magic Formula | Part in this data | 309 | 30 |
@@ -16,7 +16,7 @@ These screens filter today's list. They are not backtests. The project's measure
 | William O'Neil — CANSLIM | Part in this data | 393 | 18 |
 | Jim Cramer | Part in this data | 505 | 20 |
 | Vanguard — factor funds | Part in this data | 247 | 83 |
-| BlackRock — factor risk (Aladdin) | Part in this data | 471 | 257 |
+| BlackRock — factor risk (Aladdin) | Part in this data | 316 | 211 |
 | Blackstone — private markets | Part in this data | 385 | 61 |
 | John Neff | Part in this data | 290 | 3 |
 | David Dreman | Part in this data | 290 | 30 |
@@ -28,9 +28,14 @@ These screens filter today's list. They are not backtests. The project's measure
 | Tobias Carlisle — Acquirer's Multiple | Part in this data | 386 | 18 |
 | Terry Smith — Fundsmith quality | Part in this data | 369 | 31 |
 | AAII — Fundamental Rule of Thumb | Part in this data | 313 | 50 |
-| Howard Marks, Seth Klarman, Philip Fisher, John Templeton | No numeric screen | 0 | - |
+| Walter Schloss — deep value | Part in this data | 467 | 16 |
+| Mark Minervini — trend template | Part in this data | 500 | 76 |
+| AQR — Quality minus Junk | Part in this data | 260 | 86 |
+| Philip Fisher — 15 points | No numeric screen | 0 | - |
+| Guy Spier — mistake checklist | No numeric screen | 0 | - |
+| Howard Marks, Seth Klarman, John Templeton | No numeric screen | 0 | - |
 
-A scored count of 0 means the saved scan does not hold a number the screen needs (this file was saved before the EPS growth and debt/equity columns were added), so no name could be scored. The live scan fills those columns.
+Methods with no numeric screen show 0 scored; their pass cell is '-'. They are judgment cards, not filters.
 
 ## The methods, rule by rule
 
@@ -47,7 +52,7 @@ A scored count of 0 means the saved scan does not hold a number the screen needs
 | Wonderful at a fair price | Better a wonderful company at a fair price than a fair company at a wonderful price. | 1989 letter |
 
 - **Status in this app:** Part in this data.
-- **What 'pass' means here:** 5 of 5 checks (ROE, interest cover, free cash flow, ROIC spread, price at or below fair value).
+- **What 'pass' means here:** 5 of 5 checks (ROE, interest cover, free cash flow, ROIC spread, price at or below the safe-buy line, a margin below fair value).
 - **Buy zone:** At or below the safe-buy price (a margin of safety below fair value).
 - **Sell rule:** When the price is above fair value, the business no longer earns good returns, or the money has a better place to go.
 - **Needs:** 10 years of ROE and the full cash-flow statement for exact owner earnings
@@ -400,23 +405,134 @@ A scored count of 0 means the saved scan does not hold a number the screen needs
 - **Needs:** total liabilities and total assets by industry, and closed-end fund and OTC flags; only names with a dividend yield on file are scored
 - **Source:** AAII Journal, 'Screening for Value Using the Fundamental Rule of Thumb' (November 2004)
 
-### Howard Marks, Seth Klarman, Philip Fisher, John Templeton
+### Walter Schloss — deep value
 
-**Who:** Four more well-known investors. **What they look for:** They publish a process, not a formula. Read them for judgment, not for a threshold.
+**Who:** Walter Schloss. **What they look for:** Buy neglected stocks below asset value, keep debt low, own a basket, and wait for price to close the gap to value.
 
 | Rule | Number or test | Source |
 |---|---|---|
-| Howard Marks | Second-level thinking: how much optimism is already in the price? You cannot predict, you can prepare. | Oaktree memos |
-| Seth Klarman | Margin of safety, private-market value and scenario analysis. | Margin of Safety |
-| Philip Fisher | 15 qualitative points and scuttlebutt research; allow three years before judging a buy. | Common Stocks and Uncommon Profits |
-| John Templeton | Buy at the point of maximum pessimism; keep a wish list with prices set in advance. | Templeton interviews |
+| Below asset value | He looked for stocks selling below book or asset value, often at new lows. The app uses P/B below 1.0 as the price-below-book test. | AAII Schloss profile; Ivey interview (2008) |
+| Neglected stocks | Stocks at or near new lows and out of favour. The app takes the bottom third of today's scan by 52-week range position as the stand-in; he gave no fixed rule. | AAII Schloss profile; Outstanding Investor Digest (1989) |
+| Debt and survival | Check the balance sheet and avoid heavy debt. The app requires Debt/Equity below the scan median; he published no fixed number. | AAII Schloss profile |
+| Diversification | Own a basket: AAII reports up to about 100 holdings and no more than 20% in one stock. | AAII Schloss profile |
+| Sell rule | Sell when price reaches what he judged reasonable or fair value. He said he sometimes sold too soon; there is no fixed percentage rule. | Outstanding Investor Digest (1989) |
+| Reported record | AAII reports 15.7% a year for 1956-2000 against 11.2% for the market. That is a reported record, not a test of this screen. | AAII Schloss profile |
+
+- **Status in this app:** Part in this data.
+- **What 'pass' means here:** 4 of 4 checks (P/B under 1, positive earnings, Debt/Equity below the scan median, 52-week range position in the bottom third of today's scan).
+- **Buy zone:** P/B below 1.0, positive earnings, Debt/Equity below the scan median, and a 52-week range position in the bottom third of today's scan.
+- **Sell rule:** When price approaches your estimate of value; no published fixed multiple.
+- **Needs:** a net-net test needs current assets, all liabilities and preferred stock; the scan holds P/B and current ratio only
+- **Source:** AAII, 'Stock Screening With Walter Schloss'; Walter Schloss interviews in Outstanding Investor Digest (1989) and Ivey Business Journal (2008)
+
+### Mark Minervini — trend template
+
+**Who:** Mark Minervini. **What they look for:** Buy leaders in a confirmed uptrend, close to their 52-week high and well above their 52-week low; sell into strength and cut risk fast.
+
+| Rule | Number or test | Source |
+|---|---|---|
+| Trend template (8 parts) | Price above the 50-, 150- and 200-day averages; 150 above 200; 200-day rising at least one month; 50 above 150 and 200; at least 30% above the 52-week low; within 25% of the 52-week high; relative strength rank 70 or more. | Trade Like a Stock Market Wizard (2013) |
+| What the scan can check | Price above 200-DMA, at least 30% above the 52-week low, within 25% of the 52-week high, and the 12-1 momentum percentile at 70 or more as the relative strength stand-in. | Trade Like a Stock Market Wizard; app adaptation |
+| Not in the scan | The 50-day and 150-day averages, their order against the 200-day average, the 200-day slope, and the IBD relative strength rating. | Trade Like a Stock Market Wizard; IBD |
+| Risk and sell | Average gain about 10% with risk about 7%; sell half at +20%; move the stop to breakeven at 2R; in hostile markets tighten stops to 5-6% and take 10-12% profits. | Think & Trade Like a Champion (2017) |
+
+- **Status in this app:** Part in this data.
+- **What 'pass' means here:** 4 of 4 available checks (price above the 200-DMA, at least 30% above the 52-week low, within 25% of the 52-week high, 12-1 momentum percentile >= 70).
+- **Buy zone:** All four available trend tests pass. The full template needs the two missing moving averages and the RS rating.
+- **Sell rule:** He sells half at +20% and moves the stop to breakeven at 2R. This repo's 2010-2025 test found holding 12 months did better than tight stops and targets.
+- **Needs:** 50-day and 150-day moving averages, the 200-day slope and the IBD relative strength rating
+- **Source:** Mark Minervini, Trade Like a Stock Market Wizard (2013) and Think & Trade Like a Champion (2017)
+
+### AQR — Quality minus Junk
+
+**Who:** AQR (Asness, Frazzini and Pedersen). **What they look for:** Own profitable, growing, safe companies that pay cash to owners; avoid junk.
+
+| Rule | Number or test | Source |
+|---|---|---|
+| Quality score | Quality = profitability + growth + safety + payout. AQR scores each part from many accounting and market inputs. | Asness, Frazzini & Pedersen, 'Quality Minus Junk' (2019) |
+| Profitability (stand-in) | AQR uses gross profits, margins, return on equity and low accruals. The app averages the percentile ranks of ROE %, GP/Assets % and low Accruals %. | 'Quality Minus Junk' (2019) |
+| Growth (stand-in) | AQR uses five-year growth in profitability. The app uses EPS growth and 3-year revenue growth. | 'Quality Minus Junk' (2019) |
+| Safety (stand-in) | AQR uses low beta, low leverage and low volatility. The app ranks Debt/Equity, 3Y Vol % and Beta from low to high. | 'Quality Minus Junk' (2019) |
+| Payout (stand-in) | AQR uses dividends, buybacks and low share issuance. The app uses Shareholder Yield % only. | 'Quality Minus Junk' (2019) |
+| Evidence | US July 1957-December 2016: quality minus junk earned 0.29% a month (t 3.62) and was positive in 23 of 24 countries. Much of the gain reflects profitability. | 'Quality Minus Junk', Review of Accounting Studies (2019) |
+
+- **Status in this app:** Part in this data.
+- **What 'pass' means here:** Top third of today's scored names by the four-part quality composite (profitability, growth, safety, payout).
+- **Buy zone:** Top third of today's scan by the composite quality score.
+- **Sell rule:** AQR rebalances periodically and publishes no single-stock sell rule. In this app a name leaves when it drops out of the top third.
+- **Needs:** five-year profitability growth, share issuance and the full AQR inputs; one-year growth and shareholder yield are the stand-ins
+- **Source:** Asness, Frazzini & Pedersen, 'Quality Minus Junk', Review of Accounting Studies (2019)
+
+### Philip Fisher — 15 points
+
+**Who:** Philip Fisher, Common Stocks and Uncommon Profits. **What they look for:** Find exceptional growth companies through scuttlebutt research on products, management, margins and integrity; buy for the long term.
+
+| Rule | Number or test | Source |
+|---|---|---|
+| 1-5: products, R&D and sales | Products with years of sales potential; management committed to new products; effective R&D for its size; an above-average sales team; worthwhile margins. | Common Stocks and Uncommon Profits |
+| 6-10: operations and people | A plan to keep or improve margins; strong employee and executive relations; management depth; good cost analysis and accounting controls; industry-specific strengths. | Common Stocks and Uncommon Profits |
+| 11-15: outlook and integrity | A long-range profit outlook; future growth without heavy share dilution; candid management about problems; unquestioned integrity. | Common Stocks and Uncommon Profits |
+| Scuttlebutt | Check the business with customers, suppliers, competitors and former employees, not with market gossip. | Common Stocks and Uncommon Profits |
+| Sell rule | Sell when the reasons for owning the company no longer hold, not simply because the price rose. No PEG, target or fixed stop. | Common Stocks and Uncommon Profits |
+
+- **Status in this app:** No numeric screen.
+- **What 'pass' means here:** no numeric screen
+- **Buy zone:** Not a formula. The scan shows the numbers; the 15 points need your own research.
+- **Sell rule:** When the business or management quality deteriorates or the reason to own it no longer holds.
+- **Needs:** judgment and company research; no numeric screen was published
+- **Source:** Philip Fisher, Common Stocks and Uncommon Profits (1958, revised 2003)
+
+### Guy Spier — mistake checklist
+
+**Who:** Guy Spier, Aquamarine Fund. **What they look for:** Run a fixed checklist of past mistakes before buying and while holding; keep new positions small and avoid leverage and promotional management.
+
+| Rule | Number or test | Source |
+|---|---|---|
+| Debt and expansion | Has the company taken on new debt, and why? Has leverage changed materially? Is it building a large new plant? | Aquamarine Fund 2015 annual report |
+| Management and business | Is it a roll-up? Does it have a promotional manager? Is it price-gouging customers? | Aquamarine Fund 2015 annual report; YIS interview (2016) |
+| Motive check | Does the investment produce a psychic rather than a financial gain? | Aquamarine Fund 2015 annual report |
+| Sizing | Limit a new position to 5-7% of the portfolio at purchase. | Aquamarine Fund 2015 annual report |
+| Holdings list | Run the checklist on existing holdings too, not only new buys. Sell when accounting or leverage deteriorates or the thesis changes. | Aquamarine Fund 2015 annual report |
+| Reported record | About 9.4% a year from September 1997 to 2025 against 9.2% for the S&P 500; 2008 was -46.7%. The fund wound down in 2026. | Opalesque (2026); Aquamarine Fund reports |
+
+- **Status in this app:** No numeric screen.
+- **What 'pass' means here:** no numeric screen
+- **Buy zone:** Not a formula. Use the checklist, and keep a new position at 5-7% of the portfolio.
+- **Sell rule:** When accounting or leverage deteriorates or the reason you own it changes.
+- **Needs:** judgment; Debt/Equity and Current Ratio are proxies for the leverage questions
+- **Source:** Guy Spier, Aquamarine Fund 2015 annual report; YIS interview (2016); Opalesque report on the 2026 wind-down
+
+### Howard Marks, Seth Klarman, John Templeton
+
+**Who:** Three more well-known investors. **What they look for:** They publish a process, not a formula. Read them for judgment, not for a threshold.
+
+| Rule | Number or test | Source |
+|---|---|---|
+| Howard Marks | Second-level thinking: how much optimism is already in the price? Risk is the chance of permanent loss, not volatility. You cannot predict; you can prepare. He warns against selling just because a stock is up or down. | Oaktree memos, 'Risk' (2006), 'Selling Out' (2022) |
+| Seth Klarman | Margin of safety with room to be wrong; no single margin percentage. Buy in stages, keep cash as optionality, and sell when price against value and alternatives makes holding unattractive. | Margin of Safety (1991); Goldman Sachs interview; 'Margin of Safety' excerpt |
+| John Templeton | Buy at the point of maximum pessimism, when price is a fraction of appraised worth; sell when others are avidly buying or a much better bargain appears. Keep a wish list with prices set in advance. | Templeton 1979 address; Templeton Foundation biography |
 
 - **Status in this app:** No numeric screen.
 - **What 'pass' means here:** no numeric screen
 - **Buy zone:** No formula.
 - **Sell rule:** No formula.
 - **Needs:** judgment
-- **Source:** Oaktree memos; Margin of Safety; Common Stocks and Uncommon Profits
+- **Source:** Oaktree memos; Margin of Safety; Templeton 1979 address and Foundation biography
+
+## What trade history and the evidence teach
+
+| Lesson | Evidence | Source |
+|---|---|---|
+| 13F filings are a lagged snapshot | Form 13F reports long US-listed holdings at quarter-end and is due up to 45 days later. It has no cost basis, no short positions and no reason for a trade. | SEC Form 13F FAQ |
+| A 13F cut can be a size decision | Berkshire sold a small part of Apple in 2020 and still raised its ownership share from 5.2% to 5.4%, because Apple bought back stock. A change in a 13F is not always a changed view. | Berkshire 2020 annual letter |
+| Even Buffett sells | Berkshire sold its US Airways preferred stock after 'sloppy analysis', and sold all four airline holdings in 2020 when the outlook changed. | Berkshire 1994, 1996 and 2007 letters; 2020 annual meeting |
+| Concentration can lag for a decade | Pabrai's funds lagged the S&P 500 over the 10 years to 2025 (6.9%, 8.9% and 4.0% a year against 13.1%). A concentrated manager can underperform for a long time. | Pabrai Funds 2025 annual report |
+| Trim at value | Ackman named failing to trim or sell positions near his estimate of intrinsic value as a 2015 lesson after the Valeant loss. | Pershing Square 2015 annual letter |
+| Check the reasons, not the crowd | Einhorn called MDC Holdings 'bad analysis' after a roughly 40% loss over nearly five years. A famous buyer does not make a thesis right. | Greenlight 2009 Value Investing Congress speech |
+| Stops and targets cost return in our tests | On the saved 2010-2025 panels, holding 12 months beat all 19 tested stop, trailing-stop, target and trim rules in all three size groups. Tight stops cut the worst trade but cost more in return. | reports/buyzone_research/sell_rules_extended.md |
+| Targets cut the winners | Selling at +20% to +25% takes profit where the few large winners begin. Our large-panel test: a +25% target cut average return by 6.7 points. | reports/buyzone_research/sell_rules_extended.md; Bessembinder (2018) |
+| Published factors weaken after publication | Across 97 predictors, returns were 26% lower out-of-sample and 58% lower after publication. Treat a screen as a filter, not a promise. | McLean & Pontiff, Journal of Finance (2016) |
+| Factor timing is hard | AQR found contrarian factor timing hard to profit from after costs. This repo's macro overlays cut compounded return in every test. | Asness, Chandra, Israel & Moskowitz (2017); reports/buyzone_research/macro_adjusted_mos.md |
 
 ## Not in this data
 
@@ -436,9 +552,17 @@ A scored count of 0 means the saved scan does not hold a number the screen needs
 | Carlisle five-year average return on assets | 5 years of ROA per company | The scan holds one year of ROE. EV/EBIT is the app's stand-in for operating earnings. |
 | Fundsmith ROCE, operating margin, five-year free cash flow growth and excluded sectors | ROCE, operating margin, 5-year free cash flow history, exact sector list | The scan holds ROE, FCF/EV and sector labels only. |
 | AAII Rule of Thumb liabilities/assets by industry | total liabilities, total assets and industry medians | The scan holds Debt/Equity only; the scan median Debt/Equity is the stand-in. |
+| Schloss net-net value | current assets, all liabilities and preferred stock | The scan holds P/B and current ratio only; P/B under 1 is the asset-value stand-in. |
+| Minervini 50- and 150-day averages, 200-day slope and IBD RS rating | daily prices and the IBD relative strength rank | The scan holds the 200-DMA, 52-week range and 12-1 momentum only. |
+| AQR full quality inputs | five-year profitability growth, share issuance and the full factor set | The scan holds one-year growth, shareholder yield and the safety proxies. |
+| Marks, Klarman, Templeton, Fisher, Spier | judgment | They publish no numeric screen. The checklist cards say so and do not guess. |
 
 ## How a check is counted
 
+- Schloss, Minervini and AQR QMJ are app adaptations of published rules. Their missing inputs are listed on each card; the stand-ins use only scan fields.
+- Minervini's RS percentile is the 12-1 momentum percentile inside today's scan, not the IBD relative strength rating. His 50- and 150-day averages are not in the scan.
+- AQR QMJ averages percentile ranks of ROE %, GP/Assets % and low Accruals % (profitability), EPS growth and 3-year revenue growth (growth), low Debt/Equity, 3Y Vol % and Beta (safety), and Shareholder Yield % (payout).
+- Schloss uses the bottom third of today's scan by 52-week range position as the 'near lows' stand-in; his published profiles give no fixed threshold.
 - A check turns true only when the number is present and meets the rule. A blank number counts as a failed check, never as a pass.
 - Graham Number = sqrt(22.5 x EPS x book value per share). EPS and book per share come from the row's own P/E and P/B, so the number needs no extra input.
 - Vanguard, BlackRock, Neff and Dreman compare a name with today's scan list (percentile or Z-score). The list is the S&P 500 scan, not the whole market.

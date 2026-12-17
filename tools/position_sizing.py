@@ -178,7 +178,7 @@ def gap_adjusted_risk(entry, stop, max_gap_3yr) -> dict:
 
 def macro_circuit_breaker(benchmark_above_200dma) -> dict:
     """Notes' macro circuit breaker: below 200-DMA cuts c=0.25 to 0.10 and Z to -2.2."""
-    if benchmark_above_200dma is None:
+    if benchmark_above_200dma is None or not _finite(benchmark_above_200dma):
         return {"ok": True, "known": False, "below_200dma": None,
                 "kelly_fraction": 0.25, "min_entry_z": -1.5,
                 "note": "Benchmark 200-DMA status unknown; base Quarter-Kelly kept."}
@@ -247,6 +247,8 @@ def self_check() -> bool:
     assert cb_off["kelly_fraction"] == 0.25 and cb_off["min_entry_z"] == -1.5
     assert cb_on["kelly_fraction"] == 0.10 and cb_on["min_entry_z"] == -2.2
     assert not cb_unknown["known"] and cb_unknown["kelly_fraction"] == 0.25
+    cb_nan = macro_circuit_breaker(float("nan"))
+    assert not cb_nan["known"] and cb_nan["below_200dma"] is None
 
     g = gap_adjusted_risk(100, 90, 20)
     assert g["ok"] and g["risk_per_share"] == 15.0 and g["used_gap"]

@@ -46,7 +46,7 @@ the useful part of Koyfin, TIKR, Finviz, Fiscal.ai and Zacks at near-zero cost.
 **Already strong and free:**
 - 6,537 of 6,609 US names audited, with entity types separated (5,438
   corporations, 44 partnerships, 67 funds, 986 secondary lines, 2 uncertain).
-- 16 transparent tests from SEC XBRL, 20 investor-style screens, a separate
+- 16 transparent tests from SEC XBRL, 23 investor-style screens, a separate
   partnership board with 4 valid tests and no buy zone.
 - Saved FINRA short interest, SEC Form 4 monthly, SEC 13F overlap, SEC 8-K red
   flags, FRED macro data, VIX/HYG/IEF credit ratio, SEC EDGAR filings.

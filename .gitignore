@@ -37,9 +37,14 @@ cache/intraday_*.csv
 cache/quote_*.json
 cache/wisesheets/
 cache/eodhd/
-cache/paper/
+cache/paper/*
+!cache/paper/orders.csv
+!cache/paper/fills.csv
+!cache/paper/runs.csv
 scratch/yf_cache*/
 scratch/*.log
+scratch/audit_logs/
+scratch/audit_worker_*/
 
 # One panel, one file. The build writes data/panel.csv; an older build also wrote
 # data/panel_hf.csv, and committing both kept two identical 3.1 MB files. This

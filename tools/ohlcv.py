@@ -71,6 +71,9 @@ def _clean_ohlcv(raw: pd.DataFrame) -> pd.DataFrame:
     d = d.dropna(subset=["datetime", "open", "high", "low", "close", "volume"])
     d = d[(d["open"] > 0) & (d["high"] > 0) & (d["low"] > 0) & (d["close"] > 0)]
     d = d[(d["high"] >= d["low"]) & (d["volume"] >= 0)]
+    # An OHLC bar must also contain its open and close; drop impossible rows.
+    d = d[(d["high"] >= d[["open", "close"]].max(axis=1))
+          & (d["low"] <= d[["open", "close"]].min(axis=1))]
     d["datetime"] = d["datetime"].dt.strftime("%Y-%m-%d %H:%M:%S")
     d = d.drop_duplicates("datetime", keep="last").sort_values("datetime").reset_index(drop=True)
     return d
@@ -173,7 +176,9 @@ def fetch_quote(ticker: str, refresh: bool = False, info_getter=None,
                             g_pct = v * 100.0 if abs(v) <= 2.0 else v
                             break
             elif isinstance(growth, dict):
-                v = _num(growth.get("LTG") or growth.get("five_year_growth_pct"))
+                v = _num(growth.get("LTG"))
+                if not math.isfinite(v):
+                    v = _num(growth.get("five_year_growth_pct"))
                 if math.isfinite(v):
                     g_pct = v * 100.0 if abs(v) <= 2.0 else v
         except Exception:
@@ -313,6 +318,13 @@ def self_check() -> bool:
         assert _cli_period(["--ticker", "X", "--fetch", "--period", "10y"]) == "10y"
         d = load_daily("TEST", cache_dir=base)
         assert d is not None and len(d) == 40
+        bad = raw.copy()
+        bad.loc[bad.index[1], "High"] = bad.loc[bad.index[1], "Open"] - 5.0  # close above high
+        cleaned_bad = _clean_ohlcv(bad)
+        assert len(cleaned_bad) == 39
+        bad2 = raw.copy()
+        bad2.loc[bad2.index[2], "Low"] = bad2.loc[bad2.index[2], "Close"] + 5.0  # low above close
+        assert len(_clean_ohlcv(bad2)) == 39
         gap = max_overnight_gap(d, years=3)
         assert gap["ok"] and gap["bars"] == 40
 
@@ -321,6 +333,11 @@ def self_check() -> bool:
             "averageVolume": 2_000_000},
             growth_getter=lambda tk: {"LTG": 0.125}, cache_dir=base)
         assert q["ok"] and abs(q["five_year_growth_est_pct"] - 12.5) < 1e-9
+        with tempfile.TemporaryDirectory() as td2:
+            q0 = fetch_quote("ZERO", info_getter=lambda tk: {"bid": 9.99, "ask": 10.01,
+                                                           "regularMarketPrice": 10.0},
+                             growth_getter=lambda tk: {"LTG": 0.0}, cache_dir=td2)
+            assert q0["ok"] and q0["five_year_growth_est_pct"] == 0.0
         liq = liquidity_stats("TEST", cache_dir=base)
         assert liq["ok"] and liq["adv_pass"] and liq["pass"]
         want_dv = float(np.arange(120.5, 140.5).mean() * 2_000_000.0)

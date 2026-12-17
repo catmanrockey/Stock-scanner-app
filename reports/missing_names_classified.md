@@ -1,14 +1,14 @@
 # Missing-name classification
 
-Checked 2026-12-15 from saved files only. No price fetch, no EODHD call,
+Checked 2026-12-16 from saved files only. No price fetch, no EODHD call,
 no audit row and no score change. Source: `reports/source_hunt_missing.md`,
 `scratch/sec_72.json`, `scratch/tiingo_test.json` and
 `data/whole_market_scan.csv.gz`.
 
 ## Short answer
 
-`whole_market.missing_names()` returns **72 tickers**, but they are
-**not 72 missing companies**. **33**
+`whole_market.missing_names()` returns **73 tickers**, but they are
+**not 73 missing companies**. **34**
 are another line for a CIK already in the saved scan. Only
 **39 CIKs** are unique to the gap. Of those, **22** are
 operating OTC/foreign corporations; **17** are non-traded
@@ -16,13 +16,13 @@ REITs, funds, SPAC/warrant lines or pending/thin issuers.
 
 | Category | Tickers |
 | --- | ---: |
-| Secondary line (CIK already in scan) | 33 |
+| Secondary line (CIK already in scan) | 34 |
 | Non-traded REIT | 5 |
 | Fund/Partnership-like | 3 |
 | SPAC/Blank check/Warrant | 3 |
 | Pending/thin/deregistered | 6 |
 | Operating OTC/Foreign corporation | 22 |
-| **Total** | **72** |
+| **Total** | **73** |
 
 ## Tiingo check
 
@@ -37,10 +37,10 @@ line, and HGIT and TEGO have too little history for the 16-test audit.
 
 ## What to do next
 
-1. Label or hide the 33 duplicate-CIK lines. Do not map a warrant, unit or
+1. Label or hide the 34 duplicate-CIK lines. Do not map a warrant, unit or
    preferred line to the common stock.
 2. Report the gap as **22 unique operating OTC/foreign corporations**, not
-   72 tickers. Keep the 5 non-traded REITs, 3 funds, 3 SPAC/warrant lines
+   73 tickers. Keep the 5 non-traded REITs, 3 funds, 3 SPAC/warrant lines
    and 6 pending/thin issuers in separate labels.
 3. Add a Tiingo price fallback for GCGJ first. Add BSTT only if non-traded
    REITs are accepted. Do not audit CPTKW, ROSS, HGIT or TEGO as full
@@ -49,7 +49,7 @@ line, and HGIT and TEGO have too little history for the 16-test audit.
 ## Limits
 
 - This is a saved-file classification, not a new price or audit run.
-- The 33 duplicate lines are found by matching CIK to the saved scan; the
+- The 34 duplicate lines are found by matching CIK to the saved scan; the
   17 unique non-operating names use the reviewed lists in the source hunt.
 - A future wide list can add a new name. The tool marks an unknown unique
   name as pending and says it needs a manual check; it does not guess.

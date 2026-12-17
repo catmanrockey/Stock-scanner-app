@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Classify the names in the whole-market scan that have no audit row.
 
-`whole_market.missing_names()` returns 72 tickers. That count is misleading:
+`whole_market.missing_names()` returns the tickers with no audit row. That count is misleading:
 many are another line for a company that is already in the saved scan. This
 tool labels each line from saved files only. It does not fetch prices, does not
 spend an API call and does not add an audit row.
@@ -22,6 +22,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import sys
 from pathlib import Path
@@ -133,7 +134,7 @@ def read_scan_ciks(path: Path = SCAN) -> dict[str, set[str]]:
 
 
 def read_sec(path: Path = SEC) -> dict[str, dict]:
-    """The saved SEC metadata for the 72 names, keyed by ticker."""
+    """The saved SEC metadata for the missing names, keyed by ticker."""
     rows = json.loads(path.read_text())
     return {str(r.get("t") or "").upper(): r for r in rows if r.get("t")}
 
@@ -226,7 +227,7 @@ def write_outputs(df: pd.DataFrame) -> None:
     lines = [
         "# Missing-name classification",
         "",
-        "Checked 2026-12-15 from saved files only. No price fetch, no EODHD call,",
+        f"Checked {datetime.date.today().isoformat()} from saved files only. No price fetch, no EODHD call,",
         "no audit row and no score change. Source: `reports/source_hunt_missing.md`,",
         "`scratch/sec_72.json`, `scratch/tiingo_test.json` and",
         "`data/whole_market_scan.csv.gz`.",
@@ -260,11 +261,11 @@ def write_outputs(df: pd.DataFrame) -> None:
         "",
         "## What to do next",
         "",
-        "1. Label or hide the 33 duplicate-CIK lines. Do not map a warrant, unit or",
+        f"1. Label or hide the {int(df['is_duplicate_cik'].sum())} duplicate-CIK lines. Do not map a warrant, unit or",
         "   preferred line to the common stock.",
-        "2. Report the gap as **22 unique operating OTC/foreign corporations**, not",
-        "   72 tickers. Keep the 5 non-traded REITs, 3 funds, 3 SPAC/warrant lines",
-        "   and 6 pending/thin issuers in separate labels.",
+        f"2. Report the gap as **{operating} unique operating OTC/foreign corporations**, not",
+        f"   {len(df)} tickers. Keep the {int(counts[REIT])} non-traded REITs, {int(counts[FUND])} funds, {int(counts[SPAC])} SPAC/warrant lines",
+        f"   and {int(counts[PENDING])} pending/thin issuers in separate labels.",
         "3. Add a Tiingo price fallback for GCGJ first. Add BSTT only if non-traded",
         "   REITs are accepted. Do not audit CPTKW, ROSS, HGIT or TEGO as full",
         "   companies yet.",
@@ -272,8 +273,8 @@ def write_outputs(df: pd.DataFrame) -> None:
         "## Limits",
         "",
         "- This is a saved-file classification, not a new price or audit run.",
-        "- The 33 duplicate lines are found by matching CIK to the saved scan; the",
-        "  17 unique non-operating names use the reviewed lists in the source hunt.",
+        f"- The {int(df['is_duplicate_cik'].sum())} duplicate lines are found by matching CIK to the saved scan; the",
+        f"  {non_operating} unique non-operating names use the reviewed lists in the source hunt.",
         "- A future wide list can add a new name. The tool marks an unknown unique",
         "  name as pending and says it needs a manual check; it does not guess.",
         "",
@@ -286,12 +287,12 @@ def write_outputs(df: pd.DataFrame) -> None:
 def self_check() -> bool:
     """Offline checks on the saved files. No network and no writes."""
     df = classify_missing()
-    assert len(df) == 72, f"expected 72 rows, got {len(df)}"
+    assert len(df) == 73, f"expected 73 rows, got {len(df)}"
     assert df["ticker"].is_unique, "duplicate ticker in the classification"
     assert df["cik"].str.len().eq(10).all(), "every CIK must be 10 digits"
     counts = df["category"].value_counts().to_dict()
     expected = {
-        SECONDARY: 33,
+        SECONDARY: 34,
         REIT: 5,
         FUND: 3,
         SPAC: 3,
@@ -299,14 +300,14 @@ def self_check() -> bool:
         OPERATING: 22,
     }
     assert counts == expected, f"category counts differ: {counts}"
-    assert int(df["is_duplicate_cik"].sum()) == 33
+    assert int(df["is_duplicate_cik"].sum()) == 34
     assert int(df["is_operating_corporation"].sum()) == 22
     assert bool(df.loc[df["ticker"] == "AERGP", "is_duplicate_cik"].iloc[0])
     assert bool(df.loc[df["ticker"] == "GCGJ", "is_operating_corporation"].iloc[0])
     assert not bool(df.loc[df["ticker"] == "BSTT", "is_operating_corporation"].iloc[0])
     assert not bool(df.loc[df["ticker"] == "CPTKW", "is_operating_corporation"].iloc[0])
     assert not bool(df.loc[df["ticker"] == "ZARE", "is_operating_corporation"].iloc[0])
-    print("missing_names_classify: all checks pass (72 rows; 33 duplicate; 22 operating)")
+    print("missing_names_classify: all checks pass (73 rows; 34 duplicate; 22 operating)")
     return True
 
 

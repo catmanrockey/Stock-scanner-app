@@ -177,7 +177,47 @@ def propose(row: pd.Series, lookup, tickers) -> dict:
     return base
 
 
-def main() -> int:
+def _selfcheck() -> int:
+    """Offline cases for name cleaning and the filing-date checks."""
+    for raw, want in (("C. R. Bard, Inc.", "r bard"), ("CA, Inc.", "ca"),
+                      ("Johnson & Johnson", "johnson and johnson"),
+                      ("BARD C R INC /NJ/", "bard r")):
+        got = norm(raw)
+        if got != want:
+            print(f"fill_ciks --selfcheck: FAIL {raw!r}: got {got!r}, want {want!r}")
+            return 1
+    global _years
+    old_years = _years
+    _years = lambda cik: (1980, 2020) if cik in (123, 456) else None
+    try:
+        row = pd.Series({"ticker": "XYZ", "company": "Example Corp",
+                         "start_date": "2000-01-01", "end_date": "2010-01-01"})
+        good = propose(row, {"example": [(123, "EXAMPLE CORP")]}, {})
+        if good["cik"] != 123 or good["confidence"] != "checked":
+            print("fill_ciks --selfcheck: FAIL a valid company match was not proposed")
+            return 1
+        hold = propose(row, {"example": [(456, "EXAMPLE HOLDING CORP")]}, {})
+        if hold["cik"] != "":
+            print("fill_ciks --selfcheck: FAIL a holding company was proposed")
+            return 1
+        late = propose(pd.Series({"ticker": "XYZ", "company": "Example Corp",
+                                  "start_date": "2025-01-01", "end_date": "2026-01-01"}),
+                       {"example": [(123, "EXAMPLE CORP")]}, {})
+        if late["cik"] != "":
+            print("fill_ciks --selfcheck: FAIL filing years outside the index spell were accepted")
+            return 1
+    finally:
+        _years = old_years
+    print("fill_ciks --selfcheck: PASS (4 name cases, match, holding and date cases)")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--selfcheck", action="store_true")
+    args = ap.parse_args(argv)
+    if args.selfcheck:
+        return _selfcheck()
     members = pd.read_csv(ROOT / "sp500_membership.csv", dtype=str).fillna("")
     names = pd.read_csv(ROOT / "data" / "index_names.csv", dtype=str).fillna("")
     # The change log carries a company name for the names the index page lost.

@@ -2,7 +2,7 @@
 
 Each saved scan adds the top 5 names that each screen ranks highest, in the screen's own order. Spread is the equal-weight average of the picks' returns minus the equal-weight average of every name in the same day's saved scan, in percentage points. A horizon needs price files for both the pick and the scan.
 
-Pick rows recorded: **100** from **1** scan day(s), **20** method(s).
+Pick rows recorded: **115** from **1** scan day(s), **23** method(s).
 
 ## By method
 
@@ -11,6 +11,7 @@ A mean spread is shown only after **10** finished picks at that horizon; before 
 | Method | Picks | Finished 3m | Mean spread 3m | Finished 6m | Mean spread 6m | Finished 12m | Mean spread 12m |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | **AAII — Fundamental Rule of Thumb** | 5 | 0 | too few | 0 | too few | 0 | too few |
+| **AQR — Quality minus Junk** | 5 | 0 | too few | 0 | too few | 0 | too few |
 | **Benjamin Graham** | 5 | 0 | too few | 0 | too few | 0 | too few |
 | **Berkshire Hathaway — Buffett & Munger** | 5 | 0 | too few | 0 | too few | 0 | too few |
 | **BlackRock — factor risk (Aladdin)** | 5 | 0 | too few | 0 | too few | 0 | too few |
@@ -23,12 +24,14 @@ A mean spread is shown only after **10** finished picks at that horizon; before 
 | **Joel Greenblatt — Magic Formula** | 5 | 0 | too few | 0 | too few | 0 | too few |
 | **John Neff** | 5 | 0 | too few | 0 | too few | 0 | too few |
 | **Joseph Piotroski — F-score** | 5 | 0 | too few | 0 | too few | 0 | too few |
+| **Mark Minervini — trend template** | 5 | 0 | too few | 0 | too few | 0 | too few |
 | **Martin Zweig — GARP growth** | 5 | 0 | too few | 0 | too few | 0 | too few |
 | **Mohnish Pabrai — Dhandho** | 5 | 0 | too few | 0 | too few | 0 | too few |
 | **Peter Lynch** | 5 | 0 | too few | 0 | too few | 0 | too few |
 | **Terry Smith — Fundsmith quality** | 5 | 0 | too few | 0 | too few | 0 | too few |
 | **Tobias Carlisle — Acquirer's Multiple** | 5 | 0 | too few | 0 | too few | 0 | too few |
 | **Vanguard — factor funds** | 5 | 0 | too few | 0 | too few | 0 | too few |
+| **Walter Schloss — deep value** | 5 | 0 | too few | 0 | too few | 0 | too few |
 | **William O'Neil — CANSLIM** | 5 | 0 | too few | 0 | too few | 0 | too few |
 
 ## All methods together
@@ -50,6 +53,11 @@ A price file that stops early gives no return, so a delisted pick is counted onl
 | AAII — Fundamental Rule of Thumb | 3 | DINO | $81.65 | yes |
 | AAII — Fundamental Rule of Thumb | 4 | GOOG | $263.04 | yes |
 | AAII — Fundamental Rule of Thumb | 5 | EXPD | $199.36 | yes |
+| AQR — Quality minus Junk | 1 | CPT | $98.19 | yes |
+| AQR — Quality minus Junk | 2 | SHOO | $32.40 | yes |
+| AQR — Quality minus Junk | 3 | UNH | $339.82 | yes |
+| AQR — Quality minus Junk | 4 | IRDM | $46.04 | yes |
+| AQR — Quality minus Junk | 5 | CVX | $196.88 | yes |
 | Benjamin Graham | 1 | MPT | $1.78 | yes |
 | Benjamin Graham | 2 | VRTS | $102.28 | yes |
 | Benjamin Graham | 3 | BXMT | $10.29 | yes |
@@ -110,6 +118,11 @@ A price file that stops early gives no return, so a delisted pick is counted onl
 | Joseph Piotroski — F-score | 3 | HOG | $28.15 | yes |
 | Joseph Piotroski — F-score | 4 | SCHL | $36.14 | yes |
 | Joseph Piotroski — F-score | 5 | CPF | $33.18 | yes |
+| Mark Minervini — trend template | 1 | IRDM | $46.04 | yes |
+| Mark Minervini — trend template | 2 | XNCR | $37.50 | yes |
+| Mark Minervini — trend template | 3 | CAKE | $96.65 | yes |
+| Mark Minervini — trend template | 4 | SEZL | $150.39 | yes |
+| Mark Minervini — trend template | 5 | CON | $43.00 | yes |
 | Martin Zweig — GARP growth | 1 | SNDK | $86.20 | yes |
 | Martin Zweig — GARP growth | 2 | SEZL | $150.39 | yes |
 | Martin Zweig — GARP growth | 3 | LQDT | $32.51 | yes |
@@ -140,6 +153,11 @@ A price file that stops early gives no return, so a delisted pick is counted onl
 | Vanguard — factor funds | 3 | OXY | $49.13 | yes |
 | Vanguard — factor funds | 4 | CVX | $196.88 | yes |
 | Vanguard — factor funds | 5 | CNC | $60.08 | yes |
+| Walter Schloss — deep value | 1 | GNW | $7.00 | yes |
+| Walter Schloss — deep value | 2 | FG | $19.00 | yes |
+| Walter Schloss — deep value | 3 | DMC | $26.14 | yes |
+| Walter Schloss — deep value | 4 | VRTS | $102.28 | yes |
+| Walter Schloss — deep value | 5 | IIPR | $45.22 | yes |
 | William O'Neil — CANSLIM | 1 | IRDM | $46.04 | yes |
 | William O'Neil — CANSLIM | 2 | CAKE | $96.65 | yes |
 | William O'Neil — CANSLIM | 3 | SEZL | $150.39 | yes |

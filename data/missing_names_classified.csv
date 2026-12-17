@@ -1,4 +1,5 @@
 ticker,cik,company_name,category,is_duplicate_cik,is_operating_corporation,scanned_cik_tickers,tiingo_rows_saved_probe,tiingo_note,recent_forms,evidence
+AEAE,0001852016,AltEnergy Acquisition Corp,Secondary line (CIK already in scan),True,False,"AEAEU, AEAEW",0,,,"CIK 1852016 is already in the saved scan as AEAEU, AEAEW; this is another line, not a new company."
 AERGP,0000879911,"APPLIED ENERGETICS, INC.",Secondary line (CIK already in scan),True,False,AERG,0,,"8-K, 10-Q, DEFA14A, DEF 14A, 8-K, EFFECT, S-3/A, 8-K","CIK 879911 is already in the saved scan as AERG; this is another line, not a new company."
 ALDWF,0002031561,Aldel Financial II Inc.,Secondary line (CIK already in scan),True,False,"ALDFF, ALDUF",0,,"25-NSE, SCHEDULE 13G/A, SCHEDULE 13G/A, 10-Q, 8-K, 8-K, 8-K, ARS","CIK 2031561 is already in the saved scan as ALDFF, ALDUF; this is another line, not a new company."
 ALSWF,0001865111,Alpha Star Acquisition Corp,Secondary line (CIK already in scan),True,False,"ALSAF, ALSTF, ALSUF",0,,"10-Q, 8-K, NT 10-Q, 8-K, DEF 14A, PRE 14A, 10-Q, NT 10-Q","CIK 1865111 is already in the saved scan as ALSAF, ALSTF, ALSUF; this is another line, not a new company."

@@ -96,6 +96,15 @@ jobs:
         if: always()
         run: python tools/score_alerts.py
 
+      # Start and fill the forward paper ledger. The clock only moves when a
+      # new guarded alert is recorded, so this step must run after every scan.
+      - name: Record and fill the forward paper ledger
+        if: always()
+        run: |
+          python tools/paper_ledger.py --record
+          python tools/paper_ledger.py --update
+          python tools/paper_ledger.py --report
+
       # The headline numbers are read from these two files by the app. Without
       # this step the "figures" data check goes red the moment alerts.md is newer
       # than figures.json, and the app quotes yesterday's numbers.
@@ -105,6 +114,7 @@ jobs:
           python tools/build_figures.py
           python tools/record_report.py
           python tools/scan_archive.py
+          python tools/snapshot_ledger.py --from-latest
           python tools/source_coverage.py
 
       # The runner disk is thrown away after each run, so the scan history, the
@@ -116,10 +126,12 @@ jobs:
           git config user.name "data bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for f in cache/scan_log.csv cache/sell_log.csv cache/alerted_*.txt \
-                   cache/scans reports/alerts.md reports/alerts.csv data/figures.json \
+                   cache/scans cache/paper reports/paper_ledger.md \
+                   reports/alerts.md reports/alerts.csv data/figures.json \
                    data/record.json reports/figures.md reports/record.md \
                    reports/scans.md reports/sources.md data/investor_forward.csv \
-                   reports/investor_forward.md data/wide_prices_summary.csv; do
+                   reports/investor_forward.md data/wide_prices_summary.csv \
+                   data/snapshot_ledger.csv.gz; do
             [ -e "$f" ] && git add "$f"
           done
           if git diff --staged --quiet; then

@@ -41,7 +41,8 @@ NASDAQ_URL = "https://api.nasdaq.com/api/screener/stocks"
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
                          "(KHTML, like Gecko) Chrome/131.0 Safari/537.36",
            "Accept": "application/json"}
-CHUNK = 20          # tickers a request
+CHUNK = 20          # tickers a spark request
+BATCH = 200         # tickers one batched Yahoo download
 PAUSE = 0.25        # seconds between requests, so the endpoint is not flooded
 RETRY = 3           # tries for a refusal such as 429
 MIN_ROWS = 30       # fewer rows cannot give a price history worth a line
@@ -64,8 +65,24 @@ def wanted() -> list[str]:
     return sorted(ws.tickers())
 
 
+def _clean_series(index, values) -> pd.Series | None:
+    """Closes dated in New York, sorted and deduplicated, or None when too short."""
+    try:
+        idx = pd.to_datetime(pd.Series(index), errors="coerce", utc=True)
+        idx = idx.dt.tz_convert("America/New_York").dt.normalize()
+        vals = pd.to_numeric(pd.Series(values), errors="coerce")
+        if len(idx) != len(vals):
+            return None
+        s = pd.Series(vals.to_numpy(), index=idx).dropna()
+        s = s[s > 0]
+        s = s[~s.index.duplicated(keep="last")].sort_index().tail(KEEP)
+        return s if len(s) >= MIN_ROWS else None
+    except (TypeError, ValueError):
+        return None
+
+
 def _series(row: dict | None) -> pd.Series | None:
-    """The closes of one reply row, dated in New York, or None when too short."""
+    """The closes of one spark reply row, dated in New York, or None."""
     if not row:
         return None
     try:
@@ -77,16 +94,75 @@ def _series(row: dict | None) -> pd.Series | None:
         return None
     if not ts or len(ts) != len(close):
         return None
-    idx = (pd.to_datetime(pd.Series(ts), unit="s", utc=True)
-           .dt.tz_convert("America/New_York").dt.normalize())
-    s = pd.Series(pd.to_numeric(pd.Series(close), errors="coerce").to_numpy(), index=idx)
-    s = s.dropna()
-    s = s[~s.index.duplicated(keep="last")].sort_index().tail(KEEP)
-    return s if len(s) >= MIN_ROWS else None
+    return _clean_series(pd.to_datetime(pd.Series(ts), unit="s", utc=True), close)
 
 
-def fetch(symbols: list[str], progress=None) -> tuple[dict[str, pd.Series], list[str]]:
-    """{ticker: closes} for every ticker the endpoint answers, plus the rest."""
+def _series_from_download(raw, group: list[str]) -> dict[str, pd.Series]:
+    """Read a yfinance download frame into {ticker: closes}."""
+    out: dict[str, pd.Series] = {}
+    if raw is None or not isinstance(raw, pd.DataFrame) or raw.empty:
+        return out
+    cols = raw.columns
+    for sym in group:
+        query = sym.replace(".", "-")
+        sub = None
+        if isinstance(cols, pd.MultiIndex):
+            level0 = list(cols.get_level_values(0))
+            level1 = list(cols.get_level_values(1))
+            if query in level0:
+                sub = raw[query]
+            elif query in level1:
+                sub = raw.xs(query, axis=1, level=1)
+        elif len(group) == 1:
+            sub = raw
+        if sub is None or not isinstance(sub, pd.DataFrame) or sub.empty:
+            continue
+        close = None
+        for name in ("Close", "Adj Close", "close", "adjClose"):
+            if name in sub.columns:
+                close = sub[name]
+                break
+        if close is None:
+            continue
+        s = _clean_series(sub.index, close.to_numpy())
+        if s is not None:
+            out[sym] = s
+    return out
+
+
+def fetch_batch(symbols: list[str], progress=None) -> tuple[dict[str, pd.Series], list[str]]:
+    """Batch Yahoo daily closes with yfinance, falling back to the caller."""
+    out: dict[str, pd.Series] = {}
+    failed: list[str] = []
+    if not symbols:
+        return out, failed
+    try:
+        import yfinance as yf
+    except Exception:
+        return out, list(symbols)
+    for start in range(0, len(symbols), BATCH):
+        group = symbols[start:start + BATCH]
+        query = [s.replace(".", "-") for s in group]
+        try:
+            raw = yf.download(
+                tickers=query, period=RANGE, interval="1d", auto_adjust=False,
+                progress=False, threads=True, group_by="ticker",
+            )
+        except Exception:
+            raw = None
+        got = _series_from_download(raw, group)
+        for sym in group:
+            if sym in got:
+                out[sym] = got[sym]
+            else:
+                failed.append(sym)
+        if progress is not None:
+            progress(min(start + BATCH, len(symbols)), len(symbols), len(out))
+    return out, failed
+
+
+def _fetch_spark(symbols: list[str], progress=None) -> tuple[dict[str, pd.Series], list[str]]:
+    """The older spark endpoint, used for names the batch download missed."""
     out: dict[str, pd.Series] = {}
     failed: list[str] = []
     for start in range(0, len(symbols), CHUNK):
@@ -130,6 +206,16 @@ def fetch(symbols: list[str], progress=None) -> tuple[dict[str, pd.Series], list
         if progress is not None:
             progress(min(start + CHUNK, len(symbols)), len(symbols), len(out))
         time.sleep(PAUSE)
+    return out, failed
+
+
+def fetch(symbols: list[str], progress=None) -> tuple[dict[str, pd.Series], list[str]]:
+    """{ticker: closes} for every ticker the sources answer, plus the rest."""
+    out, failed = fetch_batch(symbols, progress=progress)
+    if failed:
+        more, still = _fetch_spark(failed, progress=None)
+        out.update(more)
+        failed = still
     return out, failed
 
 
@@ -231,11 +317,33 @@ def report(got: dict, elapsed: float) -> None:
     REPORT.write_text("\n".join(lines))
 
 
+def self_check() -> bool:
+    """Offline checks for the batched download parser and dot/dash names."""
+    idx = pd.date_range("2026-01-01", periods=40, freq="B")
+    cols = pd.MultiIndex.from_product([["BRK-B", "AAPL"], ["Open", "Close"]])
+    raw = pd.DataFrame(
+        [[100.0, 101.0, 200.0, 201.0]] * 40,
+        index=idx, columns=cols,
+    )
+    got = _series_from_download(raw, ["BRK.B", "AAPL", "MISSING"])
+    assert set(got) == {"BRK.B", "AAPL"}
+    assert len(got["BRK.B"]) == 40 and float(got["BRK.B"].iloc[-1]) == 101.0
+    assert "MISSING" not in got
+    one = pd.DataFrame({"Close": [10.0] * 40}, index=idx)
+    assert set(_series_from_download(one, ["ONE"])) == {"ONE"}
+    assert _series_from_download(pd.DataFrame(), ["X"]) == {}
+    print("prices_online: all offline cases pass")
+    return True
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--build", action="store_true", help="fetch the closes and write the files")
     ap.add_argument("--limit", type=int, default=0, help="only this many tickers, for a test")
+    ap.add_argument("--check", action="store_true", help="run offline self-tests")
     args = ap.parse_args()
+    if args.check:
+        return 0 if self_check() else 1
     if not args.build:
         ap.print_help()
         return 0

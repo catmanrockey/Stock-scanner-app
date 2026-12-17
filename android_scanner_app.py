@@ -45,6 +45,10 @@ if str(_TOOLS) not in sys.path:
 _HELPER_ERRORS: dict = {}
 
 
+# Research-only detail view. Set to False to hide the section completely.
+REFINED_BUYZONE_RESEARCH_VIEW = True
+
+
 def _helper(name: str):
     """One helper module, or None. A missing helper hides its section, never a crash."""
     try:
@@ -58,6 +62,25 @@ def _helper(name: str):
 def _helper_reason(name: str) -> str:
     """Why a helper did not load, for the message that hides its section."""
     return _HELPER_ERRORS.get(name, "did not load")
+
+
+def _drop_empty_rows(frame: pd.DataFrame) -> pd.DataFrame:
+    """Remove rows where every value is blank, so downloads have no empty rows."""
+    if frame is None or not isinstance(frame, pd.DataFrame) or frame.empty:
+        return frame
+    d = frame.copy()
+    blank = d.apply(lambda col: col.isna() | col.astype(str).str.strip().str.lower().isin(
+        ["", "nan", "none", "<na>", "nat"]))
+    keep = ~blank.all(axis=1)
+    return d.loc[keep].reset_index(drop=True)
+
+
+def _download_csv(frame: pd.DataFrame) -> bytes:
+    """CSV bytes with no all-empty rows and plain line endings."""
+    d = _drop_empty_rows(frame)
+    return d.to_csv(index=False, lineterminator="\n").encode("utf-8")
+
+
 from dataclasses import asdict, field
 
 try:
@@ -3858,55 +3881,122 @@ def _render_test_meanings() -> None:
         } for t in TEST_NAMES]), width="stretch", hide_index=True)
 
 
-def render_whole_stock_detail(row: pd.Series) -> None:
-    """Everything the saved whole-market scan knows about one stock."""
-    ticker = str(row.get("Ticker", "") or "")
-    company = str(row.get("Company", "") or "")
-    sector = str(row.get("Sector", "") or "")
-    industry = str(row.get("Industry", "") or "")
-    status = str(row.get("Status", "") or "").strip()
-    is_buy = status.upper() == "IN BUY ZONE"
-    tests = {t: _num(row.get(f"Test: {t}")) for t in TEST_NAMES}
-    full = sum(1 for v in tests.values() if np.isfinite(v) and v >= 2)
-    partial = sum(1 for v in tests.values() if np.isfinite(v) and 1 <= v < 2)
-    passed = full + partial
-    scored = sum(1 for v in tests.values() if np.isfinite(v))
+def _fmt_change_value(value, unit: str) -> str:
+    """A filed or price value in a short, readable form."""
+    v = _num(value)
+    if not np.isfinite(v):
+        return "—"
+    sign = "-" if v < 0 else ""
+    a = abs(v)
+    if unit == "USD":
+        if a >= 1e9:
+            return f"{sign}${a / 1e9:,.2f}B"
+        if a >= 1e6:
+            return f"{sign}${a / 1e6:,.1f}M"
+        if a >= 1e3:
+            return f"{sign}${a / 1e3:,.1f}K"
+        return f"{sign}${a:,.2f}"
+    if unit == "USD/shares":
+        return f"{sign}${a:,.2f}"
+    if unit == "shares":
+        if a >= 1e9:
+            return f"{sign}{a / 1e9:,.2f}B"
+        if a >= 1e6:
+            return f"{sign}{a / 1e6:,.1f}M"
+        return f"{sign}{a:,.0f}"
+    if unit == "%":
+        return f"{v:.1f}%"
+    return f"{v:,.2f}"
 
-    st.markdown(f"#### {ticker} — {company}")
-    if sector or industry:
-        st.caption(" · ".join(x for x in (sector, industry) if x))
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Status", status or "—")
-    c2.metric("Score", f"{_num(row.get('Composite Score')):.1f}" if np.isfinite(_num(row.get('Composite Score'))) else "N/A")
-    c3.metric("Passed (full or part)", f"{passed} of 16")
-    c4.metric("Full / partial passes", f"{full} full · {partial} part")
-    p1, p2, p3, p4 = st.columns(4)
-    p1.metric("Price", _detail_value("Price", row.get("Price")))
-    p2.metric("Safe buy price", _detail_value("Safe Buy / Stop", row.get("Safe Buy / Stop")))
-    p3.metric("Fair value", _detail_value("Fair Value", row.get("Fair Value")))
-    p4.metric("Gap to buy price", _detail_value("Buy Zone Gap %", row.get("Buy Zone Gap %")))
-    if is_buy:
-        st.success("This stock's saved status is IN BUY ZONE. That means it is in the Core "
+
+def _fmt_change(value, unit: str) -> str:
+    v = _num(value)
+    if not np.isfinite(v):
+        return "—"
+    if unit == "pp":
+        return f"{v:+.1f} pp"
+    return f"{v:+.1f}%"
+
+
+def _int_or_zero(value) -> int:
+    v = _num(value)
+    return int(v) if np.isfinite(v) else 0
+
+
+def render_status_note(item_data) -> None:
+    """The guarded buy-zone note, shared by the saved detail and the live lookup."""
+    status = str(item_data.get("Status", "") or "").strip()
+    if status.upper() == "IN BUY ZONE":
+        st.success("This stock's status is IN BUY ZONE. That means it is in the Core "
                    "Quality bucket, its price is at or below the safe buy price, and the quality "
                    "guard passed: Quality Score 50+ (65+ to open from another status), Quality "
                    "Gate PASS, complete risk evidence, and no blocking risk or missing-evidence "
                    "flag. Names scored directly by the tests also met the dip or growth trigger. "
                    "A buy zone is not a promise of profit.")
     else:
-        st.info(f"This stock is not in the buy zone. Saved status: {status or 'blank'}. "
+        st.info(f"This stock is not in the buy zone. Status: {status or 'blank'}. "
                 "The test results below show why it scored as it did.")
-    if scored < len(TEST_NAMES):
-        st.caption(f"{scored} of 16 tests had enough data to score. A blank is missing data or "
-                   "not applicable, never a zero.")
 
-    st.markdown("##### What it passed and failed")
-    test_rows = []
+
+def render_stock_headline(item_data, saved: bool = False) -> None:
+    """The list columns, in the same order as the scan table, for one stock."""
+    ticker = str(item_data.get("Ticker", "") or "")
+    company = str(item_data.get("Company", "") or "")
+    sector = str(item_data.get("Sector", "") or "")
+    industry = str(item_data.get("Industry", "") or "")
+    model = str(item_data.get("Valuation Model", "") or "")
+    st.markdown(f"#### {ticker} — {company}")
+    bits = [x for x in (sector, industry, model) if x]
+    if bits:
+        st.caption(" · ".join(bits))
+    score = _num(item_data.get("Composite Score"))
+    cov = _num(item_data.get("Evidence Coverage %"))
+    status = str(item_data.get("Status", "") or "").strip() or "—"
+    action = str(item_data.get("Action", "") or "").strip() or "—"
+    forecaster = str(item_data.get("Forecaster", "") or "").strip() or "—"
+    record = str(item_data.get("Test Record", "") or "").strip() or "—"
+    bucket = str(item_data.get("Bucket", "") or "").strip() or "—"
+    rank = _num(item_data.get("Rank"))
+    sector_rank = _num(item_data.get("Sector Rank %"))
+    gap = _num(item_data.get("Buy Zone Gap %"))
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Score", f"{score:.1f}" if np.isfinite(score) else "N/A")
+    c2.metric("Data coverage", f"{cov:.1f}%" if np.isfinite(cov) else "N/A")
+    c3.metric("Price", _detail_value("Price", item_data.get("Price")))
+    c4.metric("Safe buy / stop", _detail_value("Safe Buy / Stop", item_data.get("Safe Buy / Stop")))
+    d1, d2, d3, d4 = st.columns(4)
+    d1.metric("Status", status)
+    d2.metric("Action", action)
+    d3.metric("Forecaster", forecaster)
+    d4.metric("Test record", record)
+    e1, e2, e3, e4 = st.columns(4)
+    e1.metric("Bucket", bucket)
+    e2.metric("Rank", f"#{int(rank)}" if np.isfinite(rank) else "—")
+    e3.metric("Sector rank", f"{sector_rank:.0f}%" if np.isfinite(sector_rank) else "—")
+    e4.metric("Fair value", _detail_value("Fair Value", item_data.get("Fair Value")))
+    if np.isfinite(gap):
+        st.caption(f"Gap to buy price: {gap:+.1f}%. "
+                   + ("Price is at or below the safe buy price." if gap >= 0
+                      else "Price is above the safe buy price."))
+
+
+def render_why_score(item_data) -> None:
+    """The 16 tests in list order, with the reason each one scored as it did."""
+    st.markdown("#### 🧪 Why this score — the 16 tests in list order")
+    breakdown = item_data.get("Test Breakdown") if isinstance(item_data.get("Test Breakdown"), dict) else {}
+    detail_rows = (item_data.get("Test Detail Breakdown")
+                   if isinstance(item_data.get("Test Detail Breakdown"), list) else [])
+    detail = {str(r.get("Test")): r for r in detail_rows if isinstance(r, dict)}
+    rows = []
     for t in TEST_NAMES:
-        v = tests[t]
-        applicable = _applicable(row.get(f"Test Applicable: {t}"))
+        v = _num(breakdown.get(t)) if t in breakdown else _num(item_data.get(f"Test: {t}"))
+        applicable = _applicable(item_data.get(f"Test Applicable: {t}"))
+        d = detail.get(t, {})
         if not np.isfinite(v):
             if applicable is False:
                 result = "Not applicable (blank)"
+            elif d.get("Result"):
+                result = str(d.get("Result"))
             elif applicable is True:
                 result = "No data (blank)"
             else:
@@ -3917,11 +4007,533 @@ def render_whole_stock_detail(row: pd.Series) -> None:
             result = "Part pass (1/2)"
         else:
             result = "Fail (0/2)"
-        test_rows.append({"Test": t, "Plain name": TEST_SHORT.get(t, t),
-                          "What it checks": TEST_PLAIN.get(t, ""),
-                          "Result": result, "Points": v if np.isfinite(v) else np.nan})
-    st.dataframe(pd.DataFrame(test_rows), width="stretch", hide_index=True,
+        rows.append({
+            "Test": t,
+            "Plain name": TEST_SHORT.get(t, t),
+            "What it checks": TEST_PLAIN.get(t, ""),
+            "Result": result,
+            "Points": v if np.isfinite(v) else np.nan,
+            "Required data": str(d.get("Required data") or TEST_DATA_REQUIREMENTS.get(t, "")),
+        })
+    st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True,
                  column_config={"Points": st.column_config.NumberColumn(format="%.0f")})
+    missing = str(item_data.get("Data Quality / Missing Inputs", "") or "").strip()
+    if missing and missing.lower() not in {"nan", "none"}:
+        st.caption(f"Missing inputs: {missing}")
+    st.caption("A blank is missing data or a test that does not apply, never a zero. "
+               "The score uses the same 16 tests and weights as the scan list.")
+
+
+def render_stock_changes(item_data, allow_network: bool = False, key_prefix: str = "") -> dict | None:
+    """Price, filed numbers, short interest, insider trades, filings and scan history."""
+    sc = _helper("stock_changes")
+    st.markdown("#### 📈 What changed in the last 6–12 months")
+    if sc is None:
+        st.caption("The change history helper could not load (tools/stock_changes.py: "
+                   f"{_helper_reason('stock_changes')}).")
+        return
+    ticker = str(item_data.get("Ticker", "") or "")
+    cik = str(item_data.get("CIK", "") or "")
+    shares = _num(item_data.get("Shares Out"))
+    safe_buy = _num(item_data.get("Safe Buy / Stop"))
+    try:
+        ch = sc.build_changes(ticker, cik, allow_network=allow_network,
+                              shares_out=shares if np.isfinite(shares) else None,
+                              safe_buy=safe_buy if np.isfinite(safe_buy) else None)
+    except Exception as exc:
+        _swallow("render_stock_changes", exc)
+        st.caption(f"Change history unavailable right now ({type(exc).__name__}).")
+        return
+    st.caption("Saved data with its dates. Context only: these changes do not change the "
+               "score, rank, bucket or buy zone.")
+
+    pc = ch.get("price") or {}
+    if pc.get("ok"):
+        src = pc.get("source") or "saved price file"
+        st.markdown(f"**Price** — last close ${pc['latest_close']:,.2f} on {pc['latest_date']} ({src}).")
+        scan_price = _num(item_data.get("Price"))
+        if (np.isfinite(scan_price) and pc["latest_close"] > 0
+                and abs(scan_price - pc["latest_close"]) / pc["latest_close"] > 0.005):
+            st.caption(f"The scan list shows ${scan_price:,.2f}; the dated price history ends "
+                       f"{pc['latest_date']} at ${pc['latest_close']:,.2f}. The table and chart "
+                       "use the dated history.")
+        rows = []
+        for p in pc.get("periods", []):
+            rows.append({
+                "Period": f"{p['months']} month" + ("s" if p['months'] != 1 else ""),
+                "From date": p.get("from_date") or "—",
+                "From price": _fmt_change_value(p.get("from_close"), "USD"),
+                "Now": f"${pc['latest_close']:,.2f}",
+                "Change": _fmt_change(p.get("change_pct"), "%"),
+            })
+        st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+        st.caption(f"52-week range: ${pc['low_52']:,.2f} ({pc['low_date']}) to "
+                   f"${pc['high_52']:,.2f} ({pc['high_date']}). Price is "
+                   f"{pc['pct_from_high']:+.1f}% from the high and "
+                   f"{pc['pct_above_low']:+.1f}% above the low.")
+        hist_high = _num(pc.get("history_high"))
+        if np.isfinite(safe_buy) and np.isfinite(hist_high) and hist_high > 0:
+            ratio = safe_buy / hist_high * 100.0
+            days = pc.get("days_above_level")
+            total = pc.get("history_rows")
+            pct_days = _num(pc.get("pct_days_above_level"))
+            start = pc.get("first_date") or "unknown"
+            span = (f"saved history starts {start}, {int(total):,} closes"
+                    if total else "saved history")
+            if ratio >= 100.0:
+                st.warning(f"The safe buy price ${safe_buy:,.2f} is at or above the highest "
+                           f"saved close in the saved price history (${hist_high:,.2f} on "
+                           f"{pc.get('history_high_date')}; {span}). The buy zone comes from fair "
+                           "value, not from a past price ceiling.")
+            elif ratio >= 90.0:
+                extra = (f" Only {int(days):,} of {int(total):,} saved closes "
+                         f"({pct_days:.1f}%) were at or above the safe buy price."
+                         if days is not None and total else "")
+                st.warning(f"The safe buy price ${safe_buy:,.2f} is {ratio:.0f}% of the highest "
+                           f"saved close in the saved price history (${hist_high:,.2f} on "
+                           f"{pc.get('history_high_date')}; {span}).{extra} The buy zone comes from "
+                           "fair value, not from a past price ceiling.")
+            else:
+                st.caption(f"Safe buy price is {ratio:.0f}% of the highest saved close in the "
+                           f"saved history (${hist_high:,.2f} on {pc.get('history_high_date')}; "
+                           f"{span}).")
+        monthly = pc.get("monthly") or []
+        if monthly:
+            chart_df = pd.DataFrame({"Close": [m["close"] for m in monthly]},
+                                    index=[m["month"] for m in monthly])
+            st.line_chart(chart_df, height=180)
+            mrows = [{"Month": m["month"], "Close": f"${m['close']:,.2f}",
+                      "Change from prior month": _fmt_change(m.get("change_pct"), "%")}
+                     for m in monthly]
+            with st.expander("Month-end closes (last 12 months)", expanded=False):
+                st.dataframe(pd.DataFrame(mrows), width="stretch", hide_index=True)
+    else:
+        st.caption("No saved price history for this ticker. A live lookup can fetch it.")
+
+    fc = ch.get("fundamentals") or {}
+    if fc.get("ok"):
+        st.markdown(f"**Filed numbers** — from SEC company facts; latest filing date in "
+                    f"this set: {fc.get('latest_filed') or 'unknown'}.")
+        frows = []
+        for r in fc.get("rows", []):
+            unit = r.get("unit", "")
+            frows.append({
+                "Metric": r.get("metric", ""),
+                "Period": r.get("period_type", ""),
+                "Latest period": r.get("latest_period", ""),
+                "Latest": _fmt_change_value(r.get("latest_value"), unit),
+                "Previous": _fmt_change_value(r.get("prior_value"), unit),
+                "Change": _fmt_change(r.get("change_pct"), r.get("change_unit", "%")),
+                "1 year ago": _fmt_change_value(r.get("year_ago_value"), unit),
+                "1 year change": _fmt_change(r.get("year_change_pct"), r.get("change_unit", "%")),
+                "Filed": r.get("latest_filed", ""),
+            })
+        st.dataframe(pd.DataFrame(frows), width="stretch", hide_index=True)
+        st.caption("Quarterly when the filing tags it; otherwise yearly. A blank means the "
+                   "filing did not tag that line. Margins show the change in percentage "
+                   "points (pp).")
+    else:
+        st.caption("No saved SEC facts for this ticker. Run a live audit to fetch them.")
+
+    sh = ch.get("short") or {}
+    if sh.get("ok"):
+        srows = []
+        for r in sh.get("rows", []):
+            days = _num(r.get("days_to_cover"))
+            pct_out = _num(r.get("short_pct_shares_out"))
+            srows.append({
+                "Settlement": str(r.get("settlement", ""))[:10],
+                "Short shares": f"{_num(r.get('short_shares')):,.0f}" if np.isfinite(_num(r.get('short_shares'))) else "—",
+                "Days to cover": f"{days:.1f}" if np.isfinite(days) else "—",
+                "Change from prior report": _fmt_change(r.get("change_pct"), "%"),
+                "% of shares out": f"{pct_out:.1f}%" if np.isfinite(pct_out) else "—",
+            })
+        st.markdown("**Short interest** — FINRA, twice a month.")
+        st.dataframe(pd.DataFrame(srows), width="stretch", hide_index=True)
+    else:
+        st.caption("No saved FINRA short-interest rows for this ticker.")
+
+    ins = ch.get("insider") or {}
+    if ins.get("ok"):
+        irows = []
+        for r in ins.get("rows", []):
+            irows.append({
+                "Month": r.get("month", ""),
+                "Buys": _fmt_change_value(r.get("buy_dollars"), "USD"),
+                "Sells": _fmt_change_value(r.get("sell_dollars"), "USD"),
+                "Net": _fmt_change_value(r.get("net_dollars"), "USD"),
+                "Buyers": _int_or_zero(r.get("n_buyers")),
+                "Sellers": _int_or_zero(r.get("n_sellers")),
+            })
+        st.markdown("**Insider trades** — SEC Form 4 monthly totals.")
+        st.dataframe(pd.DataFrame(irows), width="stretch", hide_index=True)
+    else:
+        st.caption("No saved SEC Form 4 rows for this ticker.")
+
+    fl = ch.get("filings") or {}
+    if fl.get("ok") and fl.get("rows"):
+        counts = ", ".join(f"{k}: {v}" for k, v in sorted((fl.get("counts") or {}).items()))
+        st.markdown(f"**Recent SEC filings** — last 12 months ({counts}).")
+        insider_forms = {"3", "4", "5", "144"}
+        all_rows = fl.get("rows", [])
+        material = [r for r in all_rows if str(r.get("form", "")) not in insider_forms]
+        insider = [r for r in all_rows if str(r.get("form", "")) in insider_forms]
+        frows = [{"Filed": r.get("filed", ""), "Form": r.get("form", ""),
+                  "What it says": r.get("description", ""), "Link": r.get("link", "")}
+                 for r in (material + insider)[:15]]
+        st.dataframe(pd.DataFrame(frows), width="stretch", hide_index=True,
+                     column_config={"Link": st.column_config.LinkColumn("Filing")})
+        if material and insider:
+            st.caption("Company reports and events are listed first; insider forms (3, 4, 5, 144) follow.")
+    else:
+        st.caption("No saved SEC filing list for this ticker in the last 12 months.")
+
+    scans = ch.get("scans") or {}
+    if scans.get("ok"):
+        st.markdown("**Saved scan history** — what the app showed on earlier scan dates.")
+        rows = []
+        for r in scans.get("rows", []):
+            sc_v = _num(r.get("score"))
+            rows.append({
+                "Saved (UTC)": r.get("saved_utc", ""),
+                "Slot": r.get("slot", ""),
+                "Score": f"{sc_v:.1f}" if np.isfinite(sc_v) else "—",
+                "Status": r.get("status", ""),
+                "Price": _fmt_change_value(r.get("price"), "USD"),
+                "Safe buy": _fmt_change_value(r.get("safe_buy"), "USD"),
+                "Action": r.get("action", ""),
+                "Test record": r.get("test_record", ""),
+            })
+        st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+    else:
+        st.caption("No earlier saved scan has this ticker yet.")
+    return ch
+
+
+def render_valuation_note(item_data) -> None:
+    """Say when the median fair value is just the analyst target."""
+    fair = _num(item_data.get("Fair Value"))
+    target = _num(item_data.get("Analyst Target"))
+    if np.isfinite(fair) and np.isfinite(target) and target > 0 and abs(fair - target) <= 0.01:
+        st.info(f"Fair value ${fair:,.2f} equals the analyst target. The median of the "
+                "valuation methods picked the analyst target. Open the live lookup to see "
+                "the P/E and P/B models beside it.")
+
+
+def render_refined_buyzone_view(
+    item_data,
+    changes: dict | None = None,
+    saved: bool = False,
+    fair_value_methods=None,
+) -> None:
+    """Research-only refined buy-zone label. It never changes frozen fields."""
+    if not REFINED_BUYZONE_RESEARCH_VIEW:
+        return
+    rb = _helper("refined_buyzone")
+    st.markdown("#### 🧪 Refined buy zone (research)")
+    if rb is None:
+        st.caption("The refined buy-zone helper could not load (tools/refined_buyzone.py: "
+                   f"{_helper_reason('refined_buyzone')}).")
+        return
+    history = None
+    if isinstance(changes, dict):
+        pc = changes.get("price")
+        if isinstance(pc, dict) and pc.get("ok"):
+            history = pc
+    try:
+        result = rb.evaluate(item_data, history=history,
+                             fair_value_methods=fair_value_methods)
+    except Exception as exc:
+        _swallow("render_refined_buyzone_view", exc)
+        st.caption(f"Refined buy-zone view unavailable right now ({type(exc).__name__}).")
+        return
+
+    st.caption("Research candidate only. It does not change the frozen status, score, rank, "
+               "bucket, action or buy zone. Backtest and audit are still pending.")
+    conf = _num(result.get("confidence"))
+    required = _num(result.get("required_mos"))
+    refined = _num(result.get("refined_safe"))
+    old_safe = _num(result.get("old_safe"))
+    label = str(result.get("display_label", "") or "").strip()
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Research label", label or "N/A")
+    c2.metric("Confidence", f"{conf:.0f}" if np.isfinite(conf) else "N/A")
+    c3.metric("Refined safe buy", _detail_value("Safe Buy / Stop", refined))
+    c4.metric("Required margin of safety",
+              f"{required * 100.0:.1f}%" if np.isfinite(required) else "N/A")
+
+    frozen_status = str(item_data.get("Status", "") or "").strip() or "—"
+    if np.isfinite(old_safe) and old_safe > 0 and np.isfinite(refined):
+        change = (refined / old_safe - 1.0) * 100.0
+        st.markdown(
+            f"Frozen safe buy: **${old_safe:,.2f}**. Research safe buy: "
+            f"**${refined:,.2f}** (**{change:+.1f}%**). Frozen status stays "
+            f"**{frozen_status}**; this research label is not used in the score, rank, "
+            "bucket, alerts or downloads."
+        )
+    else:
+        st.caption("Frozen safe buy: N/A. This research label is not used in the score, "
+                   "rank, bucket, alerts or downloads.")
+    if result.get("guard_bound"):
+        st.caption("Research safe buy capped at the frozen safe buy.")
+
+    high = _num(result.get("highest_saved_close"))
+    source = str(result.get("history_source") or "")
+    if source == "saved daily" and np.isfinite(high):
+        start = result.get("history_start") or "unknown"
+        rows = int(result.get("history_rows") or 0)
+        high_date = result.get("highest_saved_date") or "unknown"
+        st.caption(f"Highest saved close: **${high:,.2f}** on **{high_date}** "
+                   f"({rows:,} saved closes from {start}; source: saved daily).")
+    elif source == "52W high proxy" and np.isfinite(high):
+        st.caption(f"Highest saved close unavailable. Using 52W high **${high:,.2f}** "
+                   "as a proxy (−5 confidence).")
+    else:
+        st.caption("Highest saved close unavailable.")
+
+    if (label.startswith("Research: blocked") or label.startswith("Research: wait")
+            or label.startswith("Research: data conflict")
+            or label.startswith("Research: watch")):
+        st.warning(label)
+    elif label.startswith("Research: clean") or label.startswith("Research: low confidence"):
+        st.info(label + " — research label only, not a buy signal.")
+
+    failures = result.get("hard_failures") or []
+    if failures:
+        st.warning("Hard gates failed: " + "; ".join(str(x) for x in failures) + ".")
+    else:
+        st.caption("Hard gates: passed.")
+
+    reasons = result.get("reasons") or []
+    with st.expander("Why this research label", expanded=False):
+        if reasons:
+            rows = []
+            for reason in reasons:
+                effect = int(reason.get("effect", 0) or 0)
+                effect_text = (f"+{effect} confidence" if effect > 0 else
+                               (f"−{abs(effect)} confidence" if effect < 0 else "0 confidence"))
+                rows.append({
+                    "Check": reason.get("check", ""),
+                    "Value": reason.get("value", ""),
+                    "Effect": effect_text,
+                    "Plain reading": reason.get("plain_reading", ""),
+                })
+            st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+        else:
+            st.caption("No confidence adjustments matched.")
+        if result.get("missing_fields"):
+            st.caption("Missing confidence fields: "
+                       + ", ".join(result["missing_fields"]) + ".")
+
+    with st.expander("How this research label is calculated", expanded=False):
+        st.markdown(
+            "Start at confidence 100 and add every matched adjustment. "
+            "The required margin of safety is the base margin plus "
+            "`(100 - confidence) / 100 * 20%`, capped at 45%. "
+            "The research safe buy is fair value times `(1 - required margin)`, "
+            "then capped by the highest saved close when history is at least 10 years, "
+            "the scan 52-week high, and never above the frozen safe buy.\n\n"
+            "Confidence 70 or more is clean. Confidence 45 to 69 is low confidence. "
+            "Below 45 is watch. A price above the refined safe buy is wait. "
+            "A scan-to-history price gap above 5% is a price data conflict; a 52-week-high "
+            "gap above 10% is a 52-week-high data conflict.\n\n"
+            "The weights are judgment, not fitted. This is a single-snapshot research "
+            "candidate, not a validated rule. See `reports/buyzone_research/recommended_formula.md`."
+        )
+        st.caption("This view never changes the frozen status, score, rank, bucket, action, "
+                   "alerts, ledgers, downloads or buy zone.")
+
+
+def render_dividend_view(item_data, changes: dict | None = None) -> None:
+    """Dividend and total-return reading guide. It never changes the score."""
+    st.markdown("#### 💵 Dividend and total return view")
+    st.caption("Plain reading guide from the dividend lessons in the linked video. "
+               "It does not change the score, rank, bucket or buy zone.")
+    div = _num(item_data.get("Div Yield %"))
+    payout = _num(item_data.get("Payout %"))
+    sh_yield = _num(item_data.get("Shareholder Yield %"))
+    fcf_ev = _num(item_data.get("FCF/EV %"))
+    cash_conv = _num(item_data.get("Cash Conv %"))
+    debt_eq = _num(item_data.get("Debt / Equity"))
+    rev3 = _num(item_data.get("3Y Revenue Growth %"))
+    eps_g = _num(item_data.get("EPS Growth %"))
+    price = _num(item_data.get("Price"))
+    fair = _num(item_data.get("Fair Value"))
+    safe = _num(item_data.get("Safe Buy / Stop"))
+    pays = np.isfinite(div) and div > 0
+    pct12 = np.nan
+    if isinstance(changes, dict):
+        pc = changes.get("price") or {}
+        if pc.get("ok"):
+            for p in pc.get("periods", []):
+                if int(p.get("months", 0)) == 12:
+                    pct12 = _num(p.get("change_pct"))
+                    break
+    total_ret = (pct12 + div) if (np.isfinite(pct12) and np.isfinite(div)) else pct12
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Dividend yield", f"{div:.2f}%" if pays else "No dividend")
+    c2.metric("Payout ratio", f"{payout:.1f}%" if (pays and np.isfinite(payout)) else "—")
+    c3.metric("Shareholder yield", f"{sh_yield:.2f}%" if np.isfinite(sh_yield) else "—")
+    c4.metric("12-month total return estimate" if pays else "12-month price return",
+              f"{total_ret:+.1f}%" if np.isfinite(total_ret) else "—")
+    if np.isfinite(total_ret):
+        if pays:
+            st.caption("Estimate = 12-month price change + current dividend yield. "
+                       "It does not assume dividends are reinvested.")
+        else:
+            st.caption("This company pays no dividend, so the 12-month return is the price change.")
+    if pays and div >= 5.0 and ((np.isfinite(pct12) and pct12 < 0)
+                                or (np.isfinite(payout) and payout > 80)):
+        st.warning("High yield warning: the dividend yield is 5% or more, and the price is "
+                   "down over 12 months or the payout ratio is above 80%. A high yield can "
+                   "be a warning sign, not a gift.")
+    if pays and np.isfinite(payout) and payout > 100:
+        st.warning("Payout ratio is over 100%: the dividend is more than earnings. "
+                   "That is a red flag.")
+    if pays and np.isfinite(fcf_ev) and np.isfinite(div) and fcf_ev < div:
+        st.warning("Free cash flow yield is below the dividend yield. Check whether the "
+                   "dividend is covered.")
+    rows = []
+
+    def add(check: str, value: str, reading: str) -> None:
+        rows.append({"Check": check, "This stock": value, "Plain reading": reading})
+
+    if not pays:
+        add("Dividend", "No dividend", "The company keeps its cash or returns it through "
+            "buybacks. The same total-return and safety checks still apply.")
+    else:
+        add("Dividend yield", f"{div:.2f}%", "A high yield can be a warning sign. Check "
+            "payout and cash flow before you buy for income.")
+    if pays and np.isfinite(payout):
+        if payout < 50:
+            reading = "Under 50%: comfortable room."
+        elif payout <= 70:
+            reading = "50-70%: acceptable for a stable business."
+        elif payout <= 80:
+            reading = "70-80%: watch it."
+        elif payout <= 100:
+            reading = "80-100%: nervous. Check whether earnings can grow the dividend."
+        else:
+            reading = "Over 100%: red flag. The dividend is more than earnings."
+        add("Payout ratio", f"{payout:.1f}%", reading)
+    elif pays:
+        add("Payout ratio", "—", "Missing payout data. Check the dividend against free cash flow.")
+    if np.isfinite(fcf_ev):
+        if pays and np.isfinite(div):
+            reading = ("Free cash flow yield covers the dividend." if fcf_ev >= div
+                       else "Free cash flow yield is below the dividend yield. Check coverage.")
+        else:
+            reading = ("Free cash flow yield is positive." if fcf_ev > 0
+                       else "Free cash flow yield is negative.")
+        add("Free cash flow yield (FCF/EV)", f"{fcf_ev:.2f}%", reading)
+    else:
+        add("Free cash flow yield (FCF/EV)", "—", "Missing free cash flow data.")
+    if np.isfinite(cash_conv):
+        reading = ("Cash earnings are above accounting profit." if cash_conv >= 100
+                   else ("Cash conversion is below 80%. Check quality of earnings."
+                         if cash_conv < 80 else "Cash conversion is acceptable."))
+        add("Cash conversion", f"{cash_conv:.0f}%", reading)
+    if np.isfinite(debt_eq):
+        reading = ("Low debt." if debt_eq < 0.5 else
+                   ("Moderate debt." if debt_eq < 1.5 else "High debt. Check interest coverage."))
+        add("Debt / equity", f"{debt_eq:.2f}", reading)
+    if np.isfinite(rev3) or np.isfinite(eps_g):
+        parts = []
+        if np.isfinite(rev3):
+            parts.append(f"revenue {rev3:+.1f}%")
+        if np.isfinite(eps_g):
+            parts.append(f"EPS {eps_g:+.1f}%")
+        reading = ("Growing." if (np.isfinite(rev3) and rev3 > 0
+                                  and np.isfinite(eps_g) and eps_g > 0)
+                   else "Mixed or falling. Check whether the dividend can grow.")
+        add("Business growth (3Y revenue, EPS)", ", ".join(parts), reading)
+    if np.isfinite(price) and np.isfinite(fair) and fair > 0 and price > 0:
+        gap = (fair / price - 1.0) * 100.0
+        add("Price vs fair value", f"{gap:+.1f}%",
+            "Price is below fair value." if gap > 0 else "Price is above fair value.")
+    if np.isfinite(price) and np.isfinite(safe) and safe > 0 and price > 0:
+        gap = (safe / price - 1.0) * 100.0
+        add("Price vs safe buy", f"{gap:+.1f}%",
+            "Price is at or below the safe buy price." if price <= safe
+            else "Price is above the safe buy price.")
+    st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+    with st.expander("Dividend lessons used in this view", expanded=False):
+        st.markdown(
+            "- Total return is price change plus dividends. A high yield alone is not the goal.\n"
+            "- Payout ratio: under 50% is comfortable, 50-70% is acceptable, 70-80% needs "
+            "watching, 80-100% is nervous, and over 100% is a red flag.\n"
+            "- Dividend growth should track earnings growth. Check revenue and EPS growth.\n"
+            "- A high yield can be a warning sign. Check free cash flow coverage and the "
+            "balance sheet before buying for income.\n"
+            "- Dividends are taxed when received in a taxable account. Price gains are taxed "
+            "when you sell. Hold dividend stocks in tax-advantaged accounts when possible.\n"
+            "- Reinvested dividends can compound, but this view does not assume reinvestment.\n"
+            "- Valuation, diversification and patience still matter. A dividend does not "
+            "replace the buy-zone and quality checks."
+        )
+    st.caption("Tax note: dividends are taxed when received in a taxable account. "
+               "Price gains are taxed when you sell. Hold dividend stocks in tax-advantaged "
+               "accounts when possible.")
+    st.caption("Reinvestment: dividends reinvested can compound, but the estimate above "
+               "does not assume reinvestment. This checklist is a reading guide, not a new score.")
+
+
+def render_coverage_gaps(corp_scan: pd.DataFrame) -> None:
+    """Which of the 16 tests have the most blanks in the saved whole-market scan."""
+    if corp_scan is None or corp_scan.empty:
+        return
+    rows = []
+    for t in TEST_NAMES:
+        col = f"Test: {t}"
+        if col not in corp_scan.columns:
+            continue
+        vals = pd.to_numeric(corp_scan[col], errors="coerce")
+        scored = int(vals.notna().sum())
+        blank = int(len(vals) - scored)
+        rows.append({"Test": t, "Scored": scored, "Blank": blank,
+                     "Blank %": round(blank / len(vals) * 100.0, 1) if len(vals) else np.nan})
+    if not rows:
+        return
+    df = pd.DataFrame(rows).sort_values("Blank %", ascending=False)
+    with st.expander("Coverage gaps — which tests have the most blanks", expanded=False):
+        st.caption("Corporations in the saved whole-market scan. A blank is missing free "
+                   "data or a test that does not apply, never a zero. Low Data names have "
+                   "fewer than 9 scored tests (8 for financials) and get no score.")
+        st.dataframe(df, width="stretch", hide_index=True)
+
+
+def render_missing_names_note() -> None:
+    """Plain words for the names that have no saved audit row."""
+    path = Path(__file__).resolve().parent / "data" / "missing_names_classified.csv"
+    if not path.exists():
+        return
+    try:
+        d = pd.read_csv(path, dtype=str, keep_default_na=False)
+    except Exception:
+        return
+    if d.empty or "category" not in d.columns:
+        return
+    counts = d["category"].value_counts()
+    with st.expander("Why some names are missing", expanded=False):
+        st.caption(f"The last saved classification covers {len(d)} missing names. They are "
+                   "not all missing companies: some are another line for a company already "
+                   "in the scan, and some are funds, warrants or thin issuers.")
+        st.dataframe(pd.DataFrame([{"Category": k, "Tickers": int(v)}
+                                   for k, v in counts.items()]),
+                     width="stretch", hide_index=True)
+        st.caption("A name with no audit stays missing and never gets a made-up score.")
+
+
+def render_whole_stock_detail(row: pd.Series) -> None:
+    """Everything the saved whole-market scan knows about one stock."""
+    ticker = str(row.get("Ticker", "") or "")
+    render_stock_headline(row, saved=True)
+    render_status_note(row)
+    render_valuation_note(row)
+    changes = render_stock_changes(row, allow_network=False, key_prefix="whole")
+    render_refined_buyzone_view(row, changes=changes, saved=True)
+    render_dividend_view(row, changes)
+    render_why_score(row)
 
     st.markdown("##### All saved facts for this stock")
     seen: set[str] = set()
@@ -4119,6 +4731,8 @@ def render_whole_market_scan(bare: bool = False) -> None:
         if missing > 0:
             st.caption(f"{missing:,} names in the wide list have no saved audit yet. The next "
                        "run fills them. A failed name is never given a score.")
+            render_missing_names_note()
+        render_coverage_gaps(corp_scan)
         st.caption("For a fresh audit of one name — live price, fair value, filed numbers, "
                    "investor buy and sell zones, and headlines — paste its symbol into the "
                    "**🔍 Instant Single-Stock 16-Test Lookup** above.")
@@ -4181,7 +4795,7 @@ def render_whole_market_scan(bare: bool = False) -> None:
                         st.caption(f"Showing the top {limit:,} of {len(shown):,} eligible corporations. Use the "
                                    "number box above to change the list size, or download all rows.")
                     st.download_button("📥 Download this list (CSV)",
-                                       shown[cols].to_csv(index=False).encode("utf-8"),
+                                       _download_csv(shown[cols]),
                                        "whole_market_passed_tests.csv", "text/csv",
                                        key="wm_multi_csv")
 
@@ -4631,25 +5245,39 @@ def compute_portfolio_diversity(top10_df: pd.DataFrame) -> dict:
     # archive, has no "Weight %". Treat the names as equal then, instead of
     # stopping the page with a KeyError. A scan with no Sector column cannot be
     # rated for spread, so it says so rather than inventing a rating.
-    sec = [s for s in (top10_df["Sector"] if "Sector" in top10_df.columns
-                       else pd.Series(dtype=object)).astype(str).tolist() if s.strip()]
-    has_sec = bool(sec)
-    wt = "Weight %" if "Weight %" in top10_df.columns else None
-    if has_sec:
-        sec_sums = (top10_df.groupby("Sector")["Weight %"].sum() if wt
-                    else top10_df.groupby("Sector").size().astype(float))
-    else:
-        sec_sums = pd.Series(dtype=float)
-    n_sec = int(len(set(sec)))
-    n_ind = int(top10_df["Industry"].nunique()) if "Industry" in top10_df.columns else 0
-    max_sec = str(sec_sums.idxmax()) if not sec_sums.empty else ("Unknown" if not has_sec else "Other")
-    max_wt = float(sec_sums.max()) if not sec_sums.empty else 0.0
+    n_rows = len(top10_df)
+    raw_sec = (top10_df["Sector"] if "Sector" in top10_df.columns
+               else pd.Series([""] * n_rows, index=top10_df.index))
+    # A blank sector stays a float NaN after astype(str), so clean it first.
+    sec = pd.Series([str(s).strip() if pd.notna(s) else "" for s in raw_sec],
+                    index=top10_df.index, dtype=object)
+    has_sec = bool((sec != "").any())
+    raw_ind = (top10_df["Industry"] if "Industry" in top10_df.columns
+               else pd.Series([""] * n_rows, index=top10_df.index))
+    ind = pd.Series([str(s).strip() if pd.notna(s) else "" for s in raw_ind],
+                    index=top10_df.index, dtype=object)
+    n_ind = int(ind[ind != ""].nunique())
     if not has_sec:
         return {"rating": "Not rated",
                 "summary": ("This scan has no Sector column, so the sector spread cannot be "
-                            f"measured. {len(top10_df)} names, {n_ind} "
+                            f"measured. {n_rows} names, {n_ind} "
                             f"{'industry' if n_ind == 1 else 'industries'}."),
                 "avg_corr": None}
+    # Blank sectors stay in the total as Unknown, so the weights still add to 100%.
+    sec_group = sec.where(sec != "", "Unknown")
+    n_sec = int(sec[sec != ""].nunique())
+    if "Weight %" in top10_df.columns:
+        w = pd.to_numeric(top10_df["Weight %"], errors="coerce")
+    else:
+        w = pd.Series(np.nan, index=top10_df.index)
+    if w.notna().any() and float(w.fillna(0.0).sum()) > 0:
+        weights = w.fillna(0.0)
+    else:
+        # No weights on file: treat the names as equal, each worth 100 / count percent.
+        weights = pd.Series(100.0 / n_rows, index=top10_df.index)
+    sec_sums = weights.groupby(sec_group).sum()
+    max_sec = str(sec_sums.idxmax()) if not sec_sums.empty else "Other"
+    max_wt = float(sec_sums.max()) if not sec_sums.empty else 0.0
 
     corrs = []
     if "_ret_tail" in top10_df.columns:
@@ -4882,8 +5510,12 @@ def leader_measurements() -> dict:
 
 
 def _leader_pct(series: pd.Series, higher: bool) -> pd.Series:
-    r = pd.to_numeric(series, errors="coerce").rank(pct=True) * 100.0
-    return r if higher else 100.0 - r
+    """Percentile 0-100: bigger is better when `higher`, smaller is better otherwise.
+
+    A lower-is-better metric must give its smallest value 100, not 100 - 100/n,
+    so every part of a composite sits on the same 0-100 scale.
+    """
+    return pd.to_numeric(series, errors="coerce").rank(ascending=higher, pct=True) * 100.0
 
 
 def leader_tables(df: pd.DataFrame, top_n: int = 5, board_n: int = 10):
@@ -5149,7 +5781,7 @@ def render_whole_record() -> None:
                                     "Spread pts": st.column_config.NumberColumn(format="%+.2f")})
         won = int(years["beaten"].sum())
         mean_row = float(pd.to_numeric(years["spread"], errors="coerce").mean())
-        st.caption(f"Each row adds up: basket after cost minus member equals the spread. "
+        st.caption(f"Each row adds up after rounding: basket after cost minus member equals the spread. "
                    f"The rows average {mean_row:+.1f} points a year. The headline below "
                    f"compounds the {len(years)} years instead, which gives a lower number.")
         st.caption(f"It beat the average member in {won} of {len(years)} years. "
@@ -5624,20 +6256,26 @@ def to_excel_bytes(df: pd.DataFrame, top10: pd.DataFrame) -> bytes:
     ind_df = build_industry_top10_df(df)
     test_df = build_test_top3_df(df)
     with pd.ExcelWriter(buf, engine="openpyxl") as writer:
-        df[df["Bucket"] == "Core Quality"][export_cols].to_excel(writer, sheet_name="1_Core_Quality", index=False)
-        df[df["Bucket"] != "Core Quality"][export_cols].to_excel(writer, sheet_name="2_Tactical_Cyclical", index=False)
-        top10[top10_export].to_excel(writer, sheet_name="3_Top10_Portfolio", index=False)
+        _drop_empty_rows(df[df["Bucket"] == "Core Quality"][export_cols]).to_excel(
+            writer, sheet_name="1_Core_Quality", index=False)
+        _drop_empty_rows(df[df["Bucket"] != "Core Quality"][export_cols]).to_excel(
+            writer, sheet_name="2_Tactical_Cyclical", index=False)
+        _drop_empty_rows(top10[top10_export]).to_excel(
+            writer, sheet_name="3_Top10_Portfolio", index=False)
         if "Is International" in df.columns:
-            intl_df = df[df["Is International"] == "Yes"]
+            intl_df = _drop_empty_rows(df[df["Is International"] == "Yes"][export_cols])
             if not intl_df.empty:
-                intl_df[export_cols].to_excel(writer, sheet_name="4_International_ADRs", index=False)
+                intl_df.to_excel(writer, sheet_name="4_International_ADRs", index=False)
         if not ind_df.empty:
             ind_cols = ["Ind Rank", "Industry"] + [c for c in export_cols if c != "Industry"]
-            ind_df[ind_cols].to_excel(writer, sheet_name="5_Top10_By_Industry", index=False)
+            _drop_empty_rows(ind_df[ind_cols]).to_excel(
+                writer, sheet_name="5_Top10_By_Industry", index=False)
         if not test_df.empty:
             test_cols = ["Test Name", "Test Rank", "Test Rating"] + export_cols
-            test_df[test_cols].to_excel(writer, sheet_name="6_Top3_Test_Passers", index=False)
-        df[export_cols].to_excel(writer, sheet_name="7_Full_Universe", index=False)
+            _drop_empty_rows(test_df[test_cols]).to_excel(
+                writer, sheet_name="6_Top3_Test_Passers", index=False)
+        _drop_empty_rows(df[export_cols]).to_excel(
+            writer, sheet_name="7_Full_Universe", index=False)
     return buf.getvalue()
 
 def render_corridor_and_trend(item_data):
@@ -7813,6 +8451,7 @@ def render_test_inspector(subset_df: pd.DataFrame, key_prefix: str):
     row = subset_df.reset_index(drop=True).iloc[list(options).index(choice)]
 
     render_corridor_and_trend(row)
+    render_stock_changes(row, allow_network=False, key_prefix=f"inspect_{key_prefix}")
     render_fair_value_methods(row)
     render_investor_zones(row)
     render_forecaster_signals(row)
@@ -8345,12 +8984,16 @@ with st.container(border=True):
                     (f"no fixed table row for sector '{_sector or 'unknown'}', so the default "
                      "sector row was used. Run a scan and the lookup uses the live sector median."))
 
-            st.success(f"**{res['Ticker']} — {res['Company']}** ({res['Sector']} • {res['Industry']} • {res['Valuation Model']})")
-            m1, m2, m3 = st.columns(3)
-            m1.metric("Score", f"{res['Composite Score']}/100", f"{res['Bucket']} ({res['Test Record']})")
-            m2.metric("Price vs. Target", f"${res['Price']}", f"Buy/Stop: {_money(res.get('Safe Buy / Stop'))}")
-            m3.metric("Status", res["Status"], f"Forecaster: {res['Forecaster']}")
-
+            render_stock_headline(res)
+            render_status_note(res)
+            render_valuation_note(res)
+            changes = render_stock_changes(res, allow_network=True, key_prefix="lookup")
+            render_refined_buyzone_view(
+                res, changes=changes, saved=False,
+                fair_value_methods=res.get("Fair Value Methods"),
+            )
+            render_dividend_view(res, changes)
+            render_why_score(res)
             render_corridor_and_trend(res)
             st.caption(f"**Sector P/E used:** {res.get('Sector P/E')}")
             render_fair_value_methods(res)
@@ -8434,9 +9077,6 @@ with st.container(border=True):
                 "weighted by each missing test's importance. Structurally inapplicable "
                 "tests (such as Beneish for financial companies) are excluded."
             )
-            breakdown_df = pd.DataFrame(res.get("Test Detail Breakdown", []))
-            st.dataframe(breakdown_df, width="stretch", hide_index=True)
-
             if tavily_api_key:
                 with st.spinner("Checking for missing financial information using Tavily..."):
                     tavily_result = tavily_research_missing_data(
@@ -8507,6 +9147,9 @@ with st.expander("📖 What the Words Mean (Glossary)", expanded=False):
         ("Current ratio", "Short-term assets divided by short-term bills. Above 1 means the company can cover its near-term bills."),
         ("Interest coverage", "Operating profit divided by interest cost. Higher means interest is easier to pay. Near or below 1 is a red flag."),
         ("Dividend yield", "Yearly dividend per share divided by the share price, in percent."),
+        ("Payout ratio", "The share of earnings paid out as dividends. Under 50% is comfortable; over 80% needs a close look."),
+        ("Total return", "Price change plus dividends. Dividends are taxed when received in a taxable account; price gains are taxed when you sell."),
+        ("Shareholder yield", "Dividends plus net buybacks, in percent. It shows all the cash returned to owners."),
         ("52-week high / low", "The highest and lowest share prices in the past year. The 52-week position shows where today's price sits between them."),
         ("Quality score", "The 0-100 score for business quality and safety. The buy guard needs 50 or more to keep a buy label and 65 or more to open one from another status, with a passing Quality Gate, complete risk evidence, and no blocking risk or missing-evidence flag."),
         ("Gates", "Red-flag checks such as negative earnings, excess leverage, or too much share dilution. PASS means none fired."),
@@ -8848,7 +9491,7 @@ with st.expander("🔬 Full Backtest — 7-check score with live prices", expand
         universe, members, need = plan_membership(raw_members, load_sec_cik_map())
         st.write(f"{len(universe)} companies ready, {len(need)} need a CIK before they can be tested.")
         if not need.empty:
-            st.download_button("Download the list needing CIKs", need.to_csv(index=False), "need_cik.csv", "text/csv")
+            st.download_button("Download the list needing CIKs", _download_csv(need), "need_cik.csv", "text/csv")
             st.caption("Auto-find checks that the company filed a 10-K while it was in the index, 40 at a time "
                        "(SEC rate limit). Review what it finds.")
             if st.button("Try to find CIKs automatically"):
@@ -8948,7 +9591,7 @@ with st.expander("📈 Live Track Record", expanded=False):
         (merge_scan_log if "Version" in restored else merge_sell_log)(restored)
     sells = read_sell_log()
     if not sells.empty:
-        st.download_button("Download sell log", sells.to_csv(index=False), "sell_log.csv", "text/csv")
+        st.download_button("Download sell log", _download_csv(sells), "sell_log.csv", "text/csv")
     log = read_scan_log()
     if st.button("Check buy and sell signals"):
         sig_res = evaluate_signals(log, sells)
@@ -8960,7 +9603,7 @@ with st.expander("📈 Live Track Record", expanded=False):
     if log.empty:
         st.info("No scans saved yet.")
     else:
-        st.download_button("Download scan log", log.to_csv(index=False), "scan_log.csv", "text/csv")
+        st.download_button("Download scan log", _download_csv(log), "scan_log.csv", "text/csv")
         if st.button("Check performance"):
             res_log = evaluate_scan_log(log)
             if res_log.empty:
@@ -9457,7 +10100,7 @@ if "scan_df" in st.session_state:
                        + ". No button press was needed.")
             try:
                 st.download_button("⬇️ Download this scan (CSV)",
-                                   data=SCAN_LOG.read_bytes(),
+                                   data=_download_csv(read_scan_log()),
                                    file_name=f"scan_log_{datetime.date.today().isoformat()}.csv",
                                    mime="text/csv")
             except OSError as exc:
@@ -9512,7 +10155,7 @@ if "scan_df" in st.session_state:
             k2.metric("Avg Buy Return", "N/A" if pd.isna(avg_g) else f"{avg_g:+.1f}%")
             k3.metric("Stocks Tracked", f"{len(snap_sub)}")
             st.dataframe(snap_sub[["Ticker", "Status", "Price", "Price Now", "% Change", "Composite Score", "Bucket"]], width="stretch", hide_index=True)
-            st.download_button("📥 Export Snapshot CSV", snap_sub.to_csv(index=False).encode("utf-8"), f"snapshot_{sel_d}.csv", "text/csv")
+            st.download_button("📥 Export Snapshot CSV", _download_csv(snap_sub), f"snapshot_{sel_d}.csv", "text/csv")
         elif not had_log:
             st.info("No snapshots saved yet. Click 'Save Current Scan Snapshot' above to record your first baseline.")
         st.caption("Every scan is kept in full under cache/scans, one file per run, with an index. "

@@ -79,6 +79,14 @@ def picks_for(df: pd.DataFrame, date: str) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=COLUMNS)
 
 
+def _drop_recorded(new: pd.DataFrame, old: pd.DataFrame) -> pd.DataFrame:
+    """Keep only screens not yet recorded for that date, so one date has 5 picks a screen."""
+    if new.empty:
+        return new
+    have = set(zip(old["Date"].astype(str), old["Method"].astype(str)))
+    return new[[k not in have for k in zip(new["Date"], new["Method"])]]
+
+
 def record(df: pd.DataFrame | None = None, date: str = "") -> dict:
     """Add the picks of the newest saved scan to data/investor_forward.csv."""
     if df is None:
@@ -100,9 +108,7 @@ def record(df: pd.DataFrame | None = None, date: str = "") -> dict:
     for c in COLUMNS:
         if c not in old.columns:
             old[c] = np.nan
-    keys = set(zip(old["Date"].astype(str), old["Method"].astype(str),
-                   old["Ticker"].astype(str).str.upper()))
-    new = new[[k not in keys for k in zip(new["Date"], new["Method"], new["Ticker"])]]
+    new = _drop_recorded(new, old)
     if new.empty:
         return got
     out = pd.concat([old[COLUMNS], new[COLUMNS]], ignore_index=True)
@@ -289,6 +295,12 @@ def _check() -> int:
     # A missing price gives no spread, never zero.
     got2 = spreads(fwd, lambda t: None, uni)
     assert got2["spread_3"].isna().all()
+    # A date and screen already recorded is skipped, so a second run cannot add
+    # extra picks to an old screen.
+    old = pd.DataFrame({"Date": ["2025-01-02"], "Method": ["M"], "Ticker": ["X"]})
+    new = pd.DataFrame({"Date": ["2025-01-02", "2025-01-02"],
+                        "Method": ["M", "N"], "Ticker": ["Y", "Z"]})
+    assert _drop_recorded(new, old)["Method"].tolist() == ["N"]
     # Fewer than MIN_PICKS finished picks: no mean, count still shown.
     s3 = pd.DataFrame({"Method": ["M"] * 3, "spread_3": [0.01, 0.02, 0.03],
                        "spread_6": [np.nan] * 3, "spread_12": [np.nan] * 3})
@@ -297,12 +309,15 @@ def _check() -> int:
     s10 = pd.DataFrame({"Method": ["M"] * MIN_PICKS, "spread_3": [0.01] * MIN_PICKS,
                         "spread_6": [np.nan] * MIN_PICKS, "spread_12": [np.nan] * MIN_PICKS})
     assert abs(summarise(s10).at[0, "mean3"] - 0.01) < 1e-12
-    # The live scan path: 16 screens, at most 5 picks each.
+    # The live scan path: every numeric screen gets at most 5 picks.
     df, date, _name = newest_scan()
     if df is not None and date:
         picks = picks_for(df, date)
         assert picks.empty or (picks.groupby("Method").size().max() <= TOP_N)
-    print("investor_forward: PASS (spread math, too-few rule, dedupe key, pick cap)")
+        numeric = {m["name"] for m in im.METHODS if im.EVALUATORS.get(m.get("func") or "")}
+        if not picks.empty:
+            assert numeric <= set(picks["Method"].unique()), "a numeric screen has no picks"
+    print("investor_forward: PASS (spread math, too-few rule, dedupe key, pick cap, all screens)")
     return 0
 
 

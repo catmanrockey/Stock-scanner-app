@@ -49,7 +49,8 @@ def render_investor_methods(df: pd.DataFrame) -> None:
     st.caption("The rules come from the investors' own letters, books and filings. "
                "Every screen uses only numbers the scan holds. A missing number fails its "
                "check and is never filled in. A screen filters today's list; it does not "
-               "show that a method makes money.")
+               "show that a method makes money. Cards marked 'Part in this data' list the "
+               "rules the scan cannot check.")
 
     if df is None or df.empty:
         st.info("Run a scan first. The screens rank the names in today's scan.")
@@ -86,8 +87,7 @@ def render_investor_methods(df: pd.DataFrame) -> None:
             st.info("No name in today's scan holds the numbers this screen needs. "
                     "The check stays blank rather than guess.")
         else:
-            st.caption(f"{passed} of {scored} scored names pass. A name with a missing "
-                       "number fails that check and is never filled in.")
+            st.caption(f"{passed} of {scored} scored names pass.")
             drop = [c for c in ("Scored",) if c in t.columns]
             passing = t[t["Pass"]].drop(columns=drop)
             if passed == 0:
@@ -146,7 +146,10 @@ def render_investor_methods(df: pd.DataFrame) -> None:
                    "Greenblatt holds 20-30 equal positions, so each is 3.3-5%.")
         st.caption("Sell rules: O'Neil stops out at 7-8% below the buy price and takes most "
                    "profit at +20-25%. Greenblatt sells after one year. Cramer uses no "
-                   "automatic stop and sells when the thesis breaks.")
+                   "automatic stop and sells when the thesis breaks. On this repo's "
+                   "2010-2025 panels, holding 12 months beat all 19 tested stop, target "
+                   "and trim rules in all three size groups. If you use a stop, treat it as "
+                   "a sizing limit, not a return rule.")
         st.markdown("**Kelly formula** (share of the account to bet, from a win rate and a payoff)")
         c5, c6 = st.columns(2)
         win = c5.number_input("Win rate (%)", min_value=1.0, max_value=99.0, value=50.0,
@@ -160,6 +163,13 @@ def render_investor_methods(df: pd.DataFrame) -> None:
         st.caption("f = win rate - (1 - win rate) / payoff. Full Kelly is very sensitive to "
                    "a small error in the win rate, so half Kelly is the common choice. "
                    "A negative Kelly means the edge is negative: do not bet.")
+
+    with st.expander("What trade history and the evidence teach", expanded=False):
+        _show(pd.DataFrame([{"Lesson": a, "Evidence": b, "Source": c}
+                            for a, b, c in im.LESSONS]))
+        st.caption("These are documented facts and test results. They do not change any "
+                   "frozen score or buy zone. A screen is a filter, not a promise of returns. "
+                   "Lagged holdings reports show where a manager was, not where the price is going.")
 
     with st.expander("What is not in this data", expanded=False):
         _show(pd.DataFrame([{"Rule": a, "Needs": b, "Why it is not run": c}
