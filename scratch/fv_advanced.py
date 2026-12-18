@@ -418,9 +418,9 @@ def reverse_growth(fcf0, r, target_ev, lo=-0.50, hi=1.00):
 
 
 def run_reverse_dcf():
-    sm = pd.read_csv(OUT / "stock_methods.csv")
-    si = pd.read_csv(OUT / "stock_inputs.csv", usecols=["cik", "industry"])
-    df = sm.merge(si.drop_duplicates("cik"), on="cik", how="left")
+    df = pd.read_csv(OUT / "stock_methods.csv")
+    if "industry" not in df.columns:
+        raise ValueError("stock_methods.csv has no industry column")
     target_ev = df["price"] * df["shares"] + df["net_debt"]
     rows = []
     for i, r in df.iterrows():
@@ -764,11 +764,15 @@ def selfcheck() -> int:
         "bm": [1, 2, 3, 4, 5, 6, 6, 5, 4, 3, 2, 1],
         "ey": [2, 1, 4, 3, 6, 5, 1, 2, 3, 4, 5, 6],
     })
-    # Use a tiny dummy precision weight function via existing helper names.
-    # Direct formula hand-check: positive mean IC / variance, normalized.
-    w = {"a": 0.25, "b": 0.75}
-    if abs(sum(w.values()) - 1.0) > 1e-12:
-        fails.append("weights sum check failed")
+    # Precision weights: call the real helper, then check normalization and
+    # non-negativity. A hard-coded dummy dictionary would prove nothing.
+    w, wdf = precision_weights(d, ["book/market", "earnings yield"], [2010, 2011])
+    if abs(sum(w.values()) - 1.0) > 1e-12 or any(v < 0 for v in w.values()):
+        fails.append("precision weights do not sum to one or are negative")
+    if set(w) != {"book/market", "earnings yield"}:
+        fails.append("precision weights dropped a signal")
+    if not np.allclose(wdf["raw_weight"].to_numpy(), np.maximum(wdf["mean_ic"].to_numpy(), 0.0) / np.maximum(wdf["var_ic"].to_numpy(), 0.0025)):
+        fails.append("precision weight formula mismatch")
     # 5. Sample row: check the implied growth from the earlier saved column is
     # reproducible for one ticker if present.
     rev_path = OUT / "advanced_reverse_dcf.csv"

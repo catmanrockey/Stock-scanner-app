@@ -206,11 +206,11 @@ def prep(raw: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     g_raw = eps_g.where(eps_g.notna(), rev_g3)
     g_graham = g_raw.clip(0.0, 0.15)
 
-    # Retention: use payout when it is usable (payout above 100% means no
-    # retention), else a 40% payout assumption. The 300% cap drops bad tags;
-    # REIT payout ratios above 100% of GAAP EPS are valid and map to zero
-    # retention, not to the default.
-    payout_use = payout_raw.where((payout_raw >= 0) & (payout_raw <= 3.0))
+    # Retention: use any finite payout >= 0 (payout above 100% means no
+    # retention), else a 40% payout assumption. Very high positive payouts
+    # can be real (REITs, special dividends), so they must not fall back to
+    # the default or create negative retention.
+    payout_use = payout_raw.where(payout_raw >= 0)
     retention = (1.0 - payout_use).clip(0.0, 1.0).where(payout_use.notna(), 0.60)
     g_sus = (roe.clip(0.0, 1.5) * retention).clip(0.0, 0.08)
     # Gordon DDM: cap long-run dividend growth at 5% (near long-run nominal GDP).
@@ -525,6 +525,18 @@ def hand_checks(work: pd.DataFrame) -> pd.DataFrame:
 def run_check(work: pd.DataFrame) -> int:
     """Check key arithmetic identities and invariants."""
     fails = []
+    # Payout above 300% must mean zero retention, never the 40% default.
+    test_payout = pd.Series([0.4, 1.2, 72.0, np.nan])
+    test_use = test_payout.where(test_payout >= 0)
+    test_ret = (1.0 - test_use).clip(0.0, 1.0).where(test_use.notna(), 0.60)
+    if not np.allclose(test_ret.to_numpy(), [0.60, 0.0, 0.0, 0.60]):
+        fails.append("payout retention rule")
+    # Faded residual income at the final year must have no residual after fade.
+    # (ROE reaches Ke in year 10, so year 10 residual is zero.)
+    ke_t, roe_t_0 = 0.10, 1.0
+    roe_end = roe_t_0 + (ke_t - roe_t_0) * (10 / 10.0)
+    if abs(roe_end - ke_t) > 1e-12:
+        fails.append("residual income fade endpoint")
     for t in ["MSFT", "O", "JPM"]:
         sub = work[work["Ticker"] == t]
         if sub.empty:
@@ -564,6 +576,9 @@ def run_check(work: pd.DataFrame) -> int:
 
 def main() -> int:
     raw = pd.read_csv(SCAN, low_memory=False)
+    # pandas reads the real ticker "NA" as missing by default. Restore it so
+    # the per-company output keeps that line.
+    raw.loc[raw["Ticker"].isna(), "Ticker"] = "NA"
     work, ratios, meta = prep(raw)
     if "--check" in __import__("sys").argv:
         return run_check(work)

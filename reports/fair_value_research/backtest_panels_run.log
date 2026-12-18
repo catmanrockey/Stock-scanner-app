@@ -7,12 +7,12 @@
 
 Large-cap top 15 by mean net spread (after costs):
                                                          method  coverage_pct  years  net_spread_compounded_pts  mean_net_spread_pts beat_years_net  t_stat  p_one_sided  p_bonferroni  first_half_gross_pts  second_half_gross_pts
-                          Benchmark: App four-signal frozen mix          57.8     16                       2.52                 3.04           9/16    1.38       0.0839           1.0                  3.09                   2.15
+                          Benchmark: App four-signal frozen mix          57.8     16                       2.45                 2.95           9/16    1.37       0.0860           1.0                  3.07                   2.02
                                        Low net operating assets          90.7     16                       1.93                 2.49           8/16    1.39       0.0827           1.0                  2.64                   1.33
                       5y EPV proxy (5y EBIT/EV + 5y FCF/assets)          60.1     14                       2.21                 2.47           9/14    1.80       0.0356           1.0                  2.33                   2.22
-    Graham-style proxy (B/M + EBIT/EV; NOT exact Graham Number)          80.1     16                       0.56                 1.87          10/16    0.69       0.2458           1.0                  2.61                  -1.23
+    Graham-style proxy (B/M + EBIT/EV; NOT exact Graham Number)          80.1     16                       0.58                 1.89          10/16    0.70       0.2422           1.0                  2.64                  -1.21
     5y value + quality (5y EBIT/EV + 5y FCF/A + ROIC + F-score)          58.9     14                       1.78                 1.84           8/14    1.41       0.0792           1.0                 -0.25                   3.48
-                      Quality value (B/M + ROIC + low accruals)          79.8     16                       1.04                 1.71           8/16    0.86       0.1941           1.0                 -0.70                   2.98
+                      Quality value (B/M + ROIC + low accruals)          79.8     16                       1.26                 1.83          10/16    1.02       0.1549           1.0                 -0.18                   2.89
                                                    Low accruals          99.9     16                       1.25                 1.69          10/16    0.97       0.1665           1.0                 -0.24                   2.94
                                        EBIT/EV yield (EPV-like)          84.4     16                       0.61                 1.62           9/16    0.69       0.2450           1.0                  0.96                   0.45
 Median composite: 4 fair-value methods (BM, EBIT/EV, FCF/A, SY)          67.0     16                       0.98                 1.59           9/16    0.78       0.2174           1.0                  0.86                   1.31
@@ -20,13 +20,13 @@ Median composite: 4 fair-value methods (BM, EBIT/EV, FCF/A, SY)          67.0   
                                                            ROIC          83.8     16                       1.57                 1.43           9/16    1.03       0.1517           1.0                  0.16                   3.10
                               Shareholder yield (cash returned)          93.0     16                       0.88                 1.41          10/16    0.75       0.2264           1.0                  1.33                   0.64
                                       Book/market (asset value)          95.0     16                       0.27                 1.38           7/16    0.52       0.3022           1.0                  0.02                   0.62
+                             Residual-income proxy (B/M + ROIC)          79.8     16                       0.25                 1.28           8/16    0.60       0.2759           1.0                  0.97                  -0.28
                     3y avg EBIT/EV (normalized EPV yield proxy)          66.2     14                       0.05                 1.19           7/14    0.45       0.3257           1.0                  0.62                  -0.25
-                                              5y avg FCF/assets          70.2     14                       1.36                 1.19           8/14    0.63       0.2634           1.0                  0.47                   2.09
 
 Benchmarks (large):
                                method  coverage_pct  years  net_spread_compounded_pts  mean_net_spread_pts beat_years_net  t_stat  p_one_sided  p_bonferroni  first_half_gross_pts  second_half_gross_pts
-Benchmark: App four-signal frozen mix          57.8     16                       2.52                 3.04           9/16    1.38       0.0839           1.0                  3.09                   2.15
-        Benchmark: App six-signal mix          52.3     16                       0.40                 0.69           8/16    0.47       0.3202           1.0                 -0.15                   1.16
+Benchmark: App four-signal frozen mix          57.8     16                       2.45                 2.95           9/16    1.37        0.086           1.0                  3.07                   2.02
+        Benchmark: App six-signal mix          52.3     16                       0.07                 0.31           9/16    0.23        0.410           1.0                  0.19                   0.18
 
 wrote /workspace/chats/3aacc65cbfb540f0a222d37a/reports/fair_value_research/backtest_panel_methods.csv (129 rows)
 wrote /workspace/chats/3aacc65cbfb540f0a222d37a/reports/fair_value_research/backtest_panel_conditional.csv (15 rows)

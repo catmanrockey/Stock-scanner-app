@@ -1,0 +1,81 @@
+cik,ticker,sic,sicDescription,entityType,sic_num,fin_real
+4127,SWKS,3674,Semiconductors & Related Devices,operating,3674,False
+7789,ASBA,6022,State Commercial Banks,operating,6022,True
+16918,STZ,2080,Beverages,operating,2080,False
+19617,VYLD,6021,National Commercial Banks,operating,6021,True
+42888,GGG,3561,Pumps & Pumping Equipment,operating,3561,False
+73124,NTRS,6022,State Commercial Banks,operating,6022,True
+73309,NUE,3312,"Steel Works, Blast Furnaces & Rolling Mills (Coke Ovens)",operating,3312,False
+78814,PBI,3579,"Office Machines, NEC",operating,3579,False
+87347,SLB,1389,"Oil & Gas Field Services, NEC",operating,1389,False
+89439,MLI,3350,Rolling Drawing & Extruding of  Nonferrous Metals,operating,3350,False
+89800,SHW,5200,"Retail-Building Materials, Hardware, Garden Supply",operating,5200,False
+91576,KEY,6021,National Commercial Banks,operating,6021,True
+97476,TXN,3674,Semiconductors & Related Devices,operating,3674,False
+104169,WMT,5331,Retail-Variety Stores,operating,5331,False
+106040,WDC,3572,Computer Storage Devices,operating,3572,False
+106535,WY,6798,Real Estate Investment Trusts,operating,6798,True
+278165,OMQS,7373,Services-Computer Integrated Systems Design,operating,7373,False
+707549,LRCX,3559,"Special Industry Machinery, NEC",operating,3559,False
+713676,PNC,6021,National Commercial Banks,operating,6021,True
+793952,HOG,3751,"Motorcycles, Bicycles & Parts",operating,3751,False
+798354,FISV,7389,"Services-Business Services, NEC",operating,7389,False
+799233,HTLD,4213,Trucking (No Local),operating,4213,False
+807882,JACK,5812,Retail-Eating  Places,operating,5812,False
+822416,PHM,1531,Operative Builders,operating,1531,False
+825542,SMG,2870,Agricultural Chemicals,operating,2870,False
+832101,IEX,3561,Pumps & Pumping Equipment,operating,3561,False
+883241,SNPS,7372,Services-Prepackaged Software,operating,7372,False
+888491,OHI,6798,Real Estate Investment Trusts,operating,6798,True
+912595,MAA,6798,Real Estate Investment Trusts,operating,6798,True
+912767,UFPI,2421,"Sawmills & Planting Mills, General",operating,2421,False
+1004434,MGR,6282,Investment Advice,operating,6282,True
+1006028,PURE,2890,Miscellaneous Chemical Products,operating,2890,False
+1035002,VLO,2911,Petroleum Refining,operating,2911,False
+1042046,AFGC,6331,"Fire, Marine & Casualty Insurance",operating,6331,True
+1070750,HST,6798,Real Estate Investment Trusts,operating,6798,True
+1078075,NTCT,7373,Services-Computer Integrated Systems Design,operating,7373,False
+1133421,NOC,3812,"Search, Detection, Navigation, Guidance, Aeronautical Sys",operating,3812,False
+1137774,PRS,6311,Life Insurance,operating,6311,True
+1142417,NXST,4833,Television Broadcasting Stations,operating,4833,False
+1174891,GEDC,6798,Real Estate Investment Trusts,operating,6798,True
+1274494,FSLR,3674,Semiconductors & Related Devices,operating,3674,False
+1280452,MPWR,3674,Semiconductors & Related Devices,operating,3674,False
+1300514,LVS,7011,Hotels & Motels,operating,7011,False
+1315257,KOP,2400,Lumber & Wood Products (No Furniture),operating,2400,False
+1336917,UAA,2300,Apparel & Other Finishd Prods of  Fabrics & Similar Matl,operating,2300,False
+1350156,PAXH,5700,"Retail-Home Furniture, Furnishings & Equipment Stores",operating,5700,False
+1367993,HAFG,7380,Services-Miscellaneous Business Services,operating,7380,False
+1404912,KKRS,6282,Investment Advice,operating,6282,True
+1437283,RPMT,7372,Services-Prepackaged Software,operating,7372,False
+1440799,MMEX,7819,Services-Allied To Motion Picture Production,operating,7819,False
+1464790,RILYG,6282,Investment Advice,operating,6282,True
+1473490,GLAI,5960,Retail-Nonstore Retailers,operating,5960,False
+1493712,STME,3841,Surgical & Medical Instruments & Apparatus,operating,3841,False
+1506293,PINS,7370,"Services-Computer Programming, Data Processing, Etc.",operating,7370,False
+1591913,IPSI,5961,Retail-Catalog & Mail-Order Houses,operating,5961,False
+1609550,INSP,3841,Surgical & Medical Instruments & Apparatus,operating,3841,False
+1609711,GDDY,7373,Services-Computer Integrated Systems Design,operating,7373,False
+1611046,MDLK,7000,"Hotels, Rooming Houses, Camps & Other Lodging Places",operating,7000,False
+1616707,W,5961,Retail-Catalog & Mail-Order Houses,operating,5961,False
+1643953,PRPL,2510,Household Furniture,operating,2510,False
+1647822,SVMB,7372,Services-Prepackaged Software,operating,7372,False
+1677576,IIPR,6500,Real Estate,operating,6500,True
+1684688,ATCX,1040,Gold and Silver Ores,other,1040,False
+1695473,TRFA,2834,Pharmaceutical Preparations,operating,2834,False
+1705696,VICI,6798,Real Estate Investment Trusts,operating,6798,True
+1729637,KARX,2844,"Perfumes, Cosmetics & Other Toilet Preparations",operating,2844,False
+1769256,XHG,6411,"Insurance Agents, Brokers & Service",other,6411,True
+1793659,RSI,7990,Services-Miscellaneous Amusement & Recreation,operating,7990,False
+1810019,RXT,7370,"Services-Computer Programming, Data Processing, Etc.",operating,7370,False
+1821806,LESLQ,5990,"Retail-Retail Stores, NEC",operating,5990,False
+1840572,LUCK,7900,Services-Amusement & Recreation Services,operating,7900,False
+1849380,ONMD,8731,Services-Commercial Physical & Biological Research,operating,8731,False
+1856437,VSXY,5621,Retail-Women's Clothing Stores,operating,5621,False
+1858681,APOS,6282,Investment Advice,operating,6282,True
+1872302,,3674,Semiconductors & Related Devices,other,3674,False
+1885680,RAJAF,2833,Medicinal Chemicals & Botanical Products,other,2833,False
+1955520,KNF,1400,Mining & Quarrying of  Nonmetallic Minerals (No Fuels),operating,1400,False
+2024114,TGHL,7374,Services-Computer Processing & Data Preparation,other,7374,False
+2052959,LION,7812,Services-Motion Picture & Video Tape Production,operating,7812,False
+2077709,ROC,7372,Services-Prepackaged Software,operating,7372,False

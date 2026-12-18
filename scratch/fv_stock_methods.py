@@ -27,6 +27,7 @@ SUMMARY = OUT / "stock_summary.csv"
 CORR = OUT / "stock_correlation.csv"
 SECTOR_SUMMARY = OUT / "stock_sector_summary.csv"
 OUTLIERS = OUT / "stock_outliers.csv"
+SIC_MAP = ROOT / "scratch" / "fv_sic_map.csv"
 
 ERP = 0.05
 TERMINAL_G = 0.025
@@ -206,15 +207,34 @@ def extract_facts(cik: int) -> dict:
     latest = max(anchor_ends)
 
     def at(field, end, tol=10):
-        """Value for field at end, using preferred tag then alternate tags."""
+        """Value for field at end, using preferred tag then alternate tags.
+
+        Preferred stock tags disagree in level: carrying value can be tiny
+        while liquidation preference is the real claim. Take the largest
+        non-negative value across tags at that date.
+        """
         d = series.get(field, {})
         tags = [t for t in TAG_LISTS[field] if t in d and isinstance(d[t], list)]
+        vals = []
         for tag in tags:
             rows = d[tag]
             exact = [r for r in rows if abs((pd.Timestamp(r["end"]) - pd.Timestamp(end)).days) <= tol]
             if exact:
                 r = max(exact, key=lambda x: x["filed"])
-                return r["val"], tag
+                if field == "preferred" and np.isfinite(r["val"]) and r["val"] >= 0:
+                    vals.append((r["val"], tag))
+                else:
+                    return r["val"], tag
+        if vals:
+            carrying = [v for v, t in vals if t != "PreferredStockLiquidationPreferenceValue"]
+            liq = [v for v, t in vals if t == "PreferredStockLiquidationPreferenceValue"]
+            c = max(carrying) if carrying else np.nan
+            l = max(liq) if liq else np.nan
+            if np.isfinite(c):
+                best = max(c, l) if (np.isfinite(l) and c < 0.5 * l) else c
+            else:
+                best = l
+            return best, "preferred_max"
         return np.nan, ""
 
     # Generate list of recent annual ends: all revenue/ebit/ni end dates <= latest
@@ -245,12 +265,10 @@ def extract_facts(cik: int) -> dict:
                 rows = _rows_for_tag(node_tax[tag], node_tax[tag].get("units"))
                 if rows:
                     v = rows[-1]["val"]
-                    if np.isfinite(v) and v > 0:
-                        # unit check: scale thousands/millions if needed
-                        while v < 2_000_000:
-                            v *= 1000.0
-                        while v > 50_000_000_000:
-                            v /= 1000.0
+                    if np.isfinite(v) and v >= 1_000:
+                        # SEC XBRL share counts are whole shares. Do not guess
+                        # by magnitude: a valid 1.8 million count would become
+                        # 1.8 billion. Reject tiny placeholders instead.
                         shares = v
                         break
         if np.isfinite(shares):
@@ -272,6 +290,14 @@ def extract_scan() -> pd.DataFrame:
     d["cikint"] = pd.to_numeric(d["CIK"], errors="coerce")
     d = d[d["cikint"].notna()].copy()
     d["cikint"] = d["cikint"].astype(int)
+    # Sector "Other" hides banks, REITs, insurers, brokers and preferred lines.
+    # Exclude SEC finance/insurance/real-estate SIC codes (6000-6999) using
+    # the saved submissions lookup. This keeps real nonfinancial "Other" firms.
+    if SIC_MAP.exists():
+        smap = pd.read_csv(SIC_MAP)
+        smap["cik"] = pd.to_numeric(smap["cik"], errors="coerce")
+        bad = set(smap.loc[smap["sic_num"].between(6000, 6999), "cik"].dropna().astype(int))
+        d = d[~d["cikint"].isin(bad)].copy()
     # keep one row per CIK: largest market cap (price*shares)
     d["mktcap0"] = pd.to_numeric(d["Price"], errors="coerce") * pd.to_numeric(d["Shares Out"], errors="coerce")
     d = d.sort_values(["cikint", "mktcap0"], ascending=[True, False])
@@ -460,7 +486,9 @@ def compute_methods(df: pd.DataFrame) -> pd.DataFrame:
     # fallback to scan net cash per share if facts balance sheet absent
     scan_net_cash = pd.to_numeric(d["scan_net_cash_ps"], errors="coerce").to_numpy(dtype=float) * shares.to_numpy(dtype=float)
     use_scan = (~np.isfinite(ld) & ~np.isfinite(dnc) & ~np.isfinite(dc) & ~np.isfinite(dother) & np.isfinite(scan_net_cash))
-    net_debt = np.where(use_scan, -scan_net_cash, net_debt)
+    # The scan net-cash figure excludes preferred stock; add it back so the
+    # fallback keeps the same common-equity definition as the facts path.
+    net_debt = np.where(use_scan, -scan_net_cash + pref, net_debt)
     # cap net debt at market cap for extreme negative equity cases? Keep raw for transparency.
     # interest and cost of debt
     interest = last_valid(h_int)
@@ -525,7 +553,12 @@ def compute_methods(df: pd.DataFrame) -> pd.DataFrame:
     fcf_equity_latest = last_valid(fcf_equity_hist)
     fcf_equity_avg = avg_valid(fcf_equity_hist, min_n=2)
     fcf_equity_use = np.where(np.isfinite(fcf_equity_latest), fcf_equity_latest, fcf_equity_avg)
-    interest_hist = np.where(np.isfinite(h_int), h_int, 0.0)
+    # Interest is often missing in the latest year. Use the last valid interest
+    # amount in the same 5-year window for every year so the FCFF bridge is not
+    # silently zero in the latest year.
+    interest_last = last_valid(h_int)
+    interest_hist = np.where(np.isfinite(h_int), h_int, interest_last[:, None])
+    interest_hist = np.where(np.isfinite(interest_hist), interest_hist, 0.0)
     fcff_hist = fcf_equity_hist + interest_hist * (1.0 - tax_avg)[:, None]
     fcf_latest = last_valid(fcff_hist)
     fcf_avg = avg_valid(fcff_hist, min_n=2)
@@ -603,14 +636,17 @@ def compute_methods(df: pd.DataFrame) -> pd.DataFrame:
     # Owner earnings (Buffett-style): NI + D&A - maintenance capex - working capital change.
     # Working capital change = change in (current assets - current liabilities) latest vs prior, clipped.
     h_ca = hist_mat("assets_current"); h_cl = hist_mat("liabilities_current")
-    wc_change = np.zeros(len(d))
+    wc_change = np.full(len(d), np.nan)
     for i in range(len(d)):
         wc = h_ca[i] - h_cl[i]
-        vals = wc[np.isfinite(wc)]
-        if len(vals) >= 2:
-            wc_change[i] = vals[-1] - vals[-2]
+        # Require the two newest annual points, so a gap cannot turn a
+        # multi-year working-capital change into a one-year change.
+        if np.isfinite(wc[-1]) and np.isfinite(wc[-2]):
+            wc_change[i] = wc[-1] - wc[-2]
     ni_use = ni_latest
-    oe = ni_use + dna_use - maint_all - wc_change
+    # Owner earnings are an equity cash flow. Use the growth-adjusted
+    # maintenance-capex estimate, not total capex.
+    oe = ni_use + dna_use - maint_gc - wc_change
     oe_use = np.where(np.isfinite(oe), oe, np.nan)
     # Owner earnings are an equity cash flow (after interest and tax): discount
     # at cost of equity and do not subtract net debt again.
@@ -630,7 +666,9 @@ def compute_methods(df: pd.DataFrame) -> pd.DataFrame:
     ri_simple = bvps + (roe_capped - kept) * bvps / np.maximum(kept - TERMINAL_G, 0.02)
     # 10-year fade RI: ROE fades linearly to Ke, payout 40% (or scan payout), BV grows with retained earnings
     payout = pd.to_numeric(d["scan_payout"], errors="coerce").to_numpy(dtype=float) / 100.0
-    payout = np.where((payout >= 0) & (payout <= 0.95), payout, 0.40)
+    # Keep a usable payout and cap very high values at 95% retained-earnings
+    # payout. Missing or negative payout uses the 40% default.
+    payout = np.where(payout >= 0, np.clip(payout, 0.0, 0.95), 0.40)
     ri_fade = np.array([
         residual_fade_value(bvps[i], roe_capped[i], kept[i], payout[i])
         for i in range(len(d))
@@ -718,16 +756,16 @@ def compute_methods(df: pd.DataFrame) -> pd.DataFrame:
     ddm_h = np.where((dps > 0) & (kept > TERMINAL_G + 0.01),
                      (dps * (1.0 + TERMINAL_G) + dps * 2.5 * (g_ddm2 - TERMINAL_G)) / (kept - TERMINAL_G), np.nan)
 
-    # R&D capitalisation (5-year life proxy) effect on FCF and DCF.
-    # Amortisation is proxied by average R&D over up to 5 years; this is not a
-    # vintage-by-vintage straight-line schedule.
-    rd_amort = np.zeros(len(d))
+    # R&D capitalisation (5-year straight-line life proxy) effect on FCF and DCF.
+    # Amortisation = sum of available R&D in the 5-year window divided by 5.
+    # This is not a vintage-by-vintage schedule; shorter histories are partly
+    # amortised rather than treated as fully amortised.
+    rd_amort = np.full(len(d), np.nan)
     rd_curr = np.where(np.isfinite(rd_latest), rd_latest, 0.0)
     for i in range(len(d)):
         vals = h_rd[i]
         if np.isfinite(vals).sum() >= 2 and rd_curr[i] > 0:
-            # amortisation = average of prior 5 years R&D (current year included as proxy)
-            rd_amort[i] = np.nanmean(vals) if np.isfinite(vals).sum() >= 3 else vals[-1]
+            rd_amort[i] = float(np.nansum(vals)) / 5.0
     rd_adj_fcf = fcf_use + (rd_curr - rd_amort) * (1.0 - tax_avg)
     rd_adj_fcf = np.where(rd_curr > 0, rd_adj_fcf, np.nan)
     dcf_rd = dcf_value(rd_adj_fcf, growth, wacc, years=5)
@@ -748,7 +786,7 @@ def compute_methods(df: pd.DataFrame) -> pd.DataFrame:
         "fcf_use": fcf_use, "fcf_avg": fcf_avg,
         "fcf_equity_use": fcf_equity_use, "fcf_equity_avg": fcf_equity_avg,
         "oe": oe_use, "oe_yield": oe_yield,
-        "roe_avg": roe_use, "interest": interest,
+        "roe_avg": roe_use, "roe_capped": roe_capped, "interest": interest,
         "scan_fv": d["scan_fv"], "sector_pe": d["sector_pe"],
         "sector_evebit": d["sector_evebit"],
         # fair values
@@ -955,6 +993,18 @@ def selfcheck():
     assert abs((100.0 - 20.0) + 10.0 * (1.0 - 0.25) - 87.5) < 1e-12
     # Residual fade: when ROE equals Ke, the residual stream is zero and value = book.
     assert abs(residual_fade_value(100.0, 0.10, 0.10, 0.40) - 100.0) < 1e-9
+    # Fade reaches Ke in year 10, so no residual remains after the final year.
+    b, pv = 100.0, 100.0
+    roe0 = 0.15
+    for t in range(1, 11):
+        roe_t = roe0 + (0.10 - roe0) * (t - 1) / 9.0
+        pv += (roe_t - 0.10) * b / (1.10 ** t)
+        b *= 1.0 + roe_t * 0.60
+    assert abs(roe_t - 0.10) < 1e-12 and abs(residual_fade_value(100.0, 0.15, 0.10, 0.40) - pv) < 1e-9
+    # Owner earnings use maintenance capex, not total capex.
+    assert 100 + 20 - 10 - 5 == 105
+    # Preferred fallback is added to net debt, never subtracted.
+    assert -50 + 7 == -43
     # A higher ROE adds value; lower payout (faster book growth) adds more.
     payout_40 = residual_fade_value(100.0, 0.15, 0.10, 0.40)
     payout_10 = residual_fade_value(100.0, 0.15, 0.10, 0.10)

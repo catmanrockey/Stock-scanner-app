@@ -1,8 +1,8 @@
 Running advanced tests...
- ridge panel done 9.8
- reverse dcf done 11.2
- pilot ensemble done 11.9
- uncertainty done 14.2
+ ridge panel done 9.2
+ reverse dcf done 10.7
+ pilot ensemble done 11.6
+ uncertainty done 14.0
 
 Large-cap fixed-split and walk-forward ridge results:
                                                method  coverage_pct  avg_holdings  mean_net_spread_pts years_beaten  turnover_pct  t_stat  p_one_sided  rank_ic
@@ -43,11 +43,11 @@ all_2014-2025_descriptive    Pilot precision-weighted rank (train 2014-18 weight
 
 Reverse DCF status counts (latest FCF):
 status_latest
-solved              770
-non_positive_fcf    471
+solved              767
+non_positive_fcf    456
 above_100pct          9
 below_-50pct          7
-invalid_ev            5
+invalid_ev            4
 
 Uncertainty results:
        dataset        period  target  n_obs  years  mean_rank_ic  ic_t  quintile_high_minus_low_pts  quintile_t  quintile_share_positive  beta_dispersion_control  beta_t
@@ -61,4 +61,4 @@ panel_8signals all_2010-2025     fwd   6788     16        0.0199  0.78          
 panel_8signals     2010-2017     fwd   3085      8        0.0075  0.20                         0.51        0.17                     0.50                   0.0074    0.21
 panel_8signals     2018-2025     fwd   3703      8        0.0323  0.86                         4.76        1.55                     0.75                   0.0293    0.83
 
-Total seconds: 14.2
+Total seconds: 14.0

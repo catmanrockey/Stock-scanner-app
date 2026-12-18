@@ -24,8 +24,8 @@ live trading rules. See `00_MASTER_REPORT.md` and the `tests_*.md` files.
 
 **What tests showed**
 
-- In 1,262 nonfinancial firms, the 11-method median was **0.657x price** and
-  only **28.6%** looked cheap. The methods disagree widely.
+- In 1,243 nonfinancial firms, the 11-method median was **0.652x price** and
+  only **28.1%** looked cheap. The methods disagree widely.
 - EPV was the best point-in-time method (+1.84 points, t 0.82), but not
   statistically significant.
 - Maintenance capex and WACC moved values more than small formula changes.
@@ -58,7 +58,8 @@ live trading rules. See `00_MASTER_REPORT.md` and the `tests_*.md` files.
 **What tests showed**
 
 - Cyclical sectors have low EPV coverage because current or average margins can
-  be negative. CAT EPV was $145.76 vs scan value $434.72 and DCF $204.78.
+  be negative. CAT EPV was $145.76 vs scan value $434.72 and 5y FCF DCF
+  $215.57.
 - Trough EPV has much lower coverage and wider spread than base EPV.
 
 **Red flags**
@@ -86,11 +87,11 @@ live trading rules. See `00_MASTER_REPORT.md` and the `tests_*.md` files.
 
 **What tests showed**
 
-- AAPL: EPV $89.40, R&D-capitalized DCF $149.16, scan value $225.08. Book and
+- AAPL: EPV $89.40, R&D-capitalized DCF $152.50, scan value $225.08. Book and
   DDM values were much lower and not useful.
-- Reverse DCF: Technology median implied growth 14.3%; **48.9%** of tech names
-  required more than 15% growth.
-- R&D capitalization applies to only 400 of 1,262 firms (31.7%).
+- Reverse DCF: Technology median implied growth 14.1%; **47.9%** of solved
+  tech names required more than 15% growth.
+- R&D capitalization applies to 413 of 1,243 firms (33.2%).
 
 **Red flags**
 
@@ -118,11 +119,12 @@ live trading rules. See `00_MASTER_REPORT.md` and the `tests_*.md` files.
 
 **What tests showed**
 
-- 45 banks: class median methods 0.957x price; scan value 1.329x price.
-- Simple RI 1.076x; faded RI 0.943x. One-stage perpetual ROE is too high.
-- Asset-class backtest: residual income **+5.80 points a year**, t 3.66,
-  13/16 years. Composite +4.85, t 2.83. Large banks +4.03, t 1.28;
-  cap-weighted +3.18, t 0.68.
+- 43 banks: class median methods 0.949x price; scan value 1.329x price.
+- Simple RI 1.072x; faded RI 0.943x. One-stage perpetual ROE is too high.
+- Asset-class backtest: residual income **+2.60 points a year**, t 1.25,
+  9/16 years. Composite +3.11, t 1.34; earnings yield +3.10, t 1.83, p 0.034.
+  Large banks (mcap >= $1b) RI +4.64, t 1.71; cap-weighted +4.35, t 1.06.
+  These are not reliable after multiple testing.
 
 **Red flags**
 
@@ -149,10 +151,10 @@ live trading rules. See `00_MASTER_REPORT.md` and the `tests_*.md` files.
 
 **What tests showed**
 
-- 41 insurers: median methods 1.006x price; scan value 1.142x price.
-- Simple RI 1.575x; faded RI 0.978x. One-stage is too high.
-- Asset-class composite +3.56 points (t 1.07), not reliable. Book/market alone
-  near zero.
+- 32 insurers: median methods 1.036x price; scan value 1.242x price.
+- Simple RI 1.820x; faded RI 1.018x. One-stage is too high.
+- Asset-class composite +0.57 points (t 0.18), not reliable. Book/market alone
+  +1.91 (t 0.48).
 
 **Red flags**
 
@@ -179,11 +181,12 @@ live trading rules. See `00_MASTER_REPORT.md` and the `tests_*.md` files.
 
 **What tests showed**
 
-- 57 equity REITs: five-method median **0.827x price**; scan value 0.809x.
-- FFO median multiple 1.000 by construction; AFFO 1.004 with only 26 names.
-- Book NAV 0.504x; Gordon DDM 0.655x; two-stage DDM 0.699x; NAV 0.894x.
-- Asset-class backtest: no reliable REIT signal. Book/market +0.70 (t 0.35);
-  FFO yield +0.39 (t 0.20); composite +0.76 (t 0.42).
+- 56 equity REITs: median of all methods **0.819x price**; scan value 0.813x.
+- FFO median multiple 1.000 by construction (52 names); AFFO 1.000 with only
+  24 names.
+- Book NAV 0.504x; Gordon DDM 0.631x; two-stage DDM 0.672x; NAV 0.933x.
+- Asset-class backtest: no reliable REIT signal. FFO yield -2.66 (t -1.17);
+  book/market -0.57 (t -0.23); composite -0.74 (t -0.26).
 - Equal-weight FFO/AFFO yields are not enough; cap-rate and asset quality matter.
 
 **Red flags**
@@ -210,7 +213,7 @@ live trading rules. See `00_MASTER_REPORT.md` and the `tests_*.md` files.
 
 **What tests showed**
 
-- 7 names: median P/B **0.46x**, P/TBV 0.48x, dividend yield 18.7%.
+- 7 names: median P/B **0.458x**, P/TBV 0.480x, dividend yield 21.2%.
 - Constant-growth DDM gave $15.97 for AGNC on $8.18 book value. That is not
   credible; use book value as the anchor.
 - The market often prices these below book; check credit and book marks, not
@@ -372,7 +375,7 @@ live trading rules. See `00_MASTER_REPORT.md` and the `tests_*.md` files.
 
 **What tests showed**
 
-- Not tested with saved data. Reverse DCF cannot solve for 471 firms with
+- Not tested with saved data. Reverse DCF cannot solve for 456 firms with
   non-positive FCFF, many of them biotech.
 
 **Red flags**

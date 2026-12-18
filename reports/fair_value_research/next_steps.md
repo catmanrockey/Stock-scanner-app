@@ -45,7 +45,7 @@ same dates and the same rules for at least two years.
 
 | Candidate | Rule | Why | Kill criterion |
 |---|---|---|---|
-| Bank residual income | Top fifth of banks by faded residual-income value/price, equal weight, 1-year hold, costs | Only strong exploratory backtest (+5.80 pts, t 3.66) | Loses in 2 of first 3 years, or edge disappears in large banks |
+| Bank earnings yield / composite | Top fifth of banks by E/P or four-method composite, equal weight, 1-year hold, costs | Exploratory only: E/P +3.10 pts (t 1.83); RI +2.60 (t 1.25); no multiple-testing pass | Not validated. Kill if no edge after costs or no out-of-sample confirmation |
 | REIT NAV / implied cap rate | Top fifth of equity REITs by NAV/price or implied cap rate vs property type | Better fit than GAAP models | No positive spread after costs in first 2 years |
 | Broad fair-value median | Median of 8 independent methods, at least 6 available | Positive in all three panels; no single method dominates | Fails to beat frozen mix after 2 years |
 | EPV + quality | EPV/price plus F-score or ROIC | Literature and PIT suggest quality helps | No improvement over frozen mix or high turnover |

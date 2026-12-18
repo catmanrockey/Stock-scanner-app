@@ -31,9 +31,10 @@ The academic evidence supports four broad conclusions:
   much of the cross-section of U.S. returns. The value premium became a
   standard factor. Later work added profitability and investment (Fama-French
   five-factor model, 2015).
-- **Jensen, Kelly and Pedersen (2023)** find that value, momentum, quality and
-  other factors exist across many countries and asset classes, but the premium
-  per factor varies. "Value" is not a single free lunch.
+- **Jensen, Kelly and Pedersen (2023)** study 153 equity factors across 93
+  countries. Factors replicate broadly but the premium per factor varies.
+  This is an equity-only study, not a test across asset classes. "Value" is
+  not a single free lunch.
 - **McLean and Pontiff (2016)** studied 97 published predictors. Returns fell
   after publication and after costs. The message: if a simple public screen
   looks great, expect decay.
@@ -59,7 +60,7 @@ strategies can underperform for many years, and the cheapest names often have
 higher distress risk.
 
 Sources: [Fama and French](https://www.jstor.org/stable/2329112);
-[JKP global factors](https://onlinelibrary.wiley.com/doi/full/10.1111/jofi.13249);
+[JKP global equity factors](https://onlinelibrary.wiley.com/doi/full/10.1111/jofi.13249);
 [McLean and Pontiff](https://onlinelibrary.wiley.com/doi/10.1111/jofi.12449);
 [Asness et al., QMJ](https://www.aqr.com/-/media/AQR/Documents/Insights/Working-Papers/Quality-Minus-Junk.pdf);
 [Piotroski](https://www.ivey.uwo.ca/media/3775523/value_investing_the_use_of_historical_financial_statement_information.pdf);
@@ -92,12 +93,11 @@ benchmark and the data.
   capital studies show that small changes in growth, margins and discount rates
   move values a lot. There is no "correct" WACC or growth rate.
 
-Our tests match this mixed evidence: on 1,262 nonfinancial firms, the 11-method
-median was 0.657x price, and the methods disagreed by a median range of 1.80x.
+Our tests match this mixed evidence: on 1,243 nonfinancial firms, the 11-method
+median was 0.652x price, and the methods disagreed by a median range of 1.82x.
 No method was proven more accurate for future returns.
 
 Sources: [Kaplan and Ruback, NBER](https://www.nber.org/papers/w4724);
-[Gentry et al., NBER](https://www.nber.org/system/files/working_papers/w10850/w10850.pdf);
 [Penman and Sougiannis](https://meridian.allenpress.com/accounting-review/article/73/5/343/52248);
 [Liu, Nissim and Thomas](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=313760);
 [Damodaran Online](https://pages.stern.nyu.edu/~adamodar/);
@@ -107,12 +107,14 @@ Sources: [Kaplan and Ruback, NBER](https://www.nber.org/papers/w4724);
 
 The evidence on analyst target prices is consistent:
 
-- They are useful but biased. An international study found the target was met
-  at any time in **55.9%** of cases, with mean absolute error **47.7%**
-  (Bilinski et al., 2012).
-- Target prices predict future returns by only a fraction of the claimed
-  undervaluation, and not at all for claimed overvaluation (Bhojraj et al.;
-  later work in *Review of Accounting Studies*, 2022).
+- They are useful but biased. In 16 countries over 2002-2009, the target was
+  reached at some point in the next 12 months in **59.1%** of cases, with a
+  mean absolute target error of **44.7%** (Bilinski, Lyssimachou and Walker,
+  2012, *The Accounting Review*).
+- Green, Hand and Sikochi (2022 working paper; *Review of Accounting Studies*,
+  2024) find that target prices predict future returns only when analysts claim
+  undervaluation, at **16 to 18 cents per dollar** of claimed undervaluation,
+  and not at all when analysts claim overvaluation.
 - High target dispersion can turn consensus targets into negative predictors
   (*Management Science*, 2024).
 - In our scan test, analyst targets were above price for **96.2%** of covered
@@ -124,7 +126,7 @@ sentiment and expectations data. High dispersion means the consensus is not a
 useful anchor.
 
 Sources: [Bilinski et al.](https://eprints.lancs.ac.uk/id/eprint/71029/1/Analyst_TP_accuracy_Feb2012.pdf);
-[target price returns](https://link.springer.com/article/10.1007/s11142-022-09730-z);
+[Green, Hand and Sikochi](https://link.springer.com/article/10.1007/s11142-022-09730-z);
 [target dispersion](https://pubsonline.informs.org/doi/10.1287/mnsc.2021.03549).
 
 ## 5. Quality, forensics and value traps
@@ -160,21 +162,31 @@ Sources: [Piotroski](https://www.ivey.uwo.ca/media/3775523/value_investing_the_u
 ### REITs
 
 - **Nareit** introduced FFO as a supplemental REIT measure: net income + real
-  estate depreciation and amortization + losses on property sales - gains on
-  property sales. It is not a cash-flow measure and not a substitute for GAAP.
+  estate depreciation and amortization + losses - gains on property sales.
+  Nareit FFO does **not** add back real-estate impairment charges. It is not a
+  cash-flow measure and not a substitute for GAAP. This research's FFO proxy
+  adds real-estate impairment, so it differs from Nareit FFO and must be read
+  as a proxy.
 - **AFFO** is a company-specific adjustment for recurring capex and other
   items. Definitions vary, which limits comparability.
 - **NAV and cap rate** are standard for REITs. Green Street and REIT analysts
   use property-level NOI and cap rates. The main problem is that private
   property values and cap rates are estimates.
+- **Gentry, Jones and Mayer (2004, NBER w10850)** use Green Street NAV
+  estimates for REITs since 1990 and find that buying REITs at a discount to
+  NAV and shorting those at a premium earned large excess returns. This is
+  evidence that REIT prices can deviate from NAV; it relies on estimated NAV,
+  a pre-2004 sample and short-sale assumptions.
 - **Leverage and property type** matter. Office, retail, hotel, industrial and
   data-center REITs have different cap rates, growth and risk.
 
-Our tests: 57 equity REITs had a median five-method value of 0.827x price.
+Our tests: 56 equity REITs had a median of all methods of 0.819x price.
 FFO and NAV methods fit better than GAAP EPV, but no simple REIT signal
-produced a reliable return edge.
+produced a reliable return edge; REIT FFO yield lost -2.66 points a year in the
+corrected backtest.
 
-Sources: Nareit FFO white paper; [Green Street valuation methodology](https://greenstreet.com/insights/valuation-methodology).
+Sources: Nareit FFO white paper; [Green Street valuation methodology](https://greenstreet.com/insights/valuation-methodology);
+[Gentry, Jones and Mayer, NBER](https://www.nber.org/system/files/working_papers/w10850/w10850.pdf).
 
 ### Banks and insurers
 
@@ -188,8 +200,10 @@ Sources: Nareit FFO white paper; [Green Street valuation methodology](https://gr
   credit risk. A fixed 9.5% is a simplification, not a bank-specific estimate.
 
 Our tests: one-stage RI was too high for banks and insurers; the faded model
-was more sensible. Bank residual income was the only strong backtest result
-(+5.80 points, t 3.66), but only 34 banks and survivorship-biased.
+was more sensible. In the corrected asset-class backtest, bank residual income
+earned +2.60 points a year (t 1.25, 9 of 16 years) across 43 banks; the earlier
+large edge did not survive the data fixes. No bank or insurer signal is
+reliable, and the sample is survivorship-biased.
 
 Sources: Penman; Damodaran bank valuation materials; Nareit; Kroll cost of
 capital.
@@ -217,7 +231,7 @@ Sources: [George and Hwang](https://onlinelibrary.wiley.com/doi/full/10.1111/j.1
 [Flossbach von Storch](https://www.flossbachvonstorch-researchinstitute.com/fileadmin/user_upload/files/RI/Kommentare/Files/englisch/2024/240614-should-you-catch-a-falling-knife.pdf);
 [T. Rowe Price](https://www.troweprice.com/en/us/insights/turning-sideline-cash-into-opportunity);
 [Spierdijk et al.](https://www.sciencedirect.com/science/article/abs/pii/S0261560611001616);
-[Tetlock](https://www.nber.org/books-and-chapters/superforecasting-art-and-science-prediction).
+[Tetlock and Gardner, Superforecasting](https://www.penguinrandomhouse.com/books/227815/superforecasting-by-philip-e-tetlock-and-dan-gardner/).
 
 ## 8. Backtest and research pitfalls
 
@@ -231,8 +245,10 @@ Sources: [George and Hwang](https://onlinelibrary.wiley.com/doi/full/10.1111/j.1
   produces high in-sample Sharpe ratios that fail out of sample.
 - **Publication decay:** McLean and Pontiff (2016) find returns fall after
   publication.
-- **Overlapping samples:** Boudoukh, Richardson and Whitelaw (2019) show that
-  overlapping long-horizon regressions overstate t-statistics.
+- **Overlapping samples:** Boudoukh, Israel and Richardson (2019) show that
+  overlapping long-horizon regressions greatly overstate t-statistics. (Their
+  earlier 2008 paper with Whitelaw, "The Myth of Long-Horizon Predictability",
+  makes a related point.)
 - **Costs and capacity:** a small-cap strategy with 10 bp a side is optimistic.
   Capacity and market impact matter.
 
@@ -242,7 +258,7 @@ the PIT best t was 0.82; bank RI is labelled exploratory, not proven.
 Sources: [Malkiel](https://www.seligson.fi/resource/malkiel.pdf);
 [Harvey, Liu and Zhu](https://www.nber.org/system/files/working_papers/w20592/w20592.pdf);
 [Bailey et al.](https://escholarship.org/content/qt2329p290/qt2329p290.pdf);
-[Boudoukh et al.](https://www.tandfonline.com/doi/full/10.1080/0015198X.2018.1547056);
+[Boudoukh, Israel and Richardson](https://www.tandfonline.com/doi/full/10.1080/0015198X.2018.1547056);
 [McLean and Pontiff](https://onlinelibrary.wiley.com/doi/10.1111/jofi.12449).
 
 ## 9. Evidence gaps

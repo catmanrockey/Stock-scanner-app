@@ -21,15 +21,16 @@ rules, frozen reports and 2010-2025 panels were not changed. See
 - There is no single fair-value formula that works for all asset types. A REIT,
   a bank, a cyclical industrial and a biotech need different tools.
 - In the saved data, generic models often disagree with the market and with
-  each other. On 1,262 nonfinancial firms, the median of 11 methods was
-  **0.657x price**. Only **28.6%** of firms looked cheap by that median.
+  each other. On 1,243 nonfinancial firms, the median of 11 methods was
+  **0.652x price**. Only **28.1%** of firms looked cheap by that median.
 - On the saved 2010-2025 panels, **no method passed a multiple-testing bar**.
   The best large-cap candidate (5y EPV proxy) had an uncorrected p of 0.0356
   and t of 1.80; after 43 tests its corrected p is 1.000.
-- In the asset-class backtest, **bank residual income** was the one strong
-  exploratory result: **+5.80 points a year after costs** (t 3.66, 13 of 16
-  years). It is weaker in large banks and cap-weighted baskets, and the sample
-  is survivorship-biased. Treat it as a forward-test candidate, not a rule.
+- In the corrected asset-class backtest, **no signal is reliable**. Bank
+  residual income earned **+2.60 points a year after costs** (t 1.25, 9 of 16
+  years). The earlier large edge did not survive the data fixes. The best raw
+  p value was bank earnings yield (+3.10 points, t 1.83, p 0.034), which does
+  not clear multiple testing. The sample is survivorship-biased.
 - A fair value is a **range**, not a point. Use at least two independent
   methods, show the range, and apply a margin of safety that grows with
   uncertainty.
@@ -46,7 +47,7 @@ rules, frozen reports and 2010-2025 panels were not changed. See
 | `00_MASTER_REPORT.md` | Executive summary and recommendations by asset type |
 | `test_summary.md` | Consolidated test scorecard |
 | `tests_scan_methods.md` | 22 methods on 5,439 common corporations |
-| `tests_stock_methods.md` | 24 methods on 1,262 nonfinancial firms with SEC facts |
+| `tests_stock_methods.md` | 24 methods on 1,243 nonfinancial firms with SEC facts |
 | `tests_reits_financials.md` | REIT, mortgage REIT, bank and insurer tests |
 | `tests_backtest.md` | 43 variants x 3 panels and a point-in-time pilot |
 | `tests_assetclass_backtest.md` | Bank, insurer and REIT return backtest |
@@ -71,8 +72,8 @@ All six scripts have a `--check` mode. All passed after the audit fixes.
 
 - Most tests use one current cross-section or saved annual panels. They are not
   a live trading record.
-- The facts cache covers about 1,262 nonfinancial names, 76 real-estate names
-  and 191 financial names. It is not the whole market.
+- The facts cache covers 1,243 nonfinancial names, 74 real-estate names and
+  185 financial names. It is not the whole market.
 - Panels are not pure point-in-time. Restatements can leak into prior years.
 - The asset-class backtest uses today's tickers only, so delisted losers are
   missing.

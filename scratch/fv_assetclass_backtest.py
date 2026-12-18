@@ -16,12 +16,19 @@ the same simple test used in reports/factor_lab.md, but for asset classes.
 Caveats:
   * Universe is today's scan names with cached SEC facts and a saved price file.
     It excludes delisted names, so it is survivorship-biased.
-  * Facts are chosen from filings with `filed` date on or before 1 July.
-    A later restatement before the cut-off can still be used.
+  * Facts are chosen from filings with `filed` date on or before 1 July within
+    550 days of the cut-off. A later restatement before the cut-off can still
+    be used.
   * FFO is a proxy: net income + D&A + real-estate impairment - property gains.
-    Nareit FFO and company AFFO are not tagged in a standard XBRL way.
-  * Residual income uses a fixed 9.5% cost of equity and 2.5% growth/fade.
-    It is not a bank-specific cost of capital estimate.
+    Nareit FFO and company AFFO are not tagged in a standard XBRL way. D&A is
+    required; rows without it are left blank rather than treated as zero.
+  * Residual income uses a fixed 9.5% cost of equity and fades ROE linearly to
+    that rate over ten years. There is no terminal growth term. Book growth is
+    floored at -20% a year so negative equity does not explode.
+  * Returns use split-adjusted close prices and exclude dividends. The price
+    table is saved in acbt_prices.csv; Yahoo is used only to rebuild it.
+  * Insurance brokers and mortgage REITs are excluded from the bank/insurer/
+    equity-REIT groups.
 """
 from __future__ import annotations
 
@@ -39,14 +46,17 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 from sec_helpers import annual_facts as sec_annual  # noqa: E402
-from shares_basis import cumulative_factor  # noqa: E402
 
 CACHE = ROOT / "cache"
 OUT = ROOT / "reports" / "fair_value_research"
+PRICE_TABLE = OUT / "acbt_prices.csv"
 COST_RT = 0.002  # 10 bp a side on names that change
-RF = 0.095
-TERM_G = 0.025
+RF = 0.095  # fixed cost of equity; ROE fades to this rate over ten years
 YEARS = list(range(2010, 2026))
+PRICE_DATES = [pd.Timestamp(year=y, month=7, day=1) for y in range(2010, 2027)]
+MIN_MCAP = 25_000_000.0
+MIN_SHARES = 100_000.0
+MAX_SHARES = 50_000_000_000.0
 
 NI_TAGS = [
     "NetIncomeLossAvailableToCommonStockholdersBasic",
@@ -65,6 +75,9 @@ PREF_TAGS = [
     "PreferredStockValueOutstanding",
     "PreferredStockLiquidationPreferenceValue",
 ]
+PARENT_EQUITY_TAGS = ["StockholdersEquity"]
+TOTAL_EQUITY_TAGS = ["StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"]
+NCI_TAGS = ["MinorityInterest"]
 DA_TAGS = [
     "DepreciationDepletionAndAmortization",
     "DepreciationAndAmortization",
@@ -84,8 +97,7 @@ IMPAIR_TAGS = [
 ]
 DIV_TAGS = [
     "PaymentsOfDividendsCommonStock",
-    "PaymentsOfDividends",
-    "PaymentsOfDividendsMinorityInterest",
+    "DividendsCommonStockCash",
 ]
 GOODWILL_TAGS = ["Goodwill"]
 INTANG_TAGS = ["IntangibleAssetsNetExcludingGoodwill", "FiniteLivedIntangibleAssetsNet"]
@@ -111,7 +123,7 @@ def _pick(series: dict[str, float], end: str | None, tol_days: int = 5) -> float
 
 
 def _latest_end(series: dict[str, float], cutoff: pd.Timestamp,
-                max_age_days: int = 1000) -> str | None:
+                max_age_days: int = 550) -> str | None:
     rows = []
     for k in series:
         try:
@@ -125,26 +137,83 @@ def _latest_end(series: dict[str, float], cutoff: pd.Timestamp,
     return max(rows).date().isoformat()
 
 
+_PRICE_FRAME: pd.DataFrame | None = None
+
+
+def price_frame() -> pd.DataFrame:
+    """Saved cut-off price table: ticker, date, close, split_factor.
+
+    close is Yahoo's split-adjusted close (not total-return adjusted).
+    split_factor converts an as-filed share count on that date to today's
+    share basis using the company's own split history from Yahoo.
+    """
+    global _PRICE_FRAME
+    if _PRICE_FRAME is None:
+        if not PRICE_TABLE.exists():
+            raise SystemExit(f"missing {PRICE_TABLE.relative_to(ROOT)}: run --build-prices")
+        p = pd.read_csv(PRICE_TABLE)
+        p["date"] = pd.to_datetime(p["date"], errors="coerce")
+        p["ticker"] = p["ticker"].astype(str)
+        _PRICE_FRAME = p
+    return _PRICE_FRAME
+
+
+def build_prices(tickers: list[str]) -> pd.DataFrame:
+    """Download split-adjusted closes and split histories, save cut-off table."""
+    import yfinance as yf
+
+    tickers = sorted({str(t) for t in tickers if str(t).strip()})
+    start = (pd.Timestamp("2009-06-01")).strftime("%Y-%m-%d")
+    end = (PRICE_DATES[-1] + pd.Timedelta(days=5)).strftime("%Y-%m-%d")
+    print(f"downloading {len(tickers)} tickers from {start} to {end} ...", flush=True)
+    raw = yf.download(tickers, start=start, end=end, auto_adjust=False, actions=True,
+                      progress=False, group_by="ticker", threads=True)
+    rows = []
+    for tk in tickers:
+        if isinstance(raw.columns, pd.MultiIndex):
+            if tk not in raw.columns.get_level_values(0):
+                continue
+            one = raw[tk]
+        else:
+            one = raw
+        if "Close" not in one.columns:
+            continue
+        one = one.dropna(subset=["Close"]).sort_index()
+        if one.empty:
+            continue
+        splits = []
+        if "Stock Splits" in one.columns:
+            for dt, ratio in one["Stock Splits"].dropna().items():
+                ratio = float(ratio)
+                if np.isfinite(ratio) and ratio > 0 and abs(ratio - 1.0) > 1e-9:
+                    splits.append((pd.Timestamp(dt).tz_localize(None).normalize(), ratio))
+        for day in PRICE_DATES:
+            sub = one.loc[one.index.tz_localize(None).normalize() <= day] if one.index.tz is not None else one.loc[one.index.normalize() <= day]
+            if sub.empty:
+                continue
+            close = float(sub["Close"].iloc[-1])
+            factor = 1.0
+            for dt, ratio in splits:
+                if dt > day:
+                    factor *= ratio
+            rows.append({"ticker": tk, "date": day.date().isoformat(),
+                         "close": close, "split_factor": factor})
+    out = pd.DataFrame(rows)
+    if out.empty:
+        raise SystemExit("no prices downloaded")
+    out.to_csv(PRICE_TABLE, index=False)
+    print(f"wrote {PRICE_TABLE.relative_to(ROOT)} ({len(out)} rows)", flush=True)
+    return out
+
+
 def load_prices(ticker: str) -> pd.Series | None:
-    """Split-adjusted close series from the saved daily or Tiingo cache."""
-    paths = [CACHE / f"daily_{ticker}.csv", CACHE / f"tiingo2_{ticker}.csv"]
-    for p in paths:
-        if not p.exists():
-            continue
-        try:
-            d = pd.read_csv(p, usecols=lambda c: c in ("date", "adjClose", "close"))
-        except Exception:
-            continue
-        if "date" not in d.columns or ("adjClose" not in d.columns and "close" not in d.columns):
-            continue
-        d["date"] = pd.to_datetime(d["date"], errors="coerce", utc=True).dt.tz_localize(None)
-        col = "adjClose" if "adjClose" in d.columns else "close"
-        d = d.dropna(subset=["date", col]).sort_values("date")
-        s = pd.Series(pd.to_numeric(d[col], errors="coerce").to_numpy(), index=d["date"])
-        s = s[s > 0]
-        if len(s):
-            return s
-    return None
+    """Split-adjusted close series at the saved July cut-off dates."""
+    p = price_frame()
+    sub = p[p["ticker"] == ticker].dropna(subset=["close"])
+    if sub.empty:
+        return None
+    s = pd.Series(sub["close"].astype(float).to_numpy(), index=pd.to_datetime(sub["date"]))
+    return s[s > 0].sort_index()
 
 
 def price_at(s: pd.Series, day: pd.Timestamp, tol_days: int = 10) -> float:
@@ -158,10 +227,26 @@ def price_at(s: pd.Series, day: pd.Timestamp, tol_days: int = 10) -> float:
     return float(sub.iloc[-1])
 
 
-def adj_shares(ticker: str, shares: float, share_date: str, cik: int) -> float:
+def split_factor_at(ticker: str, day: str) -> float:
+    """Cumulative split factor for an as-filed share count on `day`."""
+    p = price_frame()
+    d = pd.Timestamp(day).normalize()
+    sub = p[(p["ticker"] == ticker) & (p["date"] <= d)].sort_values("date")
+    if sub.empty:
+        # Share date is before the first saved cut-off date (for example a
+        # fiscal year ending in December). Use the earliest cut-off factor,
+        # not the latest one.
+        sub = p[p["ticker"] == ticker].sort_values("date")
+        if sub.empty:
+            return float("nan")
+        return float(sub["split_factor"].iloc[0])
+    return float(sub["split_factor"].iloc[-1])
+
+
+def adj_shares(ticker: str, shares: float, share_date: str, cik: int = 0) -> float:
     if not (np.isfinite(shares) and shares > 0 and share_date):
         return float("nan")
-    f = cumulative_factor(ticker, share_date, cik=cik)
+    f = split_factor_at(ticker, share_date)
     if not np.isfinite(f) or f <= 0:
         return float("nan")
     return float(shares) * float(f)
@@ -190,7 +275,7 @@ def extract_ticker(ticker: str, cik: int, group: str) -> list[dict]:
     if not usg:
         return []
     prices = load_prices(ticker)
-    if prices is None or len(prices) < 100:
+    if prices is None or len(prices) < 2:
         return []
 
     rows = []
@@ -202,18 +287,39 @@ def extract_ticker(ticker: str, cik: int, group: str) -> list[dict]:
         if end is None:
             continue
         ni = _pick(ni_s, end)
-        pref_s = _series(usg, PREF_TAGS, cut_s)
-        preferred = _pick(pref_s, end)
-        if not np.isfinite(preferred) or preferred < 0:
+        # Preferred stock tags disagree: carrying value can be tiny while the
+        # liquidation preference is the real claim. Take the largest
+        # non-negative tag value at the same date.
+        pref_vals = {}
+        for tag in PREF_TAGS:
+            v = _pick(_series(usg, [tag], cut_s), end)
+            if np.isfinite(v) and v >= 0:
+                pref_vals[tag] = float(v)
+        if pref_vals:
+            carrying = [v for t, v in pref_vals.items() if t != "PreferredStockLiquidationPreferenceValue"]
+            liq = pref_vals.get("PreferredStockLiquidationPreferenceValue", np.nan)
+            if carrying:
+                c = max(carrying)
+                preferred = max(c, liq) if (np.isfinite(liq) and c < 0.5 * liq) else c
+            else:
+                preferred = max(pref_vals.values())
+        else:
             preferred = 0.0
-        # CommonStockholdersEquity is already net of preferred. The broader
-        # StockholdersEquity tags need preferred stock subtracted.
+        # Common equity must exclude preferred stock and noncontrolling
+        # interests. Only fall back to consolidated equity when NCI is present.
         equity_direct = _pick(_series(usg, COMMON_EQUITY_TAGS, cut_s), end)
         if np.isfinite(equity_direct):
             equity = equity_direct
         else:
-            equity_total = _pick(_series(usg, EQUITY_TAGS, cut_s), end)
-            equity = equity_total - preferred if np.isfinite(equity_total) else float("nan")
+            equity_parent = _pick(_series(usg, PARENT_EQUITY_TAGS, cut_s), end)
+            if np.isfinite(equity_parent):
+                equity = equity_parent - preferred
+            else:
+                equity_total = _pick(_series(usg, TOTAL_EQUITY_TAGS, cut_s), end)
+                nci = _pick(_series(usg, NCI_TAGS, cut_s), end)
+                equity = (equity_total - nci - preferred
+                          if np.isfinite(equity_total) and np.isfinite(nci)
+                          else float("nan"))
         if not (np.isfinite(ni) and np.isfinite(equity) and equity > 0):
             continue
         # Price 0 at cut-off; price 1 one year later.
@@ -226,8 +332,16 @@ def extract_ticker(ticker: str, cik: int, group: str) -> list[dict]:
         # Shares: latest 10-K cover count before the cut-off, else weighted count.
         sh = float("nan")
         sh_date = None
+        if ticker == "BRK-B":
+            # BRK-B cover pages report Class A shares. Use the official 10-K
+            # Class A + Class B total (B-equivalent) saved in the repo.
+            multi = pd.read_csv(ROOT / "data" / "multiclass_shares.csv")
+            mm = multi[(multi["ticker"] == "BRK-B") & (multi["fiscal_year"] == pd.Timestamp(end).year)]
+            if not mm.empty:
+                sh = float(mm.iloc[0]["b_equivalent"])
+                sh_date = str(mm.iloc[0]["period_end"])[:10]
         for tax, tags in ((dei, SHARE_TAGS_DEI), (usg, SHARE_TAGS_US)):
-            if sh <= 0 or not np.isfinite(sh):
+            if not (np.isfinite(sh) and sh > 0):
                 ss = _series(tax, tags, cut_s)
                 se = _latest_end(ss, cut, max_age_days=550)
                 if se is not None:
@@ -236,10 +350,12 @@ def extract_ticker(ticker: str, cik: int, group: str) -> list[dict]:
         # Adjust to today's split basis. For a weighted count, the relevant date
         # is the filing; using the period end is close and conservative.
         ash = adj_shares(ticker, sh, sh_date, cik) if (np.isfinite(sh) and sh_date) else float("nan")
-        if not (np.isfinite(ash) and ash > 0):
+        # Share-count unit errors are common in old filings. Drop impossible
+        # values instead of letting one row create a billion-dollar market cap.
+        if not (np.isfinite(ash) and MIN_SHARES <= ash <= MAX_SHARES):
             continue
         mcap = p0 * ash
-        if not (np.isfinite(mcap) and mcap > 0):
+        if not (np.isfinite(mcap) and mcap >= MIN_MCAP):
             continue
 
         da_s = _series(usg, DA_TAGS, cut_s) if group == "reit" else {}
@@ -269,6 +385,10 @@ def extract_ticker(ticker: str, cik: int, group: str) -> list[dict]:
         roe = ni / equity
         rotce = ni / tbv if tbv > 0 else float("nan")
         dy = div / mcap if (np.isfinite(div) and div >= 0) else float("nan")
+        # A dividend yield above 100% is a bad tag or bad share count, not a
+        # normal income security. Leave it blank rather than rank it as cheap.
+        if np.isfinite(dy) and dy > 1.0:
+            dy = float("nan")
         # FFO proxy: common NI + D&A + real-estate impairment - property gains.
         ffo = float("nan")
         if group == "reit" and np.isfinite(da) and da > 0:
@@ -280,6 +400,10 @@ def extract_ticker(ticker: str, cik: int, group: str) -> list[dict]:
         ffo_ps = ffo / ash if np.isfinite(ffo) else float("nan")
         ffo_yield = ffo / mcap if np.isfinite(ffo) and ffo > 0 else float("nan")
         p_ffo = mcap / ffo if np.isfinite(ffo) and ffo > 0 else float("nan")
+        # Drop remaining extreme book/market rows (mostly unverified share-count
+        # or equity-tag issues). They are not credible valuation observations.
+        if np.isfinite(bm) and bm > 10.0:
+            continue
 
         # Faded 10-year residual income value. ROE fades linearly to r; book
         # grows at ROE * retention (payout from dividends / NI, else 40%).
@@ -391,6 +515,26 @@ def test_signal(df: pd.DataFrame, signal_col: str, min_names: int = 8,
     return yearly, summary
 
 
+def group_tickers() -> list[str]:
+    """Tickers in the three test groups that have a facts cache file."""
+    sc = pd.read_csv(ROOT / "data" / "whole_market_scan.csv.gz", low_memory=False)
+    sc["cik_int"] = pd.to_numeric(sc["CIK"], errors="coerce")
+    sc = sc[~sc["Entity Type"].astype(str).str.contains("Preferred|Secondary", na=False)].copy()
+    sc = sc.drop_duplicates("cik_int")
+    sectors = sc["Sector"].astype(str)
+    inds = sc["Industry"].astype(str)
+    reit_mask = inds.str.startswith("REIT", na=False) & ~inds.str.contains("Mortgage", na=False)
+    bank_mask = inds.str.contains("Bank", na=False)
+    ins_mask = inds.str.contains("Insurance", na=False) & ~inds.str.contains("Brokers", na=False)
+    mask = (reit_mask | bank_mask | ins_mask) & sc["cik_int"].notna()
+    out = []
+    for _, r in sc[mask].iterrows():
+        cik = int(r["cik_int"])
+        if (CACHE / f"facts_{cik:010d}.json").exists():
+            out.append(str(r["Ticker"]))
+    return sorted(set(out))
+
+
 def build() -> pd.DataFrame:
     sc = pd.read_csv(ROOT / "data" / "whole_market_scan.csv.gz", low_memory=False)
     sc["cik_int"] = pd.to_numeric(sc["CIK"], errors="coerce")
@@ -400,11 +544,12 @@ def build() -> pd.DataFrame:
 
     sectors = sc["Sector"].astype(str)
     inds = sc["Industry"].astype(str)
-    reit_mask = (sectors.str.contains("Real Estate", na=False) | inds.str.contains("REIT", na=False))
-    # Keep REIT operating companies; exclude real-estate services for the FFO test.
-    reit_mask &= ~inds.str.contains("Services", na=False)
+    # Pure equity REITs only. Mortgage REITs are lenders and JOE is a real-estate
+    # operator, so they do not belong in an FFO/book-value REIT test.
+    reit_mask = inds.str.startswith("REIT", na=False) & ~inds.str.contains("Mortgage", na=False)
     bank_mask = inds.str.contains("Bank", na=False)
-    ins_mask = inds.str.contains("Insurance", na=False)
+    # Insurers only; exclude insurance brokers, which are fee businesses.
+    ins_mask = inds.str.contains("Insurance", na=False) & ~inds.str.contains("Brokers", na=False)
 
     rows = []
     for group, mask in (("reit", reit_mask), ("bank", bank_mask), ("insurer", ins_mask)):
@@ -425,7 +570,24 @@ def build() -> pd.DataFrame:
             for x in rr:
                 x["industry"] = industry
             rows += rr
-    return pd.DataFrame(rows)
+    df = pd.DataFrame(rows)
+    if df.empty:
+        return df
+    # Share-count sanity against the most recent year. Split adjustment should
+    # keep a company's share count in the same order of magnitude; a 5x miss
+    # means a bad split factor, a wrong share tag or a stock-spinoff adjustment.
+    keep = []
+    dropped = 0
+    for tk, g in df.groupby("ticker"):
+        ref = float(g.sort_values("year")["shares_adj"].iloc[-1])
+        if not (np.isfinite(ref) and ref > 0):
+            continue
+        ratio = g["shares_adj"] / ref
+        good = ratio.between(0.2, 5.0)
+        dropped += int((~good).sum())
+        keep.extend(g.index[good].tolist())
+    print(f"share sanity dropped {dropped} rows", flush=True)
+    return df.loc[sorted(keep)].reset_index(drop=True)
 
 
 def hand_check(df: pd.DataFrame) -> None:
@@ -442,22 +604,40 @@ def hand_check(df: pd.DataFrame) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
+    ap.add_argument("--build-prices", action="store_true")
     ap.add_argument("--build-only", action="store_true")
+    ap.add_argument("--rebuild", action="store_true")
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
+    if a.build_prices:
+        build_prices(group_tickers())
+        return 0
     if a.check:
         # Arithmetic and saved-row checks.
         assert abs(0.10 / 0.05 - 2.0) < 1e-12
+        assert PRICE_TABLE.exists(), "missing acbt_prices.csv"
         rows_path = OUT / "acbt_rows.csv"
         if rows_path.exists():
             df = pd.read_csv(rows_path)
+            # No impossible share counts, market caps or dividend yields.
+            assert df["shares_adj"].between(MIN_SHARES, MAX_SHARES).all(), df.loc[~df["shares_adj"].between(MIN_SHARES, MAX_SHARES), ["ticker", "year", "shares_adj"]].head().to_string()
+            assert (df["mcap"] >= MIN_MCAP).all(), df.loc[df["mcap"] < MIN_MCAP, ["ticker", "year", "mcap"]].head().to_string()
+            assert (df["mcap"] <= 3e12).all(), df.loc[df["mcap"] > 3e12, ["ticker", "year", "mcap"]].head().to_string()
+            assert df["dy"].dropna().between(0, 1.0).all(), "dividend yield above 100%"
+            assert df["bm"].dropna().between(0, 10.0).all(), "book/market above 10"
+            assert not df["group"].eq("reit").any() or df.loc[df["group"] == "reit", "industry"].str.contains("REIT").all()
+            assert not df["industry"].str.contains("Insurance Brokers", na=False).any()
             o = df[(df["ticker"] == "O") & (df["year"] == 2025)].iloc[0]
             j = df[(df["ticker"] == "JPM") & (df["year"] == 2025)].iloc[0]
             assert abs(o["ffo_ps"] - 3.98) < 0.02, o["ffo_ps"]
             assert abs(o["bvps"] - 43.57) < 0.05, o["bvps"]
             assert j["preferred"] > 0, j["preferred"]
             assert abs(j["equity"] / j["shares_adj"] - j["bvps"]) < 1e-6
+            # Known bad old rows must be removed or corrected.
+            assert df[(df["ticker"] == "HAFC") & (df["year"] == 2012)].empty
+            assert df[(df["ticker"] == "SPG") & (df["year"] == 2013)].empty
+            assert df[(df["ticker"] == "FAF") & (df["year"] == 2019)].empty
             # Composite ranks must be per year, not pooled across years.
             t = pd.DataFrame({"year": [2020, 2020, 2021, 2021],
                               "x": [1.0, 2.0, 100.0, 200.0]})
@@ -473,11 +653,11 @@ def main() -> int:
         return 0
 
     rows_path = OUT / "acbt_rows.csv"
-    if rows_path.exists() and not a.build_only:
-        df = pd.read_csv(rows_path)
-    else:
+    if a.rebuild or not rows_path.exists():
         df = build()
         df.to_csv(rows_path, index=False)
+    else:
+        df = pd.read_csv(rows_path)
     print("rows", len(df), "tickers", df["ticker"].nunique())
     print(df.groupby(["group", "year"]).size().unstack(fill_value=0).to_string())
     hand_check(df)

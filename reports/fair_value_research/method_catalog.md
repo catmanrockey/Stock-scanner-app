@@ -57,7 +57,7 @@ exact code.
 | Normalized P/E | Graham, value investors | Price / average or mid-cycle EPS | Cyclicals, mature firms | EPS history | Normalization choice changes the answer |
 | Forward P/E | Street, growth investors | Price / next-year EPS estimate | Stable forecastable firms | Analyst estimates | Estimates are biased and revised; not intrinsic |
 | PEG | Peter Lynch | `P/E / expected EPS growth rate` | Growth at a reasonable price | Growth estimate | Growth estimate is noisy; misleading for cyclicals and low-growth firms |
-| EV/EBIT | Greenblatt, acqwirer's multiple | `EV / EBIT` | Capital-intensive, cross-capital-structure comparisons | EV, EBIT | Ignores tax, D&A, capex; financials need different definitions |
+| EV/EBIT | Greenblatt, Acquirer's multiple | `EV / EBIT` | Capital-intensive, cross-capital-structure comparisons | EV, EBIT | Ignores tax, D&A, capex; financials need different definitions |
 | EV/EBITDA | Private equity, credit, media | `EV / EBITDA` | Mature capital-intensive firms; M&A | EV, EBITDA | Ignores capex, working capital, tax; overvalues capex-heavy firms |
 | EV/EBITDAX | Energy / mining | EV / EBITDA before exploration expense | E&P companies | EBITDAX, reserves | Exploration success and depletion not captured |
 | EV/Sales | Software, early-stage | `EV / Revenue` | High-growth, low-margin firms | Revenue, EV | Ignores profitability; only a sanity check |
@@ -79,7 +79,7 @@ exact code.
 
 | Method | Origin / common users | Formula sketch | Best for | Data needed | Main failure modes |
 |---|---|---|---|---|---|
-| FFO | Nareit, REIT industry | `net income + D&A + real-estate impairment - property gains` | Equity REITs | REIT income, D&A, gains/impairments | Company definitions differ; ignores recurring capex; not cash flow |
+| FFO | Nareit, REIT industry | `net income + real-estate D&A - gains on property sales` (Nareit FFO; no impairment add-back). This research uses a proxy that adds real-estate impairment. | Equity REITs | REIT income, D&A, gains/impairments | Company definitions differ; proxy differs from Nareit FFO; ignores recurring capex; not cash flow |
 | AFFO | REIT analysts | FFO - recurring maintenance capex - other adjustments | Equity REITs | FFO, recurring capex, SBC | Definitions vary; data missing; still not true cash flow |
 | REIT NAV at cap rate | Green Street, buy-side REIT analysts | `NOI / cap rate - net debt - preferred` | Equity REITs | NOI, cap rate, debt, preferred, JV | Cap-rate choice; EBITDA proxy vs NOI; development/JV values |
 | Implied cap rate | REIT analysts | `NOI / EV` | Equity REITs | NOI, EV | Depends on EBITDA/NOI proxy; EV includes preferred and debt |
@@ -170,10 +170,10 @@ exact code.
 
 | Method group | Test result |
 |---|---|
-| Generic DCF, EPV, residual income, Graham, multiples on nonfinancial firms | Wide range; 11-method median 0.657x price; only 28.6% above price; no return edge proven |
+| Generic DCF, EPV, residual income, Graham, multiples on nonfinancial firms | Wide range; 11-method median 0.652x price; only 28.1% above price; no return edge proven |
 | Greenwald EPV variations | Useful as conservative anchor; sensitive to WACC and maintenance capex; best PIT result +1.84 pts but not significant |
 | REIT FFO/AFFO/NAV/DDM | Fit better than GAAP EPS; no reliable return signal; NAV sensitive to cap rate |
-| Bank and insurer residual income | Right shape for financials; one-stage too high; faded model more sensible; bank RI is the only strong backtest result |
+| Bank and insurer residual income | Right shape for financials; one-stage too high; faded model more sensible; corrected backtest shows no reliable edge (bank RI +2.60 pts, t 1.25) |
 | Relative multiples | Useful as cross-checks; sector median by construction centers at 1.00; not independent |
 | Machine learning / ridge | Did not beat equal-weight value+quality out of sample |
 | Reverse DCF | Useful expectation check; not a return predictor |

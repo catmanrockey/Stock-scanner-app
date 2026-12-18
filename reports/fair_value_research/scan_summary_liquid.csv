@@ -14,10 +14,10 @@ fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (rough),2150,57.3,0.816,0.404,1.562,43
 epv_95,Earnings power value: EPS / 9.5%,2724,72.6,0.605,0.346,1.022,26.4
 epv_ke,Earnings power value: EPS / CAPM Ke,2714,72.3,0.606,0.331,1.088,28.4
 epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,1275,34.0,0.432,0.246,0.731,14.5
-ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),1422,37.9,0.557,0.294,1.021,25.5
-ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,1424,37.9,0.512,0.251,0.816,16.1
+ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),1422,37.9,0.556,0.293,1.011,25.2
+ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,1424,37.9,0.511,0.25,0.816,16.0
 div_yield_sector,Sector median dividend yield value,1481,39.5,1.0,0.631,1.586,49.8
-residual_income_1stage,One-stage residual income / justified P/B,1886,50.2,1.296,0.581,2.71,58.5
-residual_income_faded,10-year fading residual income,2724,72.6,0.548,0.3,0.952,22.5
+residual_income_1stage,One-stage residual income / justified P/B,1895,50.5,1.292,0.579,2.705,58.3
+residual_income_faded,10-year fading residual income,2717,72.4,0.548,0.3,0.956,22.5
 shareholder_yield_sector,Sector median shareholder yield value,2057,54.8,0.978,0.552,1.691,48.4
 shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),1984,52.9,0.589,0.297,0.988,24.4

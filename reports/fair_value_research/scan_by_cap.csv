@@ -14,11 +14,11 @@ Cap Tier,Large-Cap,763,fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (rough),592,77.
 Cap Tier,Large-Cap,763,epv_95,Earnings power value: EPS / 9.5%,725,95.0,0.47,0.305,0.688,10.8
 Cap Tier,Large-Cap,763,epv_ke,Earnings power value: EPS / CAPM Ke,720,94.4,0.475,0.297,0.751,13.5
 Cap Tier,Large-Cap,763,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,461,60.4,0.318,0.189,0.488,4.6
-Cap Tier,Large-Cap,763,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),479,62.8,0.413,0.219,0.744,16.3
-Cap Tier,Large-Cap,763,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,480,62.9,0.348,0.198,0.636,6.0
+Cap Tier,Large-Cap,763,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),479,62.8,0.408,0.219,0.739,15.9
+Cap Tier,Large-Cap,763,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,480,62.9,0.346,0.198,0.632,6.0
 Cap Tier,Large-Cap,763,div_yield_sector,Sector median dividend yield value,508,66.6,0.837,0.5,1.193,36.8
-Cap Tier,Large-Cap,763,residual_income_1stage,One-stage residual income / justified P/B,604,79.2,1.157,0.588,2.233,56.3
-Cap Tier,Large-Cap,763,residual_income_faded,10-year fading residual income,681,89.3,0.396,0.255,0.624,7.9
+Cap Tier,Large-Cap,763,residual_income_1stage,One-stage residual income / justified P/B,607,79.6,1.153,0.575,2.219,56.0
+Cap Tier,Large-Cap,763,residual_income_faded,10-year fading residual income,680,89.1,0.396,0.256,0.625,7.9
 Cap Tier,Large-Cap,763,shareholder_yield_sector,Sector median shareholder yield value,596,78.1,0.86,0.508,1.3,40.9
 Cap Tier,Large-Cap,763,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),578,75.8,0.505,0.255,0.8,13.5
 Cap Tier,Mid-Cap,923,sector_pe,Sector median P/E x EPS,799,86.6,0.908,0.579,1.298,43.1
@@ -36,11 +36,11 @@ Cap Tier,Mid-Cap,923,fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (rough),634,68.7,
 Cap Tier,Mid-Cap,923,epv_95,Earnings power value: EPS / 9.5%,799,86.6,0.551,0.328,0.944,21.4
 Cap Tier,Mid-Cap,923,epv_ke,Earnings power value: EPS / CAPM Ke,798,86.5,0.549,0.318,0.937,22.6
 Cap Tier,Mid-Cap,923,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,412,44.6,0.421,0.249,0.692,12.9
-Cap Tier,Mid-Cap,923,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),419,45.4,0.506,0.258,0.867,16.9
-Cap Tier,Mid-Cap,923,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,420,45.5,0.489,0.219,0.72,11.4
+Cap Tier,Mid-Cap,923,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),419,45.4,0.503,0.258,0.865,16.9
+Cap Tier,Mid-Cap,923,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,420,45.5,0.489,0.219,0.718,11.2
 Cap Tier,Mid-Cap,923,div_yield_sector,Sector median dividend yield value,442,47.9,0.961,0.579,1.393,46.4
-Cap Tier,Mid-Cap,923,residual_income_1stage,One-stage residual income / justified P/B,610,66.1,1.209,0.543,2.467,55.7
-Cap Tier,Mid-Cap,923,residual_income_faded,10-year fading residual income,782,84.7,0.502,0.301,0.825,17.1
+Cap Tier,Mid-Cap,923,residual_income_1stage,One-stage residual income / justified P/B,614,66.5,1.175,0.525,2.46,55.4
+Cap Tier,Mid-Cap,923,residual_income_faded,10-year fading residual income,781,84.6,0.504,0.302,0.825,17.2
 Cap Tier,Mid-Cap,923,shareholder_yield_sector,Sector median shareholder yield value,598,64.8,0.94,0.536,1.464,44.8
 Cap Tier,Mid-Cap,923,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),574,62.2,0.551,0.275,0.859,19.0
 Cap Tier,Small-Cap,3553,sector_pe,Sector median P/E x EPS,1562,44.0,1.157,0.653,2.043,59.0
@@ -58,11 +58,11 @@ Cap Tier,Small-Cap,3553,fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (rough),1229,3
 Cap Tier,Small-Cap,3553,epv_95,Earnings power value: EPS / 9.5%,1577,44.4,0.835,0.423,1.367,41.1
 Cap Tier,Small-Cap,3553,epv_ke,Earnings power value: EPS / CAPM Ke,1576,44.4,0.847,0.397,1.454,43.5
 Cap Tier,Small-Cap,3553,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,510,14.4,0.701,0.407,1.16,31.8
-Cap Tier,Small-Cap,3553,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),596,16.8,0.829,0.438,1.362,39.9
-Cap Tier,Small-Cap,3553,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,599,16.9,0.676,0.379,1.132,29.0
+Cap Tier,Small-Cap,3553,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),596,16.8,0.82,0.433,1.355,39.6
+Cap Tier,Small-Cap,3553,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,599,16.9,0.676,0.379,1.121,29.0
 Cap Tier,Small-Cap,3553,div_yield_sector,Sector median dividend yield value,606,17.1,1.268,0.778,2.42,62.9
-Cap Tier,Small-Cap,3553,residual_income_1stage,One-stage residual income / justified P/B,812,22.9,1.829,0.675,3.643,65.4
-Cap Tier,Small-Cap,3553,residual_income_faded,10-year fading residual income,1749,49.2,0.754,0.353,1.178,35.0
+Cap Tier,Small-Cap,3553,residual_income_1stage,One-stage residual income / justified P/B,814,22.9,1.827,0.681,3.642,65.4
+Cap Tier,Small-Cap,3553,residual_income_faded,10-year fading residual income,1743,49.1,0.757,0.35,1.179,35.1
 Cap Tier,Small-Cap,3553,shareholder_yield_sector,Sector median shareholder yield value,1123,31.6,1.275,0.603,3.217,58.2
 Cap Tier,Small-Cap,3553,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),1087,30.6,0.749,0.366,1.838,40.3
 Cap Tier,Unknown,200,sector_pe,Sector median P/E x EPS,3,1.5,3.114,1.65,6.914,66.7
@@ -80,14 +80,14 @@ Cap Tier,Unknown,200,residual_income_faded,10-year fading residual income,15,7.5
 Cap Tier,Unknown,200,shareholder_yield_sector,Sector median shareholder yield value,43,21.5,2.076,0.695,4.323,69.8
 Cap Tier,Unknown,200,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),41,20.5,0.805,0.296,1.681,46.3
 Cap Tier,Large-Cap,763,ensemble_core_median,Ensemble core_median,728,95.4,0.597,0.386,0.852,16.3
-Cap Tier,Large-Cap,763,ensemble_core_p25,Ensemble core_p25,728,95.4,0.401,0.279,0.616,5.5
-Cap Tier,Large-Cap,763,ensemble_all_median,Ensemble all_median,728,95.4,0.551,0.372,0.802,13.6
-Cap Tier,Mid-Cap,923,ensemble_core_median,Ensemble core_median,812,88.0,0.744,0.488,1.09,31.0
-Cap Tier,Mid-Cap,923,ensemble_core_p25,Ensemble core_p25,812,88.0,0.503,0.329,0.807,14.4
-Cap Tier,Mid-Cap,923,ensemble_all_median,Ensemble all_median,815,88.3,0.689,0.451,1.047,28.5
-Cap Tier,Small-Cap,3553,ensemble_core_median,Ensemble core_median,1582,44.5,1.065,0.671,1.676,55.2
-Cap Tier,Small-Cap,3553,ensemble_core_p25,Ensemble core_p25,1582,44.5,0.774,0.447,1.183,34.6
-Cap Tier,Small-Cap,3553,ensemble_all_median,Ensemble all_median,1662,46.8,1.04,0.609,1.596,52.9
+Cap Tier,Large-Cap,763,ensemble_core_p25,Ensemble core_p25,728,95.4,0.401,0.28,0.616,5.5
+Cap Tier,Large-Cap,763,ensemble_all_median,Ensemble all_median,728,95.4,0.549,0.372,0.802,13.6
+Cap Tier,Mid-Cap,923,ensemble_core_median,Ensemble core_median,812,88.0,0.744,0.489,1.09,31.0
+Cap Tier,Mid-Cap,923,ensemble_core_p25,Ensemble core_p25,812,88.0,0.503,0.329,0.807,14.5
+Cap Tier,Mid-Cap,923,ensemble_all_median,Ensemble all_median,815,88.3,0.689,0.451,1.043,28.5
+Cap Tier,Small-Cap,3553,ensemble_core_median,Ensemble core_median,1581,44.5,1.064,0.671,1.67,55.2
+Cap Tier,Small-Cap,3553,ensemble_core_p25,Ensemble core_p25,1581,44.5,0.773,0.447,1.179,34.6
+Cap Tier,Small-Cap,3553,ensemble_all_median,Ensemble all_median,1661,46.7,1.04,0.609,1.595,52.9
 Cap Tier,Unknown,200,ensemble_core_median,Ensemble core_median,7,3.5,1.485,1.47,6.33,85.7
 Cap Tier,Unknown,200,ensemble_core_p25,Ensemble core_p25,7,3.5,0.745,0.737,2.117,42.9
 Cap Tier,Unknown,200,ensemble_all_median,Ensemble all_median,10,5.0,1.755,1.675,2.713,80.0

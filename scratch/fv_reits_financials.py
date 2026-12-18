@@ -5,7 +5,7 @@ Research only. Reads saved scan data and cached SEC company facts.
 Writes:
   reports/fair_value_research/reits_methods.csv
   reports/fair_value_research/financials_methods.csv
-  reports/fair_value_research/re_summary.json
+  reports/fair_value_research/reits_financials_summary.json
 and prints a summary. Use --check for hand-worked examples.
 
 Rules:
@@ -186,6 +186,68 @@ def first_tag_value(d, tags, anchor, kind="money", instant=False, max_gap=None):
     return cands[0][0]
 
 
+PREF_TAGS = ["PreferredStockIncludingAdditionalPaidInCapitalNetOfDiscount",
+             "PreferredStockValue", "PreferredStockValueOutstanding",
+             "PreferredStockLiquidationPreferenceValue"]
+
+
+def preferred_total(d, anchor):
+    """Preferred claim: carrying value, with liquidation fallback when tiny."""
+    vals = {}
+    for tag in PREF_TAGS:
+        got = latest_near(d, [tag], anchor, kind="money", instant=True)
+        if got is not None and np.isfinite(got[0]) and got[0] >= 0:
+            vals[tag] = float(got[0])
+    if not vals:
+        return 0.0
+    carrying = [v for t, v in vals.items() if t != "PreferredStockLiquidationPreferenceValue"]
+    liq = vals.get("PreferredStockLiquidationPreferenceValue", np.nan)
+    if carrying:
+        c = max(carrying)
+        if np.isfinite(liq) and c < 0.5 * liq:
+            return max(c, liq)
+        return c
+    return max(vals.values())
+
+
+def quarterly_dps_year(d, anchor):
+    """Sum four quarterly common dividends per share ending at the fiscal year."""
+    if not anchor:
+        return np.nan
+    end_ts = pd.Timestamp(anchor)
+    start_ts = end_ts - pd.Timedelta(days=370)
+    best = {}
+    for tag in ("CommonStockDividendsPerShareDeclared", "CommonStockDividendsPerShareCashPaid"):
+        obj = d.get("facts", {}).get("us-gaap", {}).get(tag)
+        if not obj:
+            continue
+        for x in _pick_rows(obj, "per_share"):
+            if not str(x.get("form", "")).startswith(("10-K", "10-Q", "20-F", "40-F")):
+                continue
+            end, start = x.get("end"), x.get("start")
+            if not end or not start or "val" not in x:
+                continue
+            try:
+                e, s = pd.Timestamp(end), pd.Timestamp(start)
+            except (TypeError, ValueError):
+                continue
+            days = (e - s).days
+            if not (60 <= days <= 115) or not (start_ts < e <= end_ts + pd.Timedelta(days=5)):
+                continue
+            key = (s.date().isoformat(), e.date().isoformat())
+            filed = str(x.get("filed", ""))
+            val = num(x.get("val"))
+            if not np.isfinite(val):
+                continue
+            if key not in best or filed >= best[key][1]:
+                best[key] = (val, filed)
+        if len(best) >= 3:
+            break
+    if len(best) < 3:
+        return np.nan
+    return float(sum(v[0] for v in best.values()))
+
+
 def cost_of_equity(row):
     rf = num(row.get("Risk: RF %"))
     if not np.isfinite(rf):
@@ -244,6 +306,8 @@ def classify_fin(row):
     ind = str(row.get("Industry", ""))
     if ind.startswith("Banks"):
         return "Banks"
+    if ind == "Insurance Brokers" or ind.startswith("Insurance Brokers"):
+        return "Insurance Brokers"
     if ind.startswith("Insurance"):
         return "Insurance"
     if ind == "Asset Management":
@@ -286,18 +350,21 @@ def extract_common(d, row):
         return got
 
     equity = inst(["StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"])
-    pref_tags = ["PreferredStockIncludingAdditionalPaidInCapitalNetOfDiscount",
-                 "PreferredStockValue", "PreferredStockValueOutstanding",
-                 "PreferredStockLiquidationPreferenceValue"]
-    preferred = inst(pref_tags)
     goodwill = inst(["Goodwill"])
     intang = inst(["IntangibleAssetsNetExcludingGoodwill", "FiniteLivedIntangibleAssetsNet"])
     goodwill_v = goodwill[0] if goodwill else 0.0
     intang_v = intang[0] if intang else 0.0
-    pref_v = preferred[0] if preferred else 0.0
+    pref_v = preferred_total(d, anchor)
     eq_v = equity[0] if equity else np.nan
     if eq_v is None or not np.isfinite(eq_v):
         return None
+    # Consolidated equity includes noncontrolling interests. Remove them so
+    # ROE and book value belong to common shareholders only.
+    if equity and equity[3] == "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest":
+        nci = latest_near(d, ["MinorityInterest"], anchor, kind="money", instant=True)
+        if nci is None or not np.isfinite(nci[0]):
+            return None
+        eq_v -= float(nci[0])
     common_equity = eq_v - pref_v
     tce = common_equity - goodwill_v - intang_v
     bvps = common_equity / shares if (shares > 0) else np.nan
@@ -307,8 +374,15 @@ def extract_common(d, row):
     prev_eq = previous_value(d, ["StockholdersEquity",
                                  "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"],
                              anchor, kind="money", instant=True)
-    prev_pref = latest_near(d, pref_tags, prev_eq[1], kind="money", instant=True) if prev_eq else None
-    prev_common_eq = prev_eq[0] - (prev_pref[0] if prev_pref else 0.0) if prev_eq else np.nan
+    prev_pref_v = preferred_total(d, prev_eq[1]) if prev_eq else 0.0
+    prev_eq_v = prev_eq[0] if prev_eq else np.nan
+    if prev_eq and prev_eq[3] == "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest":
+        prev_nci = latest_near(d, ["MinorityInterest"], prev_eq[1], kind="money", instant=True)
+        if prev_nci is None or not np.isfinite(prev_nci[0]):
+            prev_eq_v = np.nan
+        else:
+            prev_eq_v -= float(prev_nci[0])
+    prev_common_eq = prev_eq_v - prev_pref_v if np.isfinite(prev_eq_v) else np.nan
     prev_gw = latest_near(d, ["Goodwill"], prev_eq[1], kind="money", instant=True) if prev_eq else None
     prev_int = latest_near(d, ["IntangibleAssetsNetExcludingGoodwill", "FiniteLivedIntangibleAssetsNet"],
                            prev_eq[1], kind="money", instant=True) if prev_eq else None
@@ -328,14 +402,21 @@ def extract_common(d, row):
     eps_scan = price / num(row.get("P/E")) if (price > 0 and num(row.get("P/E")) > 0) else np.nan
     eps = eps_fact[0] if eps_fact and np.isfinite(eps_fact[0]) else eps_scan
 
-    # Dividend per share. Prefer cash paid, then declared, then total cash dividends / shares.
+    # Dividend per share. Prefer annual cash paid or declared, then the sum of
+    # quarterly common DPS, then common-only cash dividends / shares, then the
+    # scan yield. Never fall back to total dividends (which include preferred).
     dps_got = first_tag_value(d, ["CommonStockDividendsPerShareCashPaid",
                                   "CommonStockDividendsPerShareDeclared"], anchor, kind="per_share")
     dps = dps_got[0] if dps_got else np.nan
     dps_src = dps_got[3] if dps_got else ""
     if not (np.isfinite(dps) and dps > 0):
-        div_total = latest_near(d, ["PaymentsOfDividendsCommonStock", "DividendsCommonStockCash",
-                                    "PaymentsOfDividends"], anchor, kind="money")
+        qdps = quarterly_dps_year(d, anchor)
+        if np.isfinite(qdps) and qdps > 0:
+            dps = qdps
+            dps_src = "sum of quarterly common DPS"
+    if not (np.isfinite(dps) and dps > 0):
+        div_total = latest_near(d, ["PaymentsOfDividendsCommonStock", "DividendsCommonStockCash"],
+                                anchor, kind="money")
         if div_total and shares > 0 and div_total[0] > 0:
             dps = div_total[0] / shares
             dps_src = f"{div_total[3]}/shares"
@@ -405,11 +486,13 @@ def extract_reit(d, row):
                                      "ImpairmentOfLongLivedAssetsHeldForUse"], anchor)
     gain = first_tag_value(d, ["GainLossOnSaleOfProperties", "GainLossOnSaleOfPropertyPlantEquipment",
                                "GainsLossesOnSalesOfRealEstate"], anchor)
-    da_v = da[0] if da else 0.0
+    da_v = da[0] if da else np.nan
     imp_v = impairment[0] if impairment else 0.0
     # Gains are usually positive; a loss is negative and increases FFO when subtracted.
     gain_v = gain[0] if gain else 0.0
-    ffo = common["ni"] + da_v + imp_v - gain_v
+    # D&A is required. Setting it to zero made FFO equal net income for names
+    # that did not report the tag.
+    ffo = common["ni"] + da_v + imp_v - gain_v if np.isfinite(da_v) else np.nan
     shares = common["shares"]
     ffo_ps = ffo / shares if shares > 0 else np.nan
     price = common["price"]
@@ -568,20 +651,23 @@ def extract_financial(d, row):
     if not np.isfinite(roe) and np.isfinite(common["scan_roe_pct"]):
         roe = common["scan_roe_pct"] / 100.0
     rotce = common["rotce"]
+    # Tiny book equity can make ROE explode (shells, buyback-heavy firms).
+    # Cap ROE at +/-50% for residual-income valuations, as the stock script does.
+    roe_ri = float(np.clip(roe, -0.50, 0.50)) if np.isfinite(roe) else np.nan
     # Simple residual income / justified P/B: V = BV + (ROE - r)/(r - g) * BV.
-    ri_simple = (bvps * (roe - g) / (r - g)
-                 if (np.isfinite(bvps) and bvps > 0 and np.isfinite(roe) and r > g + 0.01) else np.nan)
+    ri_simple = (bvps * (roe_ri - g) / (r - g)
+                 if (np.isfinite(bvps) and bvps > 0 and np.isfinite(roe_ri) and r > g + 0.01) else np.nan)
     # 10-year residual-income fade to cost of equity. Uses payout if in the scan, else 40%.
     payout_pct = common["scan_payout_pct"]
     # Scan Payout % is in percent (JPM 25.8 means 25.8%). Allow 0-100%; use
     # the 40% fallback only when the input is missing or out of range.
     payout = payout_pct / 100.0 if (np.isfinite(payout_pct) and 0 <= payout_pct <= 100) else 0.40
-    if np.isfinite(bvps) and bvps > 0 and np.isfinite(roe) and r > 0.01:
+    if np.isfinite(bvps) and bvps > 0 and np.isfinite(roe_ri) and r > 0.01:
         bv = bvps
         pv = bvps
         for t in range(1, 11):
-            # linear fade from current ROE at t=1 to cost of equity at t=10
-            roe_t = roe + (r - roe) * (t - 1) / 9.0
+            # linear fade from capped current ROE at t=1 to cost of equity at t=10
+            roe_t = roe_ri + (r - roe_ri) * (t - 1) / 9.0
             eps_t = roe_t * bv
             div_t = max(0.0, payout * eps_t)
             ri_t = eps_t - r * bv
@@ -606,6 +692,7 @@ def extract_financial(d, row):
     out.update({
         "asset_class": classify_fin(row),
         "industry": ind,
+        "roe_capped": roe_ri,
         "ri_simple": ri_simple,
         "ri_fade": ri_fade,
         "ddm_gordon": ddm_gordon,

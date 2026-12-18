@@ -1,71 +1,81 @@
 group,method,n,coverage_pct,median_fv_price,p25_fv_price,p75_fv_price,pct_fv_above_price,pct_fv_2x_price,pct_fv_half_price
-All,fv_pe_median,147,77.0,1.0,0.765,1.275,48.3,9.5,6.8
-All,fv_ptb_median,125,65.4,1.0,0.747,1.486,48.8,13.6,12.0
-All,fv_pb_median,144,75.4,1.0,0.696,1.45,48.6,12.5,13.9
-All,ri_simple,133,69.6,1.009,0.589,1.338,51.1,10.5,18.8
-All,ri_fade,144,75.4,0.774,0.467,1.058,31.9,5.6,26.4
-All,ddm_gordon,127,66.5,0.42,0.212,0.589,10.2,3.1,63.0
-All,ddm_two_stage,127,66.5,0.449,0.226,0.628,10.2,3.1,58.3
-All,graham,134,70.2,1.02,0.593,1.398,50.7,5.2,20.9
-All,fv_median,147,77.0,0.861,0.54,1.084,35.4,5.4,21.8
-All,scan_fv,152,79.6,1.239,0.964,1.38,73.0,3.9,5.3
-Asset Managers,fv_pe_median,20,87.0,1.0,0.831,1.391,50.0,20.0,5.0
-Asset Managers,fv_ptb_median,17,73.9,1.0,0.468,1.578,47.1,11.8,29.4
-Asset Managers,fv_pb_median,21,91.3,1.0,0.501,1.677,47.6,19.0,23.8
-Asset Managers,ri_simple,18,78.3,0.566,0.459,0.964,22.2,0.0,33.3
-Asset Managers,ri_fade,21,91.3,0.596,0.325,0.683,9.5,0.0,42.9
-Asset Managers,ddm_gordon,21,91.3,0.357,0.213,0.497,14.3,4.8,76.2
-Asset Managers,ddm_two_stage,21,91.3,0.379,0.227,0.529,14.3,4.8,71.4
-Asset Managers,graham,19,82.6,0.706,0.513,0.947,21.1,10.5,21.1
-Asset Managers,fv_median,21,91.3,0.606,0.462,0.949,23.8,9.5,28.6
-Asset Managers,scan_fv,22,95.7,1.185,0.93,1.311,72.7,9.1,4.5
-Banks,fv_pe_median,43,95.6,1.0,0.857,1.116,48.8,0.0,4.7
-Banks,fv_ptb_median,45,100.0,1.0,0.867,1.177,48.9,0.0,4.4
-Banks,fv_pb_median,45,100.0,1.0,0.808,1.193,48.9,0.0,6.7
-Banks,ri_simple,43,95.6,1.076,0.835,1.286,65.1,0.0,4.7
-Banks,ri_fade,45,100.0,0.943,0.821,1.08,40.0,0.0,2.2
-Banks,ddm_gordon,45,100.0,0.496,0.343,0.592,4.4,0.0,53.3
-Banks,ddm_two_stage,45,100.0,0.529,0.366,0.632,4.4,0.0,44.4
-Banks,graham,43,95.6,1.309,1.163,1.443,83.7,0.0,0.0
-Banks,fv_median,45,100.0,0.957,0.853,1.079,37.8,0.0,4.4
-Banks,scan_fv,44,97.8,1.329,1.167,1.422,90.9,0.0,0.0
+All,fv_pe_median,141,76.2,1.0,0.777,1.246,48.2,7.8,5.7
+All,fv_ptb_median,121,65.4,1.0,0.75,1.45,48.8,11.6,11.6
+All,fv_pb_median,138,74.6,1.0,0.674,1.275,50.0,12.3,15.2
+All,ri_simple,127,68.6,0.978,0.583,1.318,48.8,9.4,19.7
+All,ri_fade,138,74.6,0.704,0.456,1.021,28.3,3.6,29.7
+All,ddm_gordon,122,65.9,0.414,0.211,0.584,9.8,2.5,63.1
+All,ddm_two_stage,122,65.9,0.441,0.225,0.623,9.8,2.5,59.0
+All,graham,128,69.2,0.991,0.597,1.399,50.0,5.5,20.3
+All,fv_median,141,76.2,0.827,0.538,1.072,32.6,5.0,20.6
+All,scan_fv,146,78.9,1.239,0.963,1.384,72.6,4.1,5.5
+Asset Managers,fv_pe_median,19,86.4,1.0,0.811,1.468,47.4,21.1,5.3
+Asset Managers,fv_ptb_median,16,72.7,1.015,0.491,1.417,50.0,6.2,25.0
+Asset Managers,fv_pb_median,20,90.9,1.004,0.488,1.626,50.0,15.0,30.0
+Asset Managers,ri_simple,17,77.3,0.567,0.454,0.907,17.6,0.0,35.3
+Asset Managers,ri_fade,20,90.9,0.544,0.329,0.693,5.0,0.0,50.0
+Asset Managers,ddm_gordon,20,90.9,0.334,0.211,0.5,15.0,5.0,75.0
+Asset Managers,ddm_two_stage,20,90.9,0.354,0.225,0.532,15.0,5.0,70.0
+Asset Managers,graham,18,81.8,0.74,0.53,0.959,22.2,11.1,16.7
+Asset Managers,fv_median,20,90.9,0.621,0.476,0.871,25.0,10.0,30.0
+Asset Managers,scan_fv,21,95.5,1.192,1.052,1.326,76.2,9.5,4.8
+Banks,fv_pe_median,41,95.3,1.0,0.833,1.116,48.8,0.0,4.9
+Banks,fv_ptb_median,43,100.0,1.0,0.863,1.151,48.8,0.0,4.7
+Banks,fv_pb_median,43,100.0,1.0,0.813,1.193,48.8,0.0,7.0
+Banks,ri_simple,41,95.3,1.072,0.827,1.263,63.4,0.0,4.9
+Banks,ri_fade,43,100.0,0.943,0.803,1.071,39.5,0.0,2.3
+Banks,ddm_gordon,43,100.0,0.496,0.345,0.584,4.7,0.0,53.5
+Banks,ddm_two_stage,43,100.0,0.529,0.368,0.624,4.7,0.0,44.2
+Banks,graham,41,95.3,1.309,1.176,1.45,82.9,0.0,0.0
+Banks,fv_median,43,100.0,0.949,0.834,1.072,37.2,0.0,4.7
+Banks,scan_fv,42,97.7,1.329,1.18,1.427,90.5,0.0,0.0
 Capital Markets,fv_pe_median,23,74.2,1.0,0.631,1.314,47.8,13.0,0.0
-Capital Markets,fv_ptb_median,16,51.6,1.0,0.875,3.796,50.0,43.8,6.2
+Capital Markets,fv_ptb_median,16,51.6,1.0,0.876,3.798,50.0,43.8,6.2
 Capital Markets,fv_pb_median,22,71.0,1.001,0.769,1.915,50.0,22.7,4.5
 Capital Markets,ri_simple,19,61.3,0.526,0.365,0.691,0.0,0.0,42.1
-Capital Markets,ri_fade,22,71.0,0.357,0.286,0.467,9.1,0.0,77.3
-Capital Markets,ddm_gordon,19,61.3,0.208,0.135,0.357,5.3,5.3,78.9
-Capital Markets,ddm_two_stage,19,61.3,0.222,0.143,0.38,5.3,5.3,78.9
+Capital Markets,ri_fade,22,71.0,0.357,0.271,0.467,9.1,0.0,77.3
+Capital Markets,ddm_gordon,19,61.3,0.208,0.135,0.375,5.3,5.3,78.9
+Capital Markets,ddm_two_stage,19,61.3,0.222,0.143,0.4,5.3,5.3,78.9
 Capital Markets,graham,19,61.3,0.458,0.387,0.579,5.3,0.0,68.4
 Capital Markets,fv_median,24,77.4,0.523,0.321,0.741,16.7,4.2,45.8
 Capital Markets,scan_fv,26,83.9,1.088,0.689,1.296,50.0,11.5,3.8
-Consumer/Mortgage Finance,fv_pe_median,15,88.2,1.0,0.55,1.442,46.7,6.7,26.7
-Consumer/Mortgage Finance,fv_ptb_median,12,70.6,1.015,0.728,2.049,50.0,33.3,16.7
-Consumer/Mortgage Finance,fv_pb_median,15,88.2,1.0,0.464,1.421,46.7,20.0,26.7
-Consumer/Mortgage Finance,ri_simple,14,82.4,0.746,0.479,1.305,35.7,7.1,35.7
-Consumer/Mortgage Finance,ri_fade,15,88.2,0.736,0.495,1.141,33.3,6.7,26.7
-Consumer/Mortgage Finance,ddm_gordon,8,47.1,0.124,0.069,0.163,12.5,12.5,87.5
-Consumer/Mortgage Finance,ddm_two_stage,8,47.1,0.132,0.074,0.174,12.5,12.5,87.5
-Consumer/Mortgage Finance,graham,14,82.4,0.826,0.524,1.1,42.9,0.0,28.6
-Consumer/Mortgage Finance,fv_median,15,88.2,0.762,0.407,1.088,33.3,6.7,33.3
-Consumer/Mortgage Finance,scan_fv,16,94.1,1.379,1.222,1.531,87.5,6.2,0.0
-Insurance,fv_pe_median,37,90.2,1.0,0.769,1.387,48.6,13.5,5.4
-Insurance,fv_ptb_median,32,78.0,1.0,0.587,1.589,50.0,12.5,12.5
-Insurance,fv_pb_median,38,92.7,1.001,0.693,1.717,50.0,15.8,15.8
-Insurance,ri_simple,36,87.8,1.575,1.131,2.191,83.3,33.3,5.6
-Insurance,ri_fade,38,92.7,0.978,0.631,1.331,44.7,13.2,15.8
-Insurance,ddm_gordon,34,82.9,0.472,0.299,0.756,17.6,2.9,52.9
-Insurance,ddm_two_stage,34,82.9,0.503,0.32,0.809,17.6,2.9,50.0
-Insurance,graham,36,87.8,1.154,0.718,1.54,58.3,13.9,11.1
-Insurance,fv_median,38,92.7,1.006,0.669,1.399,52.6,7.9,18.4
-Insurance,scan_fv,39,95.1,1.142,0.929,1.307,71.8,0.0,2.6
+Consumer/Mortgage Finance,fv_pe_median,12,85.7,1.019,0.703,1.451,50.0,8.3,25.0
+Consumer/Mortgage Finance,fv_ptb_median,11,78.6,1.0,0.677,1.828,45.5,18.2,18.2
+Consumer/Mortgage Finance,fv_pb_median,12,85.7,1.011,0.511,1.682,50.0,25.0,25.0
+Consumer/Mortgage Finance,ri_simple,11,78.6,0.702,0.274,1.039,27.3,0.0,36.4
+Consumer/Mortgage Finance,ri_fade,12,85.7,0.614,0.419,0.787,16.7,0.0,33.3
+Consumer/Mortgage Finance,ddm_gordon,6,42.9,0.124,0.092,0.145,0.0,0.0,100.0
+Consumer/Mortgage Finance,ddm_two_stage,6,42.9,0.132,0.098,0.154,0.0,0.0,100.0
+Consumer/Mortgage Finance,graham,11,78.6,0.782,0.595,1.02,36.4,0.0,27.3
+Consumer/Mortgage Finance,fv_median,12,85.7,0.726,0.418,0.924,25.0,0.0,33.3
+Consumer/Mortgage Finance,scan_fv,13,92.9,1.428,1.259,1.534,84.6,7.7,0.0
+Insurance,fv_pe_median,30,93.8,1.002,0.783,1.257,50.0,6.7,0.0
+Insurance,fv_ptb_median,30,93.8,1.002,0.583,1.492,50.0,13.3,13.3
+Insurance,fv_pb_median,31,96.9,1.0,0.585,1.221,51.6,16.1,19.4
+Insurance,ri_simple,30,93.8,1.815,1.178,2.413,90.0,40.0,3.3
+Insurance,ri_fade,31,96.9,1.018,0.727,1.356,54.8,16.1,3.2
+Insurance,ddm_gordon,26,81.2,0.488,0.396,0.756,19.2,3.8,50.0
+Insurance,ddm_two_stage,26,81.2,0.521,0.423,0.809,19.2,3.8,50.0
+Insurance,graham,30,93.8,1.271,0.876,1.648,70.0,16.7,0.0
+Insurance,fv_median,30,93.8,1.038,0.787,1.329,56.7,10.0,0.0
+Insurance,scan_fv,30,93.8,1.242,1.007,1.347,76.7,0.0,0.0
+Insurance Brokers,fv_pe_median,7,77.8,1.0,0.791,1.078,42.9,0.0,14.3
+Insurance Brokers,fv_ptb_median,2,22.2,1.145,0.941,1.348,50.0,0.0,0.0
+Insurance Brokers,fv_pb_median,7,77.8,1.0,0.739,1.466,57.1,14.3,14.3
+Insurance Brokers,ri_simple,6,66.7,0.985,0.874,1.167,50.0,0.0,16.7
+Insurance Brokers,ri_fade,7,77.8,0.412,0.331,0.529,0.0,0.0,71.4
+Insurance Brokers,ddm_gordon,8,88.9,0.304,0.204,0.741,12.5,0.0,62.5
+Insurance Brokers,ddm_two_stage,8,88.9,0.325,0.218,0.792,12.5,0.0,62.5
+Insurance Brokers,graham,6,66.7,0.424,0.397,0.499,0.0,0.0,66.7
+Insurance Brokers,fv_median,8,88.9,0.503,0.361,0.636,0.0,0.0,50.0
+Insurance Brokers,scan_fv,9,100.0,1.027,0.791,1.127,55.6,0.0,11.1
 Other Financial,fv_pe_median,9,26.5,1.0,0.868,1.202,44.4,11.1,11.1
 Other Financial,fv_ptb_median,3,8.8,1.0,0.571,1.221,33.3,0.0,33.3
 Other Financial,fv_pb_median,3,8.8,1.0,0.571,1.221,33.3,0.0,33.3
-Other Financial,ri_simple,3,8.8,0.209,0.166,1.186,33.3,33.3,66.7
-Other Financial,ri_fade,3,8.8,20368.674,10184.476,140538.955,66.7,66.7,33.3
+Other Financial,ri_simple,3,8.8,0.056,0.031,0.082,0.0,0.0,100.0
+Other Financial,ri_fade,3,8.8,0.039,0.022,0.041,0.0,0.0,100.0
 Other Financial,ddm_gordon,0,0.0,,,,,,
 Other Financial,ddm_two_stage,0,0.0,,,,,,
 Other Financial,graham,3,8.8,0.05,0.036,0.054,0.0,0.0,100.0
-Other Financial,fv_median,4,11.8,0.787,0.474,4.314,25.0,25.0,25.0
+Other Financial,fv_median,4,11.8,0.491,0.368,3.953,25.0,25.0,50.0
 Other Financial,scan_fv,5,14.7,0.186,0.002,0.235,0.0,0.0,100.0

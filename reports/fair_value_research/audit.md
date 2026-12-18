@@ -1,295 +1,188 @@
-# Audit of the fair-value research
+# Audit and correction record
 
-Date: 2026-12-18. Read-only review of every file in `reports/fair_value_research/` and
-the six `scratch/fv_*.py` scripts. I changed only this file.
+Date: 2026-12-18. Research only. No frozen score, weight, rank, buy-zone rule,
+frozen report or 2010-2025 panel was changed. See `reports/decisions.md`.
 
-## Overall verdict
+This file records the independent review findings and their final resolution.
+It replaces the earlier snapshots whose numbers were superseded by the data
+fixes below. Current numbers live in `00_MASTER_REPORT.md`,
+`test_summary.md` and the `tests_*.md` files.
 
-The research is broad, honest about limits, and consistent on the main conclusion:
-none of the tested methods clears a multiple-testing bar, and price is not truth.
-All six `--check` commands return exit code 0. No app, score, weight, rank, frozen
-report or 2010-2025 panel was changed by this research.
+## 1. Freeze and scope
 
-Several concrete bugs remain in the test scripts. The most important are a missing
-preferred-stock adjustment in the REIT/financial tests and the bank backtest, a
-payout-ratio units bug in the financial residual-income test, an equity/enterprise
-cash-flow mismatch in the owner-earnings DCF, and a benchmark-definition mismatch
-in the point-in-time pilot. They change some reported levels and one composite
-result, but not the broad "no proven method" finding. Details below.
+- Research files live under `reports/fair_value_research/` and
+  `scratch/fv_*.py`. The app, frozen reports and panels were not edited except
+  for the earlier BBY/8-K fixes that predate this research.
+- A later commit added the app fixes and an early version of this research
+  pack. The corrective changes in the current worktree supersede that early
+  pack; no history was rewritten and no force push was used.
 
-## 1. Freeze and file integrity
+## 2. Findings and final fixes
 
-- `git status` shows new untracked research files only under
-  `reports/fair_value_research/` and `scratch/fv_*.py`.
-- Tracked files with modifications (`android_scanner_app.py`, `tools/filing_events.py`,
-  `reports/events.md`, `reports/data_check.md`, `data/whole_market_scan.csv.gz`,
-  `data/whole_market/parts/part_00..11.csv.gz`) have mtimes of 2026-12-17
-  23:46-23:50, before this research started at 00:35 on 2026-12-18. They match
-  the earlier BBY bug-fix work, not this research.
-- Two untracked cache files predate the research. No frozen scoring file,
-  panel, or frozen report was touched by these scripts.
+### 2.1 Preferred stock and common equity
 
-## 2. Checks run
+- **Finding:** financial, REIT and stock tests missed common XBRL preferred
+  tags; financial and asset-class tests left preferred inside common equity.
+  JPM common book value was overstated.
+- **Fix:** all carrying and liquidation preferred tags are used, preferred is
+  removed from common equity and added to net debt/EV/NAV where appropriate.
+  JPM common BVPS is **$128.93**; preferred is **$20.045bn**.
+- Self-checks assert JPM values and the preferred fallback order.
 
-Every script returned exit code 0 in `--check` mode:
+### 2.2 Payout units
 
-| Script | Result | What the check actually proves |
-|---|---|---|
-| `scratch/fv_scan_methods.py --check` | PASS | Hand checks for MSFT/O/JPM, identities, ratio guards, ensemble minimum. |
-| `scratch/fv_stock_methods.py --check` | PASS | Arithmetic identities for PV, Graham, and rule helpers. |
-| `scratch/fv_reits_financials.py --check` | exit 0 | Prints hand values only; it has no assertions, so "exit 0" is not a pass test. |
-| `scratch/fv_backtest.py --check` | PASS | Rank-composite match with `method_search`, missing data, Graham algebra. |
-| `scratch/fv_assetclass_backtest.py --check` | exit 0 | Only asserts `0.10 / 0.05 = 2.0`. The hand-check printer is not run. |
-| `scratch/fv_advanced.py --check` | PASS | Ridge, reverse DCF solver, dispersion and saved BBY checks. |
+- **Finding:** financial residual income treated scan payout (percent) as a
+  fraction, so almost every bank fell back to 40%.
+- **Fix:** scan payout 0-100% is used directly; missing or out-of-range uses
+  40%. JPM faded RI is **$169.60** after the preferred and payout fixes.
+- Scan payout above 300% now means zero retention (not negative). This changed
+  the scan core ensemble slightly; current values are in
+  `tests_scan_methods.md` (core 0.845, scan 1.177, within ±25% 39.4%).
 
-## 3. Independently verified numbers
+### 2.3 Equity vs enterprise cash flow
 
-I recomputed these from raw inputs or result rows.
+- **Finding:** owner earnings are an equity cash flow but were discounted at
+  WACC with net debt subtracted. The stock DCF used after-interest FCF at WACC.
+- **Fix:** owner earnings are discounted at Ke with no net-debt subtraction
+  (5-year basis). The stock DCF adds back after-tax interest to get an FCFF
+  proxy before discounting at WACC and subtracting net debt. Missing interest
+  tags remain zero and are disclosed as a limitation. CAT owner-earnings DCF is
+  **$211.24**.
 
-1. **BBY Greenwald EPV:** 5-year average EBIT margin 3.9482%; average tax 23.1815%;
-   normalised EBIT $1,646.06M; NOPAT $1,264.48M; D&A $881.40M; average capex $774.40M;
-   adjusted earnings $1,371.48M; WACC 10.2543%; net debt -$562M; shares 208.672M.
-   EPV = (1,371.48 / 0.102543 + 562) / 208.672 = **$66.79**. Matches the report
-   (`$66.79`); the earlier TTM version near $71.39 is a timing/cash difference, as stated.
-2. **Realty Income (O) FFO/AFFO/NAV:** NI $1,058.59M + D&A $2,524.20M + impairment
-   $471.34M - property gain $177.64M = FFO **$3,876.49M** ($4.076/share; P/FFO 14.29x).
-   AFFO after $131.80M recurring capex = $3,744.69M ($3.938/share; P/AFFO 14.80x).
-   EBITDA proxy $5,107.90M; net debt $31.706B; EV $87.111B; implied cap rate 5.86%;
-   NAV at 6.5% = $49.29/share. All match.
-3. **Microsoft (MSFT):** EPS $19.195, BVPS $63.315, EPV at 9.5% $202.05,
-   Graham Number $165.36, CAPM Ke 10.14%. Matches the scan-wide hand check.
-4. **Bank backtest aggregate:** recomputed from `acbt_rows.csv`: 16 years, mean net
-   spread **+5.934 points**, t **3.447**, cumulative +143.66 points, 12/16 years.
-   Matches `acbt_methods.csv` and the report.
-5. **Point-in-time arithmetic:** for AAL 2015/2016/2017 rows, direct book/market,
-   EPS, BVPS and Graham Number recompute exactly from stored inputs. Forward returns
-   match the panel exactly (`max abs diff 0.0`). Validation JSON medians are 0.0.
-   (Small non-median differences exist: max `ey` diff 0.43, max `bm` diff 0.015.)
-6. **O and SPG historical FFO hand checks** match the latest rows in `acbt_rows.csv`
-   (O $3.98/share at 13.4x; SPG $11.14 at 13.8x).
+### 2.4 Residual income and outliers
 
-## 4. Findings, ranked by severity
+- **Finding:** the stock 10-year fade did not reach Ke in year 10; financial
+  residual income had no ROE cap, so shell-like firms with tiny book equity
+  produced `ri_fade` above $1 million and an `Other Financial` median above
+  20,000x. The stock R&D amortisation add-back was mis-scaled.
+- **Fix:** fade uses `(t-1)/9`; stock and financial RI cap ROE at ±50%
+  (`roe_capped`). The financial outlier is now bounded (JPM is $169.60; the
+  largest remaining `ri_fade` is far below the old shell outliers). R&D
+  amortisation uses the average-R&D proxy properly. `fv_reits_financials.py
+  --check` asserts saved-row values and the cap.
 
-### A. High: preferred stock is omitted in financial and REIT tests
+### 2.5 Universe and classification
 
-`scratch/fv_reits_financials.py` reads only `PreferredStockValue` and
-`PreferredStockValueOutstanding`. It misses the common XBRL tags
-`PreferredStockIncludingAdditionalPaidInCapitalNetOfDiscount` and
-`PreferredStockLiquidationPreferenceValue`. It treats a missing tag as 0.
+- **Finding:** 19 tickers were misclassified as nonfinancial; the asset-class
+  REIT group included mortgage REITs and a mixed real-estate name; the
+  asset-class sample description mixed matched and usable tickers.
+- **Fix:** `scratch/fv_sic_map.csv` plus split history removes 19 finance,
+  REIT and preferred names from the stock test. The asset-class test keeps
+  pure equity REITs (55), banks (43) and insurers (32); insurance brokers are a
+  separate financial class (9). Final stock universe: **1,243 firms**.
+  Final asset-class sample: **130 tickers, 1,654 rows**.
 
-Confirmed misses in `financials_methods.csv` (10 rows):
-JPM, USB, TFC, COF, MET, ALL, BHF, RILY, BFH, EQH. One REIT also missed
-(REXR, $161.25M preferred).
+### 2.6 Asset-class backtest rebuild
 
-Concrete impact on JPM:
-- Report says common book equity **$136.48/share** and tangible common equity
-  **$116.13/share**. Those use total stockholders' equity, including $20.045B
-  preferred stock. Correct common BVPS is **$128.93** and tangible common BVPS is
-  **$108.59**.
-- Reported ROE 15.75% becomes 16.69%; ROTCE 18.59% becomes 19.93%.
-- P/TBV fair value falls from $167.80 to about $156.89; Graham Number falls from
-  $247.95 to about $240.99. The reported `fv_median` $169.49 also changes.
-- The "common book equity" label in the JPM hand check is therefore wrong.
+- **Finding:** the old build had stale rows, omitted preferred, mixed mortgage
+  REITs into equity REITs, used total dividends in some payout/yield fields,
+  did not cap row age, and relied on stale share-basis scaling. Its bank
+  residual-income result (+5.80 points, t 3.66) was too strong.
+- **Fix:** rebuilt `acbt_prices.csv` from Yahoo split-adjusted closes (2,135
+  rows, no dividends), removed `shares_basis`, added preferred/NCI/common
+  equity fixes, kept pure equity REITs, used common dividends only, capped row
+  age at 547 days, added market-cap/share/B-M/yield guards, fixed BRK-B
+  multiclass shares, and dropped 29 implausible share-history rows.
+- **Result:** bank RI is **+2.60 points, t 1.25, p 0.105, 9/16 years**; bank
+  composite +3.11, t 1.34; bank E/P +3.10, t 1.83, p 0.034 (does not clear
+  multiple testing); insurer composite +0.57, t 0.18; REIT FFO -2.66, t -1.17.
+  The earlier bank edge is gone. See `tests_assetclass_backtest.md`.
 
-`scratch/fv_assetclass_backtest.py` also uses total equity with no preferred
-subtraction. Among the 34 bank tickers in `acbt_rows.csv`, 21 have a positive
-recent preferred-stock tag; 7 of 36 insurers and 15 of 59 REITs do too. I tested a
-quick correction using carrying preferred tags: bank residual-income became
-**+5.83 points, t 3.70** (was +5.93, t 3.45), so the headline bank result survives
-this correction. That must still be fixed and rerun in the script.
+### 2.7 Rank timing and point-in-time benchmark
 
-`scratch/fv_stock_methods.py` uses the same narrow two-tag list. 737 of 1,262
-nonfinancial rows have missing preferred and are treated as zero, so some
-preferred-stock issuers are likely understated too.
+- **Finding:** composite and weighted scores used pooled all-year ranks, so
+  future cross-sections affected current scores. The PIT benchmark used only
+  method-eligible rows, not the full pilot average.
+- **Fix:** all composite/weight scores rank inside each year; the PIT benchmark
+  uses the full pilot average. Current frozen-mix panel rows: large +2.95
+  (t 1.37), mid +0.04, small -0.98; broad 8-method median +0.75 / +1.09 /
+  +2.19. PIT best remains EPV +1.84 (t 0.82, CI -1.69 to +5.40).
 
-### B. High: financial residual-income payout uses the wrong units
+### 2.8 REIT and financial formulas
 
-In `scratch/fv_reits_financials.py`, `scan_payout_pct` is in percent (JPM = 25.8),
-but the code does:
-`payout = payout / 100.0 if (0 <= payout <= 1) else 0.40`.
-That condition is false for almost every payer, so actual scan payout is ignored
-and 40% is used. The report repeats the same wrong condition at line 117 and
-claims in limitation 7 that the model uses "actual scan payout or 40%".
+- **Finding:** insurance brokers were counted as insurers; NCI was left in
+  common equity for some REITs; DDM used total dividends and missed quarterly
+  common DPS; FFO could be computed without D&A.
+- **Fix:** brokers are a separate class (9); NCI is removed where tagged;
+  quarterly common DPS is summed to annual and the total-dividend fallback is
+  removed; FFO requires D&A. Note: this research's FFO proxy adds real-estate
+  impairment, unlike Nareit FFO, which does not add it back.
+- Equity REIT results: median of methods **0.819x price** (56 names), FFO
+  1.000 (52 names), AFFO 1.000 (24), DDM 0.631, two-stage 0.672, NAV 0.933,
+  book NAV 0.504, scan 0.813. Mortgage REITs: P/B 0.458, P/TBV 0.480, median
+  dividend yield 21.2%. Banks: median 0.949, scan 1.329, simple RI 1.072,
+  faded RI 0.943. Insurers: median 1.036, scan 1.242, simple RI 1.820, faded
+  RI 1.018.
 
-JPM check: reported faded residual income **$171.17** uses 40% payout. With its
-actual 25.8% payout, the same formula gives **$172.95** before the preferred fix.
-Correct the condition to `0 <= payout_pct <= 100` (or divide first, then range-check).
+### 2.9 Advanced tests
 
-### C. Medium-High: owner-earnings DCF mixes equity cash flow with WACC
+- **Finding:** the industry merge failed after the stock universe changed; the
+  precision-weight self-check did not call the real helper; the reverse DCF
+  sample was stale.
+- **Fix:** industry now comes from `stock_methods.csv`; the precision
+  self-check calls the production helper; reverse DCF was rerun on the
+  1,243-firm universe. Current reverse DCF: 767 solved, 456 non-positive FCFF,
+  9 above 100%, 7 below -50%, 4 invalid EV; median implied growth 5.0%, 34.4%
+  above 15%, correlation with realised growth 0.171. Ridge/ensemble results:
+  ridge fixed +2.26 vs EW +3.04, walk-forward -1.68; precision +1.95 / +1.57;
+  pilot test EW +0.72 (t 0.20).
 
-In `scratch/fv_stock_methods.py`:
-`oe = NI + D&A - maintenance capex - change in working capital` is an **equity**
-cash flow (after interest and tax). It is passed to `dcf_value(...)`, which discounts
-at **WACC** and then subtracts net debt. That double-counts debt and uses the wrong
-discount rate. Either:
-- use FCFF = NOPAT + D&A - capex - change in working capital with WACC and subtract
-  net debt, or
-- discount owner earnings at cost of equity and do not subtract net debt.
+### 2.10 Report, citation and wording fixes
 
-The owner-earnings DCF row in `stock_summary.csv` and the AAPL hand value
-($113.77) are therefore not reliable. The 11-method facts ensemble does not include
-this method, so the main ensemble statistics are unaffected.
+- Removed statements that the bank RI edge was strong or "the only strong
+  exploratory result". Current wording: no reliable asset-class signal.
+- Scan wording now says "share of names above price", distinct from the median
+  ratio. Payout, sample count and REIT composition text match the CSVs.
+- **Bilinski, Lyssimachou and Walker (2012):** target met at any time in
+  **59.1%** of cases; mean absolute target error **44.7%** (not 55.9%/47.7%,
+  which came from an earlier draft sample).
+- **Green, Hand and Sikochi (2022/2024):** target prices predict returns only
+  for claimed undervaluation, at 16-18 cents per dollar, not for claimed
+  overvaluation. The text no longer attributes this to Bhojraj et al.
+- **Boudoukh, Israel and Richardson (2019):** overlapping long-horizon
+  regressions overstate t-statistics. The earlier 2008 paper by Boudoukh,
+  Richardson and Whitelaw is cited separately.
+- **Jensen, Kelly and Pedersen (2023):** 153 equity factors across 93
+  countries, not "across asset classes".
+- **Gentry, Jones and Mayer (2004):** moved from the general valuation-accuracy
+  section to the REIT section; it studies REIT price/NAV discounts.
+- **Nareit FFO:** the definition no longer says impairment is added back.
+- **Superforecasting:** URL changed to the publisher page for Tetlock and
+  Gardner's book.
+- Fixed the Acquirer's Multiple spelling and stale test-result rows in
+  `method_catalog.md`, `next_steps.md`, `big_firms_and_investors.md` and
+  `unconventional_and_math.md`.
 
-### D. Medium: point-in-time benchmark is not the stated "pilot average"
+## 3. Checks
 
-`pit_method_stats` in `scratch/fv_backtest.py` filters to rows where the method
-is non-missing, then computes `g["fwd"].mean()` inside that filtered group. The
-report says the spread is versus "the average member of the pilot rows that year".
-Recomputing against the full-year pilot average changes several spreads:
+- `fv_scan_methods.py --check`: hand values, payout, ensemble minimum.
+- `fv_stock_methods.py --check`: payout, ROE cap, preferred fallback, fade
+  endpoint, maintenance capex, hand values.
+- `fv_reits_financials.py --check`: JPM and O values, preferred, RI cap,
+  coverage, outlier guard.
+- `fv_backtest.py --check`: Graham algebra, within-year ranks, benchmark
+  arithmetic, saved hand rows.
+- `fv_assetclass_backtest.py --check`: price source/split basis, preferred/NCI,
+  guards, within-year ranks, hand rows.
+- `fv_advanced.py --check`: ridge split hygiene, precision helper identity,
+  reverse DCF solver/status, ensemble arithmetic.
 
-| Method | Reported mean net spread (eligible avg) | vs full pilot average |
-|---|---:|---:|
-| Greenwald EPV (trough margin) | +1.85 | +1.08 |
-| Greenwald EPV (5y avg margin) | +1.10 | +1.84 |
-| Graham Number / price | +0.43 | -0.34 |
-| DCF (5y avg FCF) | +0.37 | -0.61 |
-| Median of 5 fair-value ratios | -1.71 | -1.91 |
+All six checks were rerun after the final rebuild. App checks and the three
+clean runs are recorded in `test_summary.md` and the final report; this file
+covers the research audit only.
 
-No method becomes significant under either benchmark, so the main read holds.
-Fix the wording or use the full pilot average consistently.
+## 4. Remaining limits
 
-### E. Medium: rank composites use pooled (all-year) percentiles
-
-`composite_score` in `scratch/fv_backtest.py` and `composite` in
-`scratch/fv_assetclass_backtest.py` rank each signal across all years together
-before the yearly tests. This lets future years affect a current year's rank and
-does not match a per-year cross-section test. Single-signal tests are unaffected
-because a monotone global rank is equivalent to a within-year rank.
-
-Tested effect:
-- Bank 4-method composite in `tests_assetclass_backtest.md`: **+5.35 points,
-  t 3.36** pooled → **+4.99 points, t 2.99** with within-year ranks (12/16 years).
-- Large-cap broad 8-method median in `tests_backtest.md`: **+1.04 points,
-  t 0.75** pooled → **+0.75 points, t 0.56** with within-year ranks.
-
-For bank single-signal RI the result is still +5.93/t 3.45. Fix both composite
-builders to rank within each panel year.
-
-### F. Medium: sample counts in the asset-class backtest report do not match the final rows
-
-`tests_assetclass_backtest.md` says "66 REIT rows, 45 bank rows, 42 insurer rows"
-(lines 32-33 and 176). `acbt_rows.csv` has **59 REIT tickers, 34 bank tickers,
-36 insurer tickers** (129 total, matching the "129 tickers" line). The yearly
-counts in the report tables come from the final rows, so those are right; the
-universe description conflates matched tickers with usable tickers. The REIT group
-also includes 4 mortgage REITs (ADAM, ARR, AGNC, BXMT) and one other real-estate
-name (JOE), despite the text saying "operating REITs". Clarify or filter.
-
-### G. Medium: scan-wide report wording overstates "above price"
-
-`tests_scan_methods.md` lines 20-21 say:
-"scan Fair Value is 1.177x price (63.4% above price), and analyst target is
-1.301x price (96.2% above price)."
-The first numbers are medians; the second numbers are the **share of names**
-whose fair value or target is above price. The median premium is 17.7% and 30.1%.
-The table underneath is correct; fix the prose.
-
-### H. Low-Medium: hand-check/validation gaps
-
-- `fv_assetclass_backtest.py --check` checks only `0.10/0.05 = 2.0`; the report's
-  hand checks are printed only in non-check mode.
-- `fv_reits_financials.py --check` prints values with no assertions.
-- `fv_stock_methods.py` uses 5-year averages when available, but allows 1-year
-  margins for `margin_avg`/`margin_min`; the report calls these 5-year averages
-  without noting the one-year fallback.
-- Cross-report bank levels differ (scan-wide regional bank one-stage RI median
-  2.51x price vs facts-based 45-bank simple RI median 1.072x) because inputs,
-  costs of equity and samples differ. Not a contradiction, but a reconciliation
-  note would prevent misreading.
-
-## 5. Consistency and overclaiming
-
-- The cross-section reports explicitly say price is not truth and agreement is
-  not accuracy. The return tests say results are exploratory and not proven.
-  `tests_assetclass_backtest.md` says its model output is not a claim the market
-  price is wrong, and notes survivorship; that caveat should not be removed.
-- Key tables match their CSV files: panel method counts (43 × 3), bank method
-  table, O hand check, MSFT/O/JPM scan hand checks, and the main ensemble rows.
-- The reported bank `p` value (~0.00028) multiplied by 13 tests is ~0.004, but
-  this ignores the eight robustness variants and the many possible signal
-  constructions. The report already warns it is not pre-registered; keep the
-  "candidate for forward testing" status.
-- The bank result in `tests_assetclass_backtest.md` remains the only headline
-  positive return test. Its single-signal RI result is not caused by the
-  preferred-stock bug or the composite-rank bug; its composite row is modestly
-  inflated by the latter.
-
-## 6. Recommended fixes, in order
-
-1. Add all preferred-stock carrying/liquidation tags and subtract preferred from
-   common equity in `fv_reits_financials.py`, `fv_stock_methods.py`, and
-   `fv_assetclass_backtest.py`; rerun tables and the JPM hand check.
-2. Fix the payout percent range in `fv_reits_financials.py`; rerun.
-3. Fix owner-earnings DCF discounting (equity at Ke, or FCFF at WACC); recompute or
-   drop its rows.
-4. Make `pit_method_stats` use the full annual pilot average (or correct the report
-   wording); rerun the PIT summary.
-5. Replace pooled rank composites with within-year ranks in both backtest scripts;
-   rerun composite rows.
-6. Correct sample counts, REIT composition, JPM hand check, and the scan-wide
-   "above price" wording.
-7. Add real assertion-based checks for the asset-class and REIT/financial scripts.
-
-## 7. Resolution (after this audit)
-
-All seven fixes were applied on 2026-12-18 and the affected tests were rebuilt:
-
-- Preferred tags were added to `fv_reits_financials.py`, `fv_stock_methods.py`
-  and `fv_assetclass_backtest.py`. JPM common BVPS is now **$128.93** and
-  tangible common BVPS **$108.59**. The asset-class script also rebuilds
-  `acbt_rows.csv` from the facts cache (the earlier run reused the old rows).
-- The payout range check in `fv_reits_financials.py` now accepts percent units.
-  JPM faded residual income is **$169.60**.
-- Owner earnings in `fv_stock_methods.py` are discounted at cost of equity with
-  no net-debt subtraction. The 11-method ensemble is unchanged in membership.
-- The PIT benchmark now uses the full pilot average for each year. The corrected
-  PIT table is in `tests_backtest.md` and `backtest_pit_methods.csv`.
-- Both composite builders rank inside each year. The bank four-method composite
-  is **+4.85 points, t 2.83**; the broad 8-method median on large caps is
-  **+0.75 points, t 0.56**. The 5y EPV proxy on large caps is now the smallest
-  uncorrected p (**0.0356**, t 1.80), still 1.000 after the 43-test correction.
-- Sample counts, REIT composition, scan-wide wording and JPM hand checks were
-  corrected in the test reports.
-- `--check` in the REIT/financial and asset-class scripts now asserts saved-row
-  values and the within-year rank rule instead of just printing or checking
-  arithmetic. All six `--check` commands exit 0.
-
-The corrected results do not change the main conclusion: no tested method
-clears a multiple-testing bar, and bank residual income remains an exploratory
-candidate only.
-
-
-## 8. Second-pass audit (later on 2026-12-18)
-
-A second line-by-line review found and fixed these remaining issues:
-
-- **Stock DCF cash-flow mismatch.** `scratch/fv_stock_methods.py` built FCF as
-  operating cash flow − capex (an after-interest equity cash flow) but
-  discounted it at WACC and subtracted net debt. It now adds back after-tax
-  interest to get an FCFF proxy before the enterprise DCF. The sector FCF/EV
-  yield check still uses the raw after-interest FCF to match the scan field.
-- **Stock residual-income fade did not reach Ke.** The 10-year fade used
-  `(t-1)/10`, so year 10 still kept 10% of the initial excess return. It now
-  uses `(t-1)/9`, reaching Ke in year 10 and matching the sibling scripts and
-  the report.
-- **Latent preferred-stock double subtraction.** The asset-class backtest put
-  `CommonStockholdersEquity` in the same tag list as total stockholders'
-  equity and then always subtracted preferred stock. It now uses
-  `CommonStockholdersEquity` directly when present and subtracts preferred only
-  from the broader total-equity tags. No saved row changed because the sample
-  rows used the broader tags, but the path is now correct.
-- **Misnamed REIT metric.** The "net interest spread" column was net interest
-  income divided by average common equity. It is renamed `nii_to_equity` and
-  labelled NII / common equity in the report.
-- **Report wording.** The asset-class report now says the cheapest fifth holds
-  at least two names (not one) and the REIT/financial check no longer writes
-  its ratio table in `--check` mode. The stock report now discloses the
-  one-year margin and latest-value D&A/capex fallbacks, describes the R&D
-  amortisation as an average-R&D proxy, and updates all numbers after the DCF
-  and fade fixes.
-- **Script list.** README, master report and checks now list all six scripts,
-  including `fv_advanced.py`.
-
-All six `--check` modes pass after these changes, the stock and advanced outputs
-were rebuilt, and the asset-class rows were rebuilt with the same 1,773 rows and
-headline results.
+- No pure as-first-reported history; restatements can leak into prior years.
+- Survivorship bias in the asset-class test (today's tickers only); returns
+  exclude dividends.
+- Small asset-class samples (43 banks, 32 insurers, 55 equity REITs).
+- Fixed discount rates and growth/fade assumptions; no bank-specific cost of
+  equity.
+- FFO is a proxy that includes impairment, unlike Nareit FFO; cap rates are
+  fixed by property type, not appraisals.
+- Several asset classes were reviewed from literature only: utilities,
+  biotech, distressed, holding companies, preferred stock, credit, commodities
+  and private markets.
+- Web citations were checked for the corrected items above, not every link in
+  `sources.md`.

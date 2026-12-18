@@ -83,6 +83,29 @@ def composite_score(d: pd.DataFrame, specs: list[tuple[str, bool]],
     return score.where(count >= max(1, min(need, len(specs))))
 
 
+def weighted_score(d: pd.DataFrame, weights: dict[str, float]) -> pd.Series:
+    """Weighted percentile score with ranks taken inside each year.
+
+    Same signal directions and completeness rule as method_search.score_frame,
+    but no pooled cross-year rank, so later years cannot affect early scores.
+    """
+    total = sum(float(w) for w in weights.values())
+    if total <= 0:
+        raise ValueError("weights must sum above zero")
+    parts = []
+    for name, weight in weights.items():
+        weight = float(weight)
+        if weight == 0:
+            continue
+        col, higher = ms.SIGNALS[name]
+        r = pd.to_numeric(d[col], errors="coerce").groupby(d["year"]).rank(pct=True)
+        if not higher:
+            r = 1.0 - r
+        parts.append(r * weight)
+    complete = pd.concat(parts, axis=1).notna().all(axis=1)
+    return (sum(parts) / total).where(complete)
+
+
 def add_smoothed(d: pd.DataFrame) -> pd.DataFrame:
     """Trailing average signals over the current and prior 2 / 4 panel rows.
 
@@ -345,6 +368,17 @@ def run_panels(do_check: bool = False) -> int:
         b = composite_score(frame, [("bm", True), ("ey", True)], "mean")
         if not np.allclose(a.fillna(-1), b.fillna(-1)):
             fails.append("mean composite does not match score_frame")
+        # Weighted scores must rank inside each year, not across years.
+        frame2 = pd.DataFrame({
+            "year": [2010] * 4 + [2011] * 4,
+            "ticker": [f"T{i}" for i in range(8)],
+            "fwd": [0.1] * 8,
+            "bm": [1.0, 2.0, 3.0, 4.0, 101.0, 102.0, 103.0, 104.0],
+        })
+        ws = weighted_score(frame2, {"book/market": 1.0})
+        want = np.array([0.25, 0.5, 0.75, 1.0] * 2)
+        if not np.allclose(ws.to_numpy(), want):
+            fails.append("weighted score uses a pooled rank")
         # A higher-is-better and a lower-is-better column, hand-worked on 4
         # rows: bm [1,2,3,4] -> [.25,.5,.75,1]; ey [4,3,2,1] low-is-better
         # -> [0,.25,.5,.75]; the mean is [.125,.375,.625,.875].
@@ -377,7 +411,7 @@ def run_panels(do_check: bool = False) -> int:
               f"{base.year.min()}-{base.year.max()} ==")
         for label, (family, kind, spec) in methods.items():
             if kind == "weights":
-                score = ms.score_frame(base, spec)
+                score = weighted_score(base, spec)
             else:
                 specs, agg, min_c = spec
                 score = composite_score(base, specs, agg, min_c)

@@ -48,7 +48,7 @@ firm pages. Access dates: 2026-12-18.
 ## Valuation accuracy and accounting
 
 - Kaplan and Ruback (1995): https://www.nber.org/papers/w4724
-- Gentry et al. (NBER): https://www.nber.org/system/files/working_papers/w10850/w10850.pdf
+- Gentry, Jones and Mayer (2004), REIT prices and NAV: https://www.nber.org/system/files/working_papers/w10850/w10850.pdf
 - Penman and Sougiannis (1998): https://meridian.allenpress.com/accounting-review/article/73/5/343/52248
 - Liu, Nissim and Thomas: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=313760
 - Gebhardt, Lee and Swaminathan (2001): https://papers.ssrn.com/sol3/papers.cfm?abstract_id=204508
@@ -58,7 +58,7 @@ firm pages. Access dates: 2026-12-18.
 ## Analyst targets and expectations
 
 - Bilinski et al. (2012): https://eprints.lancs.ac.uk/id/eprint/71029/1/Analyst_TP_accuracy_Feb2012.pdf
-- Target price return predictability: https://link.springer.com/article/10.1007/s11142-022-09730-z
+- Green, Hand and Sikochi, target price mispricing: https://link.springer.com/article/10.1007/s11142-022-09730-z
 - Target price dispersion: https://pubsonline.informs.org/doi/10.1287/mnsc.2021.03549
 
 ## Behavioral and market evidence
@@ -69,7 +69,7 @@ firm pages. Access dates: 2026-12-18.
 - T. Rowe Price drawdown study: https://www.troweprice.com/en/us/insights/turning-sideline-cash-into-opportunity
 - Spierdijk et al. mean reversion: https://www.sciencedirect.com/science/article/abs/pii/S0261560611001616
 - Balvers et al. (2000): https://doi.org/10.1111/0022-1082.00225
-- Tetlock superforecasting: https://www.nber.org/books-and-chapters/superforecasting-art-and-science-prediction
+- Tetlock and Gardner, Superforecasting: https://www.penguinrandomhouse.com/books/227815/superforecasting-by-philip-e-tetlock-and-dan-gardner/
 
 ## Margin of safety and buy zones
 
@@ -82,7 +82,8 @@ firm pages. Access dates: 2026-12-18.
 - Malkiel (1995) survivorship: https://www.seligson.fi/resource/malkiel.pdf
 - Harvey, Liu and Zhu (2016): https://www.nber.org/system/files/working_papers/w20592/w20592.pdf
 - Bailey et al. backtest overfitting: https://escholarship.org/content/qt2329p290/qt2329p290.pdf
-- Boudoukh, Richardson and Whitelaw (2019): https://www.tandfonline.com/doi/full/10.1080/0015198X.2018.1547056
+- Boudoukh, Israel and Richardson (2019), Long-Horizon Predictability: https://www.tandfonline.com/doi/full/10.1080/0015198X.2018.1547056
+- Boudoukh, Richardson and Whitelaw (2008), The Myth of Long-Horizon Predictability: https://academic.oup.com/rfs/article-abstract/21/4/1577/1565342
 - CFA Institute market cycles: https://rpc.cfainstitute.org/research/cfa-magazine/2016/lessons-from-capital-market-history-part-1
 - Advisor Perspectives secular cycles: https://www.advisorperspectives.com/articles/2016/10/03/secular-market-cycles-fact-or-illusion
 

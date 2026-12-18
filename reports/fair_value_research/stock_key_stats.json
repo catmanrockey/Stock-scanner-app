@@ -1,25 +1,25 @@
 {
-  "n_companies": 1262,
+  "n_companies": 1243,
   "sectors": {
     "Technology": 235,
     "Healthcare": 233,
     "Industrials": 200,
     "Consumer Cyclical": 177,
     "Consumer Defensive": 94,
-    "Other": 80,
     "Communication Services": 79,
     "Basic Materials": 66,
+    "Other": 61,
     "Energy": 54,
     "Utilities": 44
   },
-  "ensemble_n_ge_5": 769,
-  "ensemble_median_ratio": 0.657,
-  "ensemble_pct_above_price": 28.6,
-  "ensemble_median_dispersion": 1.8,
-  "vs_scan_n": 732,
-  "vs_scan_median_method_over_scan": 0.634,
+  "ensemble_n_ge_5": 754,
+  "ensemble_median_ratio": 0.652,
+  "ensemble_pct_above_price": 28.1,
+  "ensemble_median_dispersion": 1.82,
+  "vs_scan_n": 728,
+  "vs_scan_median_method_over_scan": 0.633,
   "vs_scan_spearman": 0.848,
-  "vs_scan_within_25pct": 25.3,
+  "vs_scan_within_25pct": 25.5,
   "scan_above_price_pct": 57.0,
-  "ensemble_above_price_pct": 27.3
+  "ensemble_above_price_pct": 27.5
 }

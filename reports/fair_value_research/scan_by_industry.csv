@@ -14,10 +14,10 @@ Industry,Advertising Agencies,44,fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (roug
 Industry,Advertising Agencies,44,epv_95,Earnings power value: EPS / 9.5%,20,45.5,0.697,0.399,1.823,45.0
 Industry,Advertising Agencies,44,epv_ke,Earnings power value: EPS / CAPM Ke,20,45.5,0.644,0.297,1.491,40.0
 Industry,Advertising Agencies,44,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,9,20.5,0.383,0.311,0.859,11.1
-Industry,Advertising Agencies,44,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),2,4.5,0.747,0.52,0.973,50.0
-Industry,Advertising Agencies,44,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,2,4.5,0.521,0.395,0.647,0.0
+Industry,Advertising Agencies,44,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),2,4.5,0.373,0.333,0.413,0.0
+Industry,Advertising Agencies,44,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,2,4.5,0.432,0.35,0.514,0.0
 Industry,Advertising Agencies,44,div_yield_sector,Sector median dividend yield value,2,4.5,1.069,0.92,1.218,50.0
-Industry,Advertising Agencies,44,residual_income_1stage,One-stage residual income / justified P/B,7,15.9,0.75,0.651,1.196,42.9
+Industry,Advertising Agencies,44,residual_income_1stage,One-stage residual income / justified P/B,7,15.9,0.75,0.547,1.196,42.9
 Industry,Advertising Agencies,44,residual_income_faded,10-year fading residual income,20,45.5,0.504,0.281,0.84,15.0
 Industry,Advertising Agencies,44,shareholder_yield_sector,Sector median shareholder yield value,20,45.5,1.003,0.794,7.518,55.0
 Industry,Advertising Agencies,44,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),20,45.5,0.725,0.344,5.211,45.0
@@ -119,11 +119,11 @@ Industry,Asset Management,111,fcf_yield_sector,Sector median FCF/EV yield value,
 Industry,Asset Management,111,fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (rough),82,73.9,1.524,0.901,4.294,72.0
 Industry,Asset Management,111,epv_95,Earnings power value: EPS / 9.5%,93,83.8,1.022,0.65,1.671,51.6
 Industry,Asset Management,111,epv_ke,Earnings power value: EPS / CAPM Ke,93,83.8,0.997,0.638,1.893,49.5
-Industry,Asset Management,111,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),85,76.6,1.374,0.491,1.909,57.6
-Industry,Asset Management,111,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,85,76.6,1.361,0.529,2.152,58.8
+Industry,Asset Management,111,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),85,76.6,1.35,0.458,1.87,55.3
+Industry,Asset Management,111,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,85,76.6,1.361,0.485,2.13,58.8
 Industry,Asset Management,111,div_yield_sector,Sector median dividend yield value,85,76.6,3.485,1.266,4.92,82.4
-Industry,Asset Management,111,residual_income_1stage,One-stage residual income / justified P/B,69,62.2,0.959,0.467,1.82,49.3
-Industry,Asset Management,111,residual_income_faded,10-year fading residual income,90,81.1,0.759,0.424,1.348,42.2
+Industry,Asset Management,111,residual_income_1stage,One-stage residual income / justified P/B,69,62.2,0.959,0.556,1.82,49.3
+Industry,Asset Management,111,residual_income_faded,10-year fading residual income,88,79.3,0.78,0.428,1.352,43.2
 Industry,Asset Management,111,shareholder_yield_sector,Sector median shareholder yield value,94,84.7,2.863,1.175,3.792,85.1
 Industry,Asset Management,111,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),94,84.7,1.545,0.612,2.349,67.0
 Industry,Auto & Truck Dealerships,21,sector_pe,Sector median P/E x EPS,13,61.9,1.014,0.676,1.807,53.8
@@ -197,7 +197,7 @@ Industry,Banks - Regional,297,fcf_yield_sector,Sector median FCF/EV yield value,
 Industry,Banks - Regional,297,fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (rough),273,91.9,1.572,1.269,2.049,89.4
 Industry,Banks - Regional,297,epv_95,Earnings power value: EPS / 9.5%,288,97.0,1.032,0.849,1.157,58.0
 Industry,Banks - Regional,297,epv_ke,Earnings power value: EPS / CAPM Ke,288,97.0,1.16,0.954,1.351,69.1
-Industry,Banks - Regional,297,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),248,83.5,0.912,0.556,1.315,41.1
+Industry,Banks - Regional,297,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),248,83.5,0.912,0.556,1.304,41.1
 Industry,Banks - Regional,297,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,252,84.8,0.648,0.431,0.853,12.7
 Industry,Banks - Regional,297,div_yield_sector,Sector median dividend yield value,253,85.2,1.0,0.701,1.289,49.8
 Industry,Banks - Regional,297,residual_income_1stage,One-stage residual income / justified P/B,263,88.6,2.508,1.237,3.55,79.5
@@ -284,7 +284,7 @@ Industry,Broadcasting,16,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),4,25.0,1.
 Industry,Broadcasting,16,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,4,25.0,1.063,0.874,1.432,50.0
 Industry,Broadcasting,16,div_yield_sector,Sector median dividend yield value,4,25.0,3.629,2.003,5.457,100.0
 Industry,Broadcasting,16,residual_income_1stage,One-stage residual income / justified P/B,3,18.8,0.737,0.574,2.168,33.3
-Industry,Broadcasting,16,residual_income_faded,10-year fading residual income,4,25.0,1.067,0.559,1.711,50.0
+Industry,Broadcasting,16,residual_income_faded,10-year fading residual income,4,25.0,0.985,0.559,1.587,50.0
 Industry,Broadcasting,16,shareholder_yield_sector,Sector median shareholder yield value,4,25.0,2.356,1.379,3.419,75.0
 Industry,Broadcasting,16,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),4,25.0,1.048,0.796,1.55,50.0
 Industry,Building Materials,12,sector_pe,Sector median P/E x EPS,10,83.3,0.703,0.419,0.837,20.0
@@ -363,11 +363,11 @@ Industry,Chemicals,13,fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (rough),6,46.2,1
 Industry,Chemicals,13,epv_95,Earnings power value: EPS / 9.5%,9,69.2,0.774,0.63,1.253,44.4
 Industry,Chemicals,13,epv_ke,Earnings power value: EPS / CAPM Ke,9,69.2,1.051,0.714,1.059,66.7
 Industry,Chemicals,13,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,2,15.4,0.335,0.289,0.382,0.0
-Industry,Chemicals,13,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),7,53.8,0.566,0.317,0.691,14.3
-Industry,Chemicals,13,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,7,53.8,0.699,0.372,0.941,28.6
+Industry,Chemicals,13,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),7,53.8,0.566,0.308,0.691,14.3
+Industry,Chemicals,13,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,7,53.8,0.699,0.368,0.941,28.6
 Industry,Chemicals,13,div_yield_sector,Sector median dividend yield value,7,53.8,2.674,1.716,3.066,71.4
-Industry,Chemicals,13,residual_income_1stage,One-stage residual income / justified P/B,5,38.5,1.842,0.128,5.812,60.0
-Industry,Chemicals,13,residual_income_faded,10-year fading residual income,11,84.6,1.012,0.716,1.355,54.5
+Industry,Chemicals,13,residual_income_1stage,One-stage residual income / justified P/B,5,38.5,1.842,0.292,5.812,60.0
+Industry,Chemicals,13,residual_income_faded,10-year fading residual income,11,84.6,1.012,0.715,1.37,54.5
 Industry,Chemicals,13,shareholder_yield_sector,Sector median shareholder yield value,9,69.2,2.524,1.996,4.556,77.8
 Industry,Chemicals,13,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),8,61.5,1.535,1.148,1.705,75.0
 Industry,Communication Equipment,39,sector_pe,Sector median P/E x EPS,29,74.4,0.955,0.544,1.878,48.3
@@ -534,10 +534,10 @@ Industry,Drug Manufacturers - General,15,fcf_yield_ke,FCF / (Ke - 2.5%) + net ca
 Industry,Drug Manufacturers - General,15,epv_95,Earnings power value: EPS / 9.5%,13,86.7,0.377,0.24,0.863,7.7
 Industry,Drug Manufacturers - General,15,epv_ke,Earnings power value: EPS / CAPM Ke,13,86.7,0.458,0.35,0.833,15.4
 Industry,Drug Manufacturers - General,15,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,9,60.0,0.428,0.246,0.524,0.0
-Industry,Drug Manufacturers - General,15,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),9,60.0,0.612,0.318,1.045,44.4
-Industry,Drug Manufacturers - General,15,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,9,60.0,0.662,0.375,0.722,11.1
+Industry,Drug Manufacturers - General,15,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),9,60.0,0.612,0.297,1.045,44.4
+Industry,Drug Manufacturers - General,15,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,9,60.0,0.662,0.329,0.722,11.1
 Industry,Drug Manufacturers - General,15,div_yield_sector,Sector median dividend yield value,9,60.0,2.009,1.884,2.339,77.8
-Industry,Drug Manufacturers - General,15,residual_income_1stage,One-stage residual income / justified P/B,6,40.0,1.484,1.004,2.516,66.7
+Industry,Drug Manufacturers - General,15,residual_income_1stage,One-stage residual income / justified P/B,7,46.7,1.147,0.692,2.285,57.1
 Industry,Drug Manufacturers - General,15,residual_income_faded,10-year fading residual income,9,60.0,0.379,0.305,0.555,11.1
 Industry,Drug Manufacturers - General,15,shareholder_yield_sector,Sector median shareholder yield value,9,60.0,0.673,0.601,1.375,33.3
 Industry,Drug Manufacturers - General,15,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),9,60.0,0.556,0.42,0.876,22.2
@@ -578,10 +578,10 @@ Industry,Education & Training Services,41,fcf_yield_ke,FCF / (Ke - 2.5%) + net c
 Industry,Education & Training Services,41,epv_95,Earnings power value: EPS / 9.5%,22,53.7,0.706,0.48,0.949,22.7
 Industry,Education & Training Services,41,epv_ke,Earnings power value: EPS / CAPM Ke,22,53.7,0.851,0.424,1.191,40.9
 Industry,Education & Training Services,41,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,14,34.1,0.992,0.626,1.413,50.0
-Industry,Education & Training Services,41,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),3,7.3,0.726,0.688,0.854,0.0
-Industry,Education & Training Services,41,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,5,12.2,0.852,0.534,1.002,40.0
+Industry,Education & Training Services,41,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),3,7.3,0.726,0.672,0.854,0.0
+Industry,Education & Training Services,41,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,5,12.2,0.838,0.534,1.002,40.0
 Industry,Education & Training Services,41,div_yield_sector,Sector median dividend yield value,5,12.2,0.822,0.791,1.104,40.0
-Industry,Education & Training Services,41,residual_income_1stage,One-stage residual income / justified P/B,14,34.1,3.266,0.811,4.431,71.4
+Industry,Education & Training Services,41,residual_income_1stage,One-stage residual income / justified P/B,15,36.6,3.257,0.451,4.386,66.7
 Industry,Education & Training Services,41,residual_income_faded,10-year fading residual income,26,63.4,0.683,0.361,0.783,15.4
 Industry,Education & Training Services,41,shareholder_yield_sector,Sector median shareholder yield value,16,39.0,1.116,0.89,1.525,62.5
 Industry,Education & Training Services,41,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),14,34.1,0.931,0.764,1.265,42.9
@@ -837,11 +837,11 @@ Industry,"Furnishings, Fixtures & Appliances",29,fcf_yield_ke,FCF / (Ke - 2.5%) 
 Industry,"Furnishings, Fixtures & Appliances",29,epv_95,Earnings power value: EPS / 9.5%,21,72.4,0.842,0.435,1.671,38.1
 Industry,"Furnishings, Fixtures & Appliances",29,epv_ke,Earnings power value: EPS / CAPM Ke,21,72.4,0.687,0.463,1.295,33.3
 Industry,"Furnishings, Fixtures & Appliances",29,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,13,44.8,0.649,0.318,0.935,23.1
-Industry,"Furnishings, Fixtures & Appliances",29,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),12,41.4,0.52,0.402,0.58,16.7
-Industry,"Furnishings, Fixtures & Appliances",29,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,12,41.4,0.523,0.419,0.609,8.3
+Industry,"Furnishings, Fixtures & Appliances",29,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),12,41.4,0.52,0.367,0.58,16.7
+Industry,"Furnishings, Fixtures & Appliances",29,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,12,41.4,0.523,0.414,0.609,8.3
 Industry,"Furnishings, Fixtures & Appliances",29,div_yield_sector,Sector median dividend yield value,13,44.8,1.135,0.714,1.778,53.8
 Industry,"Furnishings, Fixtures & Appliances",29,residual_income_1stage,One-stage residual income / justified P/B,15,51.7,0.763,0.537,4.277,40.0
-Industry,"Furnishings, Fixtures & Appliances",29,residual_income_faded,10-year fading residual income,25,86.2,0.876,0.424,1.475,36.0
+Industry,"Furnishings, Fixtures & Appliances",29,residual_income_faded,10-year fading residual income,25,86.2,0.876,0.432,1.475,36.0
 Industry,"Furnishings, Fixtures & Appliances",29,shareholder_yield_sector,Sector median shareholder yield value,17,58.6,0.72,0.635,1.746,47.1
 Industry,"Furnishings, Fixtures & Appliances",29,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),16,55.2,0.714,0.321,0.876,18.8
 Industry,Gambling,11,sector_pe,Sector median P/E x EPS,6,54.5,1.266,1.124,1.35,83.3
@@ -926,7 +926,7 @@ Industry,Grocery Stores,11,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),5,45.5,
 Industry,Grocery Stores,11,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,5,45.5,0.748,0.521,0.782,20.0
 Industry,Grocery Stores,11,div_yield_sector,Sector median dividend yield value,5,45.5,0.726,0.598,0.924,20.0
 Industry,Grocery Stores,11,residual_income_1stage,One-stage residual income / justified P/B,6,54.5,2.37,1.457,3.778,83.3
-Industry,Grocery Stores,11,residual_income_faded,10-year fading residual income,10,90.9,0.637,0.259,0.899,20.0
+Industry,Grocery Stores,11,residual_income_faded,10-year fading residual income,10,90.9,0.637,0.236,0.899,20.0
 Industry,Grocery Stores,11,shareholder_yield_sector,Sector median shareholder yield value,7,63.6,0.819,0.488,1.234,42.9
 Industry,Grocery Stores,11,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),7,63.6,0.635,0.351,1.195,28.6
 Industry,Health Information Services,46,sector_pe,Sector median P/E x EPS,24,52.2,0.635,0.525,1.53,33.3
@@ -992,7 +992,7 @@ Industry,Household & Personal Products,29,ddm_gordon,Gordon DDM: DPS x (1+g) / (
 Industry,Household & Personal Products,29,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,13,44.8,0.605,0.388,0.816,15.4
 Industry,Household & Personal Products,29,div_yield_sector,Sector median dividend yield value,13,44.8,0.772,0.695,1.436,38.5
 Industry,Household & Personal Products,29,residual_income_1stage,One-stage residual income / justified P/B,10,34.5,1.521,1.122,1.605,80.0
-Industry,Household & Personal Products,29,residual_income_faded,10-year fading residual income,19,65.5,0.325,0.273,0.697,5.3
+Industry,Household & Personal Products,29,residual_income_faded,10-year fading residual income,18,62.1,0.341,0.272,0.704,5.6
 Industry,Household & Personal Products,29,shareholder_yield_sector,Sector median shareholder yield value,18,62.1,1.155,0.637,1.687,55.6
 Industry,Household & Personal Products,29,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),18,62.1,0.875,0.353,1.294,33.3
 Industry,Industrial Distribution,23,sector_pe,Sector median P/E x EPS,21,91.3,0.872,0.724,1.191,33.3
@@ -1192,7 +1192,7 @@ Industry,Leisure,32,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),7,21.9,0.489,0
 Industry,Leisure,32,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,7,21.9,0.389,0.27,0.735,0.0
 Industry,Leisure,32,div_yield_sector,Sector median dividend yield value,7,21.9,0.944,0.694,1.24,42.9
 Industry,Leisure,32,residual_income_1stage,One-stage residual income / justified P/B,11,34.4,1.969,0.74,4.289,54.5
-Industry,Leisure,32,residual_income_faded,10-year fading residual income,21,65.6,0.542,0.368,1.028,28.6
+Industry,Leisure,32,residual_income_faded,10-year fading residual income,21,65.6,0.542,0.333,1.028,28.6
 Industry,Leisure,32,shareholder_yield_sector,Sector median shareholder yield value,16,50.0,0.806,0.566,1.802,37.5
 Industry,Leisure,32,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),16,50.0,0.618,0.331,0.929,25.0
 Industry,Lodging,12,sector_pe,Sector median P/E x EPS,10,83.3,0.343,0.264,0.556,0.0
@@ -1254,11 +1254,11 @@ Industry,Medical Care Facilities,50,fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (r
 Industry,Medical Care Facilities,50,epv_95,Earnings power value: EPS / 9.5%,33,66.0,0.511,0.36,0.892,21.2
 Industry,Medical Care Facilities,50,epv_ke,Earnings power value: EPS / CAPM Ke,33,66.0,0.596,0.334,0.812,18.2
 Industry,Medical Care Facilities,50,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,17,34.0,0.594,0.393,0.708,17.6
-Industry,Medical Care Facilities,50,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),7,14.0,0.258,0.177,0.312,0.0
-Industry,Medical Care Facilities,50,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,7,14.0,0.154,0.13,0.222,0.0
+Industry,Medical Care Facilities,50,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),7,14.0,0.224,0.16,0.285,0.0
+Industry,Medical Care Facilities,50,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,7,14.0,0.154,0.13,0.201,0.0
 Industry,Medical Care Facilities,50,div_yield_sector,Sector median dividend yield value,8,16.0,0.554,0.467,0.783,25.0
 Industry,Medical Care Facilities,50,residual_income_1stage,One-stage residual income / justified P/B,21,42.0,1.94,1.074,2.815,81.0
-Industry,Medical Care Facilities,50,residual_income_faded,10-year fading residual income,30,60.0,0.408,0.268,0.645,16.7
+Industry,Medical Care Facilities,50,residual_income_faded,10-year fading residual income,30,60.0,0.408,0.271,0.645,16.7
 Industry,Medical Care Facilities,50,shareholder_yield_sector,Sector median shareholder yield value,14,28.0,0.521,0.356,1.318,35.7
 Industry,Medical Care Facilities,50,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),14,28.0,0.366,0.195,0.765,7.1
 Industry,Medical Devices,141,sector_pe,Sector median P/E x EPS,47,33.3,0.852,0.523,1.412,38.3
@@ -1346,7 +1346,7 @@ Industry,Metal Fabrication,14,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),5,35
 Industry,Metal Fabrication,14,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,5,35.7,0.189,0.125,0.225,0.0
 Industry,Metal Fabrication,14,div_yield_sector,Sector median dividend yield value,5,35.7,0.914,0.486,1.064,40.0
 Industry,Metal Fabrication,14,residual_income_1stage,One-stage residual income / justified P/B,7,50.0,1.025,0.464,1.5,57.1
-Industry,Metal Fabrication,14,residual_income_faded,10-year fading residual income,12,85.7,0.614,0.451,0.845,16.7
+Industry,Metal Fabrication,14,residual_income_faded,10-year fading residual income,12,85.7,0.614,0.406,0.845,16.7
 Industry,Metal Fabrication,14,shareholder_yield_sector,Sector median shareholder yield value,8,57.1,0.569,0.218,1.575,37.5
 Industry,Metal Fabrication,14,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),7,50.0,0.283,0.144,0.603,14.3
 Industry,Mortgage Finance,13,sector_pe,Sector median P/E x EPS,8,61.5,1.127,0.744,2.206,62.5
@@ -1385,7 +1385,7 @@ Industry,Oil & Gas E&P,65,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),27,41.5,
 Industry,Oil & Gas E&P,65,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,29,44.6,0.818,0.55,1.146,31.0
 Industry,Oil & Gas E&P,65,div_yield_sector,Sector median dividend yield value,29,44.6,1.033,0.732,1.601,58.6
 Industry,Oil & Gas E&P,65,residual_income_1stage,One-stage residual income / justified P/B,31,47.7,3.997,2.459,6.292,87.1
-Industry,Oil & Gas E&P,65,residual_income_faded,10-year fading residual income,48,73.8,0.942,0.35,1.286,37.5
+Industry,Oil & Gas E&P,65,residual_income_faded,10-year fading residual income,47,72.3,0.948,0.418,1.312,38.3
 Industry,Oil & Gas E&P,65,shareholder_yield_sector,Sector median shareholder yield value,36,55.4,0.966,0.566,1.478,44.4
 Industry,Oil & Gas E&P,65,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),36,55.4,0.677,0.412,1.024,27.8
 Industry,Oil & Gas Equipment & Services,37,sector_pe,Sector median P/E x EPS,28,75.7,0.712,0.401,0.936,17.9
@@ -1511,7 +1511,7 @@ Industry,Packaged Foods,74,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),18,24.3
 Industry,Packaged Foods,74,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,19,25.7,0.914,0.654,1.06,26.3
 Industry,Packaged Foods,74,div_yield_sector,Sector median dividend yield value,19,25.7,1.333,1.096,2.042,78.9
 Industry,Packaged Foods,74,residual_income_1stage,One-stage residual income / justified P/B,27,36.5,2.447,0.586,3.399,59.3
-Industry,Packaged Foods,74,residual_income_faded,10-year fading residual income,41,55.4,0.839,0.409,1.01,26.8
+Industry,Packaged Foods,74,residual_income_faded,10-year fading residual income,40,54.1,0.851,0.478,1.011,27.5
 Industry,Packaged Foods,74,shareholder_yield_sector,Sector median shareholder yield value,30,40.5,1.073,0.637,1.668,60.0
 Industry,Packaged Foods,74,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),30,40.5,0.888,0.467,1.106,33.3
 Industry,Packaging & Containers,23,sector_pe,Sector median P/E x EPS,17,73.9,0.872,0.728,1.128,35.3
@@ -1533,7 +1533,7 @@ Industry,Packaging & Containers,23,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g)
 Industry,Packaging & Containers,23,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,16,69.6,0.65,0.455,0.833,18.8
 Industry,Packaging & Containers,23,div_yield_sector,Sector median dividend yield value,16,69.6,1.556,0.875,1.906,62.5
 Industry,Packaging & Containers,23,residual_income_1stage,One-stage residual income / justified P/B,14,60.9,0.832,0.595,2.019,42.9
-Industry,Packaging & Containers,23,residual_income_faded,10-year fading residual income,19,82.6,0.595,0.362,0.707,10.5
+Industry,Packaging & Containers,23,residual_income_faded,10-year fading residual income,18,78.3,0.623,0.386,0.71,11.1
 Industry,Packaging & Containers,23,shareholder_yield_sector,Sector median shareholder yield value,18,78.3,1.008,0.899,1.486,50.0
 Industry,Packaging & Containers,23,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),18,78.3,0.667,0.598,1.016,27.8
 Industry,Personal Services,12,sector_pe,Sector median P/E x EPS,9,75.0,1.613,0.833,1.807,66.7
@@ -1593,11 +1593,11 @@ Industry,REIT - Diversified,15,fcf_yield_sector,Sector median FCF/EV yield value
 Industry,REIT - Diversified,15,fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (rough),7,46.7,0.511,0.474,0.774,14.3
 Industry,REIT - Diversified,15,epv_95,Earnings power value: EPS / 9.5%,9,60.0,0.464,0.187,0.591,11.1
 Industry,REIT - Diversified,15,epv_ke,Earnings power value: EPS / CAPM Ke,9,60.0,0.47,0.182,0.592,11.1
-Industry,REIT - Diversified,15,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),12,80.0,0.83,0.64,0.95,25.0
-Industry,REIT - Diversified,15,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,12,80.0,0.93,0.731,1.206,41.7
+Industry,REIT - Diversified,15,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),12,80.0,0.754,0.64,0.95,25.0
+Industry,REIT - Diversified,15,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,12,80.0,0.898,0.731,1.206,41.7
 Industry,REIT - Diversified,15,div_yield_sector,Sector median dividend yield value,12,80.0,1.485,1.103,1.753,75.0
-Industry,REIT - Diversified,15,residual_income_1stage,One-stage residual income / justified P/B,7,46.7,0.531,0.281,0.686,0.0
-Industry,REIT - Diversified,15,residual_income_faded,10-year fading residual income,14,93.3,0.709,0.591,1.084,28.6
+Industry,REIT - Diversified,15,residual_income_1stage,One-stage residual income / justified P/B,7,46.7,0.531,0.347,0.686,0.0
+Industry,REIT - Diversified,15,residual_income_faded,10-year fading residual income,14,93.3,0.722,0.591,1.084,28.6
 Industry,REIT - Diversified,15,shareholder_yield_sector,Sector median shareholder yield value,13,86.7,1.461,1.058,1.69,76.9
 Industry,REIT - Diversified,15,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),13,86.7,0.982,0.749,1.451,46.2
 Industry,REIT - Healthcare Facilities,17,sector_pe,Sector median P/E x EPS,13,76.5,0.85,0.261,2.091,38.5
@@ -1615,10 +1615,10 @@ Industry,REIT - Healthcare Facilities,17,fcf_yield_ke,FCF / (Ke - 2.5%) + net ca
 Industry,REIT - Healthcare Facilities,17,epv_95,Earnings power value: EPS / 9.5%,13,76.5,0.411,0.127,1.012,30.8
 Industry,REIT - Healthcare Facilities,17,epv_ke,Earnings power value: EPS / CAPM Ke,13,76.5,0.435,0.151,0.934,23.1
 Industry,REIT - Healthcare Facilities,17,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,3,17.6,0.208,0.197,0.375,0.0
-Industry,REIT - Healthcare Facilities,17,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),16,94.1,0.783,0.451,1.022,25.0
-Industry,REIT - Healthcare Facilities,17,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,16,94.1,0.832,0.556,1.366,43.8
+Industry,REIT - Healthcare Facilities,17,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),16,94.1,0.703,0.44,1.022,25.0
+Industry,REIT - Healthcare Facilities,17,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,16,94.1,0.832,0.551,1.366,37.5
 Industry,REIT - Healthcare Facilities,17,div_yield_sector,Sector median dividend yield value,17,100.0,1.052,0.46,1.208,52.9
-Industry,REIT - Healthcare Facilities,17,residual_income_1stage,One-stage residual income / justified P/B,12,70.6,0.441,0.218,1.08,25.0
+Industry,REIT - Healthcare Facilities,17,residual_income_1stage,One-stage residual income / justified P/B,13,76.5,0.406,0.157,0.899,23.1
 Industry,REIT - Healthcare Facilities,17,residual_income_faded,10-year fading residual income,17,100.0,0.477,0.307,0.917,23.5
 Industry,REIT - Healthcare Facilities,17,shareholder_yield_sector,Sector median shareholder yield value,17,100.0,0.971,0.425,1.115,41.2
 Industry,REIT - Healthcare Facilities,17,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),16,94.1,0.904,0.59,1.221,43.8
@@ -1637,11 +1637,11 @@ Industry,REIT - Hotel & Motel,13,fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (roug
 Industry,REIT - Hotel & Motel,13,epv_95,Earnings power value: EPS / 9.5%,6,46.2,0.406,0.339,0.448,0.0
 Industry,REIT - Hotel & Motel,13,epv_ke,Earnings power value: EPS / CAPM Ke,6,46.2,0.361,0.305,0.43,0.0
 Industry,REIT - Hotel & Motel,13,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,2,15.4,0.114,0.097,0.132,0.0
-Industry,REIT - Hotel & Motel,13,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),11,84.6,0.354,0.308,0.551,9.1
+Industry,REIT - Hotel & Motel,13,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),11,84.6,0.354,0.308,0.545,9.1
 Industry,REIT - Hotel & Motel,13,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,11,84.6,0.463,0.364,0.661,9.1
 Industry,REIT - Hotel & Motel,13,div_yield_sector,Sector median dividend yield value,11,84.6,0.784,0.565,1.004,36.4
 Industry,REIT - Hotel & Motel,13,residual_income_1stage,One-stage residual income / justified P/B,6,46.2,0.297,0.235,0.419,0.0
-Industry,REIT - Hotel & Motel,13,residual_income_faded,10-year fading residual income,9,69.2,0.588,0.464,0.636,0.0
+Industry,REIT - Hotel & Motel,13,residual_income_faded,10-year fading residual income,9,69.2,0.588,0.459,0.636,0.0
 Industry,REIT - Hotel & Motel,13,shareholder_yield_sector,Sector median shareholder yield value,12,92.3,0.942,0.691,1.41,41.7
 Industry,REIT - Hotel & Motel,13,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),12,92.3,0.788,0.443,0.975,16.7
 Industry,REIT - Industrial,13,sector_pe,Sector median P/E x EPS,11,84.6,0.788,0.675,0.96,27.3
@@ -1681,11 +1681,11 @@ Industry,REIT - Mortgage,37,fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (rough),2,
 Industry,REIT - Mortgage,37,epv_95,Earnings power value: EPS / 9.5%,29,78.4,1.3,0.697,1.847,58.6
 Industry,REIT - Mortgage,37,epv_ke,Earnings power value: EPS / CAPM Ke,29,78.4,1.308,0.616,2.013,55.2
 Industry,REIT - Mortgage,37,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,2,5.4,2.026,1.697,2.355,100.0
-Industry,REIT - Mortgage,37,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),32,86.5,1.81,1.267,2.123,87.5
-Industry,REIT - Mortgage,37,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,32,86.5,2.071,1.511,2.473,90.6
+Industry,REIT - Mortgage,37,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),32,86.5,1.692,1.252,2.029,87.5
+Industry,REIT - Mortgage,37,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,32,86.5,1.971,1.511,2.434,90.6
 Industry,REIT - Mortgage,37,div_yield_sector,Sector median dividend yield value,32,86.5,3.361,2.632,4.506,96.9
-Industry,REIT - Mortgage,37,residual_income_1stage,One-stage residual income / justified P/B,17,45.9,0.726,0.338,1.308,35.3
-Industry,REIT - Mortgage,37,residual_income_faded,10-year fading residual income,35,94.6,1.494,0.963,1.721,74.3
+Industry,REIT - Mortgage,37,residual_income_1stage,One-stage residual income / justified P/B,18,48.6,0.772,0.489,1.48,33.3
+Industry,REIT - Mortgage,37,residual_income_faded,10-year fading residual income,34,91.9,1.461,0.938,1.697,73.5
 Industry,REIT - Mortgage,37,shareholder_yield_sector,Sector median shareholder yield value,33,89.2,3.225,2.393,4.314,97.0
 Industry,REIT - Mortgage,37,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),33,89.2,2.228,1.538,2.719,87.9
 Industry,REIT - Office,17,sector_pe,Sector median P/E x EPS,7,41.2,1.041,0.436,1.242,57.1
@@ -1703,11 +1703,11 @@ Industry,REIT - Office,17,fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (rough),7,41
 Industry,REIT - Office,17,epv_95,Earnings power value: EPS / 9.5%,7,41.2,0.504,0.211,0.601,14.3
 Industry,REIT - Office,17,epv_ke,Earnings power value: EPS / CAPM Ke,7,41.2,0.538,0.222,0.566,14.3
 Industry,REIT - Office,17,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,2,11.8,0.324,0.317,0.331,0.0
-Industry,REIT - Office,17,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),11,64.7,0.542,0.407,0.676,0.0
-Industry,REIT - Office,17,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,11,64.7,0.634,0.486,0.805,18.2
+Industry,REIT - Office,17,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),11,64.7,0.542,0.403,0.658,0.0
+Industry,REIT - Office,17,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,11,64.7,0.634,0.484,0.797,18.2
 Industry,REIT - Office,17,div_yield_sector,Sector median dividend yield value,11,64.7,0.89,0.841,1.34,36.4
-Industry,REIT - Office,17,residual_income_1stage,One-stage residual income / justified P/B,5,29.4,0.468,0.367,0.565,0.0
-Industry,REIT - Office,17,residual_income_faded,10-year fading residual income,16,94.1,0.684,0.509,1.066,25.0
+Industry,REIT - Office,17,residual_income_1stage,One-stage residual income / justified P/B,6,35.3,0.417,0.206,0.541,0.0
+Industry,REIT - Office,17,residual_income_faded,10-year fading residual income,15,88.2,0.682,0.51,1.19,26.7
 Industry,REIT - Office,17,shareholder_yield_sector,Sector median shareholder yield value,12,70.6,0.977,0.802,1.362,50.0
 Industry,REIT - Office,17,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),12,70.6,0.709,0.594,0.999,25.0
 Industry,REIT - Residential,19,sector_pe,Sector median P/E x EPS,14,73.7,1.078,0.514,2.716,50.0
@@ -1726,10 +1726,10 @@ Industry,REIT - Residential,19,epv_95,Earnings power value: EPS / 9.5%,14,73.7,0
 Industry,REIT - Residential,19,epv_ke,Earnings power value: EPS / CAPM Ke,14,73.7,0.586,0.29,1.316,42.9
 Industry,REIT - Residential,19,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,4,21.1,0.112,0.084,0.167,0.0
 Industry,REIT - Residential,19,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),17,89.5,0.618,0.466,1.011,35.3
-Industry,REIT - Residential,19,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,17,89.5,0.834,0.612,0.999,23.5
+Industry,REIT - Residential,19,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,17,89.5,0.82,0.612,0.999,23.5
 Industry,REIT - Residential,19,div_yield_sector,Sector median dividend yield value,18,94.7,0.907,0.756,1.375,38.9
 Industry,REIT - Residential,19,residual_income_1stage,One-stage residual income / justified P/B,13,68.4,0.47,0.24,1.324,38.5
-Industry,REIT - Residential,19,residual_income_faded,10-year fading residual income,18,94.7,0.524,0.309,0.876,22.2
+Industry,REIT - Residential,19,residual_income_faded,10-year fading residual income,18,94.7,0.524,0.296,0.876,22.2
 Industry,REIT - Residential,19,shareholder_yield_sector,Sector median shareholder yield value,18,94.7,0.838,0.729,1.27,33.3
 Industry,REIT - Residential,19,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),18,94.7,0.773,0.678,1.175,27.8
 Industry,REIT - Retail,26,sector_pe,Sector median P/E x EPS,23,88.5,0.91,0.617,1.083,34.8
@@ -1747,7 +1747,7 @@ Industry,REIT - Retail,26,fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (rough),15,5
 Industry,REIT - Retail,26,epv_95,Earnings power value: EPS / 9.5%,23,88.5,0.44,0.299,0.524,8.7
 Industry,REIT - Retail,26,epv_ke,Earnings power value: EPS / CAPM Ke,23,88.5,0.459,0.345,0.562,4.3
 Industry,REIT - Retail,26,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,4,15.4,0.219,0.072,0.685,25.0
-Industry,REIT - Retail,26,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),24,92.3,0.6,0.477,0.793,4.2
+Industry,REIT - Retail,26,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),24,92.3,0.57,0.477,0.793,4.2
 Industry,REIT - Retail,26,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,24,92.3,0.679,0.577,0.963,20.8
 Industry,REIT - Retail,26,div_yield_sector,Sector median dividend yield value,24,92.3,0.887,0.819,1.127,33.3
 Industry,REIT - Retail,26,residual_income_1stage,One-stage residual income / justified P/B,23,88.5,0.486,0.363,0.643,13.0
@@ -1772,7 +1772,7 @@ Industry,REIT - Specialty,18,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net c
 Industry,REIT - Specialty,18,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),15,83.3,0.581,0.41,0.65,13.3
 Industry,REIT - Specialty,18,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,15,83.3,0.597,0.485,0.79,20.0
 Industry,REIT - Specialty,18,div_yield_sector,Sector median dividend yield value,15,83.3,0.868,0.718,1.233,40.0
-Industry,REIT - Specialty,18,residual_income_1stage,One-stage residual income / justified P/B,11,61.1,0.389,0.208,0.63,9.1
+Industry,REIT - Specialty,18,residual_income_1stage,One-stage residual income / justified P/B,12,66.7,0.367,0.166,0.609,8.3
 Industry,REIT - Specialty,18,residual_income_faded,10-year fading residual income,12,66.7,0.598,0.211,0.785,16.7
 Industry,REIT - Specialty,18,shareholder_yield_sector,Sector median shareholder yield value,15,83.3,0.802,0.663,1.139,33.3
 Industry,REIT - Specialty,18,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),15,83.3,0.609,0.447,0.858,20.0
@@ -2116,7 +2116,7 @@ Industry,Solar,20,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),1,5.0,3.274,3.27
 Industry,Solar,20,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,1,5.0,4.781,4.781,4.781,100.0
 Industry,Solar,20,div_yield_sector,Sector median dividend yield value,1,5.0,18.099,18.099,18.099,100.0
 Industry,Solar,20,residual_income_1stage,One-stage residual income / justified P/B,2,10.0,7.312,3.999,10.625,50.0
-Industry,Solar,20,residual_income_faded,10-year fading residual income,11,55.0,0.722,0.422,2.329,36.4
+Industry,Solar,20,residual_income_faded,10-year fading residual income,11,55.0,0.722,0.422,1.958,36.4
 Industry,Solar,20,shareholder_yield_sector,Sector median shareholder yield value,6,30.0,4.589,0.732,10.138,50.0
 Industry,Solar,20,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),5,25.0,1.643,0.231,4.113,60.0
 Industry,Specialty Business Services,45,sector_pe,Sector median P/E x EPS,27,60.0,1.13,0.609,1.488,55.6
@@ -2156,10 +2156,10 @@ Industry,Specialty Chemicals,65,fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (rough
 Industry,Specialty Chemicals,65,epv_95,Earnings power value: EPS / 9.5%,45,69.2,0.529,0.313,0.816,17.8
 Industry,Specialty Chemicals,65,epv_ke,Earnings power value: EPS / CAPM Ke,45,69.2,0.478,0.352,0.844,20.0
 Industry,Specialty Chemicals,65,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,24,36.9,0.356,0.189,0.622,12.5
-Industry,Specialty Chemicals,65,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),32,49.2,0.328,0.218,0.52,12.5
-Industry,Specialty Chemicals,65,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,32,49.2,0.348,0.216,0.457,3.1
+Industry,Specialty Chemicals,65,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),32,49.2,0.322,0.218,0.52,12.5
+Industry,Specialty Chemicals,65,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,32,49.2,0.346,0.216,0.452,3.1
 Industry,Specialty Chemicals,65,div_yield_sector,Sector median dividend yield value,32,49.2,1.118,0.682,1.458,59.4
-Industry,Specialty Chemicals,65,residual_income_1stage,One-stage residual income / justified P/B,25,38.5,1.046,0.617,1.989,56.0
+Industry,Specialty Chemicals,65,residual_income_1stage,One-stage residual income / justified P/B,27,41.5,1.022,0.356,1.822,51.9
 Industry,Specialty Chemicals,65,residual_income_faded,10-year fading residual income,45,69.2,0.508,0.297,0.76,15.6
 Industry,Specialty Chemicals,65,shareholder_yield_sector,Sector median shareholder yield value,44,67.7,0.973,0.667,1.819,50.0
 Industry,Specialty Chemicals,65,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),44,67.7,0.424,0.227,0.726,15.9
@@ -2222,7 +2222,7 @@ Industry,Staffing & Employment Services,15,fcf_yield_ke,FCF / (Ke - 2.5%) + net 
 Industry,Staffing & Employment Services,15,epv_95,Earnings power value: EPS / 9.5%,10,66.7,0.545,0.441,0.719,10.0
 Industry,Staffing & Employment Services,15,epv_ke,Earnings power value: EPS / CAPM Ke,10,66.7,0.554,0.479,0.637,10.0
 Industry,Staffing & Employment Services,15,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,6,40.0,0.417,0.352,0.752,0.0
-Industry,Staffing & Employment Services,15,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),9,60.0,0.557,0.272,0.76,11.1
+Industry,Staffing & Employment Services,15,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),9,60.0,0.557,0.272,0.76,0.0
 Industry,Staffing & Employment Services,15,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,9,60.0,0.468,0.332,0.601,22.2
 Industry,Staffing & Employment Services,15,div_yield_sector,Sector median dividend yield value,9,60.0,2.321,1.4,2.364,77.8
 Industry,Staffing & Employment Services,15,residual_income_1stage,One-stage residual income / justified P/B,6,40.0,0.999,0.622,2.167,50.0
@@ -2248,7 +2248,7 @@ Industry,Steel,12,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),4,33.3,0.139,0.1
 Industry,Steel,12,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,4,33.3,0.14,0.112,0.168,0.0
 Industry,Steel,12,div_yield_sector,Sector median dividend yield value,4,33.3,0.603,0.453,0.77,25.0
 Industry,Steel,12,residual_income_1stage,One-stage residual income / justified P/B,4,33.3,1.288,0.984,1.763,50.0
-Industry,Steel,12,residual_income_faded,10-year fading residual income,11,91.7,0.469,0.337,0.906,27.3
+Industry,Steel,12,residual_income_faded,10-year fading residual income,11,91.7,0.469,0.34,0.906,27.3
 Industry,Steel,12,shareholder_yield_sector,Sector median shareholder yield value,9,75.0,2.207,0.367,2.863,55.6
 Industry,Steel,12,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),7,58.3,0.824,0.429,2.026,28.6
 Industry,Telecom Services,40,sector_pe,Sector median P/E x EPS,22,55.0,0.958,0.468,1.535,40.9
@@ -2270,7 +2270,7 @@ Industry,Telecom Services,40,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),11,27
 Industry,Telecom Services,40,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,11,27.5,0.888,0.231,1.055,27.3
 Industry,Telecom Services,40,div_yield_sector,Sector median dividend yield value,11,27.5,1.52,0.485,1.991,63.6
 Industry,Telecom Services,40,residual_income_1stage,One-stage residual income / justified P/B,10,25.0,3.271,2.188,7.097,90.0
-Industry,Telecom Services,40,residual_income_faded,10-year fading residual income,28,70.0,0.615,0.22,0.967,25.0
+Industry,Telecom Services,40,residual_income_faded,10-year fading residual income,28,70.0,0.615,0.22,0.963,25.0
 Industry,Telecom Services,40,shareholder_yield_sector,Sector median shareholder yield value,22,55.0,1.303,0.818,1.641,59.1
 Industry,Telecom Services,40,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),21,52.5,0.911,0.61,1.675,47.6
 Industry,Tobacco,13,sector_pe,Sector median P/E x EPS,7,53.8,1.135,0.805,3.232,57.1
@@ -2288,11 +2288,11 @@ Industry,Tobacco,13,fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (rough),2,15.4,0.9
 Industry,Tobacco,13,epv_95,Earnings power value: EPS / 9.5%,7,53.8,0.747,0.53,2.127,42.9
 Industry,Tobacco,13,epv_ke,Earnings power value: EPS / CAPM Ke,7,53.8,0.869,0.624,2.16,42.9
 Industry,Tobacco,13,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,4,30.8,0.634,0.541,0.862,25.0
-Industry,Tobacco,13,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),5,38.5,0.628,0.595,1.281,40.0
+Industry,Tobacco,13,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),5,38.5,0.628,0.595,1.17,40.0
 Industry,Tobacco,13,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,5,38.5,1.049,0.723,1.116,60.0
 Industry,Tobacco,13,div_yield_sector,Sector median dividend yield value,5,38.5,1.826,1.107,1.907,80.0
 Industry,Tobacco,13,residual_income_1stage,One-stage residual income / justified P/B,5,38.5,0.683,0.366,16.48,40.0
-Industry,Tobacco,13,residual_income_faded,10-year fading residual income,5,38.5,1.188,1.013,3.462,80.0
+Industry,Tobacco,13,residual_income_faded,10-year fading residual income,5,38.5,1.204,1.013,3.462,80.0
 Industry,Tobacco,13,shareholder_yield_sector,Sector median shareholder yield value,5,38.5,2.025,0.884,2.188,60.0
 Industry,Tobacco,13,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),5,38.5,1.128,0.832,1.688,60.0
 Industry,Tools & Accessories,11,sector_pe,Sector median P/E x EPS,10,90.9,1.059,0.831,1.251,50.0
@@ -2335,7 +2335,7 @@ Industry,Travel Services,14,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net ca
 Industry,Travel Services,14,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),5,35.7,0.216,0.185,0.226,0.0
 Industry,Travel Services,14,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,5,35.7,0.198,0.184,0.215,0.0
 Industry,Travel Services,14,div_yield_sector,Sector median dividend yield value,5,35.7,0.774,0.452,0.837,20.0
-Industry,Travel Services,14,residual_income_1stage,One-stage residual income / justified P/B,6,42.9,0.795,0.689,0.981,33.3
+Industry,Travel Services,14,residual_income_1stage,One-stage residual income / justified P/B,6,42.9,0.923,0.79,1.193,50.0
 Industry,Travel Services,14,residual_income_faded,10-year fading residual income,9,64.3,0.479,0.397,0.791,11.1
 Industry,Travel Services,14,shareholder_yield_sector,Sector median shareholder yield value,8,57.1,1.369,0.677,2.119,50.0
 Industry,Travel Services,14,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),8,57.1,0.65,0.297,1.046,25.0
@@ -2484,7 +2484,7 @@ Industry,Waste Management,20,shareholder_yield_sector,Sector median shareholder 
 Industry,Waste Management,20,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),5,25.0,0.416,0.203,0.589,20.0
 Industry,Advertising Agencies,44,ensemble_core_median,Ensemble core_median,21,47.7,1.014,0.446,1.403,52.4
 Industry,Advertising Agencies,44,ensemble_core_p25,Ensemble core_p25,21,47.7,0.673,0.367,1.001,33.3
-Industry,Advertising Agencies,44,ensemble_all_median,Ensemble all_median,22,50.0,0.902,0.521,1.479,45.5
+Industry,Advertising Agencies,44,ensemble_all_median,Ensemble all_median,22,50.0,0.902,0.462,1.479,45.5
 Industry,Aerospace & Defense,85,ensemble_core_median,Ensemble core_median,50,58.8,0.563,0.362,0.793,12.0
 Industry,Aerospace & Defense,85,ensemble_core_p25,Ensemble core_p25,50,58.8,0.389,0.264,0.557,2.0
 Industry,Aerospace & Defense,85,ensemble_all_median,Ensemble all_median,50,58.8,0.507,0.317,0.667,12.0
@@ -2522,7 +2522,7 @@ Industry,Biotechnology,521,ensemble_core_median,Ensemble core_median,75,14.4,0.9
 Industry,Biotechnology,521,ensemble_core_p25,Ensemble core_p25,75,14.4,0.646,0.276,1.328,32.0
 Industry,Biotechnology,521,ensemble_all_median,Ensemble all_median,85,16.3,0.984,0.413,1.858,49.4
 Industry,Broadcasting,16,ensemble_core_median,Ensemble core_median,5,31.2,1.0,0.87,1.977,40.0
-Industry,Broadcasting,16,ensemble_core_p25,Ensemble core_p25,5,31.2,0.633,0.486,1.405,40.0
+Industry,Broadcasting,16,ensemble_core_p25,Ensemble core_p25,5,31.2,0.633,0.486,1.281,40.0
 Industry,Broadcasting,16,ensemble_all_median,Ensemble all_median,5,31.2,1.019,0.871,2.047,60.0
 Industry,Building Materials,12,ensemble_core_median,Ensemble core_median,10,83.3,0.516,0.385,0.634,0.0
 Industry,Building Materials,12,ensemble_core_p25,Ensemble core_p25,10,83.3,0.365,0.24,0.493,0.0
@@ -2557,15 +2557,15 @@ Industry,Credit Services,50,ensemble_all_median,Ensemble all_median,42,84.0,1.31
 Industry,Diagnostics & Research,49,ensemble_core_median,Ensemble core_median,25,51.0,0.393,0.33,0.533,4.0
 Industry,Diagnostics & Research,49,ensemble_core_p25,Ensemble core_p25,25,51.0,0.301,0.237,0.35,4.0
 Industry,Diagnostics & Research,49,ensemble_all_median,Ensemble all_median,25,51.0,0.326,0.27,0.454,4.0
-Industry,Drug Manufacturers - General,15,ensemble_core_median,Ensemble core_median,12,80.0,0.582,0.469,0.693,16.7
+Industry,Drug Manufacturers - General,15,ensemble_core_median,Ensemble core_median,12,80.0,0.582,0.462,0.693,16.7
 Industry,Drug Manufacturers - General,15,ensemble_core_p25,Ensemble core_p25,12,80.0,0.356,0.265,0.527,16.7
-Industry,Drug Manufacturers - General,15,ensemble_all_median,Ensemble all_median,12,80.0,0.591,0.486,0.739,16.7
+Industry,Drug Manufacturers - General,15,ensemble_all_median,Ensemble all_median,12,80.0,0.591,0.475,0.739,16.7
 Industry,Drug Manufacturers - Specialty & Generic,94,ensemble_core_median,Ensemble core_median,51,54.3,1.042,0.53,2.07,51.0
 Industry,Drug Manufacturers - Specialty & Generic,94,ensemble_core_p25,Ensemble core_p25,51,54.3,0.605,0.339,1.15,29.4
 Industry,Drug Manufacturers - Specialty & Generic,94,ensemble_all_median,Ensemble all_median,51,54.3,0.957,0.504,1.735,49.0
-Industry,Education & Training Services,41,ensemble_core_median,Ensemble core_median,22,53.7,0.965,0.692,1.174,45.5
+Industry,Education & Training Services,41,ensemble_core_median,Ensemble core_median,22,53.7,0.971,0.692,1.174,45.5
 Industry,Education & Training Services,41,ensemble_core_p25,Ensemble core_p25,22,53.7,0.666,0.464,0.865,13.6
-Industry,Education & Training Services,41,ensemble_all_median,Ensemble all_median,22,53.7,1.02,0.629,1.243,50.0
+Industry,Education & Training Services,41,ensemble_all_median,Ensemble all_median,22,53.7,1.015,0.629,1.232,50.0
 Industry,Electrical Equipment & Parts,48,ensemble_core_median,Ensemble core_median,21,43.8,0.821,0.478,1.083,38.1
 Industry,Electrical Equipment & Parts,48,ensemble_core_p25,Ensemble core_p25,21,43.8,0.473,0.356,0.805,14.3
 Industry,Electrical Equipment & Parts,48,ensemble_all_median,Ensemble all_median,23,47.9,0.745,0.443,1.147,34.8
@@ -2610,7 +2610,7 @@ Industry,General,494,ensemble_core_p25,Ensemble core_p25,142,28.7,0.62,0.289,1.0
 Industry,General,494,ensemble_all_median,Ensemble all_median,147,29.8,0.83,0.471,1.292,38.8
 Industry,Gold,27,ensemble_core_median,Ensemble core_median,12,44.4,1.095,0.965,1.282,75.0
 Industry,Gold,27,ensemble_core_p25,Ensemble core_p25,12,44.4,0.758,0.659,0.948,25.0
-Industry,Gold,27,ensemble_all_median,Ensemble all_median,12,44.4,1.081,0.782,1.266,66.7
+Industry,Gold,27,ensemble_all_median,Ensemble all_median,12,44.4,1.081,0.769,1.266,66.7
 Industry,Grocery Stores,11,ensemble_core_median,Ensemble core_median,10,90.9,0.958,0.68,1.076,50.0
 Industry,Grocery Stores,11,ensemble_core_p25,Ensemble core_p25,10,90.9,0.564,0.466,0.84,10.0
 Industry,Grocery Stores,11,ensemble_all_median,Ensemble all_median,10,90.9,0.87,0.752,1.109,30.0
@@ -2678,7 +2678,7 @@ Industry,Mortgage Finance,13,ensemble_core_median,Ensemble core_median,9,69.2,1.
 Industry,Mortgage Finance,13,ensemble_core_p25,Ensemble core_p25,9,69.2,0.993,0.678,1.631,44.4
 Industry,Mortgage Finance,13,ensemble_all_median,Ensemble all_median,9,69.2,1.22,0.702,2.161,66.7
 Industry,Oil & Gas E&P,65,ensemble_core_median,Ensemble core_median,44,67.7,1.162,0.896,1.667,59.1
-Industry,Oil & Gas E&P,65,ensemble_core_p25,Ensemble core_p25,44,67.7,0.924,0.636,1.244,43.2
+Industry,Oil & Gas E&P,65,ensemble_core_p25,Ensemble core_p25,44,67.7,0.952,0.636,1.244,45.5
 Industry,Oil & Gas E&P,65,ensemble_all_median,Ensemble all_median,48,73.8,1.165,0.817,1.818,64.6
 Industry,Oil & Gas Equipment & Services,37,ensemble_core_median,Ensemble core_median,29,78.4,0.733,0.597,0.945,20.7
 Industry,Oil & Gas Equipment & Services,37,ensemble_core_p25,Ensemble core_p25,29,78.4,0.559,0.394,0.748,10.3
@@ -2696,10 +2696,10 @@ Industry,Other Precious Metals & Mining,13,ensemble_core_median,Ensemble core_me
 Industry,Other Precious Metals & Mining,13,ensemble_core_p25,Ensemble core_p25,2,15.4,0.859,0.703,1.016,50.0
 Industry,Other Precious Metals & Mining,13,ensemble_all_median,Ensemble all_median,2,15.4,4.149,2.745,5.553,100.0
 Industry,Packaged Foods,74,ensemble_core_median,Ensemble core_median,40,54.1,1.023,0.747,1.358,52.5
-Industry,Packaged Foods,74,ensemble_core_p25,Ensemble core_p25,40,54.1,0.738,0.537,0.921,22.5
+Industry,Packaged Foods,74,ensemble_core_p25,Ensemble core_p25,40,54.1,0.738,0.502,0.921,22.5
 Industry,Packaged Foods,74,ensemble_all_median,Ensemble all_median,40,54.1,1.024,0.71,1.4,55.0
 Industry,Packaging & Containers,23,ensemble_core_median,Ensemble core_median,17,73.9,0.818,0.588,1.064,29.4
-Industry,Packaging & Containers,23,ensemble_core_p25,Ensemble core_p25,17,73.9,0.627,0.469,0.751,5.9
+Industry,Packaging & Containers,23,ensemble_core_p25,Ensemble core_p25,17,73.9,0.627,0.469,0.765,5.9
 Industry,Packaging & Containers,23,ensemble_all_median,Ensemble all_median,17,73.9,0.782,0.662,1.0,29.4
 Industry,Personal Services,12,ensemble_core_median,Ensemble core_median,7,58.3,1.59,0.882,2.224,71.4
 Industry,Personal Services,12,ensemble_core_p25,Ensemble core_p25,7,58.3,0.886,0.544,1.539,42.9
@@ -2707,30 +2707,30 @@ Industry,Personal Services,12,ensemble_all_median,Ensemble all_median,9,75.0,1.2
 Industry,Pollution & Treatment Controls,18,ensemble_core_median,Ensemble core_median,8,44.4,0.458,0.392,0.595,12.5
 Industry,Pollution & Treatment Controls,18,ensemble_core_p25,Ensemble core_p25,8,44.4,0.309,0.224,0.431,0.0
 Industry,Pollution & Treatment Controls,18,ensemble_all_median,Ensemble all_median,8,44.4,0.458,0.391,0.652,0.0
-Industry,REIT - Diversified,15,ensemble_core_median,Ensemble core_median,12,80.0,0.826,0.681,0.937,16.7
+Industry,REIT - Diversified,15,ensemble_core_median,Ensemble core_median,12,80.0,0.826,0.683,0.937,16.7
 Industry,REIT - Diversified,15,ensemble_core_p25,Ensemble core_p25,12,80.0,0.572,0.466,0.755,8.3
 Industry,REIT - Diversified,15,ensemble_all_median,Ensemble all_median,12,80.0,0.742,0.649,0.929,25.0
-Industry,REIT - Healthcare Facilities,17,ensemble_core_median,Ensemble core_median,17,100.0,0.597,0.384,1.053,29.4
+Industry,REIT - Healthcare Facilities,17,ensemble_core_median,Ensemble core_median,17,100.0,0.597,0.387,1.053,29.4
 Industry,REIT - Healthcare Facilities,17,ensemble_core_p25,Ensemble core_p25,17,100.0,0.43,0.225,0.946,23.5
-Industry,REIT - Healthcare Facilities,17,ensemble_all_median,Ensemble all_median,17,100.0,0.608,0.359,1.036,29.4
-Industry,REIT - Hotel & Motel,13,ensemble_core_median,Ensemble core_median,10,76.9,0.834,0.628,0.898,0.0
-Industry,REIT - Hotel & Motel,13,ensemble_core_p25,Ensemble core_p25,10,76.9,0.533,0.435,0.617,0.0
+Industry,REIT - Healthcare Facilities,17,ensemble_all_median,Ensemble all_median,17,100.0,0.608,0.359,1.035,29.4
+Industry,REIT - Hotel & Motel,13,ensemble_core_median,Ensemble core_median,10,76.9,0.838,0.628,0.898,0.0
+Industry,REIT - Hotel & Motel,13,ensemble_core_p25,Ensemble core_p25,10,76.9,0.533,0.438,0.617,0.0
 Industry,REIT - Hotel & Motel,13,ensemble_all_median,Ensemble all_median,12,92.3,0.641,0.514,0.736,8.3
 Industry,REIT - Industrial,13,ensemble_core_median,Ensemble core_median,13,100.0,0.588,0.505,0.658,0.0
 Industry,REIT - Industrial,13,ensemble_core_p25,Ensemble core_p25,13,100.0,0.405,0.366,0.512,0.0
 Industry,REIT - Industrial,13,ensemble_all_median,Ensemble all_median,13,100.0,0.522,0.419,0.588,7.7
-Industry,REIT - Mortgage,37,ensemble_core_median,Ensemble core_median,32,86.5,1.791,1.455,2.581,93.8
-Industry,REIT - Mortgage,37,ensemble_core_p25,Ensemble core_p25,32,86.5,1.366,1.039,1.625,78.1
-Industry,REIT - Mortgage,37,ensemble_all_median,Ensemble all_median,33,89.2,1.919,1.418,2.373,100.0
-Industry,REIT - Office,17,ensemble_core_median,Ensemble core_median,13,76.5,0.898,0.704,1.39,46.2
-Industry,REIT - Office,17,ensemble_core_p25,Ensemble core_p25,13,76.5,0.568,0.496,0.783,15.4
-Industry,REIT - Office,17,ensemble_all_median,Ensemble all_median,13,76.5,0.703,0.639,0.913,23.1
+Industry,REIT - Mortgage,37,ensemble_core_median,Ensemble core_median,32,86.5,1.791,1.397,2.581,93.8
+Industry,REIT - Mortgage,37,ensemble_core_p25,Ensemble core_p25,32,86.5,1.366,1.04,1.625,78.1
+Industry,REIT - Mortgage,37,ensemble_all_median,Ensemble all_median,33,89.2,1.847,1.345,2.373,100.0
+Industry,REIT - Office,17,ensemble_core_median,Ensemble core_median,12,70.6,0.839,0.703,1.225,41.7
+Industry,REIT - Office,17,ensemble_core_p25,Ensemble core_p25,12,70.6,0.558,0.482,0.707,8.3
+Industry,REIT - Office,17,ensemble_all_median,Ensemble all_median,12,70.6,0.662,0.612,0.795,16.7
 Industry,REIT - Residential,19,ensemble_core_median,Ensemble core_median,18,94.7,0.775,0.522,1.258,33.3
-Industry,REIT - Residential,19,ensemble_core_p25,Ensemble core_p25,18,94.7,0.539,0.41,0.776,16.7
+Industry,REIT - Residential,19,ensemble_core_p25,Ensemble core_p25,18,94.7,0.534,0.41,0.776,16.7
 Industry,REIT - Residential,19,ensemble_all_median,Ensemble all_median,19,100.0,0.824,0.507,1.289,42.1
 Industry,REIT - Retail,26,ensemble_core_median,Ensemble core_median,24,92.3,0.646,0.5,0.766,4.2
 Industry,REIT - Retail,26,ensemble_core_p25,Ensemble core_p25,24,92.3,0.49,0.287,0.607,4.2
-Industry,REIT - Retail,26,ensemble_all_median,Ensemble all_median,24,92.3,0.629,0.535,0.751,4.2
+Industry,REIT - Retail,26,ensemble_all_median,Ensemble all_median,24,92.3,0.629,0.518,0.751,4.2
 Industry,REIT - Specialty,18,ensemble_core_median,Ensemble core_median,15,83.3,0.581,0.408,0.883,20.0
 Industry,REIT - Specialty,18,ensemble_core_p25,Ensemble core_p25,15,83.3,0.339,0.31,0.601,13.3
 Industry,REIT - Specialty,18,ensemble_all_median,Ensemble all_median,15,83.3,0.514,0.426,0.781,13.3
@@ -2780,7 +2780,7 @@ Industry,Software - Infrastructure,159,ensemble_core_median,Ensemble core_median
 Industry,Software - Infrastructure,159,ensemble_core_p25,Ensemble core_p25,83,52.2,0.359,0.21,0.601,13.3
 Industry,Software - Infrastructure,159,ensemble_all_median,Ensemble all_median,84,52.8,0.469,0.311,0.877,21.4
 Industry,Solar,20,ensemble_core_median,Ensemble core_median,7,35.0,3.615,0.792,5.421,57.1
-Industry,Solar,20,ensemble_core_p25,Ensemble core_p25,7,35.0,2.208,0.523,3.164,57.1
+Industry,Solar,20,ensemble_core_p25,Ensemble core_p25,7,35.0,2.208,0.523,3.071,57.1
 Industry,Solar,20,ensemble_all_median,Ensemble all_median,7,35.0,2.448,0.647,4.756,57.1
 Industry,Specialty Business Services,45,ensemble_core_median,Ensemble core_median,28,62.2,0.743,0.535,1.244,42.9
 Industry,Specialty Business Services,45,ensemble_core_p25,Ensemble core_p25,28,62.2,0.503,0.284,0.785,17.9
@@ -2795,17 +2795,17 @@ Industry,Specialty Retail,42,ensemble_core_median,Ensemble core_median,28,66.7,0
 Industry,Specialty Retail,42,ensemble_core_p25,Ensemble core_p25,28,66.7,0.53,0.389,1.025,25.0
 Industry,Specialty Retail,42,ensemble_all_median,Ensemble all_median,28,66.7,0.758,0.537,1.489,39.3
 Industry,Staffing & Employment Services,15,ensemble_core_median,Ensemble core_median,12,80.0,0.961,0.655,1.304,50.0
-Industry,Staffing & Employment Services,15,ensemble_core_p25,Ensemble core_p25,12,80.0,0.495,0.424,0.871,0.0
+Industry,Staffing & Employment Services,15,ensemble_core_p25,Ensemble core_p25,12,80.0,0.495,0.424,0.742,0.0
 Industry,Staffing & Employment Services,15,ensemble_all_median,Ensemble all_median,12,80.0,0.813,0.662,1.076,33.3
 Industry,Steel,12,ensemble_core_median,Ensemble core_median,8,66.7,0.894,0.661,1.107,25.0
-Industry,Steel,12,ensemble_core_p25,Ensemble core_p25,8,66.7,0.656,0.508,0.772,12.5
+Industry,Steel,12,ensemble_core_p25,Ensemble core_p25,8,66.7,0.657,0.508,0.772,12.5
 Industry,Steel,12,ensemble_all_median,Ensemble all_median,8,66.7,0.836,0.638,1.059,25.0
 Industry,Telecom Services,40,ensemble_core_median,Ensemble core_median,24,60.0,0.926,0.474,1.349,41.7
 Industry,Telecom Services,40,ensemble_core_p25,Ensemble core_p25,24,60.0,0.679,0.275,1.145,37.5
 Industry,Telecom Services,40,ensemble_all_median,Ensemble all_median,24,60.0,0.991,0.48,1.432,50.0
 Industry,Tobacco,13,ensemble_core_median,Ensemble core_median,7,53.8,1.074,0.811,2.542,57.1
-Industry,Tobacco,13,ensemble_core_p25,Ensemble core_p25,7,53.8,0.709,0.564,2.008,42.9
-Industry,Tobacco,13,ensemble_all_median,Ensemble all_median,7,53.8,1.038,0.818,2.528,57.1
+Industry,Tobacco,13,ensemble_core_p25,Ensemble core_p25,7,53.8,0.709,0.564,1.991,42.9
+Industry,Tobacco,13,ensemble_all_median,Ensemble all_median,7,53.8,1.038,0.818,2.505,57.1
 Industry,Tools & Accessories,11,ensemble_core_median,Ensemble core_median,10,90.9,0.888,0.644,1.053,30.0
 Industry,Tools & Accessories,11,ensemble_core_p25,Ensemble core_p25,10,90.9,0.579,0.369,0.64,20.0
 Industry,Tools & Accessories,11,ensemble_all_median,Ensemble all_median,10,90.9,0.63,0.534,0.834,20.0

@@ -1,25 +1,25 @@
 method_key,method,n,coverage_pct,median_fv_over_price,p25_fv_over_price,p75_fv_over_price,pct_above_price,pct_below_half,pct_ratio_gt_5,pct_ratio_gt_20,median_fv
-epv_gc_wacc,"Greenwald EPV (growth-capex, WACC)",739,58.6,0.57,0.318,1.113,28.1,44.9,3.7,0.9,47.19
-epv_all_wacc,"Greenwald EPV (capex all maintenance, WACC)",697,55.2,0.459,0.262,0.958,23.8,52.9,3.2,1.0,41.27
-epv_da_wacc,"Greenwald EPV (D&A = maintenance capex, WACC)",707,56.0,0.426,0.241,0.842,19.8,57.3,2.0,0.8,39.3
-epv_avg_fixed95,"EPV (capex all maintenance, fixed 9.5%)",672,53.2,0.394,0.235,0.71,16.2,63.8,2.7,0.7,33.93
-epv_trough_wacc,Greenwald EPV (5y trough margin),528,41.8,0.346,0.186,0.628,14.4,66.3,1.3,0.6,32.94
-dcf_fcf5,DCF 5y + terminal (current FCF),745,59.0,1.052,0.522,2.392,52.5,23.9,9.7,2.8,78.08
-dcf_fcf_avg5,DCF 5y + terminal (5y avg FCF),738,58.5,0.951,0.448,1.984,47.8,29.3,8.7,2.3,71.65
-dcf_fcf10_fade,DCF 10y fade + terminal,745,59.0,1.045,0.521,2.376,52.6,24.0,9.5,3.0,77.33
-dcf_oe5,Owner-earnings DCF 5y,684,54.2,0.871,0.406,1.758,45.8,30.0,10.2,3.9,59.17
-residual_simple,Residual income (single stage),776,61.5,0.656,0.31,1.429,33.8,40.5,11.1,5.7,40.28
-residual_fade,Residual income (10y fade),784,62.1,0.37,0.195,0.682,13.0,64.9,1.5,0.8,29.21
-graham_number,Graham Number,649,51.4,0.508,0.317,0.813,17.3,49.6,1.5,0.8,46.22
-graham_formula,Graham formula (8.5+2g),747,59.2,0.66,0.288,1.222,31.5,39.8,4.6,1.9,49.32
-ncav,Net-net / NCAV per share,209,16.6,0.098,0.034,0.249,7.2,86.1,3.3,1.4,3.98
-pe_norm,Sector median P/E x 5y avg EPS,736,58.3,0.708,0.402,1.168,31.8,32.9,3.0,1.2,58.95
-pe_current,Sector median P/E x current EPS,747,59.2,0.756,0.487,1.164,32.4,27.0,4.4,2.1,64.26
-ev_ebit,Sector median EV/EBIT x EBIT,737,58.4,0.915,0.555,1.411,43.1,22.4,4.2,1.2,78.81
-ev_ebitda,Sector median EV/EBITDA x EBITDA,803,63.6,1.032,0.641,1.696,52.1,16.4,6.1,2.0,82.17
-fcf_yield,Sector median FCF yield value,684,54.2,0.84,0.485,1.392,41.4,26.0,4.2,1.2,72.59
-peg,PEG=1 value,527,41.8,0.243,0.142,0.439,6.8,79.7,1.3,0.8,26.75
-acquirer12x,12x EBIT (Acquirer proxy),717,56.8,0.556,0.34,0.939,22.3,44.1,2.6,1.0,49.23
-ddm_gordon,Gordon DDM,525,41.6,0.275,0.126,0.627,11.0,66.5,1.9,0.6,24.58
-ddm_h,H-model / two-stage DDM,525,41.6,0.277,0.134,0.644,12.0,66.7,1.9,0.6,24.65
-dcf_rd_adj,DCF with R&D capitalised,400,31.7,0.972,0.475,1.882,49.0,27.0,6.8,1.2,79.12
+epv_gc_wacc,"Greenwald EPV (growth-capex, WACC)",723,58.2,0.555,0.313,1.1,27.4,45.9,2.9,0.7,46.95
+epv_all_wacc,"Greenwald EPV (capex all maintenance, WACC)",681,54.8,0.451,0.258,0.936,22.9,54.0,2.3,0.7,40.56
+epv_da_wacc,"Greenwald EPV (D&A = maintenance capex, WACC)",691,55.6,0.42,0.24,0.827,19.1,58.2,1.2,0.6,39.3
+epv_avg_fixed95,"EPV (capex all maintenance, fixed 9.5%)",656,52.8,0.381,0.228,0.656,14.9,64.9,2.0,0.6,33.48
+epv_trough_wacc,Greenwald EPV (5y trough margin),516,41.5,0.337,0.182,0.622,13.6,67.2,1.0,0.2,32.68
+dcf_fcf5,DCF 5y + terminal (current FCF),742,59.7,1.079,0.514,2.398,53.1,24.1,9.6,2.7,78.16
+dcf_fcf_avg5,DCF 5y + terminal (5y avg FCF),733,59.0,0.949,0.446,1.995,47.6,29.7,9.0,2.3,71.6
+dcf_fcf10_fade,DCF 10y fade + terminal,742,59.7,1.075,0.514,2.386,53.2,24.3,9.4,2.8,77.43
+dcf_oe5,Owner-earnings DCF 5y,701,56.4,1.002,0.482,2.078,50.1,26.0,10.4,3.9,64.96
+residual_simple,Residual income (single stage),759,61.1,0.653,0.306,1.406,33.6,40.8,10.9,5.7,40.2
+residual_fade,Residual income (10y fade),768,61.8,0.366,0.188,0.64,11.7,65.9,1.2,0.7,28.98
+graham_number,Graham Number,633,50.9,0.493,0.312,0.796,16.0,50.9,0.9,0.6,46.14
+graham_formula,Graham formula (8.5+2g),730,58.7,0.655,0.284,1.211,31.0,40.3,4.1,1.6,49.25
+ncav,Net-net / NCAV per share,209,16.8,0.098,0.034,0.249,7.2,86.1,3.3,1.4,3.98
+pe_norm,Sector median P/E x 5y avg EPS,720,57.9,0.703,0.395,1.163,31.4,33.3,2.5,1.1,59.22
+pe_current,Sector median P/E x current EPS,730,58.7,0.755,0.485,1.147,31.6,27.3,4.0,2.1,64.51
+ev_ebit,Sector median EV/EBIT x EBIT,721,58.0,0.909,0.555,1.373,42.6,22.3,3.5,1.0,78.79
+ev_ebitda,Sector median EV/EBITDA x EBITDA,787,63.3,1.026,0.642,1.693,51.8,16.1,5.6,1.8,82.99
+fcf_yield,Sector median FCF yield value,676,54.4,0.84,0.48,1.385,41.3,26.3,4.1,1.0,73.01
+peg,PEG=1 value,516,41.5,0.241,0.14,0.429,6.2,80.6,1.0,0.6,25.94
+acquirer12x,12x EBIT (Acquirer proxy),700,56.3,0.552,0.338,0.926,21.3,44.4,1.9,0.7,49.22
+ddm_gordon,Gordon DDM,509,40.9,0.263,0.123,0.614,10.4,68.0,1.8,0.6,24.52
+ddm_h,H-model / two-stage DDM,509,40.9,0.263,0.131,0.636,11.4,68.2,1.8,0.6,24.58
+dcf_rd_adj,DCF with R&D capitalised,396,31.9,1.006,0.475,1.88,50.3,27.3,6.1,1.3,79.41

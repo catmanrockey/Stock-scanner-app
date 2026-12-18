@@ -316,11 +316,11 @@ value-stock returns.
 
 ## 5. How this maps to our tests
 
-- **Owner earnings / EPV / DCF:** tested on 1,262 firms. Wide range; no
+- **Owner earnings / EPV / DCF:** tested on 1,243 firms. Wide range; no
   proven return edge.
-- **Bank residual income:** tested on 34 banks. Positive exploratory spread,
-  not proven.
-- **REIT FFO/AFFO/NAV:** tested on 57 equity REITs. Better fit than generic
+- **Bank residual income:** tested on 43 banks. Corrected spread +2.60 points
+  (t 1.25); no reliable edge after multiple testing.
+- **REIT FFO/AFFO/NAV:** tested on 56 equity REITs. Better fit than generic
   models; no reliable return edge.
 - **Magic Formula / quality / value:** tested as panel factors. Known factors,
   but no new method cleared multiple testing.

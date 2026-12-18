@@ -62,10 +62,10 @@ Instead of asking "what is fair value?", ask "what growth or margin must be
 true to justify today's price?". This is one of the most useful math tools
 because it turns an argument into a falsifiable expectation.
 
-Our test: 770 of 1,262 firms had solvable positive unlevered FCF. The median
-implied 10-year fade growth was 5.2%; 34.7% required more than 15%; 28.3%
+Our test: 767 of 1,243 firms had solvable positive unlevered FCF. The median
+implied 10-year fade growth was 5.0%; 34.4% required more than 15%; 27.8%
 required more than 20%. Realized 5-year revenue growth had a median of 5.7%,
-and correlation with implied growth was only 0.16. The method is a good
+and correlation with implied growth was only 0.17. The method is a good
 expectations check, not a return signal.
 
 ### 2.2 Monte Carlo and scenario analysis
