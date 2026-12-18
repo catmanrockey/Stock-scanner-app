@@ -1,0 +1,9 @@
+panel,period,method,n_obs,coverage_pct,years,years_skipped,avg_holdings,mean_net_spread_pts,net_spread_compounded_pts,gross_spread_compounded_pts,net_cagr_pct,universe_cagr_pct,years_beaten,turnover_pct,t_stat,p_one_sided,bootstrap_ci90_low_pts,bootstrap_ci90_high_pts,rank_ic
+pilot,train_2014-2018,Pilot EW rank of 7 methods (>=3 available),524,89.4,5,0,20.6,-0.27,-0.87,-0.76,11.01,11.88,3/5,52.0,-0.08,0.5315,-5.57,5.03,-0.0971
+pilot,test_2019-2025,Pilot EW rank of 7 methods (>=3 available),857,90.6,7,0,24.0,0.72,-0.33,-0.23,14.25,14.58,3/7,44.0,0.2,0.4217,-4.32,6.46,0.0645
+pilot,test_2019-2025,Pilot median rank of 7 methods (>=3 available),857,90.6,7,0,24.0,1.07,0.03,0.12,14.61,14.58,4/7,41.0,0.28,0.3887,-4.38,6.94,0.0538
+pilot,test_2019-2025,Pilot conservative 25th-pct rank of 7 methods,857,90.6,7,0,24.0,0.79,-0.23,-0.14,14.35,14.58,4/7,45.0,0.21,0.4172,-4.6,6.76,0.0752
+pilot,test_2019-2025,Pilot precision-weighted rank (train IC/var),857,90.6,7,0,24.0,0.72,-0.33,-0.23,14.25,14.58,3/7,44.0,0.2,0.4217,-4.32,6.46,0.0645
+pilot,test_2019-2025,Pilot inverse-dispersion weighted rank (1/var log ratio),857,90.6,7,0,24.0,0.37,-0.88,-0.79,13.69,14.58,3/7,42.0,0.09,0.4637,-5.35,6.73,0.0642
+pilot,all_2014-2025_descriptive,Pilot EW rank of 7 methods (>=3 available),1381,90.1,12,0,22.6,0.31,-0.54,-0.46,12.9,13.44,6/12,43.0,0.13,0.4492,-3.29,4.49,-0.0028
+pilot,all_2014-2025_descriptive,Pilot precision-weighted rank (train 2014-18 weights),1381,90.1,12,0,22.6,0.31,-0.54,-0.46,12.9,13.44,6/12,43.0,0.13,0.4492,-3.29,4.49,-0.0028

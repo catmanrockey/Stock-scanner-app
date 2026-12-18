@@ -1,0 +1,55 @@
+{
+  "source": "data/whole_market_scan.csv.gz",
+  "scan_rows": 6536,
+  "common_corporations": 5439,
+  "sector_medians": {
+    "pe": 18.75,
+    "pb": 1.5550000000000002,
+    "ev_ebit": 19.6
+  },
+  "n_extreme_ratio_excluded": {
+    "sector_pe": 71,
+    "fixed_pe_15": 67,
+    "peg_1": 64,
+    "graham_number": 31,
+    "graham_formula": 54,
+    "sector_pb": 204,
+    "sector_ev_ebit": 21,
+    "ev_ebit_10": 44,
+    "ev_ebit_12": 42,
+    "ev_ebit_15": 22,
+    "fcf_yield_sector": 57,
+    "fcf_yield_ke": 70,
+    "epv_95": 56,
+    "epv_ke": 63,
+    "epv_ebit_ke": 51,
+    "ddm_gordon": 49,
+    "ddm_two_stage": 60,
+    "div_yield_sector": 5,
+    "residual_income_1stage": 100,
+    "residual_income_faded": 393,
+    "shareholder_yield_sector": 38,
+    "shareholder_yield_cap": 118
+  },
+  "n_sector_median_available": 5439,
+  "rf_median_pct": 4.84,
+  "ke_median_pct": 9.84,
+  "guards": {
+    "ratio_min": 0.05,
+    "ratio_max": 20.0,
+    "pe_max": 200.0,
+    "pb_max": 100.0,
+    "ev_ebit_max": 100.0,
+    "div_yield_max_pct": 30.0,
+    "shy_max_pct": 50.0,
+    "fcf_ev_max_pct": 50.0,
+    "beta_range": [
+      0.2,
+      3.0
+    ],
+    "min_sector_names": 5,
+    "constant_5y_eps_growth_not_used": 12.2
+  },
+  "liquid_rows": 3754,
+  "n_hand_checks": 3
+}

@@ -1,0 +1,47 @@
+
+PIT pilot: preparing sample ...
+  sample tickers: 150; years 2014-2025
+  prepared rows: 1547 across 150 tickers
+  done 10/150 tickers
+  done 20/150 tickers
+  done 30/150 tickers
+  done 40/150 tickers
+  done 50/150 tickers
+  done 60/150 tickers
+  done 70/150 tickers
+  done 80/150 tickers
+  done 90/150 tickers
+  done 100/150 tickers
+  done 110/150 tickers
+  done 120/150 tickers
+  done 130/150 tickers
+  done 140/150 tickers
+  done 150/150 tickers
+dera_annual.csv not read: FileNotFoundError
+dera_annual.csv not read: FileNotFoundError
+  workers returned 1547 rows; 15 rows with errors
+
+PIT results:
+                                             method  coverage_pct  years  net_spread_compounded_pts  mean_net_spread_pts beat_years_net  t_stat  p_one_sided  first_half_gross_pts  second_half_gross_pts
+  Greenwald EPV (5y avg margin, simplified) / price          68.9     12                       1.56                 1.84           9/12    0.82       0.2066                 -1.07                   3.84
+              Greenwald EPV (trough margin) / price          58.3     12                       0.59                 1.08           8/12    0.36       0.3576                 -2.05                   3.06
+           Direct book/market (equity / market cap)         100.0     12                       0.46                 0.94           5/12    0.32       0.3756                 -4.52                   4.86
+                        12x EBIT fair value / price          78.1     12                       0.29                 0.75           6/12    0.26       0.3983                 -3.09                   3.25
+                     Direct EBIT/EV yield (percent)          86.2     12                      -0.27                 0.10           6/12    0.04       0.4847                 -2.56                   1.68
+                              Graham Number / price          88.0     12                      -0.90                -0.34           5/12   -0.11       0.5430                 -4.76                   2.39
+                           DCF (5y avg FCF) / price          80.5     12                      -0.89                -0.61           6/12   -0.27       0.6059                 -3.45                   1.41
+           Mean of 5 fair-value ratios (at least 3)          85.5     12                      -1.34                -0.96           6/12   -0.36       0.6413                 -5.12                   2.34
+25th percentile of 5 fair-value ratios (at least 3)          85.5     12                      -1.30                -0.97           6/12   -0.39       0.6535                 -4.42                   1.41
+     DCF (current FCF, 5y+terminal, r 9.5%) / price          78.3     12                      -1.84                -1.37           6/12   -0.46       0.6780                 -6.42                   2.27
+         Median of 5 fair-value ratios (at least 3)          85.5     12                      -2.32                -1.91           4/12   -0.71       0.7613                 -4.58                  -0.31
+               Residual income (5y avg ROE) / price          84.9     12                      -2.47                -2.05           4/12   -0.72       0.7650                 -5.42                   0.07
+
+Screens:
+                       screen  years  avg_names  mean_spread_pts  t_stat beat_years
+      Graham defensive screen      9        2.9            14.46    1.78        7/9
+  Net-net (price <= 2/3 NCAV)      6        1.0             4.77    0.54        4/6
+              EPV above price     12       12.0            -1.61   -0.49       7/12
+Median of methods above price     12       26.5            -1.61   -0.67       4/12
+
+Validation: {'n_rows': 1532, 'n_tickers': 148, 'years': '2014-2025', 'share_basis_as_filed': 0, 'ey_n': 1320, 'ey_median_panel': 5.761, 'ey_median_direct': 5.761, 'ey_median_abs_diff': 0.0, 'ey_corr': 1.0, 'bm_n': 1443, 'bm_median_abs_diff': 0.0, 'bm_corr': 1.0, 'fwd_corr': 1.0, 'fwd_median_abs_diff': 0.0}
+wrote /workspace/chats/3aacc65cbfb540f0a222d37a/reports/fair_value_research/backtest_pit_methods.csv (12 rows)

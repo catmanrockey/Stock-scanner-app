@@ -1,6 +1,6 @@
 # Recent SEC filing events
 
-Run 2026-12-17 19:11. Window: last 30 days. Universe: 503 tickers.
+Run 2026-12-17 23:46. Window: last 30 days. Universe: 503 tickers.
 
 | Measure | Value |
 |---|---|
@@ -43,9 +43,9 @@ Run 2026-12-17 19:11. Window: last 30 days. Universe: 503 tickers.
 | 2026-12-11 | APO | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1858681/000095014226003258/xslF345X06/es260866323_4-kleinman.xml) |
 | 2026-12-11 | APO | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1858681/000095014226003256/xslF345X06/es260866321_4-chatterjee.xml) |
 | 2026-12-11 | APO | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1858681/000119312526494844/xslF345X06/ownership.xml) |
-| 2026-12-11 | JCI | 8-K | Item 5.02: C-Suite/Exec Departure | [filing](https://www.sec.gov/Archives/edgar/data/833444/000083344426000141/jci-20261209.htm) |
+| 2026-12-11 | JCI | 8-K | Item 5.02: Officer/Director Change | [filing](https://www.sec.gov/Archives/edgar/data/833444/000083344426000141/jci-20261209.htm) |
 | 2026-12-11 | LYV | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1335258/000124825126000009/xslF345X06/wk-form4_1797031535.xml) |
-| 2026-12-11 | SWKS | 8-K | Item 5.02: C-Suite/Exec Departure | [filing](https://www.sec.gov/Archives/edgar/data/4127/000000412726000061/swks-20261210.htm) |
+| 2026-12-11 | SWKS | 8-K | Item 5.02: Officer/Director Change | [filing](https://www.sec.gov/Archives/edgar/data/4127/000000412726000061/swks-20261210.htm) |
 | 2026-12-10 | A | 4/A | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1090872/000109087226000103/xslF345X06/form4a.xml) |
 | 2026-12-10 | A | 4/A | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1090872/000109087226000102/xslF345X06/form4a.xml) |
 | 2026-12-10 | AAPL | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/320193/000114036126047716/xslF345X06/form4.xml) |
@@ -67,7 +67,7 @@ Run 2026-12-17 19:11. Window: last 30 days. Universe: 503 tickers.
 | 2026-12-09 | AFL | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/4977/000110465926135816/xslF345X06/tm2630929-6_4seq1.xml) |
 | 2026-12-09 | AFL | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/4977/000000497726000109/xslF345X06/wk-form4_1796826566.xml) |
 | 2026-12-09 | AIZ | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1267238/000119312526492080/xslF345X06/ownership.xml) |
-| 2026-12-09 | APO | 8-K | Item 5.02: C-Suite/Exec Departure | [filing](https://www.sec.gov/Archives/edgar/data/1858681/000185868126000074/apo-20261208.htm) |
+| 2026-12-09 | APO | 8-K | Item 5.02: Officer/Director Change | [filing](https://www.sec.gov/Archives/edgar/data/1858681/000185868126000074/apo-20261208.htm) |
 | 2026-12-09 | CPRT | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/900075/000119312526492261/xslF345X06/ownership.xml) |
 | 2026-12-09 | FIX | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1035983/000120700226000017/xslF345X06/form4-12092026_031201.xml) |
 | 2026-12-09 | JCI | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/833444/000083344426000138/xslF345X06/form4.xml) |
@@ -83,10 +83,10 @@ Run 2026-12-17 19:11. Window: last 30 days. Universe: 503 tickers.
 | 2026-12-09 | MNST | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/865752/000128435326000007/xslF345X06/form4-12092026_041202.xml) |
 | 2026-12-09 | TSCO | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/916365/000198927326000020/xslF345X06/wk-form4_1796856340.xml) |
 | 2026-12-09 | WST | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/105770/000010577026000124/xslF345X06/wk-form4_1796854737.xml) |
-| 2026-12-08 | AEP | 8-K | Item 5.02: C-Suite/Exec Departure | [filing](https://www.sec.gov/Archives/edgar/data/4904/000000490426000074/aep-20261208.htm) |
+| 2026-12-08 | AEP | 8-K | Item 5.02: Officer/Director Change | [filing](https://www.sec.gov/Archives/edgar/data/4904/000000490426000074/aep-20261208.htm) |
 | 2026-12-08 | AFL | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/4977/000110465926135477/xslF345X06/tm2630929-5_4seq1.xml) |
 | 2026-12-08 | AJG | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/354190/000035419026000235/xslF345X06/form4.xml) |
-| 2026-12-08 | AMD | 8-K | Item 5.02: C-Suite/Exec Departure | [filing](https://www.sec.gov/Archives/edgar/data/2488/000000248826000223/amd-20261202.htm) |
+| 2026-12-08 | AMD | 8-K | Item 5.02: Officer/Director Change | [filing](https://www.sec.gov/Archives/edgar/data/2488/000000248826000223/amd-20261202.htm) |
 | 2026-12-08 | AME | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1037868/000103786826000204/xslF345X06/wk-form4_1796763690.xml) |
 | 2026-12-08 | AMP | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/820027/000134057326000007/xslF345X06/form4-12082026_111245.xml) |
 | 2026-12-08 | CPRT | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/900075/000119312526491217/xslF345X06/ownership.xml) |
@@ -96,7 +96,7 @@ Run 2026-12-17 19:11. Window: last 30 days. Universe: 503 tickers.
 | 2026-12-08 | CPRT | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/900075/000119312526491159/xslF345X06/ownership.xml) |
 | 2026-12-08 | EXR | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1289490/000162828026077963/xslF345X06/wk-form4_1796767912.xml) |
 | 2026-12-08 | FIX | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1035983/000144824026000025/xslF345X06/form4-12082026_031202.xml) |
-| 2026-12-08 | TMUS | 8-K | Item 5.02: C-Suite/Exec Departure | [filing](https://www.sec.gov/Archives/edgar/data/1283699/000119312526491005/d199747d8k.htm) |
+| 2026-12-08 | TMUS | 8-K | Item 5.02: Officer/Director Change | [filing](https://www.sec.gov/Archives/edgar/data/1283699/000119312526491005/d199747d8k.htm) |
 | 2026-12-07 | ACN | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1467373/000179284526000022/xslF345X06/wk-form4_1796682755.xml) |
 | 2026-12-07 | ACN | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1467373/000178305926000022/xslF345X06/wk-form4_1796682749.xml) |
 | 2026-12-07 | ACN | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1467373/000202861126000020/xslF345X06/wk-form4_1796682744.xml) |
@@ -105,28 +105,28 @@ Run 2026-12-17 19:11. Window: last 30 days. Universe: 503 tickers.
 | 2026-12-07 | ACN | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1467373/000191110926000022/xslF345X06/wk-form4_1796682726.xml) |
 | 2026-12-07 | ACN | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1467373/000208040726000022/xslF345X06/wk-form4_1796682721.xml) |
 | 2026-12-07 | ACN | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1467373/000148763026000025/xslF345X06/wk-form4_1796682716.xml) |
-| 2026-12-07 | ACN | 8-K | Item 5.02: C-Suite/Exec Departure | [filing](https://www.sec.gov/Archives/edgar/data/1467373/000146737326000051/acn-20261206.htm) |
+| 2026-12-07 | ACN | 8-K | Item 5.02: Officer/Director Change | [filing](https://www.sec.gov/Archives/edgar/data/1467373/000146737326000051/acn-20261206.htm) |
 | 2026-12-07 | AFL | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/4977/000110465926135070/xslF345X06/tm2630929-4_4seq1.xml) |
 | 2026-12-07 | AIZ | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1267238/000119312526489716/xslF345X06/ownership.xml) |
 | 2026-12-07 | AIZ | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1267238/000119312526489702/xslF345X06/ownership.xml) |
 | 2026-12-07 | ALB | 8-K | Item 2.06: Material Impairment | [filing](https://www.sec.gov/Archives/edgar/data/915913/000091591326000136/alb-20261204.htm) |
-| 2026-12-07 | ALLE | 8-K | Item 5.02: C-Suite/Exec Departure | [filing](https://www.sec.gov/Archives/edgar/data/1579241/000110465926135275/tm2631097d1_8k.htm) |
+| 2026-12-07 | ALLE | 8-K | Item 5.02: Officer/Director Change | [filing](https://www.sec.gov/Archives/edgar/data/1579241/000110465926135275/tm2631097d1_8k.htm) |
 | 2026-12-07 | ANET | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1596532/000159653226000324/xslF345X06/edgardoc.xml) |
 | 2026-12-07 | ANET | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1596532/000159653226000323/xslF345X06/edgardoc.xml) |
 | 2026-12-07 | ANET | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1596532/000159653226000322/xslF345X06/edgardoc.xml) |
 | 2026-12-07 | ANET | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1596532/000159653226000321/xslF345X06/edgardoc.xml) |
 | 2026-12-07 | APD | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/2969/000122520826009489/xslF345X06/doc4.xml) |
 | 2026-12-07 | BIIB | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/875045/000087504526000100/xslF345X06/form4.xml) |
-| 2026-12-07 | COHR | 8-K | Item 5.02: C-Suite/Exec Departure | [filing](https://www.sec.gov/Archives/edgar/data/820318/000119312526489658/d196243d8k.htm) |
+| 2026-12-07 | COHR | 8-K | Item 5.02: Officer/Director Change | [filing](https://www.sec.gov/Archives/edgar/data/820318/000119312526489658/d196243d8k.htm) |
 | 2026-12-07 | FIX | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1035983/000152767826000008/xslF345X06/form4-12072026_031202.xml) |
 | 2026-12-07 | TMUS | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1283699/000128369926000136/xslF345X06/wk-form4_1796687419.xml) |
 | 2026-12-07 | TMUS | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1283699/000128369926000134/xslF345X06/wk-form4_1796687361.xml) |
 | 2026-12-04 | AEE | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1002910/000209373526000012/xslF345X06/wk-form4_1796419150.xml) |
 | 2026-12-04 | AFL | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/4977/000110465926134601/xslF345X06/tm2630929-3_4seq1.xml) |
 | 2026-12-04 | AME | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1037868/000126230526000007/xslF345X06/wk-form4_1796429119.xml) |
-| 2026-12-04 | AMT | 8-K | Item 5.02: C-Suite/Exec Departure | [filing](https://www.sec.gov/Archives/edgar/data/1053507/000105350726000175/amt-20261203.htm) |
+| 2026-12-04 | AMT | 8-K | Item 5.02: Officer/Director Change | [filing](https://www.sec.gov/Archives/edgar/data/1053507/000105350726000175/amt-20261203.htm) |
 | 2026-12-04 | ANET | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1596532/000159653226000316/xslF345X06/edgardoc.xml) |
-| 2026-12-04 | APD | 8-K | Item 5.02: C-Suite/Exec Departure | [filing](https://www.sec.gov/Archives/edgar/data/2969/000119312526487753/d200108d8k.htm) |
+| 2026-12-04 | APD | 8-K | Item 5.02: Officer/Director Change | [filing](https://www.sec.gov/Archives/edgar/data/2969/000119312526487753/d200108d8k.htm) |
 | 2026-12-04 | AXON | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1069183/000162828026077515/xslF345X06/wk-form4_1796423654.xml) |
 | 2026-12-04 | COHR | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/820318/000089914026001432/xslF345X06/form4.xml) |
 | 2026-12-04 | TDY | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1094285/000118667626000007/xslF345X06/wk-form4_1796401966.xml) |
@@ -216,7 +216,7 @@ Run 2026-12-17 19:11. Window: last 30 days. Universe: 503 tickers.
 | 2026-12-01 | A | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1090872/000109087226000089/xslF345X06/form4.xml) |
 | 2026-12-01 | A | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/1090872/000109087226000088/xslF345X06/form4.xml) |
 | 2026-12-01 | ADBE | 4 | Insider transaction (Form 4) | [filing](https://www.sec.gov/Archives/edgar/data/796343/000158480526000003/xslF345X06/wk-form4_1796162824.xml) |
-| 2026-12-01 | ADBE | 8-K/A | Item 5.02: C-Suite/Exec Departure | [filing](https://www.sec.gov/Archives/edgar/data/796343/000079634326000175/adbe-20260902.htm) |
+| 2026-12-01 | ADBE | 8-K/A | Item 5.02: Officer/Director Change | [filing](https://www.sec.gov/Archives/edgar/data/796343/000079634326000175/adbe-20260902.htm) |
 
-Only these 8-K items are treated as material: 1.03 Bankruptcy/Receivership, 3.01 Delisting Notice, 4.01 Auditor Change, 4.02 Restatement/Non-Reliance, 5.02 C-Suite/Exec Departure, 2.06 Material Impairment.
+Only these 8-K items are treated as material: 1.03 Bankruptcy/Receivership, 3.01 Delisting Notice, 4.01 Auditor Change, 4.02 Restatement/Non-Reliance, 5.02 Officer/Director Change, 2.06 Material Impairment.
 Form 4 rows say only that an insider filed a transaction. The submissions index does not carry the buy or sell code, so this feed does not state one.

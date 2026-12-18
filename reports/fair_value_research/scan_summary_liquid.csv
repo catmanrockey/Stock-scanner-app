@@ -1,0 +1,23 @@
+method,label,n_valid,coverage_pct,median_fair_over_price,p25_fair_over_price,p75_fair_over_price,pct_above_price
+sector_pe,Sector median P/E x EPS,2719,72.4,0.958,0.589,1.401,47.0
+fixed_pe_15,15x EPS (Graham defensive P/E cap),2722,72.5,0.86,0.493,1.456,43.1
+peg_1,PEG 1.0: EPS x growth % (short-term growth proxy),1598,42.6,0.878,0.428,1.667,44.4
+graham_number,Graham Number sqrt(22.5 x EPS x BVPS),2535,67.5,0.798,0.442,1.372,40.0
+graham_formula,Graham growth formula V = EPS x (8.5 + 2g) x 4.4 / Y,2494,66.4,0.857,0.421,1.724,44.6
+sector_pb,Sector median P/B x BVPS,3269,87.1,0.882,0.46,1.489,43.1
+sector_ev_ebit,Sector median EV/EBIT x EBIT + net cash,1522,40.5,1.006,0.639,1.584,50.5
+ev_ebit_10,10x EV/EBIT + net cash,1371,36.5,0.512,0.294,0.859,19.1
+ev_ebit_12,12x EV/EBIT + net cash,1437,38.3,0.633,0.373,1.037,26.4
+ev_ebit_15,15x EV/EBIT + net cash,1499,39.9,0.813,0.486,1.336,38.5
+fcf_yield_sector,Sector median FCF/EV yield value,2264,60.3,1.03,0.604,1.66,52.3
+fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (rough),2150,57.3,0.816,0.404,1.562,43.4
+epv_95,Earnings power value: EPS / 9.5%,2724,72.6,0.605,0.346,1.022,26.4
+epv_ke,Earnings power value: EPS / CAPM Ke,2714,72.3,0.606,0.331,1.088,28.4
+epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,1275,34.0,0.432,0.246,0.731,14.5
+ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),1422,37.9,0.557,0.294,1.021,25.5
+ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,1424,37.9,0.512,0.251,0.816,16.1
+div_yield_sector,Sector median dividend yield value,1481,39.5,1.0,0.631,1.586,49.8
+residual_income_1stage,One-stage residual income / justified P/B,1886,50.2,1.296,0.581,2.71,58.5
+residual_income_faded,10-year fading residual income,2724,72.6,0.548,0.3,0.952,22.5
+shareholder_yield_sector,Sector median shareholder yield value,2057,54.8,0.978,0.552,1.691,48.4
+shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),1984,52.9,0.589,0.297,0.988,24.4

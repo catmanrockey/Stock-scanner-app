@@ -1,0 +1,1674 @@
+{
+  "scan_rows": 5202,
+  "re_counts": {
+    "Equity REIT": 57,
+    "Other real estate": 12,
+    "Mortgage REIT": 7
+  },
+  "fin_counts": {
+    "Banks": 45,
+    "Insurance": 41,
+    "Other Financial": 34,
+    "Capital Markets": 31,
+    "Asset Managers": 23,
+    "Consumer/Mortgage Finance": 17
+  },
+  "re_fv_summary": [
+    {
+      "group": "All",
+      "method": "fv_ffo_median",
+      "n": 61,
+      "coverage_pct": 80.3,
+      "median_fv_price": 1.0,
+      "p25_fv_price": 0.675,
+      "p75_fv_price": 1.228,
+      "pct_fv_above_price": 49.2,
+      "pct_fv_2x_price": 11.5,
+      "pct_fv_half_price": 14.8
+    },
+    {
+      "group": "All",
+      "method": "fv_affo_median",
+      "n": 30,
+      "coverage_pct": 39.5,
+      "median_fv_price": 1.004,
+      "p25_fv_price": 0.607,
+      "p75_fv_price": 1.193,
+      "pct_fv_above_price": 50.0,
+      "pct_fv_2x_price": 6.7,
+      "pct_fv_half_price": 16.7
+    },
+    {
+      "group": "All",
+      "method": "ddm_gordon",
+      "n": 62,
+      "coverage_pct": 81.6,
+      "median_fv_price": 0.709,
+      "p25_fv_price": 0.532,
+      "p75_fv_price": 1.066,
+      "pct_fv_above_price": 30.6,
+      "pct_fv_2x_price": 12.9,
+      "pct_fv_half_price": 24.2
+    },
+    {
+      "group": "All",
+      "method": "ddm_two_stage",
+      "n": 62,
+      "coverage_pct": 81.6,
+      "median_fv_price": 0.756,
+      "p25_fv_price": 0.567,
+      "p75_fv_price": 1.138,
+      "pct_fv_above_price": 35.5,
+      "pct_fv_2x_price": 12.9,
+      "pct_fv_half_price": 24.2
+    },
+    {
+      "group": "All",
+      "method": "nav_ebitda_ps",
+      "n": 56,
+      "coverage_pct": 73.7,
+      "median_fv_price": 0.85,
+      "p25_fv_price": 0.641,
+      "p75_fv_price": 1.243,
+      "pct_fv_above_price": 41.1,
+      "pct_fv_2x_price": 10.7,
+      "pct_fv_half_price": 14.3
+    },
+    {
+      "group": "All",
+      "method": "nav_book_ps",
+      "n": 66,
+      "coverage_pct": 86.8,
+      "median_fv_price": 0.544,
+      "p25_fv_price": 0.382,
+      "p75_fv_price": 0.835,
+      "pct_fv_above_price": 21.2,
+      "pct_fv_2x_price": 13.6,
+      "pct_fv_half_price": 42.4
+    },
+    {
+      "group": "All",
+      "method": "fv_median",
+      "n": 69,
+      "coverage_pct": 90.8,
+      "median_fv_price": 0.863,
+      "p25_fv_price": 0.616,
+      "p75_fv_price": 1.197,
+      "pct_fv_above_price": 43.5,
+      "pct_fv_2x_price": 14.5,
+      "pct_fv_half_price": 14.5
+    },
+    {
+      "group": "All",
+      "method": "scan_fv",
+      "n": 58,
+      "coverage_pct": 76.3,
+      "median_fv_price": 0.825,
+      "p25_fv_price": 0.7,
+      "p75_fv_price": 1.115,
+      "pct_fv_above_price": 31.0,
+      "pct_fv_2x_price": 10.3,
+      "pct_fv_half_price": 6.9
+    },
+    {
+      "group": "Equity REIT",
+      "method": "fv_ffo_median",
+      "n": 55,
+      "coverage_pct": 96.5,
+      "median_fv_price": 1.0,
+      "p25_fv_price": 0.662,
+      "p75_fv_price": 1.214,
+      "pct_fv_above_price": 49.1,
+      "pct_fv_2x_price": 10.9,
+      "pct_fv_half_price": 14.5
+    },
+    {
+      "group": "Equity REIT",
+      "method": "fv_affo_median",
+      "n": 26,
+      "coverage_pct": 45.6,
+      "median_fv_price": 1.004,
+      "p25_fv_price": 0.582,
+      "p75_fv_price": 1.194,
+      "pct_fv_above_price": 50.0,
+      "pct_fv_2x_price": 7.7,
+      "pct_fv_half_price": 19.2
+    },
+    {
+      "group": "Equity REIT",
+      "method": "ddm_gordon",
+      "n": 54,
+      "coverage_pct": 94.7,
+      "median_fv_price": 0.655,
+      "p25_fv_price": 0.532,
+      "p75_fv_price": 0.988,
+      "pct_fv_above_price": 24.1,
+      "pct_fv_2x_price": 3.7,
+      "pct_fv_half_price": 24.1
+    },
+    {
+      "group": "Equity REIT",
+      "method": "ddm_two_stage",
+      "n": 54,
+      "coverage_pct": 94.7,
+      "median_fv_price": 0.699,
+      "p25_fv_price": 0.567,
+      "p75_fv_price": 1.054,
+      "pct_fv_above_price": 29.6,
+      "pct_fv_2x_price": 3.7,
+      "pct_fv_half_price": 24.1
+    },
+    {
+      "group": "Equity REIT",
+      "method": "nav_ebitda_ps",
+      "n": 52,
+      "coverage_pct": 91.2,
+      "median_fv_price": 0.894,
+      "p25_fv_price": 0.641,
+      "p75_fv_price": 1.243,
+      "pct_fv_above_price": 42.3,
+      "pct_fv_2x_price": 9.6,
+      "pct_fv_half_price": 13.5
+    },
+    {
+      "group": "Equity REIT",
+      "method": "nav_book_ps",
+      "n": 52,
+      "coverage_pct": 91.2,
+      "median_fv_price": 0.504,
+      "p25_fv_price": 0.353,
+      "p75_fv_price": 0.713,
+      "pct_fv_above_price": 11.5,
+      "pct_fv_2x_price": 5.8,
+      "pct_fv_half_price": 48.1
+    },
+    {
+      "group": "Equity REIT",
+      "method": "fv_median",
+      "n": 56,
+      "coverage_pct": 98.2,
+      "median_fv_price": 0.827,
+      "p25_fv_price": 0.604,
+      "p75_fv_price": 1.076,
+      "pct_fv_above_price": 35.7,
+      "pct_fv_2x_price": 7.1,
+      "pct_fv_half_price": 16.1
+    },
+    {
+      "group": "Equity REIT",
+      "method": "scan_fv",
+      "n": 52,
+      "coverage_pct": 91.2,
+      "median_fv_price": 0.809,
+      "p25_fv_price": 0.689,
+      "p75_fv_price": 1.087,
+      "pct_fv_above_price": 26.9,
+      "pct_fv_2x_price": 9.6,
+      "pct_fv_half_price": 5.8
+    },
+    {
+      "group": "Mortgage REIT",
+      "method": "fv_ffo_median",
+      "n": 0,
+      "coverage_pct": 0.0,
+      "median_fv_price": NaN,
+      "p25_fv_price": NaN,
+      "p75_fv_price": NaN,
+      "pct_fv_above_price": NaN,
+      "pct_fv_2x_price": NaN,
+      "pct_fv_half_price": NaN
+    },
+    {
+      "group": "Mortgage REIT",
+      "method": "fv_affo_median",
+      "n": 0,
+      "coverage_pct": 0.0,
+      "median_fv_price": NaN,
+      "p25_fv_price": NaN,
+      "p75_fv_price": NaN,
+      "pct_fv_above_price": NaN,
+      "pct_fv_2x_price": NaN,
+      "pct_fv_half_price": NaN
+    },
+    {
+      "group": "Mortgage REIT",
+      "method": "ddm_gordon",
+      "n": 6,
+      "coverage_pct": 85.7,
+      "median_fv_price": 2.393,
+      "p25_fv_price": 2.075,
+      "p75_fv_price": 2.719,
+      "pct_fv_above_price": 100.0,
+      "pct_fv_2x_price": 100.0,
+      "pct_fv_half_price": 0.0
+    },
+    {
+      "group": "Mortgage REIT",
+      "method": "ddm_two_stage",
+      "n": 6,
+      "coverage_pct": 85.7,
+      "median_fv_price": 2.549,
+      "p25_fv_price": 2.207,
+      "p75_fv_price": 2.893,
+      "pct_fv_above_price": 100.0,
+      "pct_fv_2x_price": 100.0,
+      "pct_fv_half_price": 0.0
+    },
+    {
+      "group": "Mortgage REIT",
+      "method": "nav_ebitda_ps",
+      "n": 0,
+      "coverage_pct": 0.0,
+      "median_fv_price": NaN,
+      "p25_fv_price": NaN,
+      "p75_fv_price": NaN,
+      "pct_fv_above_price": NaN,
+      "pct_fv_2x_price": NaN,
+      "pct_fv_half_price": NaN
+    },
+    {
+      "group": "Mortgage REIT",
+      "method": "nav_book_ps",
+      "n": 7,
+      "coverage_pct": 100.0,
+      "median_fv_price": 2.181,
+      "p25_fv_price": 1.697,
+      "p75_fv_price": 2.526,
+      "pct_fv_above_price": 100.0,
+      "pct_fv_2x_price": 71.4,
+      "pct_fv_half_price": 0.0
+    },
+    {
+      "group": "Mortgage REIT",
+      "method": "fv_median",
+      "n": 7,
+      "coverage_pct": 100.0,
+      "median_fv_price": 2.181,
+      "p25_fv_price": 1.697,
+      "p75_fv_price": 2.526,
+      "pct_fv_above_price": 100.0,
+      "pct_fv_2x_price": 71.4,
+      "pct_fv_half_price": 0.0
+    },
+    {
+      "group": "Mortgage REIT",
+      "method": "scan_fv",
+      "n": 1,
+      "coverage_pct": 14.3,
+      "median_fv_price": 1.386,
+      "p25_fv_price": 1.386,
+      "p75_fv_price": 1.386,
+      "pct_fv_above_price": 100.0,
+      "pct_fv_2x_price": 0.0,
+      "pct_fv_half_price": 0.0
+    },
+    {
+      "group": "Other real estate",
+      "method": "fv_ffo_median",
+      "n": 6,
+      "coverage_pct": 50.0,
+      "median_fv_price": 1.001,
+      "p25_fv_price": 0.785,
+      "p75_fv_price": 1.277,
+      "pct_fv_above_price": 50.0,
+      "pct_fv_2x_price": 16.7,
+      "pct_fv_half_price": 16.7
+    },
+    {
+      "group": "Other real estate",
+      "method": "fv_affo_median",
+      "n": 4,
+      "coverage_pct": 33.3,
+      "median_fv_price": 1.004,
+      "p25_fv_price": 0.903,
+      "p75_fv_price": 1.089,
+      "pct_fv_above_price": 50.0,
+      "pct_fv_2x_price": 0.0,
+      "pct_fv_half_price": 0.0
+    },
+    {
+      "group": "Other real estate",
+      "method": "ddm_gordon",
+      "n": 2,
+      "coverage_pct": 16.7,
+      "median_fv_price": 0.156,
+      "p25_fv_price": 0.135,
+      "p75_fv_price": 0.177,
+      "pct_fv_above_price": 0.0,
+      "pct_fv_2x_price": 0.0,
+      "pct_fv_half_price": 100.0
+    },
+    {
+      "group": "Other real estate",
+      "method": "ddm_two_stage",
+      "n": 2,
+      "coverage_pct": 16.7,
+      "median_fv_price": 0.166,
+      "p25_fv_price": 0.143,
+      "p75_fv_price": 0.188,
+      "pct_fv_above_price": 0.0,
+      "pct_fv_2x_price": 0.0,
+      "pct_fv_half_price": 100.0
+    },
+    {
+      "group": "Other real estate",
+      "method": "nav_ebitda_ps",
+      "n": 4,
+      "coverage_pct": 33.3,
+      "median_fv_price": 0.759,
+      "p25_fv_price": 0.606,
+      "p75_fv_price": 1.098,
+      "pct_fv_above_price": 25.0,
+      "pct_fv_2x_price": 25.0,
+      "pct_fv_half_price": 25.0
+    },
+    {
+      "group": "Other real estate",
+      "method": "nav_book_ps",
+      "n": 7,
+      "coverage_pct": 58.3,
+      "median_fv_price": 0.667,
+      "p25_fv_price": 0.353,
+      "p75_fv_price": 0.693,
+      "pct_fv_above_price": 14.3,
+      "pct_fv_2x_price": 14.3,
+      "pct_fv_half_price": 42.9
+    },
+    {
+      "group": "Other real estate",
+      "method": "fv_median",
+      "n": 6,
+      "coverage_pct": 50.0,
+      "median_fv_price": 0.993,
+      "p25_fv_price": 0.873,
+      "p75_fv_price": 1.152,
+      "pct_fv_above_price": 50.0,
+      "pct_fv_2x_price": 16.7,
+      "pct_fv_half_price": 16.7
+    },
+    {
+      "group": "Other real estate",
+      "method": "scan_fv",
+      "n": 5,
+      "coverage_pct": 41.7,
+      "median_fv_price": 1.06,
+      "p25_fv_price": 0.905,
+      "p75_fv_price": 1.289,
+      "pct_fv_above_price": 60.0,
+      "pct_fv_2x_price": 20.0,
+      "pct_fv_half_price": 20.0
+    }
+  ],
+  "fin_fv_summary": [
+    {
+      "group": "All",
+      "method": "fv_pe_median",
+      "n": 147,
+      "coverage_pct": 77.0,
+      "median_fv_price": 1.0,
+      "p25_fv_price": 0.765,
+      "p75_fv_price": 1.275,
+      "pct_fv_above_price": 48.3,
+      "pct_fv_2x_price": 9.5,
+      "pct_fv_half_price": 6.8
+    },
+    {
+      "group": "All",
+      "method": "fv_ptb_median",
+      "n": 125,
+      "coverage_pct": 65.4,
+      "median_fv_price": 1.0,
+      "p25_fv_price": 0.747,
+      "p75_fv_price": 1.486,
+      "pct_fv_above_price": 48.8,
+      "pct_fv_2x_price": 13.6,
+      "pct_fv_half_price": 12.0
+    },
+    {
+      "group": "All",
+      "method": "fv_pb_median",
+      "n": 144,
+      "coverage_pct": 75.4,
+      "median_fv_price": 1.0,
+      "p25_fv_price": 0.696,
+      "p75_fv_price": 1.45,
+      "pct_fv_above_price": 48.6,
+      "pct_fv_2x_price": 12.5,
+      "pct_fv_half_price": 13.9
+    },
+    {
+      "group": "All",
+      "method": "ri_simple",
+      "n": 133,
+      "coverage_pct": 69.6,
+      "median_fv_price": 1.009,
+      "p25_fv_price": 0.589,
+      "p75_fv_price": 1.338,
+      "pct_fv_above_price": 51.1,
+      "pct_fv_2x_price": 10.5,
+      "pct_fv_half_price": 18.8
+    },
+    {
+      "group": "All",
+      "method": "ri_fade",
+      "n": 144,
+      "coverage_pct": 75.4,
+      "median_fv_price": 0.774,
+      "p25_fv_price": 0.467,
+      "p75_fv_price": 1.058,
+      "pct_fv_above_price": 31.9,
+      "pct_fv_2x_price": 5.6,
+      "pct_fv_half_price": 26.4
+    },
+    {
+      "group": "All",
+      "method": "ddm_gordon",
+      "n": 127,
+      "coverage_pct": 66.5,
+      "median_fv_price": 0.42,
+      "p25_fv_price": 0.212,
+      "p75_fv_price": 0.589,
+      "pct_fv_above_price": 10.2,
+      "pct_fv_2x_price": 3.1,
+      "pct_fv_half_price": 63.0
+    },
+    {
+      "group": "All",
+      "method": "ddm_two_stage",
+      "n": 127,
+      "coverage_pct": 66.5,
+      "median_fv_price": 0.449,
+      "p25_fv_price": 0.226,
+      "p75_fv_price": 0.628,
+      "pct_fv_above_price": 10.2,
+      "pct_fv_2x_price": 3.1,
+      "pct_fv_half_price": 58.3
+    },
+    {
+      "group": "All",
+      "method": "graham",
+      "n": 134,
+      "coverage_pct": 70.2,
+      "median_fv_price": 1.02,
+      "p25_fv_price": 0.593,
+      "p75_fv_price": 1.398,
+      "pct_fv_above_price": 50.7,
+      "pct_fv_2x_price": 5.2,
+      "pct_fv_half_price": 20.9
+    },
+    {
+      "group": "All",
+      "method": "fv_median",
+      "n": 147,
+      "coverage_pct": 77.0,
+      "median_fv_price": 0.861,
+      "p25_fv_price": 0.54,
+      "p75_fv_price": 1.084,
+      "pct_fv_above_price": 35.4,
+      "pct_fv_2x_price": 5.4,
+      "pct_fv_half_price": 21.8
+    },
+    {
+      "group": "All",
+      "method": "scan_fv",
+      "n": 152,
+      "coverage_pct": 79.6,
+      "median_fv_price": 1.239,
+      "p25_fv_price": 0.964,
+      "p75_fv_price": 1.38,
+      "pct_fv_above_price": 73.0,
+      "pct_fv_2x_price": 3.9,
+      "pct_fv_half_price": 5.3
+    },
+    {
+      "group": "Asset Managers",
+      "method": "fv_pe_median",
+      "n": 20,
+      "coverage_pct": 87.0,
+      "median_fv_price": 1.0,
+      "p25_fv_price": 0.831,
+      "p75_fv_price": 1.391,
+      "pct_fv_above_price": 50.0,
+      "pct_fv_2x_price": 20.0,
+      "pct_fv_half_price": 5.0
+    },
+    {
+      "group": "Asset Managers",
+      "method": "fv_ptb_median",
+      "n": 17,
+      "coverage_pct": 73.9,
+      "median_fv_price": 1.0,
+      "p25_fv_price": 0.468,
+      "p75_fv_price": 1.578,
+      "pct_fv_above_price": 47.1,
+      "pct_fv_2x_price": 11.8,
+      "pct_fv_half_price": 29.4
+    },
+    {
+      "group": "Asset Managers",
+      "method": "fv_pb_median",
+      "n": 21,
+      "coverage_pct": 91.3,
+      "median_fv_price": 1.0,
+      "p25_fv_price": 0.501,
+      "p75_fv_price": 1.677,
+      "pct_fv_above_price": 47.6,
+      "pct_fv_2x_price": 19.0,
+      "pct_fv_half_price": 23.8
+    },
+    {
+      "group": "Asset Managers",
+      "method": "ri_simple",
+      "n": 18,
+      "coverage_pct": 78.3,
+      "median_fv_price": 0.566,
+      "p25_fv_price": 0.459,
+      "p75_fv_price": 0.964,
+      "pct_fv_above_price": 22.2,
+      "pct_fv_2x_price": 0.0,
+      "pct_fv_half_price": 33.3
+    },
+    {
+      "group": "Asset Managers",
+      "method": "ri_fade",
+      "n": 21,
+      "coverage_pct": 91.3,
+      "median_fv_price": 0.596,
+      "p25_fv_price": 0.325,
+      "p75_fv_price": 0.683,
+      "pct_fv_above_price": 9.5,
+      "pct_fv_2x_price": 0.0,
+      "pct_fv_half_price": 42.9
+    },
+    {
+      "group": "Asset Managers",
+      "method": "ddm_gordon",
+      "n": 21,
+      "coverage_pct": 91.3,
+      "median_fv_price": 0.357,
+      "p25_fv_price": 0.213,
+      "p75_fv_price": 0.497,
+      "pct_fv_above_price": 14.3,
+      "pct_fv_2x_price": 4.8,
+      "pct_fv_half_price": 76.2
+    },
+    {
+      "group": "Asset Managers",
+      "method": "ddm_two_stage",
+      "n": 21,
+      "coverage_pct": 91.3,
+      "median_fv_price": 0.379,
+      "p25_fv_price": 0.227,
+      "p75_fv_price": 0.529,
+      "pct_fv_above_price": 14.3,
+      "pct_fv_2x_price": 4.8,
+      "pct_fv_half_price": 71.4
+    },
+    {
+      "group": "Asset Managers",
+      "method": "graham",
+      "n": 19,
+      "coverage_pct": 82.6,
+      "median_fv_price": 0.706,
+      "p25_fv_price": 0.513,
+      "p75_fv_price": 0.947,
+      "pct_fv_above_price": 21.1,
+      "pct_fv_2x_price": 10.5,
+      "pct_fv_half_price": 21.1
+    },
+    {
+      "group": "Asset Managers",
+      "method": "fv_median",
+      "n": 21,
+      "coverage_pct": 91.3,
+      "median_fv_price": 0.606,
+      "p25_fv_price": 0.462,
+      "p75_fv_price": 0.949,
+      "pct_fv_above_price": 23.8,
+      "pct_fv_2x_price": 9.5,
+      "pct_fv_half_price": 28.6
+    },
+    {
+      "group": "Asset Managers",
+      "method": "scan_fv",
+      "n": 22,
+      "coverage_pct": 95.7,
+      "median_fv_price": 1.185,
+      "p25_fv_price": 0.93,
+      "p75_fv_price": 1.311,
+      "pct_fv_above_price": 72.7,
+      "pct_fv_2x_price": 9.1,
+      "pct_fv_half_price": 4.5
+    },
+    {
+      "group": "Banks",
+      "method": "fv_pe_median",
+      "n": 43,
+      "coverage_pct": 95.6,
+      "median_fv_price": 1.0,
+      "p25_fv_price": 0.857,
+      "p75_fv_price": 1.116,
+      "pct_fv_above_price": 48.8,
+      "pct_fv_2x_price": 0.0,
+      "pct_fv_half_price": 4.7
+    },
+    {
+      "group": "Banks",
+      "method": "fv_ptb_median",
+      "n": 45,
+      "coverage_pct": 100.0,
+      "median_fv_price": 1.0,
+      "p25_fv_price": 0.867,
+      "p75_fv_price": 1.177,
+      "pct_fv_above_price": 48.9,
+      "pct_fv_2x_price": 0.0,
+      "pct_fv_half_price": 4.4
+    },
+    {
+      "group": "Banks",
+      "method": "fv_pb_median",
+      "n": 45,
+      "coverage_pct": 100.0,
+      "median_fv_price": 1.0,
+      "p25_fv_price": 0.808,
+      "p75_fv_price": 1.193,
+      "pct_fv_above_price": 48.9,
+      "pct_fv_2x_price": 0.0,
+      "pct_fv_half_price": 6.7
+    },
+    {
+      "group": "Banks",
+      "method": "ri_simple",
+      "n": 43,
+      "coverage_pct": 95.6,
+      "median_fv_price": 1.076,
+      "p25_fv_price": 0.835,
+      "p75_fv_price": 1.286,
+      "pct_fv_above_price": 65.1,
+      "pct_fv_2x_price": 0.0,
+      "pct_fv_half_price": 4.7
+    },
+    {
+      "group": "Banks",
+      "method": "ri_fade",
+      "n": 45,
+      "coverage_pct": 100.0,
+      "median_fv_price": 0.943,
+      "p25_fv_price": 0.821,
+      "p75_fv_price": 1.08,
+      "pct_fv_above_price": 40.0,
+      "pct_fv_2x_price": 0.0,
+      "pct_fv_half_price": 2.2
+    },
+    {
+      "group": "Banks",
+      "method": "ddm_gordon",
+      "n": 45,
+      "coverage_pct": 100.0,
+      "median_fv_price": 0.496,
+      "p25_fv_price": 0.343,
+      "p75_fv_price": 0.592,
+      "pct_fv_above_price": 4.4,
+      "pct_fv_2x_price": 0.0,
+      "pct_fv_half_price": 53.3
+    },
+    {
+      "group": "Banks",
+      "method": "ddm_two_stage",
+      "n": 45,
+      "coverage_pct": 100.0,
+      "median_fv_price": 0.529,
+      "p25_fv_price": 0.366,
+      "p75_fv_price": 0.632,
+      "pct_fv_above_price": 4.4,
+      "pct_fv_2x_price": 0.0,
+      "pct_fv_half_price": 44.4
+    },
+    {
+      "group": "Banks",
+      "method": "graham",
+      "n": 43,
+      "coverage_pct": 95.6,
+      "median_fv_price": 1.309,
+      "p25_fv_price": 1.163,
+      "p75_fv_price": 1.443,
+      "pct_fv_above_price": 83.7,
+      "pct_fv_2x_price": 0.0,
+      "pct_fv_half_price": 0.0
+    },
+    {
+      "group": "Banks",
+      "method": "fv_median",
+      "n": 45,
+      "coverage_pct": 100.0,
+      "median_fv_price": 0.957,
+      "p25_fv_price": 0.853,
+      "p75_fv_price": 1.079,
+      "pct_fv_above_price": 37.8,
+      "pct_fv_2x_price": 0.0,
+      "pct_fv_half_price": 4.4
+    },
+    {
+      "group": "Banks",
+      "method": "scan_fv",
+      "n": 44,
+      "coverage_pct": 97.8,
+      "median_fv_price": 1.329,
+      "p25_fv_price": 1.167,
+      "p75_fv_price": 1.422,
+      "pct_fv_above_price": 90.9,
+      "pct_fv_2x_price": 0.0,
+      "pct_fv_half_price": 0.0
+    },
+    {
+      "group": "Capital Markets",
+      "method": "fv_pe_median",
+      "n": 23,
+      "coverage_pct": 74.2,
+      "median_fv_price": 1.0,
+      "p25_fv_price": 0.631,
+      "p75_fv_price": 1.314,
+      "pct_fv_above_price": 47.8,
+      "pct_fv_2x_price": 13.0,
+      "pct_fv_half_price": 0.0
+    },
+    {
+      "group": "Capital Markets",
+      "method": "fv_ptb_median",
+      "n": 16,
+      "coverage_pct": 51.6,
+      "median_fv_price": 1.0,
+      "p25_fv_price": 0.875,
+      "p75_fv_price": 3.796,
+      "pct_fv_above_price": 50.0,
+      "pct_fv_2x_price": 43.8,
+      "pct_fv_half_price": 6.2
+    },
+    {
+      "group": "Capital Markets",
+      "method": "fv_pb_median",
+      "n": 22,
+      "coverage_pct": 71.0,
+      "median_fv_price": 1.001,
+      "p25_fv_price": 0.769,
+      "p75_fv_price": 1.915,
+      "pct_fv_above_price": 50.0,
+      "pct_fv_2x_price": 22.7,
+      "pct_fv_half_price": 4.5
+    },
+    {
+      "group": "Capital Markets",
+      "method": "ri_simple",
+      "n": 19,
+      "coverage_pct": 61.3,
+      "median_fv_price": 0.526,
+      "p25_fv_price": 0.365,
+      "p75_fv_price": 0.691,
+      "pct_fv_above_price": 0.0,
+      "pct_fv_2x_price": 0.0,
+      "pct_fv_half_price": 42.1
+    },
+    {
+      "group": "Capital Markets",
+      "method": "ri_fade",
+      "n": 22,
+      "coverage_pct": 71.0,
+      "median_fv_price": 0.357,
+      "p25_fv_price": 0.286,
+      "p75_fv_price": 0.467,
+      "pct_fv_above_price": 9.1,
+      "pct_fv_2x_price": 0.0,
+      "pct_fv_half_price": 77.3
+    },
+    {
+      "group": "Capital Markets",
+      "method": "ddm_gordon",
+      "n": 19,
+      "coverage_pct": 61.3,
+      "median_fv_price": 0.208,
+      "p25_fv_price": 0.135,
+      "p75_fv_price": 0.357,
+      "pct_fv_above_price": 5.3,
+      "pct_fv_2x_price": 5.3,
+      "pct_fv_half_price": 78.9
+    },
+    {
+      "group": "Capital Markets",
+      "method": "ddm_two_stage",
+      "n": 19,
+      "coverage_pct": 61.3,
+      "median_fv_price": 0.222,
+      "p25_fv_price": 0.143,
+      "p75_fv_price": 0.38,
+      "pct_fv_above_price": 5.3,
+      "pct_fv_2x_price": 5.3,
+      "pct_fv_half_price": 78.9
+    },
+    {
+      "group": "Capital Markets",
+      "method": "graham",
+      "n": 19,
+      "coverage_pct": 61.3,
+      "median_fv_price": 0.458,
+      "p25_fv_price": 0.387,
+      "p75_fv_price": 0.579,
+      "pct_fv_above_price": 5.3,
+      "pct_fv_2x_price": 0.0,
+      "pct_fv_half_price": 68.4
+    },
+    {
+      "group": "Capital Markets",
+      "method": "fv_median",
+      "n": 24,
+      "coverage_pct": 77.4,
+      "median_fv_price": 0.523,
+      "p25_fv_price": 0.321,
+      "p75_fv_price": 0.741,
+      "pct_fv_above_price": 16.7,
+      "pct_fv_2x_price": 4.2,
+      "pct_fv_half_price": 45.8
+    },
+    {
+      "group": "Capital Markets",
+      "method": "scan_fv",
+      "n": 26,
+      "coverage_pct": 83.9,
+      "median_fv_price": 1.088,
+      "p25_fv_price": 0.689,
+      "p75_fv_price": 1.296,
+      "pct_fv_above_price": 50.0,
+      "pct_fv_2x_price": 11.5,
+      "pct_fv_half_price": 3.8
+    },
+    {
+      "group": "Consumer/Mortgage Finance",
+      "method": "fv_pe_median",
+      "n": 15,
+      "coverage_pct": 88.2,
+      "median_fv_price": 1.0,
+      "p25_fv_price": 0.55,
+      "p75_fv_price": 1.442,
+      "pct_fv_above_price": 46.7,
+      "pct_fv_2x_price": 6.7,
+      "pct_fv_half_price": 26.7
+    },
+    {
+      "group": "Consumer/Mortgage Finance",
+      "method": "fv_ptb_median",
+      "n": 12,
+      "coverage_pct": 70.6,
+      "median_fv_price": 1.015,
+      "p25_fv_price": 0.728,
+      "p75_fv_price": 2.049,
+      "pct_fv_above_price": 50.0,
+      "pct_fv_2x_price": 33.3,
+      "pct_fv_half_price": 16.7
+    },
+    {
+      "group": "Consumer/Mortgage Finance",
+      "method": "fv_pb_median",
+      "n": 15,
+      "coverage_pct": 88.2,
+      "median_fv_price": 1.0,
+      "p25_fv_price": 0.464,
+      "p75_fv_price": 1.421,
+      "pct_fv_above_price": 46.7,
+      "pct_fv_2x_price": 20.0,
+      "pct_fv_half_price": 26.7
+    },
+    {
+      "group": "Consumer/Mortgage Finance",
+      "method": "ri_simple",
+      "n": 14,
+      "coverage_pct": 82.4,
+      "median_fv_price": 0.746,
+      "p25_fv_price": 0.479,
+      "p75_fv_price": 1.305,
+      "pct_fv_above_price": 35.7,
+      "pct_fv_2x_price": 7.1,
+      "pct_fv_half_price": 35.7
+    },
+    {
+      "group": "Consumer/Mortgage Finance",
+      "method": "ri_fade",
+      "n": 15,
+      "coverage_pct": 88.2,
+      "median_fv_price": 0.736,
+      "p25_fv_price": 0.495,
+      "p75_fv_price": 1.141,
+      "pct_fv_above_price": 33.3,
+      "pct_fv_2x_price": 6.7,
+      "pct_fv_half_price": 26.7
+    },
+    {
+      "group": "Consumer/Mortgage Finance",
+      "method": "ddm_gordon",
+      "n": 8,
+      "coverage_pct": 47.1,
+      "median_fv_price": 0.124,
+      "p25_fv_price": 0.069,
+      "p75_fv_price": 0.163,
+      "pct_fv_above_price": 12.5,
+      "pct_fv_2x_price": 12.5,
+      "pct_fv_half_price": 87.5
+    },
+    {
+      "group": "Consumer/Mortgage Finance",
+      "method": "ddm_two_stage",
+      "n": 8,
+      "coverage_pct": 47.1,
+      "median_fv_price": 0.132,
+      "p25_fv_price": 0.074,
+      "p75_fv_price": 0.174,
+      "pct_fv_above_price": 12.5,
+      "pct_fv_2x_price": 12.5,
+      "pct_fv_half_price": 87.5
+    },
+    {
+      "group": "Consumer/Mortgage Finance",
+      "method": "graham",
+      "n": 14,
+      "coverage_pct": 82.4,
+      "median_fv_price": 0.826,
+      "p25_fv_price": 0.524,
+      "p75_fv_price": 1.1,
+      "pct_fv_above_price": 42.9,
+      "pct_fv_2x_price": 0.0,
+      "pct_fv_half_price": 28.6
+    },
+    {
+      "group": "Consumer/Mortgage Finance",
+      "method": "fv_median",
+      "n": 15,
+      "coverage_pct": 88.2,
+      "median_fv_price": 0.762,
+      "p25_fv_price": 0.407,
+      "p75_fv_price": 1.088,
+      "pct_fv_above_price": 33.3,
+      "pct_fv_2x_price": 6.7,
+      "pct_fv_half_price": 33.3
+    },
+    {
+      "group": "Consumer/Mortgage Finance",
+      "method": "scan_fv",
+      "n": 16,
+      "coverage_pct": 94.1,
+      "median_fv_price": 1.379,
+      "p25_fv_price": 1.222,
+      "p75_fv_price": 1.531,
+      "pct_fv_above_price": 87.5,
+      "pct_fv_2x_price": 6.2,
+      "pct_fv_half_price": 0.0
+    },
+    {
+      "group": "Insurance",
+      "method": "fv_pe_median",
+      "n": 37,
+      "coverage_pct": 90.2,
+      "median_fv_price": 1.0,
+      "p25_fv_price": 0.769,
+      "p75_fv_price": 1.387,
+      "pct_fv_above_price": 48.6,
+      "pct_fv_2x_price": 13.5,
+      "pct_fv_half_price": 5.4
+    },
+    {
+      "group": "Insurance",
+      "method": "fv_ptb_median",
+      "n": 32,
+      "coverage_pct": 78.0,
+      "median_fv_price": 1.0,
+      "p25_fv_price": 0.587,
+      "p75_fv_price": 1.589,
+      "pct_fv_above_price": 50.0,
+      "pct_fv_2x_price": 12.5,
+      "pct_fv_half_price": 12.5
+    },
+    {
+      "group": "Insurance",
+      "method": "fv_pb_median",
+      "n": 38,
+      "coverage_pct": 92.7,
+      "median_fv_price": 1.001,
+      "p25_fv_price": 0.693,
+      "p75_fv_price": 1.717,
+      "pct_fv_above_price": 50.0,
+      "pct_fv_2x_price": 15.8,
+      "pct_fv_half_price": 15.8
+    },
+    {
+      "group": "Insurance",
+      "method": "ri_simple",
+      "n": 36,
+      "coverage_pct": 87.8,
+      "median_fv_price": 1.575,
+      "p25_fv_price": 1.131,
+      "p75_fv_price": 2.191,
+      "pct_fv_above_price": 83.3,
+      "pct_fv_2x_price": 33.3,
+      "pct_fv_half_price": 5.6
+    },
+    {
+      "group": "Insurance",
+      "method": "ri_fade",
+      "n": 38,
+      "coverage_pct": 92.7,
+      "median_fv_price": 0.978,
+      "p25_fv_price": 0.631,
+      "p75_fv_price": 1.331,
+      "pct_fv_above_price": 44.7,
+      "pct_fv_2x_price": 13.2,
+      "pct_fv_half_price": 15.8
+    },
+    {
+      "group": "Insurance",
+      "method": "ddm_gordon",
+      "n": 34,
+      "coverage_pct": 82.9,
+      "median_fv_price": 0.472,
+      "p25_fv_price": 0.299,
+      "p75_fv_price": 0.756,
+      "pct_fv_above_price": 17.6,
+      "pct_fv_2x_price": 2.9,
+      "pct_fv_half_price": 52.9
+    },
+    {
+      "group": "Insurance",
+      "method": "ddm_two_stage",
+      "n": 34,
+      "coverage_pct": 82.9,
+      "median_fv_price": 0.503,
+      "p25_fv_price": 0.32,
+      "p75_fv_price": 0.809,
+      "pct_fv_above_price": 17.6,
+      "pct_fv_2x_price": 2.9,
+      "pct_fv_half_price": 50.0
+    },
+    {
+      "group": "Insurance",
+      "method": "graham",
+      "n": 36,
+      "coverage_pct": 87.8,
+      "median_fv_price": 1.154,
+      "p25_fv_price": 0.718,
+      "p75_fv_price": 1.54,
+      "pct_fv_above_price": 58.3,
+      "pct_fv_2x_price": 13.9,
+      "pct_fv_half_price": 11.1
+    },
+    {
+      "group": "Insurance",
+      "method": "fv_median",
+      "n": 38,
+      "coverage_pct": 92.7,
+      "median_fv_price": 1.006,
+      "p25_fv_price": 0.669,
+      "p75_fv_price": 1.399,
+      "pct_fv_above_price": 52.6,
+      "pct_fv_2x_price": 7.9,
+      "pct_fv_half_price": 18.4
+    },
+    {
+      "group": "Insurance",
+      "method": "scan_fv",
+      "n": 39,
+      "coverage_pct": 95.1,
+      "median_fv_price": 1.142,
+      "p25_fv_price": 0.929,
+      "p75_fv_price": 1.307,
+      "pct_fv_above_price": 71.8,
+      "pct_fv_2x_price": 0.0,
+      "pct_fv_half_price": 2.6
+    },
+    {
+      "group": "Other Financial",
+      "method": "fv_pe_median",
+      "n": 9,
+      "coverage_pct": 26.5,
+      "median_fv_price": 1.0,
+      "p25_fv_price": 0.868,
+      "p75_fv_price": 1.202,
+      "pct_fv_above_price": 44.4,
+      "pct_fv_2x_price": 11.1,
+      "pct_fv_half_price": 11.1
+    },
+    {
+      "group": "Other Financial",
+      "method": "fv_ptb_median",
+      "n": 3,
+      "coverage_pct": 8.8,
+      "median_fv_price": 1.0,
+      "p25_fv_price": 0.571,
+      "p75_fv_price": 1.221,
+      "pct_fv_above_price": 33.3,
+      "pct_fv_2x_price": 0.0,
+      "pct_fv_half_price": 33.3
+    },
+    {
+      "group": "Other Financial",
+      "method": "fv_pb_median",
+      "n": 3,
+      "coverage_pct": 8.8,
+      "median_fv_price": 1.0,
+      "p25_fv_price": 0.571,
+      "p75_fv_price": 1.221,
+      "pct_fv_above_price": 33.3,
+      "pct_fv_2x_price": 0.0,
+      "pct_fv_half_price": 33.3
+    },
+    {
+      "group": "Other Financial",
+      "method": "ri_simple",
+      "n": 3,
+      "coverage_pct": 8.8,
+      "median_fv_price": 0.209,
+      "p25_fv_price": 0.166,
+      "p75_fv_price": 1.186,
+      "pct_fv_above_price": 33.3,
+      "pct_fv_2x_price": 33.3,
+      "pct_fv_half_price": 66.7
+    },
+    {
+      "group": "Other Financial",
+      "method": "ri_fade",
+      "n": 3,
+      "coverage_pct": 8.8,
+      "median_fv_price": 20368.674,
+      "p25_fv_price": 10184.476,
+      "p75_fv_price": 140538.955,
+      "pct_fv_above_price": 66.7,
+      "pct_fv_2x_price": 66.7,
+      "pct_fv_half_price": 33.3
+    },
+    {
+      "group": "Other Financial",
+      "method": "ddm_gordon",
+      "n": 0,
+      "coverage_pct": 0.0,
+      "median_fv_price": NaN,
+      "p25_fv_price": NaN,
+      "p75_fv_price": NaN,
+      "pct_fv_above_price": NaN,
+      "pct_fv_2x_price": NaN,
+      "pct_fv_half_price": NaN
+    },
+    {
+      "group": "Other Financial",
+      "method": "ddm_two_stage",
+      "n": 0,
+      "coverage_pct": 0.0,
+      "median_fv_price": NaN,
+      "p25_fv_price": NaN,
+      "p75_fv_price": NaN,
+      "pct_fv_above_price": NaN,
+      "pct_fv_2x_price": NaN,
+      "pct_fv_half_price": NaN
+    },
+    {
+      "group": "Other Financial",
+      "method": "graham",
+      "n": 3,
+      "coverage_pct": 8.8,
+      "median_fv_price": 0.05,
+      "p25_fv_price": 0.036,
+      "p75_fv_price": 0.054,
+      "pct_fv_above_price": 0.0,
+      "pct_fv_2x_price": 0.0,
+      "pct_fv_half_price": 100.0
+    },
+    {
+      "group": "Other Financial",
+      "method": "fv_median",
+      "n": 4,
+      "coverage_pct": 11.8,
+      "median_fv_price": 0.787,
+      "p25_fv_price": 0.474,
+      "p75_fv_price": 4.314,
+      "pct_fv_above_price": 25.0,
+      "pct_fv_2x_price": 25.0,
+      "pct_fv_half_price": 25.0
+    },
+    {
+      "group": "Other Financial",
+      "method": "scan_fv",
+      "n": 5,
+      "coverage_pct": 14.7,
+      "median_fv_price": 0.186,
+      "p25_fv_price": 0.002,
+      "p75_fv_price": 0.235,
+      "pct_fv_above_price": 0.0,
+      "pct_fv_2x_price": 0.0,
+      "pct_fv_half_price": 100.0
+    }
+  ],
+  "re_outliers_ffo": [
+    {
+      "ticker": "AIV",
+      "class": "Equity REIT",
+      "fv": 48.76,
+      "price": 1.24,
+      "fv_price": 39.32
+    },
+    {
+      "ticker": "UNIT",
+      "class": "Equity REIT",
+      "fv": 107.33,
+      "price": 3.65,
+      "fv_price": 29.41
+    },
+    {
+      "ticker": "DEI",
+      "class": "Equity REIT",
+      "fv": 33.61,
+      "price": 9.53,
+      "fv_price": 3.53
+    },
+    {
+      "ticker": "CLPR",
+      "class": "Equity REIT",
+      "fv": 9.62,
+      "price": 3.07,
+      "fv_price": 3.13
+    },
+    {
+      "ticker": "ARE",
+      "class": "Equity REIT",
+      "fv": 115.08,
+      "price": 38.63,
+      "fv_price": 2.98
+    },
+    {
+      "ticker": "NXRT",
+      "class": "Equity REIT",
+      "fv": 33.94,
+      "price": 14.54,
+      "fv_price": 2.33
+    },
+    {
+      "ticker": "WELL",
+      "class": "Equity REIT",
+      "fv": 58.3,
+      "price": 252.86,
+      "fv_price": 0.23
+    },
+    {
+      "ticker": "CCI",
+      "class": "Equity REIT",
+      "fv": 36.62,
+      "price": 87.01,
+      "fv_price": 0.42
+    },
+    {
+      "ticker": "CURB",
+      "class": "Equity REIT",
+      "fv": 12.42,
+      "price": 29.37,
+      "fv_price": 0.42
+    },
+    {
+      "ticker": "DRH",
+      "class": "Equity REIT",
+      "fv": 6.16,
+      "price": 14.16,
+      "fv_price": 0.44
+    },
+    {
+      "ticker": "EQIX",
+      "class": "Equity REIT",
+      "fv": 476.73,
+      "price": 1017.03,
+      "fv_price": 0.47
+    },
+    {
+      "ticker": "VTR",
+      "class": "Equity REIT",
+      "fv": 41.96,
+      "price": 88.0,
+      "fv_price": 0.48
+    }
+  ],
+  "re_outliers_nav": [
+    {
+      "ticker": "AHT",
+      "class": "Equity REIT",
+      "fv": 196.35,
+      "price": 1.9,
+      "fv_price": 103.34
+    },
+    {
+      "ticker": "UNIT",
+      "class": "Equity REIT",
+      "fv": 19.13,
+      "price": 3.65,
+      "fv_price": 5.24
+    },
+    {
+      "ticker": "BFS",
+      "class": "Equity REIT",
+      "fv": 92.53,
+      "price": 26.84,
+      "fv_price": 3.45
+    },
+    {
+      "ticker": "DEI",
+      "class": "Equity REIT",
+      "fv": 22.14,
+      "price": 9.53,
+      "fv_price": 2.32
+    },
+    {
+      "ticker": "AAT",
+      "class": "Equity REIT",
+      "fv": 42.16,
+      "price": 19.13,
+      "fv_price": 2.2
+    },
+    {
+      "ticker": "ARE",
+      "class": "Equity REIT",
+      "fv": 76.97,
+      "price": 38.63,
+      "fv_price": 1.99
+    },
+    {
+      "ticker": "WELL",
+      "class": "Equity REIT",
+      "fv": 53.66,
+      "price": 252.86,
+      "fv_price": 0.21
+    },
+    {
+      "ticker": "DRH",
+      "class": "Equity REIT",
+      "fv": 4.89,
+      "price": 14.16,
+      "fv_price": 0.35
+    },
+    {
+      "ticker": "DLR",
+      "class": "Equity REIT",
+      "fv": 57.53,
+      "price": 165.65,
+      "fv_price": 0.35
+    },
+    {
+      "ticker": "SUI",
+      "class": "Equity REIT",
+      "fv": 45.26,
+      "price": 118.3,
+      "fv_price": 0.38
+    },
+    {
+      "ticker": "CURB",
+      "class": "Equity REIT",
+      "fv": 11.81,
+      "price": 29.37,
+      "fv_price": 0.4
+    },
+    {
+      "ticker": "EQIX",
+      "class": "Equity REIT",
+      "fv": 413.36,
+      "price": 1017.03,
+      "fv_price": 0.41
+    }
+  ],
+  "bank_outliers_ri": [
+    {
+      "ticker": "BCAL",
+      "class": "Banks",
+      "fv": 38.8,
+      "price": 19.76,
+      "fv_price": 1.96
+    },
+    {
+      "ticker": "FBP",
+      "class": "Banks",
+      "fv": 32.66,
+      "price": 21.08,
+      "fv_price": 1.55
+    },
+    {
+      "ticker": "ZION",
+      "class": "Banks",
+      "fv": 82.59,
+      "price": 53.67,
+      "fv_price": 1.54
+    },
+    {
+      "ticker": "PFS",
+      "class": "Banks",
+      "fv": 27.93,
+      "price": 18.66,
+      "fv_price": 1.5
+    },
+    {
+      "ticker": "FHN",
+      "class": "Banks",
+      "fv": 29.0,
+      "price": 19.75,
+      "fv_price": 1.47
+    },
+    {
+      "ticker": "SSB",
+      "class": "Banks",
+      "fv": 122.91,
+      "price": 85.83,
+      "fv_price": 1.43
+    },
+    {
+      "ticker": "ALRS",
+      "class": "Banks",
+      "fv": 3.13,
+      "price": 28.25,
+      "fv_price": 0.11
+    },
+    {
+      "ticker": "SBCF",
+      "class": "Banks",
+      "fv": 13.38,
+      "price": 27.41,
+      "fv_price": 0.49
+    },
+    {
+      "ticker": "PNFP",
+      "class": "Banks",
+      "fv": 42.6,
+      "price": 82.36,
+      "fv_price": 0.52
+    },
+    {
+      "ticker": "C",
+      "class": "Banks",
+      "fv": 61.35,
+      "price": 104.17,
+      "fv_price": 0.59
+    },
+    {
+      "ticker": "BANC",
+      "class": "Banks",
+      "fv": 8.63,
+      "price": 14.04,
+      "fv_price": 0.61
+    },
+    {
+      "ticker": "BNY",
+      "class": "Banks",
+      "fv": 90.96,
+      "price": 136.44,
+      "fv_price": 0.67
+    }
+  ],
+  "bank_outliers_graham": [
+    {
+      "ticker": "WAL",
+      "class": "Banks",
+      "fv": 115.92,
+      "price": 60.67,
+      "fv_price": 1.91
+    },
+    {
+      "ticker": "PFS",
+      "class": "Banks",
+      "fv": 33.02,
+      "price": 18.66,
+      "fv_price": 1.77
+    },
+    {
+      "ticker": "FNB",
+      "class": "Banks",
+      "fv": 26.0,
+      "price": 14.84,
+      "fv_price": 1.75
+    },
+    {
+      "ticker": "ASB",
+      "class": "Banks",
+      "fv": 40.86,
+      "price": 25.12,
+      "fv_price": 1.63
+    },
+    {
+      "ticker": "TFC",
+      "class": "Banks",
+      "fv": 65.75,
+      "price": 40.48,
+      "fv_price": 1.62
+    },
+    {
+      "ticker": "BANC",
+      "class": "Banks",
+      "fv": 22.52,
+      "price": 14.04,
+      "fv_price": 1.6
+    },
+    {
+      "ticker": "ALRS",
+      "class": "Banks",
+      "fv": 18.69,
+      "price": 28.25,
+      "fv_price": 0.66
+    },
+    {
+      "ticker": "HDB",
+      "class": "Banks",
+      "fv": 20.22,
+      "price": 28.48,
+      "fv_price": 0.71
+    },
+    {
+      "ticker": "BNY",
+      "class": "Banks",
+      "fv": 98.83,
+      "price": 136.44,
+      "fv_price": 0.72
+    },
+    {
+      "ticker": "BFC",
+      "class": "Banks",
+      "fv": 91.74,
+      "price": 118.31,
+      "fv_price": 0.78
+    },
+    {
+      "ticker": "JPM",
+      "class": "Banks",
+      "fv": 240.99,
+      "price": 290.07,
+      "fv_price": 0.83
+    },
+    {
+      "ticker": "CHCO",
+      "class": "Banks",
+      "fv": 107.51,
+      "price": 125.19,
+      "fv_price": 0.86
+    }
+  ],
+  "outliers_fin_median": [
+    {
+      "ticker": "AEAEU",
+      "class": "Other Financial",
+      "fv": 64.16,
+      "price": 4.5,
+      "fv_price": 14.26
+    },
+    {
+      "ticker": "BHF",
+      "class": "Insurance",
+      "fv": 111.86,
+      "price": 28.49,
+      "fv_price": 3.93
+    },
+    {
+      "ticker": "ALTI",
+      "class": "Asset Managers",
+      "fv": 3.79,
+      "price": 1.26,
+      "fv_price": 3.01
+    },
+    {
+      "ticker": "WU",
+      "class": "Consumer/Mortgage Finance",
+      "fv": 14.5,
+      "price": 5.79,
+      "fv_price": 2.5
+    },
+    {
+      "ticker": "GNW",
+      "class": "Insurance",
+      "fv": 17.23,
+      "price": 6.92,
+      "fv_price": 2.49
+    },
+    {
+      "ticker": "AFCG",
+      "class": "Asset Managers",
+      "fv": 7.66,
+      "price": 3.08,
+      "fv_price": 2.49
+    },
+    {
+      "ticker": "AIFU",
+      "class": "Insurance",
+      "fv": 0.9,
+      "price": 11.68,
+      "fv_price": 0.08
+    },
+    {
+      "ticker": "MA",
+      "class": "Consumer/Mortgage Finance",
+      "fv": 57.13,
+      "price": 645.97,
+      "fv_price": 0.09
+    },
+    {
+      "ticker": "MARA",
+      "class": "Capital Markets",
+      "fv": 0.4,
+      "price": 4.17,
+      "fv_price": 0.1
+    },
+    {
+      "ticker": "SEZL",
+      "class": "Consumer/Mortgage Finance",
+      "fv": 18.51,
+      "price": 141.86,
+      "fv_price": 0.13
+    },
+    {
+      "ticker": "V",
+      "class": "Consumer/Mortgage Finance",
+      "fv": 59.47,
+      "price": 420.5,
+      "fv_price": 0.14
+    },
+    {
+      "ticker": "MSCI",
+      "class": "Capital Markets",
+      "fv": 90.11,
+      "price": 633.28,
+      "fv_price": 0.14
+    }
+  ]
+}

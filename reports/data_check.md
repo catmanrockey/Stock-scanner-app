@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-17 19:17. 92 pass, 1 warn, 0 fail.
+Run 2026-12-18 10:52. 92 pass, 1 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -44,13 +44,13 @@ Run 2026-12-17 19:17. 92 pass, 1 warn, 0 fail.
 | panel | PASS | every signal is filled on at least half the rows |
 | panel | PASS | dates 2010-07-01 to 2025-07-01, 0 unreadable or in the future |
 | panel | PASS | 80 sampled forward returns recomputed from the price files, 0 differ |
-| sec | PASS | 1814 cached filings, 3 of the first 5 parsed a balance sheet |
+| sec | PASS | 1815 cached filings, 3 of the first 5 parsed a balance sheet |
 | app | PASS | filing metrics on 3 cached names: ohlson_o 3/3, gp_assets_pct 3/3, altman_z 2/3 |
 | app | PASS | synthetic fiscal-year alignment |
 | app | PASS | synthetic ROIIC period alignment |
 | live scan | PASS | live audit uses the fresh path by default |
 | weights | PASS | 14 signals, and one frozen four-signal mix the same in 3 files |
-| sources | PASS | 1472 Yahoo names, 1814 SEC files, 6824 panel rows |
+| sources | PASS | 1472 Yahoo names, 1815 SEC files, 6824 panel rows |
 | scans | PASS | 2 scans, all readable, row counts match |
 | buy guards | PASS | alerts 7 guarded buys; archive risk evidence is fail-closed and synthetic saved-risk rows are blocked |
 | scan cols | PASS | 2026-12-15_034413_slot1.csv.gz holds all 4 frozen columns |

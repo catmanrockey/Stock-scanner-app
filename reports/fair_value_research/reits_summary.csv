@@ -1,0 +1,29 @@
+group,method,n,coverage_pct,median_fv_price,p25_fv_price,p75_fv_price,pct_fv_above_price,pct_fv_2x_price,pct_fv_half_price
+All,fv_ffo_median,61,80.3,1.0,0.675,1.228,49.2,11.5,14.8
+All,fv_affo_median,30,39.5,1.004,0.607,1.193,50.0,6.7,16.7
+All,ddm_gordon,62,81.6,0.709,0.532,1.066,30.6,12.9,24.2
+All,ddm_two_stage,62,81.6,0.756,0.567,1.138,35.5,12.9,24.2
+All,nav_ebitda_ps,56,73.7,0.85,0.641,1.243,41.1,10.7,14.3
+All,nav_book_ps,66,86.8,0.544,0.382,0.835,21.2,13.6,42.4
+All,scan_fv,58,76.3,0.825,0.7,1.115,31.0,10.3,6.9
+Equity REIT,fv_ffo_median,55,96.5,1.0,0.662,1.214,49.1,10.9,14.5
+Equity REIT,fv_affo_median,26,45.6,1.004,0.582,1.194,50.0,7.7,19.2
+Equity REIT,ddm_gordon,54,94.7,0.655,0.532,0.988,24.1,3.7,24.1
+Equity REIT,ddm_two_stage,54,94.7,0.699,0.567,1.054,29.6,3.7,24.1
+Equity REIT,nav_ebitda_ps,52,91.2,0.894,0.641,1.243,42.3,9.6,13.5
+Equity REIT,nav_book_ps,52,91.2,0.504,0.353,0.713,11.5,5.8,48.1
+Equity REIT,scan_fv,52,91.2,0.809,0.689,1.087,26.9,9.6,5.8
+Mortgage REIT,fv_ffo_median,0,0.0,,,,,,
+Mortgage REIT,fv_affo_median,0,0.0,,,,,,
+Mortgage REIT,ddm_gordon,6,85.7,2.393,2.075,2.719,100.0,100.0,0.0
+Mortgage REIT,ddm_two_stage,6,85.7,2.549,2.207,2.893,100.0,100.0,0.0
+Mortgage REIT,nav_ebitda_ps,0,0.0,,,,,,
+Mortgage REIT,nav_book_ps,7,100.0,2.181,1.697,2.526,100.0,71.4,0.0
+Mortgage REIT,scan_fv,1,14.3,1.386,1.386,1.386,100.0,0.0,0.0
+Other real estate,fv_ffo_median,6,50.0,1.001,0.785,1.277,50.0,16.7,16.7
+Other real estate,fv_affo_median,4,33.3,1.004,0.903,1.089,50.0,0.0,0.0
+Other real estate,ddm_gordon,2,16.7,0.156,0.135,0.177,0.0,0.0,100.0
+Other real estate,ddm_two_stage,2,16.7,0.166,0.143,0.188,0.0,0.0,100.0
+Other real estate,nav_ebitda_ps,4,33.3,0.759,0.606,1.098,25.0,25.0,25.0
+Other real estate,nav_book_ps,7,58.3,0.667,0.353,0.693,14.3,14.3,42.9
+Other real estate,scan_fv,5,41.7,1.06,0.905,1.289,60.0,20.0,20.0

@@ -54,7 +54,7 @@ EIGHT_K_ITEMS = {
     "3.01": ("Delisting Notice", "High"),
     "4.01": ("Auditor Change", "High"),
     "4.02": ("Restatement/Non-Reliance", "High"),
-    "5.02": ("C-Suite/Exec Departure", "Medium"),
+    "5.02": ("Officer/Director Change", "Medium"),
     "2.06": ("Material Impairment", "Medium"),
 }
 FORMS = ("8-K", "8-K/A", "4", "4/A")

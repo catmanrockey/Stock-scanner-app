@@ -1,0 +1,23 @@
+method,label,n_valid,coverage_pct,median_fair_over_price,p25_fair_over_price,p75_fair_over_price,pct_above_price,pct_below_half_price
+sector_pe,Sector median P/E x EPS,3089,56.8,0.982,0.586,1.493,48.5,20.4
+fixed_pe_15,15x EPS (Graham defensive P/E cap),3093,56.9,0.888,0.497,1.515,44.8,25.2
+peg_1,PEG 1.0: EPS x growth % (short-term growth proxy),1748,32.1,0.916,0.434,1.773,46.1,28.4
+graham_number,Graham Number sqrt(22.5 x EPS x BVPS),2843,52.3,0.846,0.465,1.438,43.0,28.0
+graham_formula,Graham growth formula V = EPS x (8.5 + 2g) x 4.4 / Y,2789,51.3,0.88,0.419,1.802,45.7,30.7
+sector_pb,Sector median P/B x BVPS,4168,76.6,0.976,0.496,1.881,48.8,25.2
+sector_ev_ebit,Sector median EV/EBIT x EBIT + net cash,1641,30.2,1.016,0.65,1.67,51.6,16.9
+ev_ebit_10,10x EV/EBIT + net cash,1479,27.2,0.526,0.302,0.902,21.4,47.2
+ev_ebit_12,12x EV/EBIT + net cash,1546,28.4,0.648,0.381,1.072,28.3,37.2
+ev_ebit_15,15x EV/EBIT + net cash,1615,29.7,0.84,0.494,1.391,39.9,25.7
+fcf_yield_sector,Sector median FCF/EV yield value,2579,47.4,1.042,0.593,1.767,52.8,20.0
+fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (rough),2455,45.1,0.832,0.402,1.617,44.1,32.2
+epv_95,Earnings power value: EPS / 9.5%,3104,57.1,0.627,0.35,1.074,29.0,39.6
+epv_ke,Earnings power value: EPS / CAPM Ke,3097,56.9,0.629,0.335,1.15,31.2,40.4
+epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,1383,25.4,0.451,0.258,0.767,17.1,55.8
+ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),1502,27.6,0.569,0.296,1.03,26.2,44.5
+ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,1507,27.7,0.517,0.252,0.833,17.1,48.2
+div_yield_sector,Sector median dividend yield value,1564,28.8,1.0,0.631,1.613,49.9,17.8
+residual_income_1stage,One-stage residual income / justified P/B,2037,37.5,1.364,0.59,2.857,59.7,21.4
+residual_income_faded,10-year fading residual income,3227,59.3,0.57,0.302,1.0,25.0,44.3
+shareholder_yield_sector,Sector median shareholder yield value,2360,43.4,1.019,0.559,1.932,50.7,21.9
+shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),2280,41.9,0.616,0.306,1.105,28.2,40.7

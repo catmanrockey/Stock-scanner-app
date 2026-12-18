@@ -1,0 +1,64 @@
+Running advanced tests...
+ ridge panel done 9.8
+ reverse dcf done 11.2
+ pilot ensemble done 11.9
+ uncertainty done 14.2
+
+Large-cap fixed-split and walk-forward ridge results:
+                                               method  coverage_pct  avg_holdings  mean_net_spread_pts years_beaten  turnover_pct  t_stat  p_one_sided  rank_ic
+               EW rank: 4 value signals (missing=0.5)         100.0          92.2                 1.55          4/8          46.0    0.41       0.3396   0.0524
+       EW rank: 8 value+quality signals (missing=0.5)         100.0          92.2                 3.04          5/8          55.0    1.32       0.0928   0.0653
+   Median rank: 8 value+quality signals (missing=0.5)         100.0          92.2                 1.93          4/8          55.0    0.96       0.1689   0.0654
+                EW rank: all 23 signals (missing=0.5)         100.0          92.2                -2.08          4/8          56.0   -0.67       0.7492  -0.0007
+                  Value+quality weighted rank (50/50)         100.0          92.2                 3.04          5/8          55.0    1.32       0.0928   0.0653
+              Value-tilted rank (75/25 value/quality)         100.0          92.2                 2.04          4/8          48.0    0.57       0.2846   0.0639
+              EW rank: 8 signals, complete cases only          68.5          63.2                 3.48          5/8          60.0    1.22       0.1106   0.0583
+                Benchmark: App four-signal frozen mix          58.2          53.6                 2.93          4/8          49.0    0.73       0.2326  -0.0165
+    Precision-weighted rank: 8 signals (train IC/var)         100.0          92.2                 1.95          5/8          39.0    0.98       0.1624   0.0594
+Precision-weighted rank: 8 signals (expanding IC/var)         100.0          92.2                 1.57          5/8          38.0    0.65       0.2584   0.0516
+   Ridge ML: 23 signals + missing share (fixed train)         100.0          92.2                 2.26          5/8          68.0    0.66       0.2555   0.0576
+  Ridge ML: 23 signals + missing share (walk-forward)         100.0          92.2                -1.68          2/8          69.0   -0.60       0.7265  -0.0095
+              Ridge ML: 4 value signals (fixed train)         100.0          92.2                 1.89          5/8          44.0    1.37       0.0848   0.0536
+      Ridge ML: 8 value+quality signals (fixed train)         100.0          92.2                 1.38          3/8          45.0    0.67       0.2519   0.0454
+
+Mid/small fixed ridge rows:
+panel                                             method  mean_net_spread_pts years_beaten  t_stat  rank_ic
+  mid     EW rank: 8 value+quality signals (missing=0.5)                 3.45          5/8    1.08   0.0454
+  mid              Benchmark: App four-signal frozen mix                 0.07          4/8    0.03  -0.0198
+  mid Ridge ML: 23 signals + missing share (fixed train)                -2.75          5/8   -0.68  -0.0309
+small     EW rank: 8 value+quality signals (missing=0.5)                -0.55          5/8   -0.24   0.0131
+small              Benchmark: App four-signal frozen mix                 0.27          4/8    0.10  -0.0191
+small Ridge ML: 23 signals + missing share (fixed train)                 2.90          6/8    0.80   0.0321
+
+Pilot ensemble:
+                   period                                                   method  n_obs  coverage_pct  avg_holdings  mean_net_spread_pts years_beaten  t_stat  rank_ic
+          train_2014-2018               Pilot EW rank of 7 methods (>=3 available)    524          89.4          20.6                -0.27          3/5   -0.08  -0.0971
+           test_2019-2025               Pilot EW rank of 7 methods (>=3 available)    857          90.6          24.0                 0.72          3/7    0.20   0.0645
+           test_2019-2025           Pilot median rank of 7 methods (>=3 available)    857          90.6          24.0                 1.07          4/7    0.28   0.0538
+           test_2019-2025            Pilot conservative 25th-pct rank of 7 methods    857          90.6          24.0                 0.79          4/7    0.21   0.0752
+           test_2019-2025             Pilot precision-weighted rank (train IC/var)    857          90.6          24.0                 0.72          3/7    0.20   0.0645
+           test_2019-2025 Pilot inverse-dispersion weighted rank (1/var log ratio)    857          90.6          24.0                 0.37          3/7    0.09   0.0642
+all_2014-2025_descriptive               Pilot EW rank of 7 methods (>=3 available)   1381          90.1          22.6                 0.31         6/12    0.13  -0.0028
+all_2014-2025_descriptive    Pilot precision-weighted rank (train 2014-18 weights)   1381          90.1          22.6                 0.31         6/12    0.13  -0.0028
+
+Reverse DCF status counts (latest FCF):
+status_latest
+solved              770
+non_positive_fcf    471
+above_100pct          9
+below_-50pct          7
+invalid_ev            5
+
+Uncertainty results:
+       dataset        period  target  n_obs  years  mean_rank_ic  ic_t  quintile_high_minus_low_pts  quintile_t  quintile_share_positive  beta_dispersion_control  beta_t
+ pilot_methods all_2014-2025     fwd   1381     12        0.0030  0.09                         2.40        0.39                     0.50                   0.0077    0.22
+ pilot_methods all_2014-2025 fwd_vol   1381     12        0.0058  0.27                         0.79        1.57                     0.67                   0.0166    0.78
+ pilot_methods     2014-2019     fwd    652      6       -0.0002 -0.01                        -0.30       -0.07                     0.50                  -0.0080   -0.21
+ pilot_methods     2014-2019 fwd_vol    652      6       -0.0129 -0.34                         0.19        0.26                     0.50                  -0.0107   -0.28
+ pilot_methods     2020-2025     fwd    729      6        0.0063  0.11                         5.10        0.42                     0.50                   0.0233    0.39
+ pilot_methods     2020-2025 fwd_vol    729      6        0.0245  1.22                         1.38        2.08                     0.83                   0.0440    2.83
+panel_8signals all_2010-2025     fwd   6788     16        0.0199  0.78                         2.64        1.24                     0.62                   0.0183    0.75
+panel_8signals     2010-2017     fwd   3085      8        0.0075  0.20                         0.51        0.17                     0.50                   0.0074    0.21
+panel_8signals     2018-2025     fwd   3703      8        0.0323  0.86                         4.76        1.55                     0.75                   0.0293    0.83
+
+Total seconds: 14.2

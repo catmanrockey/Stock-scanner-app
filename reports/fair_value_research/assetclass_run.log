@@ -1,0 +1,45 @@
+2026-12-18 10:34:49.041 WARNING streamlit.runtime.caching.cache_data_api: No runtime found, using MemoryCacheStorageManager
+rows 1773 tickers 129
+year     2010  2011  2012  2013  2014  2015  2016  2017  2018  2019  2020  2021  2022  2023  2024  2025
+group                                                                                                  
+bank       10    20    33    33    33    34    34    34    34    34    34    34    33    33    34    34
+insurer    17    30    31    31    32    32    32    31    32    33    32    32    32    33    33    34
+reit        8    32    43    47    49    49    51    53    53    54    54    55    57    57    57    56
+hand check O 2025: price 53.53, FFO/sh 3.98, P/FFO 13.4, BVPS 43.57, RI val nan, M/B 0.81
+hand check SPG 2025: price 153.61, FFO/sh 11.14, P/FFO 13.8, BVPS 8.90, RI val nan, M/B 0.06
+hand check JPM 2025: price 282.18, FFO/sh nan, P/FFO nan, BVPS 116.13, RI val 156.11, M/B 0.41
+hand check CB 2025: price 286.17, FFO/sh nan, P/FFO nan, BVPS 159.89, RI val 193.91, M/B 0.56
+
+   group                                       method  years  mean_net_pts  compounded_pts  years_beaten        t  p_one_sided  ci90_low_pts  ci90_high_pts  first_half_pts  second_half_pts  turnover
+   bank Residual-income value/price (higher=cheaper)     16      5.797654      139.916283            13 3.657627     0.000127      3.411893       8.398968        4.758807         6.836501  0.455357
+   bank             Composite: B/M + TB/M + RI + E/P     16      4.848423      106.742696            12 2.825713     0.002359      2.217095       7.743741        5.482100         4.214746  0.446429
+   bank                 Book/market (higher=cheaper)     16      4.191591       84.801275            10 2.123388     0.016861      1.154696       7.405086        3.929771         4.453411  0.359375
+   bank        Tangible book/market (higher=cheaper)     16      3.216263       60.933307            11 1.940727     0.026146      0.642434       5.935484        2.938281         3.494245  0.375000
+   bank              Earnings yield (higher=cheaper)     16      3.196390       62.607171            10 2.547801     0.005420      1.291459       5.307578        3.878388         2.514392  0.616071
+insurer                    Composite: B/M + RI + E/P     16      3.561373       55.799564             8 1.067874     0.142789     -1.334084       9.301329        2.661241         4.461505  0.418155
+insurer Residual-income value/price (higher=cheaper)     16      2.911495       37.727182             8 0.810393     0.208857     -2.410240       8.971684        3.692577         2.130414  0.400298
+insurer              Earnings yield (higher=cheaper)     16      1.862045       20.811208             6 0.584793     0.279343     -2.747580       7.403325        1.188366         2.535723  0.507440
+insurer                 Book/market (higher=cheaper)     16      0.462989       -5.514219             7 0.136514     0.445708     -4.531522       6.356610        1.695915        -0.769937  0.275298
+   reit      Composite: FFO + book/market + dividend     16      0.761459        8.648125             7 0.418341     0.337849     -2.033274       3.704487        1.844122        -0.321203  0.327652
+   reit      Book/market (NAV proxy, higher=cheaper)     16      0.703980        6.659712             8 0.348150     0.363864     -2.366514       4.000846        0.739699         0.668260  0.291040
+   reit                   FFO yield (higher=cheaper)     16      0.389395        1.602819             8 0.195528     0.422490     -2.648566       3.648692       -0.036350         0.815140  0.475631
+   reit              Dividend yield (higher=cheaper)     15      0.020078       -3.243793             8 0.010932     0.495639     -2.831047       2.855700       -1.346614         1.215934  0.312523
+
+Robustness (bank):
+             variant                           method  years  mean_net_pts        t  years_beaten
+                base Bank residual-income value/price     16      5.797654 3.657627            13
+                base       Bank composite (4 methods)     16      4.848423 2.825713            12
+        exclude 2020 Bank residual-income value/price     15      5.037720 3.383439            12
+        exclude 2020       Bank composite (4 methods)     15      4.025208 2.498428            11
+      winsor +/-100% Bank residual-income value/price     16      5.424908 3.755783            13
+      winsor +/-100%       Bank composite (4 methods)     16      4.475677 2.847398            12
+       winsor +/-50% Bank residual-income value/price     16      3.000457 3.165099            13
+       winsor +/-50%       Bank composite (4 methods)     16      2.296289 2.391140            12
+       mcap >= $300m Bank residual-income value/price     16      4.519835 1.804657            10
+       mcap >= $300m       Bank composite (4 methods)     16      3.908292 1.523367            10
+         mcap >= $1b Bank residual-income value/price     16      4.033521 1.275497            10
+         mcap >= $1b       Bank composite (4 methods)     16      3.370071 1.252570            10
+min 15 names (2011+) Bank residual-income value/price     15      5.893571 3.484386            12
+min 15 names (2011+)       Bank composite (4 methods)     15      4.881058 2.661486            11
+ cap-weighted basket Bank residual-income value/price     16      3.176178 0.683093            11
+ cap-weighted basket       Bank composite (4 methods)     16      2.568691 0.579462            11

@@ -1,0 +1,13 @@
+method,n_obs,coverage_pct,median_signal,p25_signal,p75_signal,pct_above_1
+Direct book/market (equity / market cap),1532,100.0,0.359,0.162,0.667,11.9
+Direct EBIT/EV yield (percent),1321,86.2,5.764,3.654,9.048,93.7
+Graham Number / price,1348,88.0,0.631,0.367,1.027,26.5
+"Greenwald EPV (5y avg margin, simplified) / price",1055,68.9,0.428,0.256,0.709,13.6
+Greenwald EPV (trough margin) / price,893,58.3,0.312,0.176,0.509,6.3
+"DCF (current FCF, 5y+terminal, r 9.5%) / price",1200,78.3,0.933,0.617,1.55,46.4
+DCF (5y avg FCF) / price,1233,80.5,0.816,0.549,1.28,38.0
+Residual income (5y avg ROE) / price,1301,84.9,0.6,0.383,0.95,23.1
+12x EBIT fair value / price,1197,78.1,0.675,0.395,1.139,32.2
+Median of 5 fair-value ratios (at least 3),1310,85.5,0.634,0.419,0.979,24.3
+Mean of 5 fair-value ratios (at least 3),1310,85.5,0.69,0.458,1.056,29.2
+25th percentile of 5 fair-value ratios (at least 3),1310,85.5,0.497,0.312,0.779,15.1

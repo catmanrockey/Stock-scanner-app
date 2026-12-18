@@ -1,0 +1,16 @@
+{
+  "n_rows":1532,
+  "n_tickers":148,
+  "years":"2014-2025",
+  "share_basis_as_filed":0,
+  "ey_n":1320,
+  "ey_median_panel":5.761,
+  "ey_median_direct":5.761,
+  "ey_median_abs_diff":0.0,
+  "ey_corr":1.0,
+  "bm_n":1443,
+  "bm_median_abs_diff":0.0,
+  "bm_corr":1.0,
+  "fwd_corr":1.0,
+  "fwd_median_abs_diff":0.0
+}

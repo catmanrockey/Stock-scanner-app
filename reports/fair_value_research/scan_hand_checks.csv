@@ -1,0 +1,4 @@
+ticker,company,sector,price,pe,eps_price_over_pe,pb,bvps_price_over_pb,epv_95,graham_number,sector_pe_fv,sector_pb_fv,ddm_gordon_fv,ke_pct,beta,core_median_ratio,core_median_fv,scan_fair_value
+MSFT,Microsoft Corporation,Technology,424.21,22.1,19.195,6.7,63.3149,202.05,165.36,443.41,161.45,79.73,10.14,1.06,0.476,202.05,404.56
+O,Realty Income Corporation,Real Estate,58.26,39.9,1.4602,1.4,41.6143,15.37,36.98,31.76,44.53,41.46,7.94,0.62,0.631,36.74,33.63
+JPM,JP Morgan Chase & Co.,Financial Services,290.07,12.3,23.5829,2.19,132.4521,248.24,265.11,257.05,147.02,139.16,9.99,1.03,0.871,252.65,325.33

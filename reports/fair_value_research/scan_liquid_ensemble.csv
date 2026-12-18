@@ -1,0 +1,6 @@
+series,n,median_ratio,p25_ratio,p75_ratio,pct_above_price
+Liquid core median ensemble,2775,0.818,0.502,1.204,37.5
+Liquid core 25th percentile ensemble,2775,0.569,0.34,0.903,20.3
+Liquid all-method median,2821,0.767,0.467,1.185,35.4
+Liquid scan Fair Value / Price,2644,1.164,0.843,1.479,63.4
+Liquid analyst target / Price,2312,1.299,1.157,1.488,96.3

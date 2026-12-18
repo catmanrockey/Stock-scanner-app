@@ -1,0 +1,186 @@
+/workspace/chats/3aacc65cbfb540f0a222d37a/.venv/lib/python3.12/site-packages/pandas/core/arraylike.py:438: RuntimeWarning: invalid value encountered in sqrt
+  result = getattr(ufunc, method)(*inputs, **kwargs)
+
+Summary (top by coverage):
+     method_key                                        method   n  coverage_pct  median_fv_over_price  p25_fv_over_price  p75_fv_over_price  pct_above_price  pct_below_half  pct_ratio_gt_5  pct_ratio_gt_20  median_fv
+      ev_ebitda              Sector median EV/EBITDA x EBITDA 803          63.6                 1.032              0.641              1.696             52.1            16.4             6.1              2.0      82.17
+  residual_fade                    Residual income (10y fade) 784          62.1                 0.370              0.195              0.682             13.0            64.9             1.5              0.8      29.21
+residual_simple                Residual income (single stage) 776          61.5                 0.656              0.310              1.429             33.8            40.5            11.1              5.7      40.28
+     pe_current               Sector median P/E x current EPS 747          59.2                 0.756              0.487              1.164             32.4            27.0             4.4              2.1      64.26
+ graham_formula                       Graham formula (8.5+2g) 747          59.2                 0.660              0.288              1.222             31.5            39.8             4.6              1.9      49.32
+ dcf_fcf10_fade                       DCF 10y fade + terminal 745          59.0                 1.045              0.521              2.376             52.6            24.0             9.5              3.0      77.33
+       dcf_fcf5               DCF 5y + terminal (current FCF) 745          59.0                 1.052              0.522              2.392             52.5            23.9             9.7              2.8      78.08
+    epv_gc_wacc            Greenwald EPV (growth-capex, WACC) 739          58.6                 0.570              0.318              1.113             28.1            44.9             3.7              0.9      47.19
+   dcf_fcf_avg5                DCF 5y + terminal (5y avg FCF) 738          58.5                 0.951              0.448              1.984             47.8            29.3             8.7              2.3      71.65
+        ev_ebit                  Sector median EV/EBIT x EBIT 737          58.4                 0.915              0.555              1.411             43.1            22.4             4.2              1.2      78.81
+        pe_norm                Sector median P/E x 5y avg EPS 736          58.3                 0.708              0.402              1.168             31.8            32.9             3.0              1.2      58.95
+    acquirer12x                     12x EBIT (Acquirer proxy) 717          56.8                 0.556              0.340              0.939             22.3            44.1             2.6              1.0      49.23
+    epv_da_wacc Greenwald EPV (D&A = maintenance capex, WACC) 707          56.0                 0.426              0.241              0.842             19.8            57.3             2.0              0.8      39.30
+   epv_all_wacc   Greenwald EPV (capex all maintenance, WACC) 697          55.2                 0.459              0.262              0.958             23.8            52.9             3.2              1.0      41.27
+        dcf_oe5                         Owner-earnings DCF 5y 684          54.2                 0.871              0.406              1.758             45.8            30.0            10.2              3.9      59.17
+      fcf_yield                 Sector median FCF yield value 684          54.2                 0.840              0.485              1.392             41.4            26.0             4.2              1.2      72.59
+epv_avg_fixed95       EPV (capex all maintenance, fixed 9.5%) 672          53.2                 0.394              0.235              0.710             16.2            63.8             2.7              0.7      33.93
+  graham_number                                 Graham Number 649          51.4                 0.508              0.317              0.813             17.3            49.6             1.5              0.8      46.22
+epv_trough_wacc              Greenwald EPV (5y trough margin) 528          41.8                 0.346              0.186              0.628             14.4            66.3             1.3              0.6      32.94
+            peg                                   PEG=1 value 527          41.8                 0.243              0.142              0.439              6.8            79.7             1.3              0.8      26.75
+          ddm_h                       H-model / two-stage DDM 525          41.6                 0.277              0.134              0.644             12.0            66.7             1.9              0.6      24.65
+     ddm_gordon                                    Gordon DDM 525          41.6                 0.275              0.126              0.627             11.0            66.5             1.9              0.6      24.58
+     dcf_rd_adj                      DCF with R&D capitalised 400          31.7                 0.972              0.475              1.882             49.0            27.0             6.8              1.2      79.12
+           ncav                      Net-net / NCAV per share 209          16.6                 0.098              0.034              0.249              7.2            86.1             3.3              1.4       3.98
+
+Ensemble stats:
+        ensemble_n  ensemble_median_fv  ensemble_dispersion
+count  1262.000000        9.720000e+02           972.000000
+mean      5.936609        5.334086e+02             2.629486
+std       4.310779        9.548184e+03            11.879496
+min       0.000000        5.745971e-07             0.000000
+25%       1.000000        1.373854e+01             1.148211
+50%       7.000000        4.113911e+01             1.691531
+75%      10.000000        9.002742e+01             2.361132
+max      11.000000        2.335187e+05           320.655466
+
+=== HAND CHECKS ===
+
+-- BBY Best Buy Co., Inc. price 92.92 latest_end 2026-01-31
+  revenue          41,691,000,000.0000
+  ebit             1,389,000,000.0000
+  ebit_norm        1,646,063,143.5403
+  tax_avg          0.2318
+  margin_avg       0.0395
+  dna_use          881,400,000.0000
+  capex_use        774,400,000.0000
+  maint_gc         774,400,000.0000
+  wacc             0.1025
+  kept             0.1069
+  net_debt         -562,000,000.0000
+  shares           208,672,334.0000
+  fcf_use          1,294,104,674.1898
+  fcf_avg          1,379,063,751.4037
+  oe               559,000,000.0000
+  roe_avg          0.4835
+  fv_epv_gc_wacc         66.79
+  fv_epv_all_wacc        66.79
+  fv_epv_da_wacc         61.79
+  fv_epv_avg_fixed95     71.88
+  fv_dcf_fcf_avg5        65.79
+  fv_dcf_oe5             24.28
+  fv_residual_simple     79.52
+  fv_residual_fade       43.45
+  fv_graham_number       40.46
+  fv_graham_formula      32.81
+  fv_pe_norm             100.85
+  fv_ev_ebit             101.87
+  fv_ev_ebitda           126.23
+  fv_ddm_gordon          47.56
+  fv_ddm_h               44.66
+  fv_dcf_rd_adj          nan
+  implied_growth_10y     4.87%
+  scan_fv                120.83
+
+-- AAPL Apple Inc. price 324.67 latest_end 2026-09-26
+  revenue          478,834,000,000.0000
+  ebit             158,063,000,000.0000
+  ebit_norm        149,971,917,491.3802
+  tax_avg          0.1752
+  margin_avg       0.3132
+  dna_use          11,837,800,000.0000
+  capex_use        10,574,000,000.0000
+  maint_gc         2,114,800,000.0000
+  wacc             0.1009
+  kept             0.1019
+  net_debt         23,389,000,000.0000
+  shares           14,532,182,000.0000
+  fcf_use          136,056,000,000.0000
+  fcf_avg          112,063,631,578.6429
+  oe               111,822,800,000.0000
+  roe_avg          1.5749
+  fv_epv_gc_wacc         89.40
+  fv_epv_all_wacc        83.63
+  fv_epv_da_wacc         82.77
+  fv_epv_avg_fixed95     88.90
+  fv_dcf_fcf_avg5        114.02
+  fv_dcf_oe5             113.82
+  fv_residual_simple     47.64
+  fv_residual_fade       34.98
+  fv_graham_number       39.73
+  fv_graham_formula      157.96
+  fv_pe_norm             160.43
+  fv_ev_ebit             222.45
+  fv_ev_ebitda           230.04
+  fv_ddm_gordon          14.13
+  fv_ddm_h               14.98
+  fv_dcf_rd_adj          149.16
+  implied_growth_10y     26.75%
+  scan_fv                225.08
+
+-- KO Coca-Cola Company (The) price 93.38 latest_end 2025-12-31
+  revenue          47,941,000,000.0000
+  ebit             13,762,000,000.0000
+  ebit_norm        12,147,630,591.4710
+  tax_avg          0.1861
+  margin_avg       0.2534
+  dna_use          1,193,000,000.0000
+  capex_use        1,775,800,000.0000
+  maint_gc         355,160,000.0000
+  wacc             0.0582
+  kept             0.0614
+  net_debt         31,564,000,000.0000
+  shares           4,301,902,335.0000
+  fcf_use          6,642,145,274.3861
+  fcf_avg          9,306,058,382.9998
+  oe               3,509,200,000.0000
+  roe_avg          0.4138
+  fv_epv_gc_wacc         35.52
+  fv_epv_all_wacc        29.84
+  fv_epv_da_wacc         32.17
+  fv_epv_avg_fixed95     15.43
+  fv_dcf_fcf_avg5        69.33
+  fv_dcf_oe5             26.33
+  fv_residual_simple     79.87
+  fv_residual_fade       22.27
+  fv_graham_number       22.64
+  fv_graham_formula      54.49
+  fv_pe_norm             38.12
+  fv_ev_ebit             43.53
+  fv_ev_ebitda           38.15
+  fv_ddm_gordon          57.45
+  fv_ddm_h               61.69
+  fv_dcf_rd_adj          nan
+  implied_growth_10y     19.87%
+  scan_fv                56.14
+
+-- CAT Caterpillar, Inc. price 539.5 latest_end 2025-12-31
+  revenue          67,589,000,000.0000
+  ebit             11,151,000,000.0000
+  ebit_norm        11,192,401,542.8599
+  tax_avg          0.2196
+  margin_avg       0.1656
+  dna_use          2,226,000,000.0000
+  capex_use        1,759,000,000.0000
+  maint_gc         351,800,000.0000
+  wacc             0.1142
+  kept             0.1309
+  net_debt         26,230,000,000.0000
+  shares           457,594,174.0000
+  fcf_use          8,918,000,000.0000
+  fcf_avg          8,565,600,000.0000
+  oe               6,834,000,000.0000
+  roe_avg          0.4630
+  fv_epv_gc_wacc         145.76
+  fv_epv_all_wacc        118.83
+  fv_epv_da_wacc         109.89
+  fv_epv_avg_fixed95     154.35
+  fv_dcf_fcf_avg5        204.78
+  fv_dcf_oe5             175.17
+  fv_residual_simple     192.69
+  fv_residual_fade       149.54
+  fv_graham_number       142.66
+  fv_graham_formula      363.35
+  fv_pe_norm             396.55
+  fv_ev_ebit             417.87
+  fv_ev_ebitda           395.74
+  fv_ddm_gordon          57.49
+  fv_ddm_h               64.24
+  fv_dcf_rd_adj          219.76
+  implied_growth_10y     28.23%
+  scan_fv                434.72

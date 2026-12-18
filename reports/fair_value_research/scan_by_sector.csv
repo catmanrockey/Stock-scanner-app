@@ -1,0 +1,293 @@
+group_col,group,n_rows,method,label,n_valid,coverage_pct,median_ratio,p25_ratio,p75_ratio,pct_above_price
+Sector,Basic Materials,208,sector_pe,Sector median P/E x EPS,116,55.8,1.0,0.615,1.9,49.1
+Sector,Basic Materials,208,fixed_pe_15,15x EPS (Graham defensive P/E cap),116,55.8,0.932,0.573,1.77,44.8
+Sector,Basic Materials,208,peg_1,PEG 1.0: EPS x growth % (short-term growth proxy),51,24.5,1.404,0.565,1.845,62.7
+Sector,Basic Materials,208,graham_number,Graham Number sqrt(22.5 x EPS x BVPS),109,52.4,0.858,0.575,1.243,44.0
+Sector,Basic Materials,208,graham_formula,Graham growth formula V = EPS x (8.5 + 2g) x 4.4 / Y,100,48.1,0.802,0.337,1.819,41.0
+Sector,Basic Materials,208,sector_pb,Sector median P/B x BVPS,168,80.8,0.946,0.493,1.677,48.2
+Sector,Basic Materials,208,sector_ev_ebit,Sector median EV/EBIT x EBIT + net cash,71,34.1,1.037,0.59,1.455,50.7
+Sector,Basic Materials,208,ev_ebit_10,10x EV/EBIT + net cash,67,32.2,0.617,0.342,0.911,22.4
+Sector,Basic Materials,208,ev_ebit_12,12x EV/EBIT + net cash,70,33.7,0.756,0.437,1.102,30.0
+Sector,Basic Materials,208,ev_ebit_15,15x EV/EBIT + net cash,71,34.1,0.975,0.568,1.406,49.3
+Sector,Basic Materials,208,fcf_yield_sector,Sector median FCF/EV yield value,77,37.0,1.085,0.589,2.411,55.8
+Sector,Basic Materials,208,fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (rough),66,31.7,0.782,0.361,1.482,39.4
+Sector,Basic Materials,208,epv_95,Earnings power value: EPS / 9.5%,116,55.8,0.654,0.402,1.242,29.3
+Sector,Basic Materials,208,epv_ke,Earnings power value: EPS / CAPM Ke,116,55.8,0.61,0.386,1.122,32.8
+Sector,Basic Materials,208,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,63,30.3,0.437,0.289,0.699,17.5
+Sector,Basic Materials,208,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),72,34.6,0.328,0.167,0.546,6.9
+Sector,Basic Materials,208,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,70,33.7,0.306,0.171,0.579,7.1
+Sector,Basic Materials,208,div_yield_sector,Sector median dividend yield value,74,35.6,1.0,0.533,1.713,50.0
+Sector,Basic Materials,208,residual_income_1stage,One-stage residual income / justified P/B,68,32.7,1.259,0.611,2.314,57.4
+Sector,Basic Materials,208,residual_income_faded,10-year fading residual income,133,63.9,0.522,0.31,0.89,22.6
+Sector,Basic Materials,208,shareholder_yield_sector,Sector median shareholder yield value,105,50.5,1.02,0.456,2.367,50.5
+Sector,Basic Materials,208,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),97,46.6,0.465,0.197,1.022,26.8
+Sector,Communication Services,245,sector_pe,Sector median P/E x EPS,127,51.8,0.989,0.569,1.838,48.0
+Sector,Communication Services,245,fixed_pe_15,15x EPS (Graham defensive P/E cap),127,51.8,1.136,0.654,2.113,56.7
+Sector,Communication Services,245,peg_1,PEG 1.0: EPS x growth % (short-term growth proxy),62,25.3,0.984,0.4,1.626,48.4
+Sector,Communication Services,245,graham_number,Graham Number sqrt(22.5 x EPS x BVPS),116,47.3,0.94,0.571,1.882,47.4
+Sector,Communication Services,245,graham_formula,Graham growth formula V = EPS x (8.5 + 2g) x 4.4 / Y,114,46.5,1.003,0.493,1.813,51.8
+Sector,Communication Services,245,sector_pb,Sector median P/B x BVPS,163,66.5,0.993,0.447,2.413,49.7
+Sector,Communication Services,245,sector_ev_ebit,Sector median EV/EBIT x EBIT + net cash,76,31.0,0.975,0.566,1.782,48.7
+Sector,Communication Services,245,ev_ebit_10,10x EV/EBIT + net cash,68,27.8,0.625,0.419,1.03,26.5
+Sector,Communication Services,245,ev_ebit_12,12x EV/EBIT + net cash,69,28.2,0.834,0.492,1.206,37.7
+Sector,Communication Services,245,ev_ebit_15,15x EV/EBIT + net cash,75,30.6,0.942,0.545,1.683,48.0
+Sector,Communication Services,245,fcf_yield_sector,Sector median FCF/EV yield value,107,43.7,1.448,0.713,2.229,63.6
+Sector,Communication Services,245,fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (rough),107,43.7,1.157,0.652,1.959,54.2
+Sector,Communication Services,245,epv_95,Earnings power value: EPS / 9.5%,128,52.2,0.8,0.459,1.505,36.7
+Sector,Communication Services,245,epv_ke,Earnings power value: EPS / CAPM Ke,128,52.2,0.776,0.427,1.453,38.3
+Sector,Communication Services,245,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,64,26.1,0.627,0.347,0.979,25.0
+Sector,Communication Services,245,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),47,19.2,0.486,0.264,1.2,34.0
+Sector,Communication Services,245,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,46,18.8,0.545,0.225,0.952,21.7
+Sector,Communication Services,245,div_yield_sector,Sector median dividend yield value,47,19.2,1.0,0.475,1.862,48.9
+Sector,Communication Services,245,residual_income_1stage,One-stage residual income / justified P/B,63,25.7,1.827,0.735,3.271,69.8
+Sector,Communication Services,245,residual_income_faded,10-year fading residual income,129,52.7,0.633,0.35,1.148,29.5
+Sector,Communication Services,245,shareholder_yield_sector,Sector median shareholder yield value,99,40.4,1.007,0.569,2.583,51.5
+Sector,Communication Services,245,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),97,39.6,0.708,0.312,1.818,40.2
+Sector,Consumer Cyclical,499,sector_pe,Sector median P/E x EPS,346,69.3,0.987,0.65,1.467,48.8
+Sector,Consumer Cyclical,499,fixed_pe_15,15x EPS (Graham defensive P/E cap),346,69.3,0.987,0.65,1.467,48.8
+Sector,Consumer Cyclical,499,peg_1,PEG 1.0: EPS x growth % (short-term growth proxy),177,35.5,1.029,0.368,1.838,51.4
+Sector,Consumer Cyclical,499,graham_number,Graham Number sqrt(22.5 x EPS x BVPS),315,63.1,0.965,0.524,1.453,47.6
+Sector,Consumer Cyclical,499,graham_formula,Graham growth formula V = EPS x (8.5 + 2g) x 4.4 / Y,327,65.5,0.739,0.392,1.706,41.9
+Sector,Consumer Cyclical,499,sector_pb,Sector median P/B x BVPS,395,79.2,0.981,0.459,2.068,48.9
+Sector,Consumer Cyclical,499,sector_ev_ebit,Sector median EV/EBIT x EBIT + net cash,255,51.1,1.106,0.701,1.946,54.1
+Sector,Consumer Cyclical,499,ev_ebit_10,10x EV/EBIT + net cash,235,47.1,0.648,0.378,1.102,26.8
+Sector,Consumer Cyclical,499,ev_ebit_12,12x EV/EBIT + net cash,247,49.5,0.792,0.5,1.41,36.0
+Sector,Consumer Cyclical,499,ev_ebit_15,15x EV/EBIT + net cash,255,51.1,1.099,0.698,1.906,53.7
+Sector,Consumer Cyclical,499,fcf_yield_sector,Sector median FCF/EV yield value,278,55.7,1.191,0.594,2.304,56.5
+Sector,Consumer Cyclical,499,fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (rough),264,52.9,0.805,0.435,1.763,43.2
+Sector,Consumer Cyclical,499,epv_95,Earnings power value: EPS / 9.5%,347,69.5,0.697,0.457,1.037,27.1
+Sector,Consumer Cyclical,499,epv_ke,Earnings power value: EPS / CAPM Ke,348,69.7,0.638,0.4,1.055,27.3
+Sector,Consumer Cyclical,499,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,207,41.5,0.497,0.289,0.853,19.8
+Sector,Consumer Cyclical,499,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),166,33.3,0.48,0.268,0.758,13.3
+Sector,Consumer Cyclical,499,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,165,33.1,0.413,0.251,0.648,8.5
+Sector,Consumer Cyclical,499,div_yield_sector,Sector median dividend yield value,171,34.3,1.0,0.591,1.552,49.7
+Sector,Consumer Cyclical,499,residual_income_1stage,One-stage residual income / justified P/B,221,44.3,1.436,0.61,2.9,60.6
+Sector,Consumer Cyclical,499,residual_income_faded,10-year fading residual income,351,70.3,0.684,0.373,1.027,26.5
+Sector,Consumer Cyclical,499,shareholder_yield_sector,Sector median shareholder yield value,272,54.5,1.015,0.639,1.688,50.7
+Sector,Consumer Cyclical,499,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),267,53.5,0.585,0.337,0.946,21.7
+Sector,Consumer Defensive,242,sector_pe,Sector median P/E x EPS,147,60.7,0.925,0.569,1.554,47.6
+Sector,Consumer Defensive,242,fixed_pe_15,15x EPS (Graham defensive P/E cap),147,60.7,0.867,0.534,1.457,44.2
+Sector,Consumer Defensive,242,peg_1,PEG 1.0: EPS x growth % (short-term growth proxy),75,31.0,0.936,0.464,1.732,45.3
+Sector,Consumer Defensive,242,graham_number,Graham Number sqrt(22.5 x EPS x BVPS),138,57.0,0.865,0.469,1.447,42.8
+Sector,Consumer Defensive,242,graham_formula,Graham growth formula V = EPS x (8.5 + 2g) x 4.4 / Y,145,59.9,0.745,0.372,1.686,40.7
+Sector,Consumer Defensive,242,sector_pb,Sector median P/B x BVPS,180,74.4,0.915,0.418,1.877,47.8
+Sector,Consumer Defensive,242,sector_ev_ebit,Sector median EV/EBIT x EBIT + net cash,112,46.3,1.032,0.649,1.696,51.8
+Sector,Consumer Defensive,242,ev_ebit_10,10x EV/EBIT + net cash,104,43.0,0.599,0.394,1.115,26.9
+Sector,Consumer Defensive,242,ev_ebit_12,12x EV/EBIT + net cash,105,43.4,0.737,0.487,1.39,31.4
+Sector,Consumer Defensive,242,ev_ebit_15,15x EV/EBIT + net cash,111,45.9,0.953,0.602,1.559,45.9
+Sector,Consumer Defensive,242,fcf_yield_sector,Sector median FCF/EV yield value,125,51.7,1.003,0.614,2.224,51.2
+Sector,Consumer Defensive,242,fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (rough),118,48.8,0.938,0.457,2.033,47.5
+Sector,Consumer Defensive,242,epv_95,Earnings power value: EPS / 9.5%,148,61.2,0.61,0.375,1.047,26.4
+Sector,Consumer Defensive,242,epv_ke,Earnings power value: EPS / CAPM Ke,149,61.6,0.753,0.441,1.189,34.9
+Sector,Consumer Defensive,242,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,100,41.3,0.582,0.416,1.088,27.0
+Sector,Consumer Defensive,242,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),73,30.2,0.691,0.507,1.366,37.0
+Sector,Consumer Defensive,242,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,76,31.4,0.731,0.432,1.0,25.0
+Sector,Consumer Defensive,242,div_yield_sector,Sector median dividend yield value,76,31.4,1.0,0.657,1.448,50.0
+Sector,Consumer Defensive,242,residual_income_1stage,One-stage residual income / justified P/B,105,43.4,1.813,0.553,3.257,64.8
+Sector,Consumer Defensive,242,residual_income_faded,10-year fading residual income,154,63.6,0.555,0.325,0.921,21.4
+Sector,Consumer Defensive,242,shareholder_yield_sector,Sector median shareholder yield value,116,47.9,1.011,0.54,1.483,50.0
+Sector,Consumer Defensive,242,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),113,46.7,0.809,0.394,1.17,33.6
+Sector,Energy,170,sector_pe,Sector median P/E x EPS,122,71.8,0.983,0.627,1.696,48.4
+Sector,Energy,170,fixed_pe_15,15x EPS (Graham defensive P/E cap),121,71.2,1.25,0.802,2.174,63.6
+Sector,Energy,170,peg_1,PEG 1.0: EPS x growth % (short-term growth proxy),77,45.3,1.656,0.932,2.717,71.4
+Sector,Energy,170,graham_number,Graham Number sqrt(22.5 x EPS x BVPS),121,71.2,1.182,0.803,1.78,57.0
+Sector,Energy,170,graham_formula,Graham growth formula V = EPS x (8.5 + 2g) x 4.4 / Y,115,67.6,1.551,0.705,2.789,67.8
+Sector,Energy,170,sector_pb,Sector median P/B x BVPS,151,88.8,1.008,0.599,1.437,50.3
+Sector,Energy,170,sector_ev_ebit,Sector median EV/EBIT x EBIT + net cash,86,50.6,1.006,0.587,1.643,51.2
+Sector,Energy,170,ev_ebit_10,10x EV/EBIT + net cash,78,45.9,0.662,0.411,1.049,29.5
+Sector,Energy,170,ev_ebit_12,12x EV/EBIT + net cash,81,47.6,0.856,0.494,1.385,38.3
+Sector,Energy,170,ev_ebit_15,15x EV/EBIT + net cash,86,50.6,1.062,0.644,1.745,54.7
+Sector,Energy,170,fcf_yield_sector,Sector median FCF/EV yield value,78,45.9,1.092,0.631,2.037,55.1
+Sector,Energy,170,fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (rough),80,47.1,1.349,0.622,2.434,60.0
+Sector,Energy,170,epv_95,Earnings power value: EPS / 9.5%,122,71.8,0.885,0.564,1.526,41.8
+Sector,Energy,170,epv_ke,Earnings power value: EPS / CAPM Ke,122,71.8,0.942,0.609,1.863,46.7
+Sector,Energy,170,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,73,42.9,0.636,0.418,0.93,24.7
+Sector,Energy,170,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),81,47.6,0.693,0.394,1.078,30.9
+Sector,Energy,170,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,84,49.4,0.63,0.342,0.935,22.6
+Sector,Energy,170,div_yield_sector,Sector median dividend yield value,84,49.4,1.0,0.654,1.578,50.0
+Sector,Energy,170,residual_income_1stage,One-stage residual income / justified P/B,85,50.0,2.602,0.743,5.072,68.2
+Sector,Energy,170,residual_income_faded,10-year fading residual income,140,82.4,0.695,0.404,1.151,30.0
+Sector,Energy,170,shareholder_yield_sector,Sector median shareholder yield value,101,59.4,1.087,0.562,1.52,50.5
+Sector,Energy,170,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),100,58.8,0.693,0.394,1.08,28.0
+Sector,Financial Services,849,sector_pe,Sector median P/E x EPS,695,81.9,0.982,0.515,1.239,48.5
+Sector,Financial Services,849,fixed_pe_15,15x EPS (Graham defensive P/E cap),692,81.5,1.351,0.706,1.705,66.0
+Sector,Financial Services,849,peg_1,PEG 1.0: EPS x growth % (short-term growth proxy),383,45.1,1.506,0.635,2.397,62.1
+Sector,Financial Services,849,graham_number,Graham Number sqrt(22.5 x EPS x BVPS),592,69.7,1.365,1.011,1.61,75.3
+Sector,Financial Services,849,graham_formula,Graham growth formula V = EPS x (8.5 + 2g) x 4.4 / Y,613,72.2,1.179,0.599,2.661,55.3
+Sector,Financial Services,849,sector_pb,Sector median P/B x BVPS,654,77.0,1.0,0.674,1.37,49.4
+Sector,Financial Services,849,fcf_yield_sector,Sector median FCF/EV yield value,623,73.4,1.01,0.517,1.256,51.0
+Sector,Financial Services,849,fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (rough),631,74.3,1.366,0.705,1.98,67.2
+Sector,Financial Services,849,epv_95,Earnings power value: EPS / 9.5%,695,81.9,0.948,0.498,1.196,45.6
+Sector,Financial Services,849,epv_ke,Earnings power value: EPS / CAPM Ke,696,82.0,1.008,0.515,1.372,50.7
+Sector,Financial Services,849,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),461,54.3,0.866,0.473,1.344,38.4
+Sector,Financial Services,849,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,470,55.4,0.622,0.376,0.918,21.3
+Sector,Financial Services,849,div_yield_sector,Sector median dividend yield value,471,55.5,1.003,0.631,1.512,50.3
+Sector,Financial Services,849,residual_income_1stage,One-stage residual income / justified P/B,507,59.7,2.294,1.055,3.594,75.5
+Sector,Financial Services,849,residual_income_faded,10-year fading residual income,612,72.1,0.976,0.699,1.157,46.6
+Sector,Financial Services,849,shareholder_yield_sector,Sector median shareholder yield value,528,62.2,1.005,0.593,1.655,50.6
+Sector,Financial Services,849,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),524,61.7,0.649,0.394,1.121,29.0
+Sector,Healthcare,994,sector_pe,Sector median P/E x EPS,312,31.4,0.935,0.521,1.833,47.4
+Sector,Healthcare,994,fixed_pe_15,15x EPS (Graham defensive P/E cap),315,31.7,0.691,0.38,1.364,35.6
+Sector,Healthcare,994,peg_1,PEG 1.0: EPS x growth % (short-term growth proxy),171,17.2,0.749,0.354,1.383,34.5
+Sector,Healthcare,994,graham_number,Graham Number sqrt(22.5 x EPS x BVPS),282,28.4,0.569,0.315,1.056,27.3
+Sector,Healthcare,994,graham_formula,Graham growth formula V = EPS x (8.5 + 2g) x 4.4 / Y,272,27.4,0.765,0.313,1.497,39.3
+Sector,Healthcare,994,sector_pb,Sector median P/B x BVPS,758,76.3,0.966,0.428,2.276,49.5
+Sector,Healthcare,994,sector_ev_ebit,Sector median EV/EBIT x EBIT + net cash,187,18.8,0.989,0.61,1.855,49.2
+Sector,Healthcare,994,ev_ebit_10,10x EV/EBIT + net cash,178,17.9,0.442,0.249,0.84,20.8
+Sector,Healthcare,994,ev_ebit_12,12x EV/EBIT + net cash,181,18.2,0.54,0.317,1.039,27.6
+Sector,Healthcare,994,ev_ebit_15,15x EV/EBIT + net cash,186,18.7,0.678,0.423,1.292,34.4
+Sector,Healthcare,994,fcf_yield_sector,Sector median FCF/EV yield value,296,29.8,1.022,0.556,1.937,50.0
+Sector,Healthcare,994,fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (rough),271,27.3,0.61,0.32,1.152,30.6
+Sector,Healthcare,994,epv_95,Earnings power value: EPS / 9.5%,318,32.0,0.493,0.269,0.984,24.8
+Sector,Healthcare,994,epv_ke,Earnings power value: EPS / CAPM Ke,315,31.7,0.516,0.27,1.023,26.0
+Sector,Healthcare,994,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,165,16.6,0.428,0.263,0.781,20.0
+Sector,Healthcare,994,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),60,6.0,0.349,0.228,0.738,20.0
+Sector,Healthcare,994,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,58,5.8,0.3,0.155,0.539,6.9
+Sector,Healthcare,994,div_yield_sector,Sector median dividend yield value,64,6.4,1.0,0.516,1.915,48.4
+Sector,Healthcare,994,residual_income_1stage,One-stage residual income / justified P/B,151,15.2,1.35,0.586,2.829,62.3
+Sector,Healthcare,994,residual_income_faded,10-year fading residual income,344,34.6,0.338,0.168,0.625,13.4
+Sector,Healthcare,994,shareholder_yield_sector,Sector median shareholder yield value,198,19.9,1.1,0.439,6.465,52.0
+Sector,Healthcare,994,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),193,19.4,0.705,0.266,3.172,40.9
+Sector,Industrials,660,sector_pe,Sector median P/E x EPS,421,63.8,0.986,0.669,1.546,48.9
+Sector,Industrials,660,fixed_pe_15,15x EPS (Graham defensive P/E cap),421,63.8,0.679,0.46,1.064,28.0
+Sector,Industrials,660,peg_1,PEG 1.0: EPS x growth % (short-term growth proxy),273,41.4,0.806,0.45,1.295,37.7
+Sector,Industrials,660,graham_number,Graham Number sqrt(22.5 x EPS x BVPS),404,61.2,0.589,0.381,1.027,26.7
+Sector,Industrials,660,graham_formula,Graham growth formula V = EPS x (8.5 + 2g) x 4.4 / Y,395,59.8,0.844,0.406,1.43,43.3
+Sector,Industrials,660,sector_pb,Sector median P/B x BVPS,537,81.4,0.94,0.465,2.105,48.4
+Sector,Industrials,660,sector_ev_ebit,Sector median EV/EBIT x EBIT + net cash,328,49.7,1.011,0.712,1.556,51.5
+Sector,Industrials,660,ev_ebit_10,10x EV/EBIT + net cash,305,46.2,0.466,0.295,0.733,14.1
+Sector,Industrials,660,ev_ebit_12,12x EV/EBIT + net cash,310,47.0,0.575,0.39,0.909,20.0
+Sector,Industrials,660,ev_ebit_15,15x EV/EBIT + net cash,319,48.3,0.748,0.53,1.164,32.9
+Sector,Industrials,660,fcf_yield_sector,Sector median FCF/EV yield value,329,49.8,1.035,0.642,1.858,52.6
+Sector,Industrials,660,fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (rough),298,45.2,0.521,0.3,0.978,24.5
+Sector,Industrials,660,epv_95,Earnings power value: EPS / 9.5%,421,63.8,0.476,0.323,0.747,16.4
+Sector,Industrials,660,epv_ke,Earnings power value: EPS / CAPM Ke,420,63.6,0.458,0.303,0.718,16.9
+Sector,Industrials,660,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,282,42.7,0.364,0.231,0.558,10.6
+Sector,Industrials,660,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),223,33.8,0.314,0.179,0.587,12.6
+Sector,Industrials,660,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,222,33.6,0.254,0.162,0.476,6.8
+Sector,Industrials,660,div_yield_sector,Sector median dividend yield value,243,36.8,1.0,0.604,1.818,49.8
+Sector,Industrials,660,residual_income_1stage,One-stage residual income / justified P/B,292,44.2,1.056,0.552,2.004,52.1
+Sector,Industrials,660,residual_income_faded,10-year fading residual income,455,68.9,0.422,0.268,0.743,14.9
+Sector,Industrials,660,shareholder_yield_sector,Sector median shareholder yield value,324,49.1,1.025,0.484,1.993,50.6
+Sector,Industrials,660,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),306,46.4,0.446,0.234,0.847,19.6
+Sector,Other,494,sector_pe,Sector median P/E x EPS,137,27.7,0.962,0.478,1.583,48.2
+Sector,Other,494,fixed_pe_15,15x EPS (Graham defensive P/E cap),137,27.7,0.949,0.472,1.562,47.4
+Sector,Other,494,peg_1,PEG 1.0: EPS x growth % (short-term growth proxy),66,13.4,0.372,0.175,0.728,21.2
+Sector,Other,494,graham_number,Graham Number sqrt(22.5 x EPS x BVPS),132,26.7,0.873,0.417,1.514,44.7
+Sector,Other,494,graham_formula,Graham growth formula V = EPS x (8.5 + 2g) x 4.4 / Y,99,20.0,0.7,0.341,1.149,31.3
+Sector,Other,494,sector_pb,Sector median P/B x BVPS,266,53.8,0.96,0.442,1.874,47.7
+Sector,Other,494,sector_ev_ebit,Sector median EV/EBIT x EBIT + net cash,106,21.5,1.02,0.493,1.503,50.9
+Sector,Other,494,ev_ebit_10,10x EV/EBIT + net cash,105,21.3,0.736,0.369,1.211,34.3
+Sector,Other,494,ev_ebit_12,12x EV/EBIT + net cash,105,21.3,0.935,0.492,1.393,44.8
+Sector,Other,494,ev_ebit_15,15x EV/EBIT + net cash,108,21.9,1.149,0.604,1.745,57.4
+Sector,Other,494,fcf_yield_sector,Sector median FCF/EV yield value,127,25.7,1.02,0.553,1.846,51.2
+Sector,Other,494,fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (rough),121,24.5,0.839,0.434,1.469,42.1
+Sector,Other,494,epv_95,Earnings power value: EPS / 9.5%,137,27.7,0.666,0.331,1.096,28.5
+Sector,Other,494,epv_ke,Earnings power value: EPS / CAPM Ke,137,27.7,0.643,0.32,1.059,27.0
+Sector,Other,494,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,101,20.4,0.58,0.298,0.959,23.8
+Sector,Other,494,residual_income_1stage,One-stage residual income / justified P/B,124,25.1,1.378,0.366,2.331,57.3
+Sector,Other,494,residual_income_faded,10-year fading residual income,178,36.0,0.561,0.291,0.981,24.7
+Sector,Other,494,shareholder_yield_sector,Sector median shareholder yield value,130,26.3,1.06,0.457,2.95,50.8
+Sector,Other,494,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),122,24.7,0.433,0.205,1.212,30.3
+Sector,Real Estate,232,sector_pe,Sector median P/E x EPS,159,68.5,0.989,0.61,2.46,49.1
+Sector,Real Estate,232,fixed_pe_15,15x EPS (Graham defensive P/E cap),160,69.0,0.685,0.426,1.749,35.6
+Sector,Real Estate,232,peg_1,PEG 1.0: EPS x growth % (short-term growth proxy),87,37.5,0.661,0.331,1.284,34.5
+Sector,Real Estate,232,graham_number,Graham Number sqrt(22.5 x EPS x BVPS),153,65.9,0.843,0.552,1.657,36.6
+Sector,Real Estate,232,graham_formula,Graham growth formula V = EPS x (8.5 + 2g) x 4.4 / Y,137,59.1,0.727,0.324,1.334,38.7
+Sector,Real Estate,232,sector_pb,Sector median P/B x BVPS,209,90.1,0.939,0.566,1.814,48.3
+Sector,Real Estate,232,sector_ev_ebit,Sector median EV/EBIT x EBIT + net cash,88,37.9,1.09,0.695,2.102,58.0
+Sector,Real Estate,232,ev_ebit_10,10x EV/EBIT + net cash,48,20.7,0.358,0.201,0.897,18.8
+Sector,Real Estate,232,ev_ebit_12,12x EV/EBIT + net cash,64,27.6,0.374,0.178,0.888,21.9
+Sector,Real Estate,232,ev_ebit_15,15x EV/EBIT + net cash,75,32.3,0.494,0.291,0.961,24.0
+Sector,Real Estate,232,fcf_yield_sector,Sector median FCF/EV yield value,130,56.0,1.132,0.748,2.248,57.7
+Sector,Real Estate,232,fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (rough),108,46.6,0.564,0.352,0.847,21.3
+Sector,Real Estate,232,epv_95,Earnings power value: EPS / 9.5%,161,69.4,0.483,0.302,1.238,28.0
+Sector,Real Estate,232,epv_ke,Earnings power value: EPS / CAPM Ke,161,69.4,0.489,0.303,1.187,26.7
+Sector,Real Estate,232,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,36,15.5,0.309,0.15,0.808,22.2
+Sector,Real Estate,232,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),161,69.4,0.651,0.423,1.179,29.2
+Sector,Real Estate,232,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,160,69.0,0.75,0.523,1.371,35.6
+Sector,Real Estate,232,div_yield_sector,Sector median dividend yield value,163,70.3,1.001,0.743,1.858,50.3
+Sector,Real Estate,232,residual_income_1stage,One-stage residual income / justified P/B,118,50.9,0.467,0.284,0.774,19.5
+Sector,Real Estate,232,residual_income_faded,10-year fading residual income,198,85.3,0.669,0.432,1.287,32.3
+Sector,Real Estate,232,shareholder_yield_sector,Sector median shareholder yield value,175,75.4,1.0,0.692,1.95,49.7
+Sector,Real Estate,232,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),172,74.1,0.818,0.553,1.502,40.1
+Sector,Technology,761,sector_pe,Sector median P/E x EPS,442,58.1,0.959,0.552,1.65,48.4
+Sector,Technology,761,fixed_pe_15,15x EPS (Graham defensive P/E cap),446,58.6,0.632,0.36,1.085,28.9
+Sector,Technology,761,peg_1,PEG 1.0: EPS x growth % (short-term growth proxy),279,36.7,0.714,0.394,1.304,34.4
+Sector,Technology,761,graham_number,Graham Number sqrt(22.5 x EPS x BVPS),416,54.7,0.513,0.325,0.823,20.2
+Sector,Technology,761,graham_formula,Graham growth formula V = EPS x (8.5 + 2g) x 4.4 / Y,408,53.6,0.765,0.361,1.472,39.5
+Sector,Technology,761,sector_pb,Sector median P/B x BVPS,611,80.3,0.934,0.457,2.208,48.0
+Sector,Technology,761,sector_ev_ebit,Sector median EV/EBIT x EBIT + net cash,269,35.3,1.005,0.601,1.65,50.2
+Sector,Technology,761,ev_ebit_10,10x EV/EBIT + net cash,256,33.6,0.497,0.294,0.794,16.4
+Sector,Technology,761,ev_ebit_12,12x EV/EBIT + net cash,263,34.6,0.595,0.336,0.963,22.8
+Sector,Technology,761,ev_ebit_15,15x EV/EBIT + net cash,269,35.3,0.741,0.423,1.202,31.2
+Sector,Technology,761,fcf_yield_sector,Sector median FCF/EV yield value,402,52.8,1.019,0.573,1.935,51.0
+Sector,Technology,761,fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (rough),386,50.7,0.67,0.354,1.232,32.4
+Sector,Technology,761,epv_95,Earnings power value: EPS / 9.5%,446,58.6,0.443,0.252,0.761,17.9
+Sector,Technology,761,epv_ke,Earnings power value: EPS / CAPM Ke,440,57.8,0.422,0.221,0.728,18.2
+Sector,Technology,761,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,247,32.5,0.368,0.217,0.663,10.1
+Sector,Technology,761,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),96,12.6,0.249,0.147,0.479,7.3
+Sector,Technology,761,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,94,12.4,0.208,0.141,0.446,7.4
+Sector,Technology,761,div_yield_sector,Sector median dividend yield value,109,14.3,1.0,0.645,1.76,49.5
+Sector,Technology,761,residual_income_1stage,One-stage residual income / justified P/B,239,31.4,0.984,0.428,2.188,49.4
+Sector,Technology,761,residual_income_faded,10-year fading residual income,462,60.7,0.356,0.194,0.582,13.0
+Sector,Technology,761,shareholder_yield_sector,Sector median shareholder yield value,249,32.7,1.042,0.487,2.16,51.0
+Sector,Technology,761,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),226,29.7,0.379,0.202,0.937,23.5
+Sector,Utilities,85,sector_pe,Sector median P/E x EPS,65,76.5,0.997,0.884,1.103,49.2
+Sector,Utilities,85,fixed_pe_15,15x EPS (Graham defensive P/E cap),65,76.5,0.798,0.708,0.882,18.5
+Sector,Utilities,85,peg_1,PEG 1.0: EPS x growth % (short-term growth proxy),47,55.3,1.014,0.586,1.333,51.1
+Sector,Utilities,85,graham_number,Graham Number sqrt(22.5 x EPS x BVPS),65,76.5,0.807,0.711,0.938,16.9
+Sector,Utilities,85,graham_formula,Graham growth formula V = EPS x (8.5 + 2g) x 4.4 / Y,64,75.3,1.172,0.587,1.523,59.4
+Sector,Utilities,85,sector_pb,Sector median P/B x BVPS,76,89.4,0.986,0.848,1.321,47.4
+Sector,Utilities,85,sector_ev_ebit,Sector median EV/EBIT x EBIT + net cash,63,74.1,1.008,0.729,1.321,50.8
+Sector,Utilities,85,ev_ebit_10,10x EV/EBIT + net cash,35,41.2,0.185,0.096,0.319,5.7
+Sector,Utilities,85,ev_ebit_12,12x EV/EBIT + net cash,51,60.0,0.268,0.19,0.46,7.8
+Sector,Utilities,85,ev_ebit_15,15x EV/EBIT + net cash,60,70.6,0.475,0.353,0.7,10.0
+Sector,Utilities,85,fcf_yield_sector,Sector median FCF/EV yield value,7,8.2,1.116,0.911,1.512,57.1
+Sector,Utilities,85,fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (rough),5,5.9,0.835,0.696,2.024,40.0
+Sector,Utilities,85,epv_95,Earnings power value: EPS / 9.5%,65,76.5,0.56,0.497,0.619,7.7
+Sector,Utilities,85,epv_ke,Earnings power value: EPS / CAPM Ke,65,76.5,0.709,0.621,0.849,12.3
+Sector,Utilities,85,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,45,52.9,0.229,0.128,0.371,6.7
+Sector,Utilities,85,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),62,72.9,0.896,0.698,1.216,45.2
+Sector,Utilities,85,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,62,72.9,0.769,0.606,0.879,11.3
+Sector,Utilities,85,div_yield_sector,Sector median dividend yield value,62,72.9,1.0,0.827,1.192,50.0
+Sector,Utilities,85,residual_income_1stage,One-stage residual income / justified P/B,64,75.3,1.018,0.704,1.462,50.0
+Sector,Utilities,85,residual_income_faded,10-year fading residual income,71,83.5,0.589,0.5,0.705,5.6
+Sector,Utilities,85,shareholder_yield_sector,Sector median shareholder yield value,63,74.1,1.0,0.835,1.202,49.2
+Sector,Utilities,85,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),63,74.1,0.748,0.581,0.869,7.9
+Sector,Basic Materials,208,ensemble_core_median,Ensemble core_median,118,56.7,0.893,0.557,1.265,43.2
+Sector,Basic Materials,208,ensemble_core_p25,Ensemble core_p25,118,56.7,0.546,0.346,0.838,18.6
+Sector,Basic Materials,208,ensemble_all_median,Ensemble all_median,119,57.2,0.786,0.542,1.21,37.8
+Sector,Communication Services,245,ensemble_core_median,Ensemble core_median,129,52.7,0.906,0.552,1.558,43.4
+Sector,Communication Services,245,ensemble_core_p25,Ensemble core_p25,129,52.7,0.673,0.367,1.133,34.1
+Sector,Communication Services,245,ensemble_all_median,Ensemble all_median,133,54.3,0.908,0.541,1.709,42.9
+Sector,Consumer Cyclical,499,ensemble_core_median,Ensemble core_median,353,70.7,0.875,0.56,1.271,41.1
+Sector,Consumer Cyclical,499,ensemble_core_p25,Ensemble core_p25,353,70.7,0.627,0.367,0.899,19.8
+Sector,Consumer Cyclical,499,ensemble_all_median,Ensemble all_median,357,71.5,0.838,0.533,1.22,38.7
+Sector,Consumer Defensive,242,ensemble_core_median,Ensemble core_median,150,62.0,0.864,0.522,1.193,40.7
+Sector,Consumer Defensive,242,ensemble_core_p25,Ensemble core_p25,150,62.0,0.581,0.357,0.851,15.3
+Sector,Consumer Defensive,242,ensemble_all_median,Ensemble all_median,150,62.0,0.856,0.523,1.229,39.3
+Sector,Energy,170,ensemble_core_median,Ensemble core_median,123,72.4,0.984,0.731,1.574,47.2
+Sector,Energy,170,ensemble_core_p25,Ensemble core_p25,123,72.4,0.749,0.522,1.069,28.5
+Sector,Energy,170,ensemble_all_median,Ensemble all_median,127,74.7,1.009,0.719,1.588,50.4
+Sector,Financial Services,849,ensemble_core_median,Ensemble core_median,670,78.9,1.046,0.673,1.301,54.6
+Sector,Financial Services,849,ensemble_core_p25,Ensemble core_p25,670,78.9,0.847,0.471,1.075,33.4
+Sector,Financial Services,849,ensemble_all_median,Ensemble all_median,700,82.4,1.039,0.591,1.323,53.9
+Sector,Healthcare,994,ensemble_core_median,Ensemble core_median,313,31.5,0.729,0.393,1.294,33.5
+Sector,Healthcare,994,ensemble_core_p25,Ensemble core_p25,313,31.5,0.453,0.272,0.838,21.4
+Sector,Healthcare,994,ensemble_all_median,Ensemble all_median,328,33.0,0.624,0.369,1.303,33.5
+Sector,Industrials,660,ensemble_core_median,Ensemble core_median,427,64.7,0.684,0.476,1.124,30.9
+Sector,Industrials,660,ensemble_core_p25,Ensemble core_p25,427,64.7,0.453,0.312,0.742,13.6
+Sector,Industrials,660,ensemble_all_median,Ensemble all_median,437,66.2,0.625,0.428,0.989,24.5
+Sector,Other,494,ensemble_core_median,Ensemble core_median,142,28.7,0.856,0.486,1.312,42.3
+Sector,Other,494,ensemble_core_p25,Ensemble core_p25,142,28.7,0.62,0.289,1.028,26.8
+Sector,Other,494,ensemble_all_median,Ensemble all_median,147,29.8,0.83,0.471,1.292,38.8
+Sector,Real Estate,232,ensemble_core_median,Ensemble core_median,186,80.2,0.814,0.557,1.506,37.1
+Sector,Real Estate,232,ensemble_core_p25,Ensemble core_p25,186,80.2,0.581,0.368,1.082,28.0
+Sector,Real Estate,232,ensemble_all_median,Ensemble all_median,192,82.8,0.755,0.512,1.475,38.5
+Sector,Technology,761,ensemble_core_median,Ensemble core_median,450,59.1,0.653,0.41,1.102,28.7
+Sector,Technology,761,ensemble_core_p25,Ensemble core_p25,450,59.1,0.418,0.267,0.69,15.6
+Sector,Technology,761,ensemble_all_median,Ensemble all_median,457,60.1,0.59,0.362,1.018,26.0
+Sector,Utilities,85,ensemble_core_median,Ensemble core_median,68,80.0,0.858,0.765,1.002,26.5
+Sector,Utilities,85,ensemble_core_p25,Ensemble core_p25,68,80.0,0.62,0.546,0.715,7.4
+Sector,Utilities,85,ensemble_all_median,Ensemble all_median,68,80.0,0.781,0.697,0.901,17.6

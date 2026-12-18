@@ -1,0 +1,93 @@
+group_col,group,n_rows,method,label,n_valid,coverage_pct,median_ratio,p25_ratio,p75_ratio,pct_above_price
+Cap Tier,Large-Cap,763,sector_pe,Sector median P/E x EPS,725,95.0,0.805,0.507,1.061,31.6
+Cap Tier,Large-Cap,763,fixed_pe_15,15x EPS (Graham defensive P/E cap),725,95.0,0.67,0.435,0.98,23.7
+Cap Tier,Large-Cap,763,peg_1,PEG 1.0: EPS x growth % (short-term growth proxy),517,67.8,0.712,0.351,1.208,34.4
+Cap Tier,Large-Cap,763,graham_number,Graham Number sqrt(22.5 x EPS x BVPS),684,89.6,0.479,0.314,0.802,16.1
+Cap Tier,Large-Cap,763,graham_formula,Graham growth formula V = EPS x (8.5 + 2g) x 4.4 / Y,700,91.7,0.785,0.419,1.355,40.0
+Cap Tier,Large-Cap,763,sector_pb,Sector median P/B x BVPS,702,92.0,0.48,0.25,0.8,16.5
+Cap Tier,Large-Cap,763,sector_ev_ebit,Sector median EV/EBIT x EBIT + net cash,526,68.9,0.81,0.547,1.142,33.5
+Cap Tier,Large-Cap,763,ev_ebit_10,10x EV/EBIT + net cash,478,62.6,0.377,0.243,0.576,5.9
+Cap Tier,Large-Cap,763,ev_ebit_12,12x EV/EBIT + net cash,503,65.9,0.457,0.305,0.721,10.1
+Cap Tier,Large-Cap,763,ev_ebit_15,15x EV/EBIT + net cash,519,68.0,0.601,0.409,0.912,20.4
+Cap Tier,Large-Cap,763,fcf_yield_sector,Sector median FCF/EV yield value,616,80.7,0.766,0.457,1.125,33.4
+Cap Tier,Large-Cap,763,fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (rough),592,77.6,0.52,0.287,1.009,25.7
+Cap Tier,Large-Cap,763,epv_95,Earnings power value: EPS / 9.5%,725,95.0,0.47,0.305,0.688,10.8
+Cap Tier,Large-Cap,763,epv_ke,Earnings power value: EPS / CAPM Ke,720,94.4,0.475,0.297,0.751,13.5
+Cap Tier,Large-Cap,763,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,461,60.4,0.318,0.189,0.488,4.6
+Cap Tier,Large-Cap,763,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),479,62.8,0.413,0.219,0.744,16.3
+Cap Tier,Large-Cap,763,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,480,62.9,0.348,0.198,0.636,6.0
+Cap Tier,Large-Cap,763,div_yield_sector,Sector median dividend yield value,508,66.6,0.837,0.5,1.193,36.8
+Cap Tier,Large-Cap,763,residual_income_1stage,One-stage residual income / justified P/B,604,79.2,1.157,0.588,2.233,56.3
+Cap Tier,Large-Cap,763,residual_income_faded,10-year fading residual income,681,89.3,0.396,0.255,0.624,7.9
+Cap Tier,Large-Cap,763,shareholder_yield_sector,Sector median shareholder yield value,596,78.1,0.86,0.508,1.3,40.9
+Cap Tier,Large-Cap,763,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),578,75.8,0.505,0.255,0.8,13.5
+Cap Tier,Mid-Cap,923,sector_pe,Sector median P/E x EPS,799,86.6,0.908,0.579,1.298,43.1
+Cap Tier,Mid-Cap,923,fixed_pe_15,15x EPS (Graham defensive P/E cap),799,86.6,0.785,0.467,1.345,38.4
+Cap Tier,Mid-Cap,923,peg_1,PEG 1.0: EPS x growth % (short-term growth proxy),507,54.9,0.815,0.431,1.533,41.0
+Cap Tier,Mid-Cap,923,graham_number,Graham Number sqrt(22.5 x EPS x BVPS),759,82.2,0.687,0.412,1.129,30.4
+Cap Tier,Mid-Cap,923,graham_formula,Graham growth formula V = EPS x (8.5 + 2g) x 4.4 / Y,762,82.6,0.845,0.386,1.592,42.3
+Cap Tier,Mid-Cap,923,sector_pb,Sector median P/B x BVPS,862,93.4,0.694,0.397,1.117,31.6
+Cap Tier,Mid-Cap,923,sector_ev_ebit,Sector median EV/EBIT x EBIT + net cash,502,54.4,1.052,0.616,1.629,52.8
+Cap Tier,Mid-Cap,923,ev_ebit_10,10x EV/EBIT + net cash,449,48.6,0.523,0.299,0.797,16.9
+Cap Tier,Mid-Cap,923,ev_ebit_12,12x EV/EBIT + net cash,474,51.4,0.66,0.382,0.998,24.7
+Cap Tier,Mid-Cap,923,ev_ebit_15,15x EV/EBIT + net cash,493,53.4,0.874,0.487,1.323,39.1
+Cap Tier,Mid-Cap,923,fcf_yield_sector,Sector median FCF/EV yield value,669,72.5,1.027,0.621,1.516,51.7
+Cap Tier,Mid-Cap,923,fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (rough),634,68.7,0.721,0.383,1.375,37.9
+Cap Tier,Mid-Cap,923,epv_95,Earnings power value: EPS / 9.5%,799,86.6,0.551,0.328,0.944,21.4
+Cap Tier,Mid-Cap,923,epv_ke,Earnings power value: EPS / CAPM Ke,798,86.5,0.549,0.318,0.937,22.6
+Cap Tier,Mid-Cap,923,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,412,44.6,0.421,0.249,0.692,12.9
+Cap Tier,Mid-Cap,923,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),419,45.4,0.506,0.258,0.867,16.9
+Cap Tier,Mid-Cap,923,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,420,45.5,0.489,0.219,0.72,11.4
+Cap Tier,Mid-Cap,923,div_yield_sector,Sector median dividend yield value,442,47.9,0.961,0.579,1.393,46.4
+Cap Tier,Mid-Cap,923,residual_income_1stage,One-stage residual income / justified P/B,610,66.1,1.209,0.543,2.467,55.7
+Cap Tier,Mid-Cap,923,residual_income_faded,10-year fading residual income,782,84.7,0.502,0.301,0.825,17.1
+Cap Tier,Mid-Cap,923,shareholder_yield_sector,Sector median shareholder yield value,598,64.8,0.94,0.536,1.464,44.8
+Cap Tier,Mid-Cap,923,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),574,62.2,0.551,0.275,0.859,19.0
+Cap Tier,Small-Cap,3553,sector_pe,Sector median P/E x EPS,1562,44.0,1.157,0.653,2.043,59.0
+Cap Tier,Small-Cap,3553,fixed_pe_15,15x EPS (Graham defensive P/E cap),1566,44.1,1.181,0.598,1.923,57.7
+Cap Tier,Small-Cap,3553,peg_1,PEG 1.0: EPS x growth % (short-term growth proxy),723,20.3,1.282,0.52,2.405,58.0
+Cap Tier,Small-Cap,3553,graham_number,Graham Number sqrt(22.5 x EPS x BVPS),1398,39.3,1.244,0.722,1.809,62.9
+Cap Tier,Small-Cap,3553,graham_formula,Graham growth formula V = EPS x (8.5 + 2g) x 4.4 / Y,1327,37.3,1.009,0.442,2.358,50.6
+Cap Tier,Small-Cap,3553,sector_pb,Sector median P/B x BVPS,2578,72.6,1.369,0.766,2.712,63.4
+Cap Tier,Small-Cap,3553,sector_ev_ebit,Sector median EV/EBIT x EBIT + net cash,613,17.3,1.361,0.841,2.428,66.1
+Cap Tier,Small-Cap,3553,ev_ebit_10,10x EV/EBIT + net cash,552,15.5,0.8,0.456,1.415,38.4
+Cap Tier,Small-Cap,3553,ev_ebit_12,12x EV/EBIT + net cash,569,16.0,0.95,0.557,1.686,47.3
+Cap Tier,Small-Cap,3553,ev_ebit_15,15x EV/EBIT + net cash,603,17.0,1.17,0.689,2.116,57.4
+Cap Tier,Small-Cap,3553,fcf_yield_sector,Sector median FCF/EV yield value,1294,36.4,1.233,0.73,2.453,62.7
+Cap Tier,Small-Cap,3553,fcf_yield_ke,FCF / (Ke - 2.5%) + net cash (rough),1229,34.6,1.162,0.549,2.12,56.2
+Cap Tier,Small-Cap,3553,epv_95,Earnings power value: EPS / 9.5%,1577,44.4,0.835,0.423,1.367,41.1
+Cap Tier,Small-Cap,3553,epv_ke,Earnings power value: EPS / CAPM Ke,1576,44.4,0.847,0.397,1.454,43.5
+Cap Tier,Small-Cap,3553,epv_ebit_ke,EBIT EPV: EBIT x (1 - 21%) / Ke + net cash,510,14.4,0.701,0.407,1.16,31.8
+Cap Tier,Small-Cap,3553,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),596,16.8,0.829,0.438,1.362,39.9
+Cap Tier,Small-Cap,3553,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,599,16.9,0.676,0.379,1.132,29.0
+Cap Tier,Small-Cap,3553,div_yield_sector,Sector median dividend yield value,606,17.1,1.268,0.778,2.42,62.9
+Cap Tier,Small-Cap,3553,residual_income_1stage,One-stage residual income / justified P/B,812,22.9,1.829,0.675,3.643,65.4
+Cap Tier,Small-Cap,3553,residual_income_faded,10-year fading residual income,1749,49.2,0.754,0.353,1.178,35.0
+Cap Tier,Small-Cap,3553,shareholder_yield_sector,Sector median shareholder yield value,1123,31.6,1.275,0.603,3.217,58.2
+Cap Tier,Small-Cap,3553,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),1087,30.6,0.749,0.366,1.838,40.3
+Cap Tier,Unknown,200,sector_pe,Sector median P/E x EPS,3,1.5,3.114,1.65,6.914,66.7
+Cap Tier,Unknown,200,fixed_pe_15,15x EPS (Graham defensive P/E cap),3,1.5,4.286,2.203,7.5,66.7
+Cap Tier,Unknown,200,peg_1,PEG 1.0: EPS x growth % (short-term growth proxy),1,0.5,17.857,17.857,17.857,100.0
+Cap Tier,Unknown,200,graham_number,Graham Number sqrt(22.5 x EPS x BVPS),2,1.0,6.712,3.386,10.037,50.0
+Cap Tier,Unknown,200,sector_pb,Sector median P/B x BVPS,26,13.0,0.768,0.259,1.015,34.6
+Cap Tier,Unknown,200,epv_95,Earnings power value: EPS / 9.5%,3,1.5,3.008,1.546,5.263,66.7
+Cap Tier,Unknown,200,epv_ke,Earnings power value: EPS / CAPM Ke,3,1.5,2.904,1.492,5.1,66.7
+Cap Tier,Unknown,200,ddm_gordon,Gordon DDM: DPS x (1+g) / (Ke - g),8,4.0,2.186,1.947,2.441,87.5
+Cap Tier,Unknown,200,ddm_two_stage,Two-stage DDM: 5 years growth then 2.5%,8,4.0,1.834,1.605,1.846,75.0
+Cap Tier,Unknown,200,div_yield_sector,Sector median dividend yield value,8,4.0,3.12,2.567,4.929,100.0
+Cap Tier,Unknown,200,residual_income_1stage,One-stage residual income / justified P/B,11,5.5,0.71,0.465,2.21,45.5
+Cap Tier,Unknown,200,residual_income_faded,10-year fading residual income,15,7.5,0.726,0.561,1.727,40.0
+Cap Tier,Unknown,200,shareholder_yield_sector,Sector median shareholder yield value,43,21.5,2.076,0.695,4.323,69.8
+Cap Tier,Unknown,200,shareholder_yield_cap,Shareholder yield / (Ke - 2.5%) (rough),41,20.5,0.805,0.296,1.681,46.3
+Cap Tier,Large-Cap,763,ensemble_core_median,Ensemble core_median,728,95.4,0.597,0.386,0.852,16.3
+Cap Tier,Large-Cap,763,ensemble_core_p25,Ensemble core_p25,728,95.4,0.401,0.279,0.616,5.5
+Cap Tier,Large-Cap,763,ensemble_all_median,Ensemble all_median,728,95.4,0.551,0.372,0.802,13.6
+Cap Tier,Mid-Cap,923,ensemble_core_median,Ensemble core_median,812,88.0,0.744,0.488,1.09,31.0
+Cap Tier,Mid-Cap,923,ensemble_core_p25,Ensemble core_p25,812,88.0,0.503,0.329,0.807,14.4
+Cap Tier,Mid-Cap,923,ensemble_all_median,Ensemble all_median,815,88.3,0.689,0.451,1.047,28.5
+Cap Tier,Small-Cap,3553,ensemble_core_median,Ensemble core_median,1582,44.5,1.065,0.671,1.676,55.2
+Cap Tier,Small-Cap,3553,ensemble_core_p25,Ensemble core_p25,1582,44.5,0.774,0.447,1.183,34.6
+Cap Tier,Small-Cap,3553,ensemble_all_median,Ensemble all_median,1662,46.8,1.04,0.609,1.596,52.9
+Cap Tier,Unknown,200,ensemble_core_median,Ensemble core_median,7,3.5,1.485,1.47,6.33,85.7
+Cap Tier,Unknown,200,ensemble_core_p25,Ensemble core_p25,7,3.5,0.745,0.737,2.117,42.9
+Cap Tier,Unknown,200,ensemble_all_median,Ensemble all_median,10,5.0,1.755,1.675,2.713,80.0

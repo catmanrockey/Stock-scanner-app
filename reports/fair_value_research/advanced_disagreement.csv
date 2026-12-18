@@ -1,0 +1,10 @@
+dataset,period,target,n_obs,years,mean_rank_ic,ic_t,quintile_high_minus_low_pts,quintile_t,quintile_share_positive,beta_dispersion_control,beta_t
+pilot_methods,all_2014-2025,fwd,1381,12,0.003,0.09,2.4,0.39,0.5,0.0077,0.22
+pilot_methods,all_2014-2025,fwd_vol,1381,12,0.0058,0.27,0.79,1.57,0.67,0.0166,0.78
+pilot_methods,2014-2019,fwd,652,6,-0.0002,-0.01,-0.3,-0.07,0.5,-0.008,-0.21
+pilot_methods,2014-2019,fwd_vol,652,6,-0.0129,-0.34,0.19,0.26,0.5,-0.0107,-0.28
+pilot_methods,2020-2025,fwd,729,6,0.0063,0.11,5.1,0.42,0.5,0.0233,0.39
+pilot_methods,2020-2025,fwd_vol,729,6,0.0245,1.22,1.38,2.08,0.83,0.044,2.83
+panel_8signals,all_2010-2025,fwd,6788,16,0.0199,0.78,2.64,1.24,0.62,0.0183,0.75
+panel_8signals,2010-2017,fwd,3085,8,0.0075,0.2,0.51,0.17,0.5,0.0074,0.21
+panel_8signals,2018-2025,fwd,3703,8,0.0323,0.86,4.76,1.55,0.75,0.0293,0.83

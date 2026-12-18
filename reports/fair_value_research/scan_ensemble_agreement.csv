@@ -1,0 +1,6 @@
+pair,n,spearman,within_25_pct,same_side_of_price_pct,median_a_over_b
+core_median_ratio vs scan_fv_ratio,2780,0.763,39.5,70.1,0.73
+core_median_ratio vs analyst_ratio,2237,0.252,27.0,36.4,0.602
+core_p25_ratio vs scan_fv_ratio,2780,0.721,18.6,56.4,0.516
+all_median_ratio vs scan_fv_ratio,2797,0.751,36.7,68.5,0.695
+scan_fv_ratio vs analyst_ratio,2347,0.443,58.2,67.1,0.921

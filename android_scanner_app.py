@@ -1226,7 +1226,7 @@ EIGHT_K_ITEMS = {
     "3.01": ("Delisting Notice", "High"),
     "4.01": ("Auditor Change", "High"),
     "4.02": ("Restatement/Non-Reliance", "High"),
-    "5.02": ("C-Suite/Exec Departure", "Medium"),
+    "5.02": ("Officer/Director Change", "Medium"),
     "2.06": ("Material Impairment", "Medium"),
 }
 
@@ -1720,7 +1720,13 @@ def fetch_sec_xbrl_metrics(ticker: str, cik: str, mkt_cap: float = np.nan,
 
         # Quarterly 10-Q early warning trend (margin delta & AR creep vs revenue)
         def quarter_map(tags):
-            """end date -> value for single-quarter figures from 10-Qs."""
+            """end date -> value for single-quarter figures from 10-Qs.
+
+            A company can stop updating an old tag and move to a new one, so an
+            early tag may hold only old quarters. Pick the tag with the newest
+            quarter, not the first tag in the list.
+            """
+            best = {}
             for tag in tags:
                 vals = us_gaap.get(tag, {}).get("units", {}).get("USD", [])
                 q_map = {}
@@ -1733,9 +1739,9 @@ def fetch_sec_xbrl_metrics(ticker: str, cik: str, mkt_cap: float = np.nan,
                             continue
                         if 60 <= dur <= 115:
                             q_map[x["end"]] = float(x["val"])
-                if len(q_map) >= 2:
-                    return q_map
-            return {}
+                if len(q_map) >= 2 and (not best or max(q_map) > max(best)):
+                    best = q_map
+            return best
 
         def year_earlier(q_map):
             """(latest quarter end, the end of the same quarter a year before) or None."""
@@ -1748,7 +1754,8 @@ def fetch_sec_xbrl_metrics(ticker: str, cik: str, mkt_cap: float = np.nan,
                     return last, k
             return None
 
-        q_rev = quarter_map(["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "SalesRevenueNet"])
+        q_rev = quarter_map(["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax",
+                             "RevenueFromContractWithCustomerIncludingAssessedTax", "SalesRevenueNet"])
         q_op = quarter_map(["OperatingIncomeLoss"])
         pair = year_earlier(q_rev)  # same quarter last year, so seasonality cancels out
         if pair and q_rev[pair[0]] > 0 and q_rev[pair[1]] > 0:
@@ -3890,7 +3897,7 @@ COLUMN_PLAIN = {
     "10-K URL": ("10-K link", "A link to the company's latest annual report on the SEC site."),
     "DEF 14A URL": ("Proxy link", "A link to the company's latest proxy statement on the SEC site."),
     "10-Q Inflection": ("10-Q trend", "A short read of the latest quarterly filing, such as margin and revenue change."),
-    "8-K Red Flags": ("8-K red flags", "Recent SEC 8-K events such as auditor changes or executive departures. Clean means none were found in the checked forms."),
+    "8-K Red Flags": ("8-K red flags", "Recent SEC 8-K events such as auditor changes or officer and director changes. Clean means none were found in the checked forms."),
     "13F Overlap": ("Fund ownership overlap", "Which tracked large funds reported holding this stock in their latest 13F filing, or that the check was unavailable."),
     "Rank": ("Rank", "The saved rank in today's scan, ordered by score."),
     "Strat Pts (/12)": ("Strategy points (of 12)", "Points from the six strategy tests: 2 for full, 1 for partial."),
@@ -8102,8 +8109,8 @@ def run_failed_company_audit() -> dict:
                                        "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"], as_of).values())
             row.update({
                 "7-check score": pit_score(g, as_of),
-                "Lost money": bool(ni[-1] < 0) if ni else "N/A",
-                "Negative op. cash": bool(cf[-1] < 0) if cf else "N/A",
+                "Lost money": ("Yes" if ni[-1] < 0 else "No") if ni else "N/A",
+                "Negative op. cash": ("Yes" if cf[-1] < 0 else "No") if cf else "N/A",
             })
         except Exception as exc:
             _swallow('run_failed_company_audit', exc)
