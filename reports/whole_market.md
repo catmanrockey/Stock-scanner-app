@@ -1,6 +1,6 @@
 # The whole-market deep scan
 
-Built 2026-12-16T17:32:42Z by `tools/whole_market.py --merge`.
+Built 2026-12-19T08:01:21Z by `tools/whole_market.py --merge`.
 
 `data/whole_market_scan.csv.gz` holds **6,536 names** from the wide list of **6,609** tickers. **73** names have no saved audit. A name that failed or gave no audit is counted as missing and is never given a score.
 
@@ -14,18 +14,18 @@ The app shows the test and method leaders from this file in the **Whole Market D
 
 | Slice | Audited | Of | Failed | Finished | Saved |
 | ---: | ---: | ---: | ---: | --- | --- |
-| 1 | 547 | 551 | 4 | yes | 2026-12-16T17:14:03Z |
-| 2 | 546 | 551 | 5 | yes | 2026-12-16T17:19:04Z |
-| 3 | 543 | 551 | 8 | yes | 2026-12-16T17:19:04Z |
-| 4 | 543 | 551 | 8 | yes | 2026-12-16T17:18:14Z |
-| 5 | 547 | 551 | 4 | yes | 2026-12-16T17:23:57Z |
-| 6 | 543 | 551 | 8 | yes | 2026-12-16T17:17:59Z |
-| 7 | 542 | 551 | 9 | yes | 2026-12-16T17:18:40Z |
-| 8 | 548 | 551 | 3 | yes | 2026-12-16T17:15:59Z |
-| 9 | 543 | 551 | 8 | yes | 2026-12-16T17:15:56Z |
-| 10 | 546 | 550 | 4 | yes | 2026-12-16T17:17:50Z |
-| 11 | 546 | 550 | 4 | yes | 2026-12-16T17:22:37Z |
-| 12 | 542 | 550 | 8 | yes | 2026-12-16T17:20:01Z |
+| 1 | 547 | 551 | 4 | yes | 2026-12-19T07:57:59Z |
+| 2 | 546 | 551 | 5 | yes | 2026-12-19T07:56:00Z |
+| 3 | 543 | 551 | 8 | yes | 2026-12-19T07:55:32Z |
+| 4 | 543 | 551 | 8 | yes | 2026-12-19T08:00:19Z |
+| 5 | 547 | 551 | 4 | yes | 2026-12-19T08:00:32Z |
+| 6 | 543 | 551 | 8 | yes | 2026-12-19T07:56:29Z |
+| 7 | 542 | 551 | 9 | yes | 2026-12-19T07:56:22Z |
+| 8 | 548 | 551 | 3 | yes | 2026-12-19T07:56:54Z |
+| 9 | 543 | 551 | 8 | yes | 2026-12-19T07:55:24Z |
+| 10 | 546 | 550 | 4 | yes | 2026-12-19T07:53:38Z |
+| 11 | 546 | 550 | 4 | yes | 2026-12-19T07:54:35Z |
+| 12 | 542 | 550 | 8 | yes | 2026-12-19T07:53:51Z |
 
 ## Coverage
 
@@ -34,10 +34,10 @@ The app shows the test and method leaders from this file in the **Whole Market D
 | Names in the wide list | 6,609 |
 | Names audited | 6,536 |
 | Missing (no audit saved) | 73 |
-| Corporations with enough data | 3,177 |
-| Passed 2+ score tests (corporations) | 3,140 |
-| In buy zone (corporations) | 24 |
-| Median composite score (corporations with enough data) | 37.2 |
+| Corporations with enough data | 3,266 |
+| Passed 2+ score tests (corporations) | 3,228 |
+| In buy zone (corporations) | 19 |
+| Median composite score (corporations with enough data) | 36.6 |
 
 First missing names: AEAE, AERGP, ALDWF, ALSWF, APLR, BBAAY, BSTT, BYOP, CLRWF, CMCWF, CORE, CPLX, CPTKW, CTSWF, CWLXF, EPDU, FFLY, FGRS, FIISP, FSTWF, FVGPY, GCGJ, GLEI, GOTV, GPOD, HAMVF, HCIIP, HGIT, HSPRF, ICRL ...
 
@@ -45,10 +45,10 @@ First missing names: AEAE, AERGP, ALDWF, ALSWF, APLR, BBAAY, BSTT, BYOP, CLRWF, 
 
 | Type | Names |
 | --- | ---: |
-| Corporation | 5,440 |
+| Corporation | 5,439 |
 | Partnership | 44 |
 | Fund | 67 |
-| Preferred/Secondary | 983 |
+| Preferred/Secondary | 984 |
 | Uncertain | 2 |
 
 A corporation enters the corporate tables only with enough scored tests: at least 9, or 8 for a financial corporation (Beneish does not apply to financials, so they keep 15 applicable tests). A row below the floor is marked Low Data and has no buy-zone line.
