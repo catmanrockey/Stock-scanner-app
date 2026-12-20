@@ -1291,6 +1291,7 @@ def check_math() -> None:
                         ("price refresh", ["tools/refresh_small_prices.py", "--check"]),
                         ("prices online", ["tools/prices_online.py", "--check"]),
                         ("stock changes", ["tools/stock_changes.py", "--check"]),
+                        ("big investors", ["tools/smart_money.py", "--check"]),
                         ("snapshot ledger", ["tools/snapshot_ledger.py", "--check"]),
                         ("tavily budget", ["tools/tavily_budget.py", "--check"]),
                         ("market signals", ["tools/market_signals.py", "--check"]),

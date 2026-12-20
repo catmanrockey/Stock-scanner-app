@@ -1232,8 +1232,82 @@ def _norm_issuer_name(raw: str) -> str:
     txt = re.sub(r"\b(INC|INCORPORATED|CORP|CORPORATION|CO|COMPANY|LTD|LIMITED|PLC|NV|SA|SE|AG|GROUP|HOLDINGS|HOLDING|THE|OF|AND|CLASS|CL|SHS|NEW|ADR|ORD)\b", " ", txt)
     return re.sub(r"\s+", " ", txt).strip()
 
+def _overlap_key(ticker) -> str:
+    """Ticker form used by the saved overlap file: BRK.B, BRK/B -> BRK-B."""
+    return str(ticker or "").strip().upper().replace(".", "-").replace("/", "-")
+
+
+def _fund_overlap_all() -> dict:
+    """Saved ticker -> manager overlap rows from data/smart_money_overlap.csv.gz."""
+    sm = _helper("smart_money")
+    if sm is None:
+        return {}
+    try:
+        data = sm.load_overlap()
+    except Exception as exc:
+        _swallow("fund_overlap_load", exc)
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _tracked_fund_count() -> int:
+    sm = _helper("smart_money")
+    try:
+        return len(sm.INVESTORS) if sm is not None else 6
+    except Exception:
+        return 6
+
+
+def _compact_overlap_labels(labels: list[str], limit: int = 2) -> str:
+    """A short fund list for table cells: first names plus a count of the rest."""
+    if not labels:
+        return ""
+    if len(labels) <= limit:
+        return ", ".join(labels)
+    return ", ".join(labels[:limit]) + f" +{len(labels) - limit} more"
+
+
+def _saved_overlap_labels() -> dict:
+    """Ticker -> compact fund labels from the saved 30-firm overlap file."""
+    saved = _fund_overlap_all()
+    if not saved:
+        return {}
+    sm = _helper("smart_money")
+    by_id = {}
+    if sm is not None:
+        try:
+            by_id = {inv["id"]: inv for inv in sm.INVESTORS}
+        except Exception:
+            by_id = {}
+    out: dict[str, list[str]] = {}
+    for tick, rows in saved.items():
+        labels: list[str] = []
+        for r in rows:
+            inv = by_id.get(str(r.get("fund_id") or ""), {}) or {}
+            firm = str(inv.get("firm") or inv.get("name") or r.get("fund_id") or "")
+            pc = str(r.get("put_call") or "").upper()
+            quarter = str(r.get("quarter") or "")
+            label = firm
+            if pc:
+                label += f" {pc.title()}"
+            if quarter:
+                label += f" ({quarter})"
+            if label and label not in labels:
+                labels.append(label)
+        out[_overlap_key(tick)] = labels
+    return out
+
+
 @st.cache_data(ttl=86400, show_spinner=False)
 def load_superinvestor_13f_overlap() -> dict:
+    """Ticker -> fund labels from the saved 30-firm 13F overlap file.
+
+    Falls back to the old live six-fund check when the saved file is not built.
+    None means "not checked"; {} means "checked, no overlap".
+    """
+    saved_labels = _saved_overlap_labels()
+    if saved_labels:
+        return saved_labels
     overlap = {}
     try:
         r_map = requests.get("https://www.sec.gov/files/company_tickers.json", headers=SEC_HEADERS, timeout=10)
@@ -1283,6 +1357,8 @@ def load_superinvestor_13f_overlap() -> dict:
             for elem in root.iter():
                 if elem.tag.lower().endswith("nameofissuer") and elem.text:
                     sym = norm_to_sym.get(_norm_issuer_name(elem.text))
+                    if sym:
+                        sym = _overlap_key(sym)
                     if sym and sym not in seen_fund_syms:
                         seen_fund_syms.add(sym)
                         overlap.setdefault(sym, []).append(f"{fname} ({rep_dt[:7]})")
@@ -2915,8 +2991,11 @@ def _audit_ticker_compute(ticker: str, cik: str, fv_company: str = "", fv_sector
         except Exception as exc:
             _swallow('_cached_audit_ticker', exc)
         map_13f = load_superinvestor_13f_overlap()
-        funds_13f = ("Not checked (SEC 13F list unavailable)" if map_13f is None
-                     else (", ".join(map_13f.get(ticker, [])) or "None (6 tracked funds)"))
+        if map_13f is None:
+            funds_13f = "Not checked (SEC 13F list unavailable)"
+        else:
+            labels_13f = map_13f.get(_overlap_key(ticker), [])
+            funds_13f = _compact_overlap_labels(labels_13f) or f"None ({_tracked_fund_count()} tracked funds)"
         if sec_links.get("checked") is False:
             flags_8k_txt = "Not checked (SEC 8-K list unavailable)"
         else:
@@ -3967,7 +4046,7 @@ COLUMN_PLAIN = {
     "DEF 14A URL": ("Proxy link", "A link to the company's latest proxy statement on the SEC site."),
     "10-Q Inflection": ("10-Q trend", "A short read of the latest quarterly filing, such as margin and revenue change."),
     "8-K Red Flags": ("8-K red flags", "Recent SEC 8-K events such as auditor changes or officer and director changes. Clean means none were found in the checked forms."),
-    "13F Overlap": ("Fund ownership overlap", "Which tracked large funds reported holding this stock in their latest 13F filing, or that the check was unavailable."),
+    "13F Overlap": ("Fund ownership overlap", "Which of the tracked big funds reported holding this stock in their latest 13F filing, or that the check was unavailable."),
     "Rank": ("Rank", "The saved rank in today's scan, ordered by score."),
     "Strat Pts (/12)": ("Strategy points (of 12)", "Points from the six strategy tests: 2 for full, 1 for partial."),
     "Inst Pts (/20)": ("Institutional points (of 20)", "Points from the ten institutional tests: 2 for full, 1 for partial."),
@@ -4761,6 +4840,7 @@ def render_whole_stock_detail(row: pd.Series) -> None:
         render_dividend_view(row, changes)
         render_why_score(row)
         render_watchlist_quick_add(ticker, row.get("Safe Buy / Stop"), key_prefix="whole_")
+        render_fund_overlap(ticker, key_prefix="whole_")
     with whole_tabs[1]:
         render_report_archive(row, changes=changes, allow_network=False, key_prefix="whole_")
     with whole_tabs[2]:
@@ -7852,7 +7932,7 @@ def render_institutional_audit(item_data):
     k10 = item_data.get("10-K URL") if "10-K URL" in item_data else ""
     p14 = item_data.get("DEF 14A URL") if "DEF 14A URL" in item_data else ""
     short_str = f"{spct:.1f}%" if pd.notna(spct) else "N/A (no data)"
-    st.caption(f"10-Q: **{q10 or 'N/A'}** · 8-K: **{f8k or 'Clean'}** · 13F Superinvestors: **{f13 or 'None'}** · Short Float: **{short_str}** · Next Earnings: **{ern}**")
+    st.caption(f"10-Q: **{q10 or 'N/A'}** · 8-K: **{f8k or 'Clean'}** · Big fund overlap: **{f13 or 'None'}** · Short Float: **{short_str}** · Next Earnings: **{ern}**")
     if k10 or p14:
         links_md = " · ".join([lbl for lbl in ([f"[Latest 10-K]({k10})" if k10 else "", f"[DEF 14A Proxy]({p14})" if p14 else ""]) if lbl])
         st.markdown(links_md)
@@ -9156,6 +9236,7 @@ def render_test_inspector(subset_df: pd.DataFrame, key_prefix: str):
                           key_prefix=f"inspect_{key_prefix}_")
     render_watchlist_quick_add(row.get("Ticker", ""), row.get("Safe Buy / Stop"),
                                key_prefix=f"inspect_{key_prefix}_")
+    render_fund_overlap(row.get("Ticker", ""), key_prefix=f"inspect_{key_prefix}_")
     render_fair_value_methods(row)
     render_investor_zones(row)
     render_forecaster_signals(row)
@@ -9726,6 +9807,187 @@ def _smart_money_card(sm, inv: dict, meta: dict) -> None:
                   on_click=_pick_smart_money, args=(inv["id"],))
 
 
+def _overlap_change_text(row: dict) -> str:
+    if row.get("new_position"):
+        return "New"
+    change = row.get("share_change")
+    if change is None:
+        return "—"
+    pct = row.get("share_change_pct")
+    text = f"{float(change):+,.0f}"
+    if pct is not None:
+        text += f" ({float(pct):+.1f}%)"
+    return text
+
+
+def _overlap_detail_config() -> dict:
+    return {
+        "Holding": st.column_config.TextColumn("Holding", width=78),
+        "Manager": st.column_config.TextColumn("Manager", width=130),
+        "Firm": st.column_config.TextColumn("Firm", width=160),
+        "Report": st.column_config.TextColumn("Report", width=74),
+        "Type": st.column_config.TextColumn("Type", width=58),
+        "Weight %": st.column_config.ProgressColumn("Weight %", format="%.2f%%",
+                                                     min_value=0.0, max_value=100.0, width=100),
+        "Value": st.column_config.NumberColumn("Value", format="$%,.0f", width=100),
+        "Shares": st.column_config.NumberColumn("Shares", format="%,.0f", width=90),
+        "Change vs prior": st.column_config.TextColumn("Change vs prior", width=130),
+    }
+
+
+def _overlap_detail_frame(rows: list[dict], by_id: dict, holding: str = "") -> pd.DataFrame:
+    out = []
+    for r in rows:
+        inv = by_id.get(str(r.get("fund_id") or ""), {}) or {}
+        pc = str(r.get("put_call") or "").upper()
+        item = {}
+        if holding:
+            item["Holding"] = holding
+        item.update({
+            "Manager": inv.get("name") or str(r.get("fund_id") or ""),
+            "Firm": inv.get("firm") or "",
+            "Report": r.get("quarter") or r.get("period") or "—",
+            "Type": pc.title() if pc else "Stock",
+            "Weight %": float(r.get("weight") or 0.0),
+            "Value": float(r.get("value") or 0.0),
+            "Shares": float(r.get("shares") or 0.0),
+            "Change vs prior": _overlap_change_text(r),
+        })
+        out.append(item)
+    return pd.DataFrame(out)
+
+
+def _overlap_firm_winners(rows: list[dict], by_id: dict, limit: int = 3) -> str:
+    bits: list[str] = []
+    seen: set[str] = set()
+    for r in rows:
+        fid = str(r.get("fund_id") or "")
+        if fid in seen:
+            continue
+        seen.add(fid)
+        inv = by_id.get(fid, {}) or {}
+        firm = str(inv.get("firm") or inv.get("name") or fid)
+        pc = str(r.get("put_call") or "").upper()
+        label = firm + (f" {pc.title()}" if pc else "")
+        bits.append(f"{label} {float(r.get('weight') or 0):.1f}%")
+        if len(bits) == limit:
+            break
+    return ", ".join(bits)
+
+
+def render_fund_overlap(ticker: str, key_prefix: str = "") -> None:
+    """Saved 13F overlap block for one stock: which tracked big funds hold it."""
+    tick = _overlap_key(ticker)
+    with st.container(border=True):
+        st.markdown("**🐋 Big fund ownership — 13F overlap**")
+        if not tick:
+            return
+        sm = _helper("smart_money")
+        if sm is None:
+            st.caption("Big fund overlap could not load (tools/smart_money.py).")
+            return
+        data = _fund_overlap_all()
+        if not data:
+            st.caption("No saved 13F overlap file yet. It is built by tools/smart_money.py --fetch.")
+            return
+        n_tracked = _tracked_fund_count()
+        rows = data.get(tick) or []
+        if not rows:
+            st.caption(f"No tracked big fund reported {tick} in its latest Form 13F filing "
+                       f"({n_tracked} tracked funds). A 13F shows long US-listed positions only: "
+                       "shorts, small positions and issuers without a matched ticker are not counted.")
+            return
+        by_id = {inv["id"]: inv for inv in getattr(sm, "INVESTORS", [])}
+        fund_ids: list[str] = []
+        for r in rows:
+            fid = str(r.get("fund_id") or "")
+            if fid and fid not in fund_ids:
+                fund_ids.append(fid)
+        latest_period = max((str(r.get("period") or "") for r in rows), default="")
+        latest_q = next((str(r.get("quarter") or "") for r in rows
+                         if str(r.get("period") or "") == latest_period), "") if latest_period else ""
+        if not latest_q:
+            latest_q = max((str(r.get("quarter") or "") for r in rows), default="")
+        st.markdown(f"**{len(fund_ids)} of {n_tracked} tracked big funds** reported a position "
+                    f"in **{tick}** in their latest Form 13F filing.")
+        frame = _overlap_detail_frame(rows, by_id)
+        st.dataframe(frame, hide_index=True, width="stretch",
+                     height=max(80, min(420, 45 + 35 * len(frame))),
+                     column_config=_overlap_detail_config())
+        note = ("Weight % is the position's share of that manager's own 13F portfolio, "
+                "not a share of the company. Value is the dollar value reported at quarter end. "
+                "Report is the filing quarter; a 13F can be up to 45 days after quarter end. "
+                "Change compares shares with the prior filing; New means it was not in that filing. "
+                "Call and Put rows are option positions. A 13F does not show short positions.")
+        if latest_q:
+            note += f" Latest report quarter in this list: {latest_q}."
+        st.caption(note)
+
+
+def render_holdings_fund_overlap(holdings: list[dict]) -> None:
+    """Fund overlap summary for all holdings in My Real Holdings."""
+    tickers: list[str] = []
+    for h in holdings or []:
+        if not isinstance(h, dict):
+            continue
+        t = _overlap_key(h.get("ticker"))
+        if t and t not in tickers:
+            tickers.append(t)
+    if not tickers:
+        return
+    with st.container(border=True):
+        st.markdown("**🐋 Big fund overlap — your holdings**")
+        sm = _helper("smart_money")
+        if sm is None:
+            st.caption("Big fund overlap could not load (tools/smart_money.py).")
+            return
+        data = _fund_overlap_all()
+        if not data:
+            st.caption("No saved 13F overlap file yet. It is built by tools/smart_money.py --fetch.")
+            return
+        n_tracked = _tracked_fund_count()
+        by_id = {inv["id"]: inv for inv in getattr(sm, "INVESTORS", [])}
+        summary_rows = []
+        detail_rows = []
+        for t in tickers:
+            rows = data.get(t) or []
+            fund_ids: list[str] = []
+            for r in rows:
+                fid = str(r.get("fund_id") or "")
+                if fid and fid not in fund_ids:
+                    fund_ids.append(fid)
+            top = _overlap_firm_winners(rows, by_id)
+            summary_rows.append({
+                "Holding": t,
+                "Tracked funds": len(fund_ids),
+                "Top holders (weight % of their 13F)": top or "None reported in the tracked 13F filings",
+            })
+            if rows:
+                detail_rows.append(_overlap_detail_frame(rows, by_id, holding=t))
+        summary_df = pd.DataFrame(summary_rows)
+        st.dataframe(summary_df, hide_index=True, width="stretch",
+                     height=max(80, min(300, 45 + 35 * len(summary_df))),
+                     column_config={
+                         "Holding": st.column_config.TextColumn("Holding", width=80),
+                         "Tracked funds": st.column_config.NumberColumn("Tracked funds", format="%d", width=100),
+                         "Top holders (weight % of their 13F)": st.column_config.TextColumn(
+                             "Top holders (weight % of their 13F)", width=460),
+                     })
+        st.caption(f"Counts use the {n_tracked} tracked big funds and the latest Form 13F each one filed. "
+                   "A 13F shows long US-listed positions only: shorts, small positions and issuers "
+                   "without a matched ticker are not counted. Weight % is the position's share of "
+                   "that manager's own portfolio.")
+        if detail_rows:
+            detail_df = pd.concat(detail_rows, ignore_index=True)
+            with st.expander(f"Show every fund position for these holdings ({len(detail_df)} rows)",
+                             expanded=False):
+                st.dataframe(detail_df, hide_index=True, width="stretch",
+                             height=max(100, min(420, 45 + 35 * len(detail_df))),
+                             column_config=_overlap_detail_config())
+                st.caption("Call and Put rows are option positions. Change compares shares with "
+                           "the prior filing; New means it was not in that filing.")
+
+
 def render_smart_money_section() -> None:
     """Big investor portfolios from SEC 13F filings: overview cards and full holdings."""
     sm = _helper("smart_money")
@@ -10037,6 +10299,7 @@ with st.container(border=True):
                 )
                 render_watchlist_quick_add(res.get("Ticker", ""), res.get("Safe Buy / Stop"),
                                            key_prefix="lookup_")
+                render_fund_overlap(res.get("Ticker", ""), key_prefix="lookup_")
 
             with look_tabs[1]:
                 render_report_archive(res, changes=changes, allow_network=True,
@@ -10307,6 +10570,8 @@ with st.expander("📖 What the words mean (glossary)", expanded=False):
         ("Tactical", "A name below Core Quality that can be held only with a hard 7.5% stop."),
         ("Buy Zone / Safe Buy", "Safe buy is the reference buy price: fair value times a safety margin. It is only one condition. A stock also needs to be Core Quality and pass the buy trigger and quality guard before it is IN BUY ZONE."),
         ("IN BUY ZONE", "The app's guarded buy status. It needs the Core Quality bucket, a price at or below the safe buy price, a Quality Score of 50 or more (65 or more to open from another status), a PASS Quality Gate, complete risk evidence, and no blocking risk or missing-evidence flag. Names scored directly by the tests also met the dip or growth trigger. It is not a promise of profit."),
+        ("13F filing", "Form 13F-HR is a quarterly SEC filing by large managers. It lists long US-listed holdings: shares or principal, reported value and options. It does not show short positions, and it can be filed up to 45 days after quarter end."),
+        ("Big fund overlap", "Which of the 30 tracked big funds reported holding a stock in their latest 13F filing. Weight % is the position's share of that manager's own 13F portfolio, not a share of the company. A blank result can also mean the issuer name had no matched US ticker."),
         ("Status", "The guarded state of a stock, such as IN BUY ZONE, Wait (X% dip still needed), Near (needs X% dip), or Low Data. Only the exact IN BUY ZONE is a buy."),
         ("Fair Value", "The middle of the valuation models in the app, from filed numbers. An estimate, not a promise."),
         ("Margin of safety", "The gap between fair value and price. A buy zone sits below fair value to leave room for error."),
@@ -10410,6 +10675,7 @@ with st.expander("💼 My Real Holdings & Sell-Alert Monitor", expanded=False):
         st.caption("Saved now: " + ", ".join(
             f"{h['ticker']} {h['shares']:g} @ ${h['avg_cost']:,.2f}"
             for h in st.session_state["my_holdings"]))
+        render_holdings_fund_overlap(st.session_state["my_holdings"])
     st.markdown("**Or add them one at a time.**")
     hc1, hc2, hc3, hc4 = st.columns([1.2, 1, 1, 1])
     with hc1:

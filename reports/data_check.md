@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-18 12:19. 92 pass, 1 warn, 0 fail.
+Run 2026-12-20 14:33. 93 pass, 1 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -70,6 +70,7 @@ Run 2026-12-18 12:19. 92 pass, 1 warn, 0 fail.
 | math | PASS | price refresh: refresh_small_prices: PASS (row replace, old rows kept, zero and NaN dropped) |
 | math | PASS | prices online: prices_online: all offline cases pass |
 | math | PASS | stock changes: stock_changes: all offline cases pass |
+| math | PASS | big investors: smart_money check: PASS |
 | math | PASS | snapshot ledger: snapshot_ledger: all offline cases pass |
 | math | PASS | tavily budget: tavily_budget --check: PASS (month keys, reset dates, record, cap guard, mark_exhausted, rollover, damaged file, status  |
 | math | PASS | market signals: market_signals: all hand-worked cases pass |
@@ -93,7 +94,7 @@ Run 2026-12-18 12:19. 92 pass, 1 warn, 0 fail.
 | math | PASS | multiclass cover: multiclass check: PASS (16 rows, 1 companies) |
 | math | PASS | framework check: framework_check: 54 items; Have 11, Partial 42, Missing 0, Blocked 1 |
 | live scan | PASS | live scan refresh bypasses the SEC cache and keeps a timed copy |
-| page | PASS | cold page and a saved scan both draw; 1402 draws, 22 tabs |
+| page | PASS | cold page and a saved scan both draw; 2062 draws, 57 tabs |
 | segments | PASS | 13 rules hold on a document built to trap them (double tag, subtotal, bookkeeping member, country code) |
 | figures | PASS | 40 headline numbers match their sources, from 11 files |
 | figures doc | PASS | 40 keys in both the JSON and figures.md |
