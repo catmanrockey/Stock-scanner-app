@@ -32,6 +32,8 @@ logs/
 cache/yfinance/
 cache/gemini_brief/
 cache/figurewell/
+# Big investor 13F cache: large, rebuilt on demand by tools/smart_money.py.
+cache/smart_money/
 cache/ohlcv_*.csv
 cache/intraday_*.csv
 cache/quote_*.json

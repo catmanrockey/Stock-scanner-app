@@ -45,6 +45,9 @@ jobs:
       - name: Clear old cache files
         run: python tools/refresh_sources.py prune
 
+      - name: Big investor 13F portfolios
+        run: python tools/smart_money.py --fetch
+
       - name: Write the time stamp
         run: python tools/refresh_sources.py stamp
 

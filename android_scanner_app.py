@@ -50,6 +50,75 @@ _HELPER_ERRORS: dict = {}
 REFINED_BUYZONE_RESEARCH_VIEW = True
 
 
+def _anchor(name: str) -> None:
+    """An invisible jump target for the menu links in the sidebar."""
+    st.markdown(f"<div id='{name}' style='scroll-margin-top: 70px;'></div>",
+                unsafe_allow_html=True)
+
+
+def market_session_label(now: datetime.datetime | None = None) -> str:
+    """US market session label from the New York clock. Holidays are not checked."""
+    stamp = now or datetime.datetime.now(datetime.timezone.utc)
+    try:
+        from zoneinfo import ZoneInfo
+        now_et = stamp.astimezone(ZoneInfo("America/New_York"))
+    except Exception:
+        now_et = stamp.astimezone(datetime.timezone.utc) - datetime.timedelta(hours=5)
+    if now_et.weekday() >= 5:
+        return f"US market: Closed (weekend) · {now_et:%H:%M} ET"
+    mins = now_et.hour * 60 + now_et.minute
+    if 4 * 60 <= mins < 9 * 60 + 30:
+        session = "Pre-market"
+    elif 9 * 60 + 30 <= mins < 16 * 60:
+        session = "Open (regular session)"
+    elif 16 * 60 <= mins < 20 * 60:
+        session = "After hours"
+    else:
+        session = "Closed"
+    return f"US market: {session} · {now_et:%H:%M} ET"
+
+
+def render_sidebar_nav(macro: dict) -> None:
+    """Left menu of jump links and a short status box, like big-firm screeners."""
+    with st.sidebar:
+        st.markdown("### 🧭 Stock Genie menu")
+        st.caption("Jump to a section. The page is long, so this menu works on any screen.")
+        for label, anchor in (
+            ("📌 Today at a glance", "sg-today"),
+            ("🔍 Check one stock", "sg-check"),
+            ("🐋 Big investor portfolios", "sg-smart-money"),
+            ("🚀 Run a full scan", "sg-run-scan"),
+            ("🌐 Search the whole market", "sg-market"),
+            ("🏆 Scan results", "sg-results"),
+            ("📂 Saved scans", "sg-saved"),
+            ("📊 Backtest area", "sg-backtest"),
+            ("💼 My holdings", "sg-holdings"),
+            ("🎯 Watchlist", "sg-watchlist"),
+            ("🔔 Alert settings", "sg-alerts"),
+            ("📈 Live track record", "sg-track-record"),
+            ("📖 Glossary", "sg-glossary"),
+        ):
+            st.markdown(f"[{label}](#{anchor})")
+        st.divider()
+        st.markdown("**Status**")
+        regime = str((macro or {}).get("regime") or "N/A").split(" — ")[0]
+        st.caption(f"Market regime: **{regime}**")
+        st.caption(market_session_label() + ". Holidays are not checked.")
+        scan = st.session_state.get("scan_df")
+        if isinstance(scan, pd.DataFrame) and not scan.empty:
+            st.caption(f"Scan loaded: **{len(scan):,}** names")
+        else:
+            st.caption("Scan loaded: **none yet**")
+        try:
+            st.caption(f"SEC filings saved: **{facts_cache_count():,}**")
+        except Exception as exc:
+            _swallow("sidebar_filings_count", exc)
+        data_line = stored_data_status()
+        if data_line:
+            st.caption(f"Saved data: {data_line}")
+        st.caption("Research only — not investment advice.")
+
+
 def _helper(name: str):
     """One helper module, or None. A missing helper hides its section, never a crash."""
     try:
@@ -219,7 +288,7 @@ if "--scheduled" not in sys.argv and "--whole-market" not in sys.argv:
         page_title="Stock Genie",
         page_icon=LOGO_SVG,
         layout="centered",
-        initial_sidebar_state="collapsed",
+        initial_sidebar_state="auto",
     )
 
     st.markdown("""
@@ -4171,6 +4240,13 @@ def render_stock_changes(item_data, allow_network: bool = False, key_prefix: str
         return
     ticker = str(item_data.get("Ticker", "") or "")
     cik = str(item_data.get("CIK", "") or "")
+    if not cik.strip() or cik.strip().lower() in {"nan", "none"}:
+        # Top 10 tables and older saved scans can lack the CIK column.
+        try:
+            cik = str((load_sec_cik_map() or {}).get(ticker.upper(), "") or "")
+        except Exception as exc:
+            _swallow("render_stock_changes", exc)
+            cik = ""
     shares = _num(item_data.get("Shares Out"))
     safe_buy = _num(item_data.get("Safe Buy / Stop"))
     try:
@@ -4309,20 +4385,32 @@ def render_stock_changes(item_data, allow_network: bool = False, key_prefix: str
 
     fl = ch.get("filings") or {}
     if fl.get("ok") and fl.get("rows"):
-        counts = ", ".join(f"{k}: {v}" for k, v in sorted((fl.get("counts") or {}).items()))
-        st.markdown(f"**Recent SEC filings** — last 12 months ({counts}).")
+        # The helper keeps 3 years of filings for the Reports tab. This short
+        # list stays at 12 months, so its title still says what it shows.
+        cutoff12 = (pd.Timestamp.today().normalize()
+                    - pd.DateOffset(months=12)).date().isoformat()
+        all_rows = [r for r in fl.get("rows", [])
+                    if str(r.get("filed", "")) >= cutoff12]
+        counts_map: dict[str, int] = {}
+        for r in all_rows:
+            counts_map[str(r.get("form", ""))] = counts_map.get(str(r.get("form", "")), 0) + 1
+        counts = ", ".join(f"{k}: {v}" for k, v in sorted(counts_map.items()))
         insider_forms = {"3", "4", "5", "144"}
-        all_rows = fl.get("rows", [])
         material = [r for r in all_rows if str(r.get("form", "")) not in insider_forms]
         insider = [r for r in all_rows if str(r.get("form", "")) in insider_forms]
-        frows = [{"Filed": r.get("filed", ""), "Form": r.get("form", ""),
-                  "What it says": r.get("description", ""), "Link": r.get("link", "")}
-                 for r in (material + insider)[:15]]
-        _html_table(pd.DataFrame(frows), cards=True, link_cols=("Link",))
-        if material and insider:
-            st.caption("Company reports and events are listed first; insider forms (3, 4, 5, 144) follow.")
+        if all_rows:
+            st.markdown(f"**Recent SEC filings** — last 12 months ({counts}).")
+            frows = [{"Filed": r.get("filed", ""), "Form": r.get("form", ""),
+                      "What it says": r.get("description", ""), "Link": r.get("link", "")}
+                     for r in (material + insider)[:15]]
+            _html_table(pd.DataFrame(frows), cards=True, link_cols=("Link",))
+            if material and insider:
+                st.caption("Company reports and events are listed first; insider forms (3, 4, 5, 144) follow. "
+                           "Every filing for the last 3 years is in the Reports tab.")
+        else:
+            st.caption("No SEC filing in the last 12 months. The Reports tab lists filings for the last 3 years.")
     else:
-        st.caption("No saved SEC filing list for this ticker in the last 12 months.")
+        st.caption("No saved SEC filing list for this ticker.")
 
     scans = ch.get("scans") or {}
     if scans.get("ok"):
@@ -4667,45 +4755,50 @@ def render_whole_stock_detail(row: pd.Series) -> None:
     render_status_note(row)
     render_valuation_note(row)
     changes = render_stock_changes(row, allow_network=False, key_prefix="whole")
-    render_refined_buyzone_view(row, changes=changes, saved=True)
-    render_dividend_view(row, changes)
-    render_why_score(row)
-
-    seen: set[str] = set()
-    fact_groups = []
-    for group_title, columns in DETAIL_GROUPS:
-        facts = []
-        for col in columns:
-            if col in seen or col not in row.index:
+    whole_tabs = st.tabs(["📊 Summary", "📑 Reports — last 3 years", "🗂️ All saved facts"])
+    with whole_tabs[0]:
+        render_refined_buyzone_view(row, changes=changes, saved=True)
+        render_dividend_view(row, changes)
+        render_why_score(row)
+        render_watchlist_quick_add(ticker, row.get("Safe Buy / Stop"), key_prefix="whole_")
+    with whole_tabs[1]:
+        render_report_archive(row, changes=changes, allow_network=False, key_prefix="whole_")
+    with whole_tabs[2]:
+        seen: set[str] = set()
+        fact_groups = []
+        for group_title, columns in DETAIL_GROUPS:
+            facts = []
+            for col in columns:
+                if col in seen or col not in row.index:
+                    continue
+                seen.add(col)
+                label, meaning = _field_label_meaning(col, row)
+                facts.append({"Field": label, "Saved value": _detail_value(col, row.get(col)),
+                              "Plain meaning": meaning})
+            if facts:
+                fact_groups.append((group_title, facts))
+        n_fields = sum(len(f) for _, f in fact_groups)
+        if fact_groups:
+            with st.expander(f"All saved facts for this stock ({n_fields} fields)", expanded=False):
+                for group_title, facts in fact_groups:
+                    st.markdown(f"**{group_title}**")
+                    _html_table(pd.DataFrame(facts), cards=True)
+        others = []
+        skip_internal = {"Test Breakdown", "Test Detail Breakdown", "_risk", "Quality Parts",
+                         "Fair Value Methods", "Growth Inputs", "Forecaster Breakdown",
+                         "Institutional Breakdown", "Quant Edge", "_ret_tail", "_fundamentals"}
+        for col in row.index:
+            if (col in seen or col in skip_internal or str(col).startswith("_")
+                    or str(col).startswith("Test:") or str(col).startswith("Test Applicable:")):
                 continue
-            seen.add(col)
-            label, meaning = _field_label_meaning(col, row)
-            facts.append({"Field": label, "Saved value": _detail_value(col, row.get(col)),
-                          "Plain meaning": meaning})
-        if facts:
-            fact_groups.append((group_title, facts))
-    n_fields = sum(len(f) for _, f in fact_groups)
-    if fact_groups:
-        with st.expander(f"All saved facts for this stock ({n_fields} fields)", expanded=False):
-            for group_title, facts in fact_groups:
-                st.markdown(f"**{group_title}**")
-                _html_table(pd.DataFrame(facts), cards=True)
-    others = []
-    skip_internal = {"Test Breakdown", "Test Detail Breakdown", "_risk", "Quality Parts",
-                     "Fair Value Methods", "Growth Inputs", "Forecaster Breakdown",
-                     "Institutional Breakdown", "Quant Edge", "_ret_tail", "_fundamentals"}
-    for col in row.index:
-        if (col in seen or col in skip_internal or str(col).startswith("_")
-                or str(col).startswith("Test:") or str(col).startswith("Test Applicable:")):
-            continue
-        value = row.get(col)
-        shown = _detail_value(str(col), value)
-        if shown != "—":
-            label, meaning = _field_label_meaning(str(col), row)
-            others.append({"Field": label, "Saved value": shown, "Plain meaning": meaning})
-    if others:
-        with st.expander("All other saved fields for this stock", expanded=False):
-            _html_table(pd.DataFrame(others), cards=True)
+            value = row.get(col)
+            shown = _detail_value(str(col), value)
+            if shown != "—":
+                label, meaning = _field_label_meaning(str(col), row)
+                others.append({"Field": label, "Saved value": shown, "Plain meaning": meaning})
+        if others:
+            with st.expander("All other saved fields for this stock", expanded=False):
+                _html_table(pd.DataFrame(others), cards=True)
     st.caption(f"To run a fresh live audit for {ticker} with today's price and headlines, "
                f"paste **{ticker}** into the 🔍 Check one stock box near the top.")
 
@@ -5280,6 +5373,8 @@ def build_top10_portfolio(df: pd.DataFrame, budget: float) -> pd.DataFrame:
     # builds a table instead of raising a KeyError.
     wanted = [
         "Ticker",
+        "CIK",
+        "Shares Out",
         "Composite Score",
         "Evidence Coverage %",
         "Price",
@@ -7367,7 +7462,7 @@ def render_segments(item_data):
     st.caption(note)
 
 
-def render_deep_history(item_data):
+def render_deep_history(item_data, key_prefix: str = ""):
     """Fifteen years of statements, the debt due, and a DCF the reader sets.
 
     The history and the debt table are filed facts. The DCF is a scenario: it
@@ -7409,9 +7504,9 @@ def render_deep_history(item_data):
                    f"flow minus capital spending for the year ended {last['Fiscal year end']}, "
                    "divided by the shares outstanding.")
         c1, c2, c3 = st.columns(3)
-        g = c1.slider("Cash flow growth, years 1-5", -5.0, 20.0, 6.0, 0.5, key="dcf_g") / 100.0
-        r = c2.slider("Discount rate", 5.0, 16.0, 9.5, 0.5, key="dcf_r") / 100.0
-        t = c3.slider("Growth after year 5", 0.0, 5.0, 2.5, 0.25, key="dcf_t") / 100.0
+        g = c1.slider("Cash flow growth, years 1-5", -5.0, 20.0, 6.0, 0.5, key=f"{key_prefix}dcf_g") / 100.0
+        r = c2.slider("Discount rate", 5.0, 16.0, 9.5, 0.5, key=f"{key_prefix}dcf_r") / 100.0
+        t = c3.slider("Growth after year 5", 0.0, 5.0, 2.5, 0.25, key=f"{key_prefix}dcf_t") / 100.0
         if r <= t + 0.005:
             st.caption("The discount rate must be above the growth after year 5, or the "
                        "perpetuity has no finite value. Raise the discount rate.")
@@ -7430,6 +7525,267 @@ def render_deep_history(item_data):
         st.caption("This is your scenario, not a forecast, and it does not touch the score, the "
                    "buy zone or any alert. The score's own fair value is the median of the "
                    "methods in the table above.")
+
+
+FILING_GROUPS = [
+    ("Annual and quarterly reports",
+     {"10-K", "10-K/A", "10-Q", "10-Q/A", "20-F", "20-F/A", "40-F", "40-F/A",
+      "6-K", "6-K/A"}),
+    ("Current reports and events", {"8-K", "8-K/A"}),
+    ("Proxy and ownership",
+     {"DEF 14A", "DEFA14A", "PRE 14A", "SC 13D", "SC 13D/A", "SC 13G", "SC 13G/A",
+      "SCHEDULE 13D", "SCHEDULE 13D/A", "SCHEDULE 13G", "SCHEDULE 13G/A",
+      "13F-HR", "13F-HR/A"}),
+    ("Insider forms", {"3", "3/A", "4", "4/A", "5", "5/A", "144", "144/A"}),
+]
+INSIDER_FORMS = set(FILING_GROUPS[-1][1])
+REPORT_FORMS = set(FILING_GROUPS[0][1])
+
+
+def _filing_group(form: str) -> str:
+    f = str(form or "").strip().upper()
+    for name, forms in FILING_GROUPS:
+        if f in forms:
+            return name
+    return "Other filings"
+
+
+@st.cache_data(ttl=86400, show_spinner=False)
+def statement_reports_cached(cik: str) -> dict:
+    """Three years of annual and quarterly statement lines, from SEC facts."""
+    empty = {"ok": False, "annual": pd.DataFrame(), "quarterly": pd.DataFrame()}
+    sc = _helper("stock_changes")
+    if sc is None:
+        return empty
+    # A saved scan can hold the CIK as a number (12659.0). SEC names its files
+    # with ten digits, so clean the value before asking for them.
+    raw = str(cik or "").strip()
+    try:
+        raw = str(int(float(raw)))
+    except (TypeError, ValueError):
+        pass
+    cik10 = raw.zfill(10) if raw.isdigit() else ""
+    if not cik10.strip("0"):
+        return empty
+    us = fetch_gaap_facts(cik10) or {}
+    if not us:
+        return empty
+    return sc.statement_reports(us)
+
+
+def render_report_archive(item_data, changes: dict | None = None, allow_network: bool = False,
+                          key_prefix: str = "") -> None:
+    """Every SEC filing and statement line for the last 3 years, with links.
+
+    Reads saved data first. A live lookup may fetch the filing list and facts.
+    Context only: nothing here changes the score, status, rank or buy zone.
+    """
+    st.markdown("#### 📑 Reports — last 3 years")
+    st.caption("The SEC filings from the last 3 years with a link to each original document, "
+               "plus the yearly and quarterly numbers those filings tagged. Context only: "
+               "this never changes the score, status, rank or buy zone.")
+    sc = _helper("stock_changes")
+    if sc is None:
+        st.caption("The reports helper could not load (tools/stock_changes.py: "
+                   f"{_helper_reason('stock_changes')}).")
+        return
+    ticker = str(item_data.get("Ticker", "") or "")
+    cik = str(item_data.get("CIK", "") or "")
+    if not cik.strip() or cik.strip().lower() in {"nan", "none"}:
+        # The Top 10 table and older saved scans can lack the CIK column. Look
+        # it up from the ticker so the reports still load.
+        try:
+            cik = str((load_sec_cik_map() or {}).get(ticker.upper(), "") or "")
+        except Exception as exc:
+            _swallow("render_report_archive", exc)
+            cik = ""
+    if not isinstance(changes, dict):
+        try:
+            shares = _num(item_data.get("Shares Out"))
+            safe_buy = _num(item_data.get("Safe Buy / Stop"))
+            changes = sc.build_changes(
+                ticker, cik, allow_network=allow_network,
+                shares_out=shares if np.isfinite(shares) else None,
+                safe_buy=safe_buy if np.isfinite(safe_buy) else None,
+            )
+        except Exception as exc:
+            _swallow("render_report_archive", exc)
+            changes = {}
+    fl = (changes or {}).get("filings") or {}
+    if cik and (not fl.get("ok") or fl.get("source") != "SEC submissions"):
+        # Prefer the complete SEC submissions index. It is saved once per
+        # company, and a failure falls back to the saved XBRL facts list.
+        try:
+            full = sc.recent_filings(cik, months=36, allow_fetch=True) or {}
+            if full.get("ok") and full.get("source") == "SEC submissions":
+                fl = full
+        except Exception as exc:
+            _swallow("render_report_archive", exc)
+    rows = fl.get("rows") or []
+    try:
+        statements = statement_reports_cached(cik)
+    except Exception as exc:
+        _swallow("render_report_archive", exc)
+        statements = {"ok": False, "annual": pd.DataFrame(), "quarterly": pd.DataFrame()}
+
+    def _count(forms: set[str]) -> int:
+        return sum(1 for r in rows if str(r.get("form", "")).upper() in forms)
+
+    n_annual = _count({"10-K", "10-K/A", "20-F", "20-F/A", "40-F", "40-F/A"})
+    n_quarter = _count({"10-Q", "10-Q/A", "6-K", "6-K/A"})
+    n_current = _count({"8-K", "8-K/A"})
+    n_insider = _count(INSIDER_FORMS)
+    k1, k2, k3, k4, k5 = st.columns(5)
+    k1.metric("Filings (3 years)", f"{len(rows):,}")
+    k2.metric("Annual reports", f"{n_annual}")
+    k3.metric("Quarterly reports", f"{n_quarter}")
+    k4.metric("Current reports", f"{n_current}")
+    k5.metric("Insider forms", f"{n_insider}")
+    dates_f = sorted(str(r.get("filed", "")) for r in rows if r.get("filed"))
+    cik_digits = "".join(ch for ch in cik.split(".")[0] if ch.isdigit())
+    if cik_digits:
+        st.markdown(f"[Open every filing for {ticker or 'this company'} on SEC EDGAR]"
+                    f"(https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK="
+                    f"{int(cik_digits)}&type=&dateb=&owner=include&count=40)")
+    if rows and dates_f:
+        source = str(fl.get("source") or "SEC filings")
+        st.caption(f"Filing window: {dates_f[0]} to {dates_f[-1]}. Source: {source}. "
+                   "A filing is a fact, not a forecast; each link opens the original "
+                   "document on the SEC site.")
+        if source != "SEC submissions":
+            st.caption("This saved list comes from SEC XBRL company facts, so it holds "
+                       "only the forms that tag financial data (10-K, 10-Q, 8-K and "
+                       "similar). Insider forms and other paper filings are not in it. "
+                       "Use the EDGAR link above for the complete list.")
+    else:
+        st.caption(f"No saved SEC filing list for {ticker or 'this ticker'} was found. "
+                   "Use the EDGAR link above for the complete list."
+                   + (" A live lookup asks SEC again." if allow_network else ""))
+
+    rep_tabs = st.tabs(["📊 Annual & quarterly reports",
+                        "🗂️ All SEC filings — 3 years",
+                        "📈 3-year price",
+                        "🌍 Segments & 15-year history"])
+
+    with rep_tabs[0]:
+        annual = statements.get("annual")
+        quarterly = statements.get("quarterly")
+        if isinstance(annual, pd.DataFrame) and not annual.empty:
+            st.markdown("**Annual reports — last 3 fiscal years**")
+            st.dataframe(annual, width="stretch", hide_index=True)
+            st.caption("$m = millions of dollars. EPS is dollars per share. Read from the "
+                       "company's own 10-K filings. A line the filing did not tag stays blank.")
+            st.download_button("⬇️ Annual statements (CSV)", _download_csv(annual),
+                               f"{ticker or 'stock'}_annual_3y.csv", "text/csv",
+                               key=f"{key_prefix}dl_annual_3y")
+        else:
+            st.caption("No annual statement lines were tagged in the saved 10-K facts.")
+        if isinstance(quarterly, pd.DataFrame) and not quarterly.empty:
+            st.markdown("**Quarterly reports — last 12 quarters**")
+            st.dataframe(quarterly, width="stretch", hide_index=True)
+            st.caption("Three-month periods tagged in the SEC filings. Many companies do "
+                       "not tag the fourth quarter on its own in a 10-K, so some blanks are "
+                       "expected. Blank means not tagged, not zero.")
+            st.download_button("⬇️ Quarterly statements (CSV)", _download_csv(quarterly),
+                               f"{ticker or 'stock'}_quarterly_3y.csv", "text/csv",
+                               key=f"{key_prefix}dl_quarterly_3y")
+        else:
+            st.caption("No quarterly statement lines were tagged in the saved SEC facts.")
+        reports = [r for r in rows if str(r.get("form", "")).upper() in REPORT_FORMS]
+        if reports:
+            st.markdown("**Report filings — every 10-K, 10-Q, 20-F and 6-K in the last 3 years**")
+            rdf = pd.DataFrame([{
+                "Filed": r.get("filed", ""),
+                "Period": r.get("period", "") or "—",
+                "Form": r.get("form", ""),
+                "What it says": r.get("description", ""),
+                "Link": r.get("link", ""),
+            } for r in reports])
+            st.dataframe(rdf, width="stretch", hide_index=True,
+                         column_config={"Link": st.column_config.LinkColumn(
+                             "Filing", display_text="Open on SEC")})
+        else:
+            st.caption("No annual or quarterly report filing is in the saved 3-year list.")
+
+    with rep_tabs[1]:
+        if not rows:
+            st.caption("No saved SEC filing list for this ticker. A live single-stock lookup "
+                       "asks SEC for a fresh list.")
+        else:
+            groups: dict[str, list[dict]] = {}
+            for r in rows:
+                groups.setdefault(_filing_group(str(r.get("form", ""))), []).append(r)
+            order = [g for g, _ in FILING_GROUPS] + ["Other filings"]
+            summary = pd.DataFrame([{
+                "Group": g,
+                "Filings": len(groups.get(g, [])),
+                "Latest filing": max((str(r.get("filed", "")) for r in groups.get(g, [])),
+                                     default="—"),
+            } for g in order if groups.get(g)])
+            st.markdown(f"**All SEC filings — {len(rows):,} in the last 3 years**")
+            st.dataframe(summary, width="stretch", hide_index=True)
+            for g in order:
+                group_rows = groups.get(g) or []
+                if not group_rows:
+                    continue
+                with st.expander(f"{g} — {len(group_rows)} filing(s)",
+                                 expanded=(g == "Annual and quarterly reports")):
+                    fdf = pd.DataFrame([{
+                        "Filed": r.get("filed", ""),
+                        "Period": r.get("period", "") or "—",
+                        "Form": r.get("form", ""),
+                        "What it says": r.get("description", ""),
+                        "Link": r.get("link", ""),
+                    } for r in group_rows])
+                    st.dataframe(fdf, width="stretch", hide_index=True,
+                                 column_config={"Link": st.column_config.LinkColumn(
+                                     "Filing", display_text="Open on SEC")})
+            filings_all = pd.DataFrame([{
+                "Filed": r.get("filed", ""), "Period": r.get("period", ""),
+                "Form": r.get("form", ""), "What it says": r.get("description", ""),
+                "Link": r.get("link", ""),
+            } for r in rows])
+            st.download_button("⬇️ All SEC filings in the last 3 years (CSV)",
+                               _download_csv(filings_all),
+                               f"{ticker or 'stock'}_filings_3y.csv", "text/csv",
+                               key=f"{key_prefix}dl_filings_3y")
+            total = int(fl.get("total") or len(rows))
+            if total > len(rows):
+                st.caption(f"The saved list holds {len(rows):,} of {total:,} filings.")
+
+    with rep_tabs[2]:
+        pc = (changes or {}).get("price") or {}
+        if not pc.get("ok"):
+            st.caption("No saved price history for this ticker, so the 3-year price view is empty.")
+        else:
+            ml = pc.get("monthly_long") or []
+            if ml:
+                chart_df = pd.DataFrame({"Close": [m["close"] for m in ml]},
+                                        index=[m["month"] for m in ml])
+                st.markdown("**Month-end close — up to 3 years**")
+                st.line_chart(chart_df, height=220)
+                st.caption(f"Monthly closes from {ml[0].get('date')} to {ml[-1].get('date')} "
+                           f"({pc.get('source') or 'saved price file'}).")
+            yrs = pc.get("year_returns") or []
+            if yrs:
+                ydf = pd.DataFrame([{
+                    "Year": r.get("label", r.get("year", "")),
+                    "Start date": r.get("start_date", ""),
+                    "Start close": _fmt_change_value(r.get("start_close"), "USD"),
+                    "End date": r.get("end_date", ""),
+                    "End close": _fmt_change_value(r.get("end_close"), "USD"),
+                    "Return": _fmt_change(r.get("return_pct"), "%"),
+                } for r in yrs])
+                st.markdown("**Price return by year — last 3 years and this year to date**")
+                _html_table(ydf)
+                st.caption("Price return only. Dividends are not added, so this is not a "
+                           "total return. A year starts from the prior year's last saved close.")
+            if not ml and not yrs:
+                st.caption("The saved price history is too short for a 3-year chart.")
+
+    with rep_tabs[3]:
+        render_segments(item_data)
+        render_deep_history(item_data, key_prefix=key_prefix)
 
 
 def render_key_numbers(item_data):
@@ -7835,6 +8191,74 @@ def save_watchlist(rows: list[dict]) -> str:
     return (f"Kept {len(rows)} watchlist name(s) in this session only. Download the backup "
             "to keep a copy, and paste the JSON into the MY_WATCHLIST_JSON secret to keep it "
             "after a refresh.")
+
+
+def _watchlist_quick_add(ticker: str, target_key: str, note_key: str, msg_prefix: str) -> None:
+    """Button callback: add or update one watchlist row before the page reruns."""
+    t = str(ticker or "").strip().upper().replace(".", "-")
+    tv = _num(st.session_state.get(target_key))
+    if not t:
+        return
+    if not np.isfinite(tv) or tv <= 0:
+        st.session_state[f"wl_add_msg_{msg_prefix}{t}"] = (
+            "warn", "Type a target price above zero first.")
+        return
+    rows = [dict(r) for r in (st.session_state.get("my_watchlist") or _load_watchlist())]
+    raw_note = st.session_state.get(note_key) or ""
+    clean_note = " ".join(str(raw_note).split())[:80]
+    replaced = False
+    for r in rows:
+        if str(r.get("ticker", "")).upper() == t:
+            r["target"] = float(tv)
+            if clean_note:
+                r["note"] = clean_note
+            replaced = True
+    if not replaced:
+        rows.append({"ticker": t, "target": float(tv), "note": clean_note})
+    st.session_state["my_watchlist"] = rows
+    st.session_state["wl_flash"] = save_watchlist(rows)
+    st.session_state[f"wl_add_msg_{msg_prefix}{t}"] = (
+        "ok", ("Updated " if replaced else "Added ")
+        + f"{t} at target ${tv:,.2f}. It is in the Watchlist box below.")
+
+
+def render_watchlist_quick_add(ticker: str, default_target, key_prefix: str = "") -> None:
+    """One-line form to put a stock on the watchlist with a target price."""
+    t = str(ticker or "").strip().upper().replace(".", "-")
+    if not t:
+        return
+    if "my_watchlist" not in st.session_state:
+        st.session_state["my_watchlist"] = _load_watchlist()
+    d = _num(default_target)
+    default = round(float(d), 2) if np.isfinite(d) and d > 0 else 0.0
+    tgt_key = f"wl_add_tgt_{key_prefix}{t}"
+    note_key = f"wl_add_note_{key_prefix}{t}"
+    with st.expander(f"🎯 Add {t} to my watchlist", expanded=False):
+        st.caption("The watchlist flags a name when its price is at or below your target. "
+                   "The list stays in this browser session or your own MY_WATCHLIST_JSON secret.")
+        c1, c2, c3 = st.columns([1, 1.4, 1])
+        c1.number_input("Target price ($)", min_value=0.0, value=default,
+                        step=0.5, format="%.2f", key=tgt_key)
+        c2.text_input("Note (optional)", key=note_key, placeholder="wait for a dip")
+        with c3:
+            st.write("")
+            st.button("Add to watchlist", key=f"wl_add_btn_{key_prefix}{t}",
+                      on_click=_watchlist_quick_add,
+                      args=(t, tgt_key, note_key, key_prefix))
+        msg = st.session_state.pop(f"wl_add_msg_{key_prefix}{t}", None)
+        if msg and isinstance(msg, (list, tuple)) and len(msg) == 2:
+            if msg[0] == "warn":
+                st.warning(msg[1])
+            else:
+                st.success(msg[1])
+        current = [r for r in (st.session_state.get("my_watchlist") or [])
+                   if str(r.get("ticker", "")).upper() == t]
+        if current:
+            ctv = _num(current[-1].get("target"))
+            cnote = str(current[-1].get("note") or "").strip()
+            st.caption(f"On your watchlist now: **{t}** at target "
+                       + (f"**${ctv:,.2f}**" if np.isfinite(ctv) else "**not set**")
+                       + (f" — {cnote}" if cnote else "") + ".")
 
 
 def _saved_price_lookup(sym: str) -> dict:
@@ -8727,7 +9151,11 @@ def render_test_inspector(subset_df: pd.DataFrame, key_prefix: str):
     row = subset_df.reset_index(drop=True).iloc[list(options).index(choice)]
 
     render_corridor_and_trend(row)
-    render_stock_changes(row, allow_network=False, key_prefix=f"inspect_{key_prefix}")
+    changes = render_stock_changes(row, allow_network=False, key_prefix=f"inspect_{key_prefix}")
+    render_report_archive(row, changes=changes, allow_network=False,
+                          key_prefix=f"inspect_{key_prefix}_")
+    render_watchlist_quick_add(row.get("Ticker", ""), row.get("Safe Buy / Stop"),
+                               key_prefix=f"inspect_{key_prefix}_")
     render_fair_value_methods(row)
     render_investor_zones(row)
     render_forecaster_signals(row)
@@ -9106,7 +9534,8 @@ with st.container(border=True):
     else:
         st.info("No scan is loaded yet. Open the **📂 Saved scans** tab just below to load a "
                 "saved scan, check one stock below, or use **Run Full Market Discovery Scan** "
-                "further down the page to build a new scan.")
+                "in the Run a fresh market scan box below. The menu on the left jumps to any "
+                "part of the page.")
     with st.expander("📖 New here? Read the 60-second guide", expanded=False):
         st.markdown("**The four words that matter**")
         _html_table(pd.DataFrame([
@@ -9118,20 +9547,25 @@ with st.container(border=True):
         st.markdown("**Where to find things**")
         _html_table(pd.DataFrame([
             ("Check one stock", "The 'Check one stock' box near the top: full 16-test audit for one ticker."),
+            ("What big investors hold", "🐋 Big investor portfolios below Check one stock, or the menu on the left. Click an investor to see the full 13F holdings."),
             ("Today's market", "📌 Today at a glance."),
             ("Best names in today's scan", "Scorecard tabs: 🏆 Top 10 picks, 💎 Core Quality, ⚡ Tactical, 🌍 International."),
             ("Whole market list", "🌐 Search the whole market: passed tests, buy zone and one-stock detail."),
             ("Test a rule on past years", "📊 Backtest Area."),
             ("Famous investor checklists", "📚 Investor methods tab."),
+            ("Run a new scan", "The Run a fresh market scan box below Check one stock, or 🚀 Run a full scan in the menu on the left."),
+            ("My holdings and watchlist", "💼 My Real Holdings and 🎯 Watchlist & Target Alerts, or the menu on the left."),
             ("Proof and warnings", "🏛️ Track record & proof, and 📖 What the words mean."),
         ], columns=["If you want to…", "Go to"]))
         st.caption("Screens filter the list. They are not a promise of profit. Only exact "
                    "IN BUY ZONE is the app's buy status.")
 
+_anchor("sg-saved")
 with st.tabs(["📂 Saved scans"])[0]:
     render_saved_scans()
 
 macro = fetch_macro_regime()
+render_sidebar_nav(macro)
 
 
 def _macro_fmt(key: str, template: str, dash: str = "N/A") -> str:
@@ -9230,31 +9664,282 @@ def render_today_summary(macro: dict) -> None:
                          "target at saved prices."
                          + (" " + ", ".join(hits["Ticker"].head(6).tolist()) if len(hits) else ""))
         else:
-            lines.append("Watchlist: none yet — add names with target prices below.")
+            lines.append("Watchlist: none yet — add names in the Watchlist box below, or from any "
+                         "stock view with 🎯 Add to my watchlist.")
         for line in lines:
             st.markdown(line)
+        st.caption(market_session_label()
+                   + ". Hours are the regular US session, 9:30 to 16:00 New York time. Holidays are not checked.")
         st.caption("Holdings and the watchlist stay in this browser session or your own "
                    "Streamlit secrets; the app writes no shared file. Prices in this box are "
                    "the saved closes. Press the check button in each box for a live price.")
 
 
+_anchor("sg-today")
 render_today_summary(macro)
 
+QUICK_LOOKUP_TICKERS = ("AAPL", "MSFT", "NVDA", "GOOGL", "AMZN", "META", "BRK-B", "JPM")
+
+
+def _queue_quick_lookup(sym: str) -> None:
+    """Quick-pick button: fill the ticker box and start the lookup on the rerun."""
+    st.session_state["lookup_input"] = sym
+    st.session_state["lookup_auto"] = sym
+
+
+def _pick_smart_money(inv_id: str) -> None:
+    """Card button: make this manager the open portfolio on the next redraw."""
+    st.session_state["smart_money_pick"] = inv_id
+
+
+def _smart_money_card(sm, inv: dict, meta: dict) -> None:
+    """One manager card in the overview grid."""
+    with st.container(border=True):
+        st.markdown(f"**{inv['name']}**")
+        st.caption(f"{inv['firm']} · {inv.get('note', '')}")
+        meta = meta if isinstance(meta, dict) else {}
+        if meta.get("error"):
+            st.caption("No 13F-HR holdings found on EDGAR for this manager.")
+        elif meta.get("period"):
+            st.markdown(f"**{meta.get('quarter') or sm.quarter_label(meta.get('period'))}** report · "
+                        f"filed {meta.get('filed') or 'N/A'}")
+            st.caption(f"Portfolio **{sm.money_label(meta.get('total_value'))}** · "
+                       f"**{int(meta.get('holdings_count') or 0):,}** holdings")
+            tops = meta.get("top_holdings") or []
+            if tops:
+                bits = []
+                for h in tops[:3]:
+                    label = h.get("ticker") or str(h.get("issuer") or "?")[:14]
+                    if h.get("put_call") == "CALL":
+                        label += " Call"
+                    elif h.get("put_call") == "PUT":
+                        label += " Put"
+                    bits.append(f"{label} {float(h.get('weight') or 0):.1f}%")
+                st.caption("Top 3: " + ", ".join(bits))
+            if meta.get("stale"):
+                st.caption("⚠️ Latest 13F-HR is over a year old.")
+            elif meta.get("notice_after"):
+                st.caption("A later 13F-NT notice exists; the last detailed filing is shown.")
+        else:
+            st.caption("Press Open to read the latest 13F filing from SEC EDGAR.")
+        st.button("Open holdings →", key=f"sm_open_{inv['id']}",
+                  on_click=_pick_smart_money, args=(inv["id"],))
+
+
+def render_smart_money_section() -> None:
+    """Big investor portfolios from SEC 13F filings: overview cards and full holdings."""
+    sm = _helper("smart_money")
+    with st.container(border=True):
+        st.subheader("🐋 Big investor portfolios — SEC 13F holdings")
+        st.caption("See what well-known investors and large firms report in their latest Form 13F "
+                   "filing: each holding, its reported value, its share of the portfolio and the "
+                   "share change from the prior quarter. Source: SEC EDGAR Form 13F-HR, free public "
+                   "filings. Not investment advice.")
+        if sm is None:
+            st.info("Big investor portfolios could not load "
+                    f"(tools/smart_money.py: {_helper_reason('smart_money')}).")
+            return
+        summary = sm.load_summary()
+        saved = summary.get("investors", {}) if isinstance(summary, dict) else {}
+        saved = saved if isinstance(saved, dict) else {}
+        investors = list(sm.INVESTORS)
+        by_id = {inv["id"]: inv for inv in investors}
+        if st.session_state.get("smart_money_pick") not in by_id:
+            st.session_state["smart_money_pick"] = investors[0]["id"]
+        st.selectbox(
+            "Choose an investor or firm",
+            [inv["id"] for inv in investors],
+            format_func=lambda i: f"{by_id[i]['name']} — {by_id[i]['firm']}",
+            key="smart_money_pick",
+        )
+        st.caption("Click a card or use this list to open the full holdings. A 13F filing shows "
+                   "long US-listed positions only. It does not show short positions. Managers file "
+                   "it up to 45 days after each quarter end.")
+        groups = [("⭐ Value investors", "Value"),
+                  ("⚡ Hedge funds & activists", "Hedge fund"),
+                  ("🚀 Growth investors", "Growth"),
+                  ("🏦 Large firms & institutions", "Large firm")]
+        tabs = st.tabs([f"{label} ({sum(1 for i in investors if i['style'] == style)})"
+                        for label, style in groups])
+        for tab, (label, style) in zip(tabs, groups):
+            with tab:
+                members = [inv for inv in investors if inv["style"] == style]
+                cols = st.columns(2)
+                for idx, inv in enumerate(members):
+                    with cols[idx % 2]:
+                        _smart_money_card(sm, inv, saved.get(inv["id"], {}))
+        if summary.get("generated_utc"):
+            st.caption(f"Card list saved {str(summary['generated_utc'])[:10]}. Open a manager to "
+                       "read the latest filing from SEC.")
+
+        selected = st.session_state.get("smart_money_pick") or investors[0]["id"]
+        inv = by_id.get(selected) or investors[0]
+        meta = saved.get(inv["id"], {}) if isinstance(saved, dict) else {}
+        meta = meta if isinstance(meta, dict) else {}
+        with st.container(border=True):
+            st.markdown(f"#### {inv['name']} — {inv['firm']}")
+            st.caption(inv.get("note", ""))
+            portfolio = None
+            try:
+                with st.spinner(f"Reading SEC 13F filing for {inv['firm']}..."):
+                    portfolio = sm.load_portfolio(inv["cik"], resolve_top=30)
+            except Exception as exc:
+                _swallow("smart_money_load", exc)
+            if not portfolio or not portfolio.get("holdings"):
+                st.warning("Could not read a 13F-HR holdings filing from SEC EDGAR right now. "
+                           "The SEC may be slow, or the manager may file only a notice (13F-NT) "
+                           "for this quarter. Try again later.")
+                if meta.get("top_holdings"):
+                    st.caption("Saved top holdings from the last card build "
+                               f"({meta.get('quarter') or meta.get('period') or 'N/A'}):")
+                    st.dataframe(pd.DataFrame(meta["top_holdings"]), hide_index=True, width="stretch")
+                return
+            period = str(portfolio.get("period") or "")
+            st.markdown(f"**Latest 13F-HR: {sm.quarter_label(period)}** "
+                        f"(period {period or 'N/A'}, filed {portfolio.get('filed') or 'N/A'})")
+            if portfolio.get("source_url"):
+                st.markdown(f"[Open this filing on SEC EDGAR]({portfolio['source_url']})")
+            if sm.is_stale(period):
+                st.warning(f"This is the latest detailed filing on EDGAR for {inv['firm']}, but its "
+                           f"report date is {period or 'N/A'}. That is more than a year old. Read "
+                           "the filing date before you use these numbers.")
+            elif portfolio.get("notice_after"):
+                st.caption("A later 13F-NT notice exists without holdings, so the last detailed "
+                           "13F-HR is shown.")
+            m1, m2, m3, m4 = st.columns(4)
+            m1.metric("Report quarter", sm.quarter_label(period))
+            m2.metric("Total reported", sm.money_label(portfolio.get("total_value")))
+            m3.metric("Holdings", f"{int(portfolio.get('holdings_count') or 0):,}")
+            top10 = sum(float(h.get("weight") or 0) for h in portfolio.get("holdings", [])[:10])
+            m4.metric("Top 10 weight", f"{top10:.1f}%")
+            st.caption(f"Filed {portfolio.get('filed') or 'N/A'}. Weights divide by the total "
+                       "reported value of this filing."
+                       + (" Values were filed in thousands and are shown in dollars."
+                          if float(portfolio.get("value_scale") or 1) != 1.0 else "")
+                       + (f" Share change compares with the previous filing (period "
+                          f"{portfolio['prior_period']})." if portfolio.get("prior_period")
+                          else " No prior filing was found for a share change."))
+
+            rows = portfolio.get("holdings", [])
+            if not rows:
+                st.info("No holdings rows were found in this filing.")
+                return
+            hdf = pd.DataFrame(rows)
+            for col in ("ticker", "issuer", "title", "put_call", "share_type", "cusip"):
+                if col not in hdf.columns:
+                    hdf[col] = ""
+                hdf[col] = hdf[col].fillna("").astype(str)
+            hdf["rank"] = pd.to_numeric(hdf.get("rank"), errors="coerce").fillna(0).astype(int)
+            for col in ("value", "weight", "shares", "prior_shares", "share_change", "share_change_pct"):
+                hdf[col] = pd.to_numeric(hdf.get(col), errors="coerce")
+            hdf["put_call"] = hdf["put_call"].str.upper()
+            hdf["option_suffix"] = hdf["put_call"].map({"CALL": " Call", "PUT": " Put"}).fillna("")
+            if portfolio.get("prior_period"):
+                def _share_change_label(row) -> str:
+                    if pd.isna(row.get("prior_shares")):
+                        return "New"
+                    change = row.get("share_change")
+                    if pd.isna(change):
+                        return "—"
+                    pct = row.get("share_change_pct")
+                    text = f"{float(change):+,.0f}"
+                    if pd.notna(pct):
+                        text += f" ({float(pct):+.1f}%)"
+                    return text
+                hdf["change_label"] = hdf.apply(_share_change_label, axis=1)
+            else:
+                hdf["change_label"] = "—"
+            c_s1, c_s2 = st.columns([2, 1])
+            with c_s1:
+                query = st.text_input("Search ticker or issuer", key="smart_money_search",
+                                      placeholder="e.g. NVDA, Apple, GOOG").strip().upper()
+            with c_s2:
+                show = st.selectbox("Show", ["Top 25", "Top 50", "Top 100", "All holdings"],
+                                    index=1, key="smart_money_show")
+            view = hdf
+            if query:
+                mask = (view["ticker"].str.upper().str.contains(query, regex=False)
+                        | view["issuer"].str.upper().str.contains(query, regex=False))
+                view = view[mask]
+            cap = {"Top 25": 25, "Top 50": 50, "Top 100": 100, "All holdings": None}.get(show)
+            if cap:
+                view = view.head(cap)
+            table = pd.DataFrame({
+                "#": view["rank"],
+                "Ticker": view["ticker"].where(view["ticker"].str.len() > 0, "—") + view["option_suffix"],
+                "Issuer (as filed)": view["issuer"],
+                "Weight %": view["weight"],
+                "Value": view["value"],
+                "Shares / principal": view["shares"],
+                "Change vs prior quarter": view["change_label"],
+            })
+            config = {
+                "#": st.column_config.NumberColumn("#", format="%d", width=42),
+                "Ticker": st.column_config.TextColumn("Ticker", width=74),
+                "Issuer (as filed)": st.column_config.TextColumn("Issuer (as filed)", width=180),
+                "Weight %": st.column_config.ProgressColumn("Weight %", format="%.2f%%",
+                                                             min_value=0.0, max_value=100.0, width=125),
+                "Value": st.column_config.NumberColumn("Value", format="$%,.0f", width=108),
+                "Shares / principal": st.column_config.NumberColumn("Shares / principal", format="%,.0f", width=115),
+                "Change vs prior quarter": st.column_config.TextColumn("Change vs prior quarter", width=150),
+            }
+            st.dataframe(table, hide_index=True, width="stretch", height=520, column_config=config)
+            if query and table.empty:
+                st.caption(f"No holding matches '{query}'. Clear the search to see all holdings.")
+            st.caption(f"Showing {len(table):,} of {len(hdf):,} reported holdings. Value is the "
+                       "dollar value the manager reported at quarter end. Weight % is that value "
+                       "divided by the total reported portfolio. A dash Ticker means no US ticker "
+                       "was matched; the issuer name is still from the filing. Call and Put after a "
+                       "ticker are option positions. Change compares the share count with the "
+                       "previous filing; New means the position was not in that filing. Class, "
+                       "CUSIP and the raw share change are in the CSV download.")
+            dl = hdf.rename(columns={
+                "rank": "#", "ticker": "Ticker", "issuer": "Issuer", "title": "Class",
+                "put_call": "Put/Call", "cusip": "CUSIP", "value": "Value ($)",
+                "weight": "Weight %", "shares": "Shares / principal",
+                "share_type": "Share/Principal", "prior_shares": "Prior shares",
+                "share_change": "Share change", "share_change_pct": "Change %",
+            })
+            keep = ["#", "Ticker", "Issuer", "Class", "Put/Call", "CUSIP", "Value ($)",
+                    "Weight %", "Shares / principal", "Share/Principal", "Prior shares",
+                    "Share change", "Change %"]
+            dl = dl[[c for c in keep if c in dl.columns]].copy()
+            if "Weight %" in dl.columns:
+                dl["Weight %"] = pd.to_numeric(dl["Weight %"], errors="coerce").round(2)
+            st.download_button(
+                "⬇️ Download all holdings (CSV)",
+                data=_download_csv(dl),
+                file_name=f"13f_{inv['id']}_{period or 'latest'}.csv",
+                mime="text/csv",
+                key=f"smart_money_download_{inv['id']}",
+            )
+
+
+_anchor("sg-check")
 with st.container(border=True):
     st.subheader("🔍 Check one stock — full 16-test audit")
     st.caption("Type a ticker to see its score, buy zone, fair value and the reason for each test. "
+               "A ticker audit opens five tabs: Overview, Reports for the last 3 years, "
+               "Valuation, Financial health, and Peers, news & tools. "
                "This is a live lookup; it does not change the saved scan.")
     col_t1, col_t2 = st.columns([2, 1])
     with col_t1:
         lookup_ticker = st.text_input(
             "Enter a stock ticker",
-            placeholder="e.g. SEIC, or paste a list: AAPL, MSFT, KO",
+            placeholder="e.g. AAPL, or paste a list: AAPL, MSFT, KO",
             label_visibility="collapsed",
-        )
+            key="lookup_input",
+        ) or ""
         st.caption("One ticker opens the full audit. Two or more, separated by commas or spaces, "
                    "are checked and ranked in a table (up to 12 at a time).")
     with col_t2:
         run_lookup = st.button("Check this stock", type="primary")
+    st.caption("Quick picks:")
+    q_cols = st.columns(len(QUICK_LOOKUP_TICKERS))
+    for q_col, q_sym in zip(q_cols, QUICK_LOOKUP_TICKERS):
+        with q_col:
+            st.button(q_sym, key=f"quick_lookup_{q_sym}", on_click=_queue_quick_lookup,
+                      args=(q_sym,), width="stretch")
 
     # Tavily is configured once through Streamlit Cloud Secrets (or the
     # TAVILY_API_KEY environment variable). No key entry or checkbox is needed
@@ -9262,15 +9947,17 @@ with st.container(border=True):
     tavily_api_key = get_secret_default("TAVILY_API_KEY", "").strip()
     gemini_api_key = get_secret_default("GEMINI_API_KEY", "").strip()
 
-    pasted = [t for t in re.split(r"[,\s]+", lookup_ticker.strip().upper()) if t]
+    pasted = [t for t in re.split(r"[,\s]+", str(lookup_ticker).strip().upper()) if t]
     if run_lookup and len(pasted) > 1:
         render_ticker_list(pasted)
-    elif lookup_ticker.strip():
+    elif str(lookup_ticker).strip():
         # Keep the last rendered audit in this browser session. Without this, a
         # click on a button inside the result (such as the Gemini filing brief)
         # reruns the page and the whole audit disappears.
-        sym_now = lookup_ticker.strip().upper().replace(".", "-")
-        if run_lookup:
+        sym_now = str(lookup_ticker).strip().upper().replace(".", "-")
+        auto_run = st.session_state.pop("lookup_auto", "") == sym_now
+        do_run = bool(run_lookup or auto_run)
+        if do_run:
             with st.spinner(f"Auditing {lookup_ticker.upper()} across SEC EDGAR & Yahoo Finance..."):
                 cik_map = load_sec_cik_map(fresh=True)
                 res = analyze_single_ticker(lookup_ticker, cik_map, fresh=True)
@@ -9284,7 +9971,7 @@ with st.container(border=True):
                    and st.session_state.get("lookup_symbol") == sym_now
                    and str(saved_lookup.get("Ticker", "")).upper() == sym_now else None)
         if not res:
-            if run_lookup or st.session_state.get("lookup_error") == sym_now:
+            if do_run or st.session_state.get("lookup_error") == sym_now:
                 st.error(f"Could not find standard corporation data for '{lookup_ticker.upper()}'. "
                          "Funds, preferred lines and L.P./MLP partnerships are not scored here; "
                          "partnerships are on the Partnerships tab.")
@@ -9311,136 +9998,304 @@ with st.container(border=True):
             render_status_note(res)
             render_valuation_note(res)
             changes = render_stock_changes(res, allow_network=True, key_prefix="lookup")
-            render_refined_buyzone_view(
-                res, changes=changes, saved=False,
-                fair_value_methods=res.get("Fair Value Methods"),
-            )
-            render_dividend_view(res, changes)
-            render_why_score(res)
-            render_corridor_and_trend(res)
-            st.caption(f"**Sector P/E used:** {res.get('Sector P/E')}")
-            render_fair_value_methods(res)
-            render_investor_zones(res)
-            render_key_numbers(res)
-            render_deep_history(res)
-            render_segments(res)
-            render_analyst_view(res)
-            render_value_verdict(res)
-            render_peers(res)
-            render_forecaster_signals(res)
-            render_institutional_audit(res)
-            render_qvmt_gate(res)
-            render_position_sizing(res)
+            look_tabs = st.tabs([
+                "📊 Overview",
+                "📑 Reports — last 3 years",
+                "💰 Valuation",
+                "🩺 Financial health",
+                "👥 Peers, news & tools",
+            ])
 
-            # Optional AI brief of the latest SEC filing. Facts only, cached 24 hours,
-            # labelled as AI text and never used in any score.
-            gem = _helper("gemini_brief")
-            if gem is not None:
-                with st.expander("🧠 AI filing brief (Gemini, facts only)", expanded=False):
-                    st.caption("A short summary of the latest SEC filing text. AI text — not a "
-                               "score, rating or advice. Check the filing before you act.")
-                    latest_url = res.get("Latest Filing URL") or ""
-                    latest_form = res.get("Latest Filing Form") or "SEC filing"
-                    latest_date = res.get("Latest Filing Date") or ""
-                    if not latest_url:
-                        cik_now = str(res.get("CIK") or cik_map.get(res.get("Ticker", "")) or "").zfill(10)
+            with look_tabs[0]:
+                render_corridor_and_trend(res)
+                render_refined_buyzone_view(
+                    res, changes=changes, saved=False,
+                    fair_value_methods=res.get("Fair Value Methods"),
+                )
+                render_dividend_view(res, changes)
+                render_why_score(res)
+                roiic_disp = f"{res['ROIIC %']}%" if pd.notna(res.get("ROIIC %")) else "N/A"
+                alt_disp = f"{res['Altman Z']}" if pd.notna(res.get("Altman Z")) else "N/A"
+                rev3_disp = (f"{res['3Y Revenue Growth %']:+.1f}%"
+                             if pd.notna(res.get("3Y Revenue Growth %")) else "N/A")
+                st.caption(
+                    f"Strategy: **{res['Strat Pts (/12)']}/12** | Institutional: **{res['Inst Pts (/20)']}/20** | "
+                    f"Moat: **{res['Moat Pillars (/5)']}/5** | ROE: **{res['ROE %']}%** | "
+                    f"3Y Rev Growth (SEC): **{rev3_disp}** | "
+                    f"ROIIC: **{roiic_disp}** | ROIC Spread: **{res['ROIC Spread %']}%** | Altman Z: **{alt_disp}** | Gates: **{res['Gates']}**"
+                )
+                st.markdown(
+                    f"**Evidence coverage:** {res.get('Evidence Coverage %', 0):.1f}%  |  "
+                    f"**Score before evidence adjustment:** {res.get('Pre-Evidence Score', 0):.1f}  |  "
+                    f"**Evidence adjustment:** {res.get('Evidence Adjustment %', 100):.1f}%"
+                )
+                st.caption(
+                    "Missing information is not treated as a failed business test. "
+                    "Instead, the score receives a bounded 30% maximum confidence haircut, "
+                    "weighted by each missing test's importance. Structurally inapplicable "
+                    "tests (such as Beneish for financial companies) are excluded."
+                )
+                render_watchlist_quick_add(res.get("Ticker", ""), res.get("Safe Buy / Stop"),
+                                           key_prefix="lookup_")
+
+            with look_tabs[1]:
+                render_report_archive(res, changes=changes, allow_network=True,
+                                       key_prefix="lookup_")
+
+            with look_tabs[2]:
+                st.caption(f"**Sector P/E used:** {res.get('Sector P/E')}")
+                render_fair_value_methods(res)
+                render_analyst_view(res)
+                render_value_verdict(res)
+                render_investor_zones(res)
+
+            with look_tabs[3]:
+                render_key_numbers(res)
+                render_forecaster_signals(res)
+                render_institutional_audit(res)
+                render_qvmt_gate(res)
+                render_position_sizing(res)
+
+            with look_tabs[4]:
+                render_peers(res)
+
+                # Optional AI brief of the latest SEC filing. Facts only, cached 24 hours,
+                # labelled as AI text and never used in any score.
+                gem = _helper("gemini_brief")
+                if gem is not None:
+                    with st.expander("🧠 AI filing brief (Gemini, facts only)", expanded=False):
+                        st.caption("A short summary of the latest SEC filing text. AI text — not a "
+                                   "score, rating or advice. Check the filing before you act.")
+                        latest_url = res.get("Latest Filing URL") or ""
+                        latest_form = res.get("Latest Filing Form") or "SEC filing"
+                        latest_date = res.get("Latest Filing Date") or ""
+                        if not latest_url:
+                            cik_now = str(res.get("CIK") or cik_map.get(res.get("Ticker", "")) or "").zfill(10)
+                            try:
+                                lk = fetch_sec_sub_8k_and_links(cik_now) if cik_now.strip("0") else {}
+                            except Exception as exc:
+                                _swallow('render_ticker_lookup', exc)
+                                lk = {}
+                            latest_url = lk.get("latest_filing_url", "")
+                            latest_form = lk.get("latest_filing_form", "") or latest_form
+                            latest_date = lk.get("latest_filing_date", "") or latest_date
+                        if not gemini_api_key:
+                            st.caption("Add GEMINI_API_KEY to Streamlit Cloud Secrets to enable the "
+                                       "AI filing brief.")
+                        elif not latest_url:
+                            st.caption("No recent SEC filing link was found for this ticker.")
+                        else:
+                            label = f"{latest_form} filed {latest_date}".strip()
+                            bkey = f"gemini_{res.get('Ticker', lookup_ticker)}_{latest_url[-24:]}"
+                            if st.button(f"Summarize latest {label} with Gemini", key=bkey):
+                                with st.spinner("Reading the filing text and writing the brief..."):
+                                    brief = gem.summarize_filing(
+                                        res.get("Ticker", lookup_ticker), latest_url, label, gemini_api_key,
+                                    )
+                                st.session_state["gemini_brief_result"] = brief
+                            brief = st.session_state.get("gemini_brief_result")
+                            if isinstance(brief, dict) and brief.get("url") == latest_url:
+                                if brief.get("ok"):
+                                    st.markdown(brief.get("text", ""))
+                                    st.caption(
+                                        f"AI summary of [{label}]({latest_url}). Facts come only from "
+                                        f"the filing text, trimmed to the start of the document. "
+                                        f"Model: {brief.get('model', '')}. Saved: {brief.get('saved_utc', '')}. "
+                                        "Not a score, rating or advice."
+                                    )
+                                else:
+                                    st.info("Brief unavailable right now: " + str(brief.get("error", "")))
+
+                if tavily_api_key:
+                    with st.spinner("Checking for missing financial information using Tavily..."):
+                        tavily_result = tavily_research_missing_data(
+                            res.get("Ticker", lookup_ticker), res.get("Company", ""),
+                            res.get("Data Quality / Missing Inputs", ""), tavily_api_key,
+                        )
+                    with st.expander("Tavily missing-data research results", expanded=True):
+                        render_tavily_estimate(tavily_estimate_score(res, tavily_result))
+                        render_tavily_research(tavily_result)
+                    tb = _helper("tavily_budget")
+                    if tb is not None:
                         try:
-                            lk = fetch_sec_sub_8k_and_links(cik_now) if cik_now.strip("0") else {}
+                            st.caption("Tavily monthly budget: " + tb.status_line())
                         except Exception as exc:
                             _swallow('render_ticker_lookup', exc)
-                            lk = {}
-                        latest_url = lk.get("latest_filing_url", "")
-                        latest_form = lk.get("latest_filing_form", "") or latest_form
-                        latest_date = lk.get("latest_filing_date", "") or latest_date
-                    if not gemini_api_key:
-                        st.caption("Add GEMINI_API_KEY to Streamlit Cloud Secrets to enable the "
-                                   "AI filing brief.")
-                    elif not latest_url:
-                        st.caption("No recent SEC filing link was found for this ticker.")
-                    else:
-                        label = f"{latest_form} filed {latest_date}".strip()
-                        bkey = f"gemini_{res.get('Ticker', lookup_ticker)}_{latest_url[-24:]}"
-                        if st.button(f"Summarize latest {label} with Gemini", key=bkey):
-                            with st.spinner("Reading the filing text and writing the brief..."):
-                                brief = gem.summarize_filing(
-                                    res.get("Ticker", lookup_ticker), latest_url, label, gemini_api_key,
-                                )
-                            st.session_state["gemini_brief_result"] = brief
-                        brief = st.session_state.get("gemini_brief_result")
-                        if isinstance(brief, dict) and brief.get("url") == latest_url:
-                            if brief.get("ok"):
-                                st.markdown(brief.get("text", ""))
-                                st.caption(
-                                    f"AI summary of [{label}]({latest_url}). Facts come only from "
-                                    f"the filing text, trimmed to the start of the document. "
-                                    f"Model: {brief.get('model', '')}. Saved: {brief.get('saved_utc', '')}. "
-                                    "Not a score, rating or advice."
-                                )
-                            else:
-                                st.info("Brief unavailable right now: " + str(brief.get("error", "")))
+                else:
+                    st.caption("Tavily auto-research is not configured. Add TAVILY_API_KEY to Streamlit Cloud Secrets to enable it.")
 
-            roiic_disp = f"{res['ROIIC %']}%" if pd.notna(res.get("ROIIC %")) else "N/A"
-            alt_disp = f"{res['Altman Z']}" if pd.notna(res.get("Altman Z")) else "N/A"
-            rev3_disp = (f"{res['3Y Revenue Growth %']:+.1f}%"
-                         if pd.notna(res.get("3Y Revenue Growth %")) else "N/A")
-            st.caption(
-                f"Strategy: **{res['Strat Pts (/12)']}/12** | Institutional: **{res['Inst Pts (/20)']}/20** | "
-                f"Moat: **{res['Moat Pillars (/5)']}/5** | ROE: **{res['ROE %']}%** | "
-                f"3Y Rev Growth (SEC): **{rev3_disp}** | "
-                f"ROIIC: **{roiic_disp}** | ROIC Spread: **{res['ROIC Spread %']}%** | Altman Z: **{alt_disp}** | Gates: **{res['Gates']}**"
-            )
-            st.markdown(
-                f"**Evidence coverage:** {res.get('Evidence Coverage %', 0):.1f}%  |  "
-                f"**Score before evidence adjustment:** {res.get('Pre-Evidence Score', 0):.1f}  |  "
-                f"**Evidence adjustment:** {res.get('Evidence Adjustment %', 100):.1f}%"
-            )
-            st.caption(
-                "Missing information is not treated as a failed business test. "
-                "Instead, the score receives a bounded 30% maximum confidence haircut, "
-                "weighted by each missing test's importance. Structurally inapplicable "
-                "tests (such as Beneish for financial companies) are excluded."
-            )
-            if tavily_api_key:
-                with st.spinner("Checking for missing financial information using Tavily..."):
-                    tavily_result = tavily_research_missing_data(
-                        res.get("Ticker", lookup_ticker), res.get("Company", ""),
-                        res.get("Data Quality / Missing Inputs", ""), tavily_api_key,
-                    )
-                with st.expander("Tavily missing-data research results", expanded=True):
-                    render_tavily_estimate(tavily_estimate_score(res, tavily_result))
-                    render_tavily_research(tavily_result)
-                tb = _helper("tavily_budget")
-                if tb is not None:
-                    try:
-                        st.caption("Tavily monthly budget: " + tb.status_line())
-                    except Exception as exc:
-                        _swallow('render_ticker_lookup', exc)
-            else:
-                st.caption("Tavily auto-research is not configured. Add TAVILY_API_KEY to Streamlit Cloud Secrets to enable it.")
+                # Free headline links, no key. A headline is a lead, not a fact.
+                news = _helper("news_links")
+                if news is not None:
+                    with st.expander("📰 Headlines in the last 6 months", expanded=False):
+                        try:
+                            feed = news.recent(res.get("Ticker", lookup_ticker))
+                        except Exception as exc:
+                            feed = {"ok": False, "message": f"{type(exc).__name__}: {exc}"}
+                        if not feed.get("ok"):
+                            st.caption(f"No headline list right now. {feed.get('message', '')}")
+                        elif not feed.get("items"):
+                            st.caption("No headline in the last 6 months for this symbol.")
+                        else:
+                            st.caption(f"{len(feed['items'])} headlines from {feed['source']}, "
+                                       "newest first. The feed is for this symbol, but a story can "
+                                       "be about the whole market. Open the link and check it before "
+                                       "you act. A headline is not a fact about the company.")
+                            for item in feed["items"]:
+                                when = item.get("date") or "date not given"
+                                st.markdown(f"- [{item['title']}]({item['link']}) — {when}")
+                            st.caption(f"Read at {feed['fetched']} UTC. The answer is cached for 24 "
+                                       "hours, so a page refresh asks the feed again only once a day.")
 
-            # Free headline links, no key. A headline is a lead, not a fact.
-            news = _helper("news_links")
-            if news is not None:
-                with st.expander("📰 Headlines in the last 6 months", expanded=False):
-                    try:
-                        feed = news.recent(res.get("Ticker", lookup_ticker))
-                    except Exception as exc:
-                        feed = {"ok": False, "message": f"{type(exc).__name__}: {exc}"}
-                    if not feed.get("ok"):
-                        st.caption(f"No headline list right now. {feed.get('message', '')}")
-                    elif not feed.get("items"):
-                        st.caption("No headline in the last 6 months for this symbol.")
-                    else:
-                        st.caption(f"{len(feed['items'])} headlines from {feed['source']}, "
-                                   "newest first. The feed is for this symbol, but a story can "
-                                   "be about the whole market. Open the link and check it before "
-                                   "you act. A headline is not a fact about the company.")
-                        for item in feed["items"]:
-                            when = item.get("date") or "date not given"
-                            st.markdown(f"- [{item['title']}]({item['link']}) — {when}")
-                        st.caption(f"Read at {feed['fetched']} UTC. The answer is cached for 24 "
-                                   "hours, so a page refresh asks the feed again only once a day.")
+_anchor("sg-smart-money")
+render_smart_money_section()
 
+_anchor("sg-run-scan")
+st.markdown("#### 🚀 Run a fresh market scan")
+st.caption("The 16-test scan over the market list. Choose the budget, the number of stocks and "
+           "the alert score here, then press Run. A full run reads SEC filings for each name, "
+           "so it can take several minutes. The scan saves itself and opens in the scorecard "
+           "tabs at the bottom of the page.")
+
+_anchor("sg-alerts")
+with st.expander("🔔 Phone & Email Alert Settings", expanded=False):
+    st.markdown("**Option A — Instant Phone Push (Zero Login Needed)**")
+    ntfy_topic = st.text_input(
+        "ntfy.sh Secret Topic Name",
+        value=get_secret_default("NTFY_TOPIC", ""),
+        placeholder="e.g., maine_stock_radar_94821",
+        help="Install the free 'ntfy' app on Android and subscribe to this exact secret topic.",
+    )
+
+    st.divider()
+    st.markdown("**Option B — Optional Email & Carrier SMS Text**")
+    recipient_email = st.text_input(
+        "Your Email for Alerts",
+        value=get_secret_default("ALERT_RECIPIENT_EMAIL", ""),
+        placeholder="you@example.com",
+    )
+    c_ph, c_ca = st.columns([1.2, 1.3])
+    with c_ph:
+        phone_digits = st.text_input(
+            "10-Digit Phone Number",
+            value=get_secret_default("ALERT_PHONE", ""),
+            placeholder="2075551234",
+        )
+    with c_ca:
+        carrier_name = st.selectbox("Wireless Carrier", list(CARRIER_GATEWAYS.keys()))
+
+    sender_email = st.text_input(
+        "Sender Gmail Address",
+        value=get_secret_default("SENDER_GMAIL", ""),
+        placeholder="your.alert.bot@gmail.com",
+    )
+    sender_app_pw = st.text_input(
+        "Google App Password (16 letters)",
+        value=get_secret_default("GMAIL_APP_PASSWORD", ""),
+        type="password",
+        placeholder="••••••••••••••••",
+        help="16-letter password from Google Account -> Security -> App Passwords.",
+    )
+
+    if st.button("📲 Send Test Notification Now"):
+        test_logs = dispatch_alerts(
+            subject="Test Alert: Stock Genie",
+            body_text="Your Android Stock Scanner alert connection is working!",
+            short_sms="Stock Scanner Test: Your phone alert connection is live!",
+            ntfy_topic=ntfy_topic,
+            recipient_email=recipient_email,
+            phone_digits=phone_digits,
+            carrier_domain=CARRIER_GATEWAYS[carrier_name],
+            sender_email=sender_email,
+            sender_app_pw=sender_app_pw,
+        )
+        for line in test_logs:
+            st.info(line)
+
+with st.expander("⚙️ Market Scan Parameters", expanded=True):
+    c_b, c_m, c_s = st.columns(3)
+    with c_b:
+        budget = st.number_input("Budget ($)", min_value=10.0, value=100.0, step=10.0)
+    with c_m:
+        # The list now holds the S&P 500 plus the MidCap 400, about 900 names.
+        max_stocks = st.slider("Max Stocks", min_value=25, max_value=1600, value=1600, step=5)
+    with c_s:
+        min_alert_score = st.slider("Alert Min Score", min_value=50, max_value=90, value=70, step=5)
+
+if st.button("🚀 Run Full Market Discovery Scan", type="primary"):
+    progress = st.progress(0, text="Discovering top U.S. corporations (excluding L.P. partnerships)...")
+    cik_map = load_sec_cik_map(fresh=True)
+    candidates, meta_map = discover_market_candidates(max_candidates=max_stocks, fresh=True)
+
+    results = []
+    total = max(len(candidates), 1)
+    for idx, sym in enumerate(candidates):
+        progress.progress((idx + 1) / total, text=f"Auditing {sym} ({idx + 1}/{total})...")
+        row = analyze_single_ticker(sym, cik_map, meta_map=meta_map, pace=True)
+        if row:
+            results.append(row)
+    progress.empty()
+
+    if not results:
+        st.error("No stocks returned data. Check your internet connection and retry.")
+    else:
+        df = pd.DataFrame(results).sort_values(
+            by=["Composite Score", "Inst Pts (/20)", "ROIC Spread %"],
+            ascending=[False, False, False],
+        ).reset_index(drop=True)
+        df.insert(0, "Rank", df.index + 1)
+        # A single NaN score must not throw away a long scan at the last step.
+        df["Percentile"] = (df["Composite Score"].rank(pct=True) * 100).round(0).fillna(-1).astype(int)
+        df, pe_table = apply_live_sector_pe(df)
+        df = apply_quality_status(df)
+        st.session_state["sector_pe_table"] = pe_table
+
+        log_scan(df)
+        # Save without a button press. The log keeps one row a name and day; the
+        # archive keeps every number the screen saw, so a later check can read it.
+        auto = {"log": SCAN_LOG.name, "file": "", "names": len(df)}
+        try:
+            archive = _helper("scan_archive")
+            if archive is not None:
+                auto["file"] = archive.save_scan(df, slot="scan").name
+        except Exception as exc:
+            _swallow("auto_save_scan", exc)
+        st.session_state["auto_saved"] = auto
+        st.session_state.pop("loaded_saved_scan", None)
+        top10 = build_top10_portfolio(df, budget)
+        st.session_state["scan_df"] = df
+        st.session_state["top10_df"] = top10
+
+        buy_hits = df[
+            buy_alert_mask(df)
+            & (df["Composite Score"] >= min_alert_score)
+        ]
+        if not buy_hits.empty:
+            nl = chr(10)
+            lines = [
+                f"{r['Ticker']} ({_money(r['Price'])} <= Buy {_money(r['Safe Buy / Stop'])}, Score {r['Composite Score']}/100, {r['Test Record']})"
+                for _, r in buy_hits.iterrows()
+            ]
+            sms_txt = "BUY ZONE: " + "; ".join(lines)
+            body_txt = f"Stock Genie Buy-Zone Alert ({datetime.date.today()}):{nl}{nl}" + nl.join(lines)
+            alert_logs = dispatch_alerts(
+                subject=f"Buy Zone Alert: {', '.join(buy_hits['Ticker'].tolist())}",
+                body_text=body_txt,
+                short_sms=sms_txt,
+                ntfy_topic=ntfy_topic,
+                recipient_email=recipient_email,
+                phone_digits=phone_digits,
+                carrier_domain=CARRIER_GATEWAYS[carrier_name],
+                sender_email=sender_email,
+                sender_app_pw=sender_app_pw,
+            )
+            for l in alert_logs:
+                st.toast(l)
+        # The scan is now in session state. Rerun so the Today box and the Backtest
+        # Area see it at the top without a second click.
+        st.rerun()
+
+_anchor("sg-glossary")
 with st.expander("📖 What the words mean (glossary)", expanded=False):
     st.caption("Plain meanings for the labels this app uses. The same word is used the "
                "same way in every table.")
@@ -9500,63 +10355,12 @@ with st.expander("📖 What the words mean (glossary)", expanded=False):
     ]
     _html_table(pd.DataFrame(glossary, columns=["Term", "Plain meaning"]))
 
+_anchor("sg-market")
 render_market_section()
+_anchor("sg-backtest")
 render_backtest_area()
 
-with st.expander("🔔 Phone & Email Alert Settings", expanded=False):
-    st.markdown("**Option A — Instant Phone Push (Zero Login Needed)**")
-    ntfy_topic = st.text_input(
-        "ntfy.sh Secret Topic Name",
-        value=get_secret_default("NTFY_TOPIC", ""),
-        placeholder="e.g., maine_stock_radar_94821",
-        help="Install the free 'ntfy' app on Android and subscribe to this exact secret topic.",
-    )
-
-    st.divider()
-    st.markdown("**Option B — Optional Email & Carrier SMS Text**")
-    recipient_email = st.text_input(
-        "Your Email for Alerts",
-        value=get_secret_default("ALERT_RECIPIENT_EMAIL", ""),
-        placeholder="you@example.com",
-    )
-    c_ph, c_ca = st.columns([1.2, 1.3])
-    with c_ph:
-        phone_digits = st.text_input(
-            "10-Digit Phone Number",
-            value=get_secret_default("ALERT_PHONE", ""),
-            placeholder="2075551234",
-        )
-    with c_ca:
-        carrier_name = st.selectbox("Wireless Carrier", list(CARRIER_GATEWAYS.keys()))
-
-    sender_email = st.text_input(
-        "Sender Gmail Address",
-        value=get_secret_default("SENDER_GMAIL", ""),
-        placeholder="your.alert.bot@gmail.com",
-    )
-    sender_app_pw = st.text_input(
-        "Google App Password (16 letters)",
-        value=get_secret_default("GMAIL_APP_PASSWORD", ""),
-        type="password",
-        placeholder="••••••••••••••••",
-        help="16-letter password from Google Account -> Security -> App Passwords.",
-    )
-
-    if st.button("📲 Send Test Notification Now"):
-        test_logs = dispatch_alerts(
-            subject="Test Alert: Stock Genie",
-            body_text="Your Android Stock Scanner alert connection is working!",
-            short_sms="Stock Scanner Test: Your phone alert connection is live!",
-            ntfy_topic=ntfy_topic,
-            recipient_email=recipient_email,
-            phone_digits=phone_digits,
-            carrier_domain=CARRIER_GATEWAYS[carrier_name],
-            sender_email=sender_email,
-            sender_app_pw=sender_app_pw,
-        )
-        for line in test_logs:
-            st.info(line)
-
+_anchor("sg-holdings")
 with st.expander("💼 My Real Holdings & Sell-Alert Monitor", expanded=False):
     if "my_holdings" not in st.session_state:
         st.session_state["my_holdings"] = load_holdings()
@@ -9695,6 +10499,7 @@ with st.expander("💼 My Real Holdings & Sell-Alert Monitor", expanded=False):
             else:
                 st.success("All tracked holdings passed sell discipline and SEC 8-K checks.")
 
+_anchor("sg-watchlist")
 with st.expander("🎯 Watchlist & Target Alerts", expanded=False):
     wl = _helper("watchlist")
     if wl is None:
@@ -9907,6 +10712,7 @@ with st.expander("🧰 Market Tools", expanded=False):
     if st.button("Check Credit Stress (FRED)"):
         st.dataframe(fetch_credit_stress(), width="stretch", hide_index=True)
 
+_anchor("sg-track-record")
 with st.expander("📈 Live Track Record", expanded=False):
     st.caption("Each full scan is saved. Results appear once a scan is 30 days old. Overlapping scans are not "
                "independent, so expect to need a year or more. Download the log as a backup.")
@@ -9935,89 +10741,6 @@ with st.expander("📈 Live Track Record", expanded=False):
                 st.info("No scan is 30 days old yet.")
             else:
                 st.dataframe(res_log, width="stretch", hide_index=True)
-
-with st.expander("⚙️ Market Scan Parameters", expanded=False):
-    c_b, c_m, c_s = st.columns(3)
-    with c_b:
-        budget = st.number_input("Budget ($)", min_value=10.0, value=100.0, step=10.0)
-    with c_m:
-        # The list now holds the S&P 500 plus the MidCap 400, about 900 names.
-        max_stocks = st.slider("Max Stocks", min_value=25, max_value=1600, value=1600, step=5)
-    with c_s:
-        min_alert_score = st.slider("Alert Min Score", min_value=50, max_value=90, value=70, step=5)
-
-if st.button("🚀 Run Full Market Discovery Scan", type="primary"):
-    progress = st.progress(0, text="Discovering top U.S. corporations (excluding L.P. partnerships)...")
-    cik_map = load_sec_cik_map(fresh=True)
-    candidates, meta_map = discover_market_candidates(max_candidates=max_stocks, fresh=True)
-
-    results = []
-    total = max(len(candidates), 1)
-    for idx, sym in enumerate(candidates):
-        progress.progress((idx + 1) / total, text=f"Auditing {sym} ({idx + 1}/{total})...")
-        row = analyze_single_ticker(sym, cik_map, meta_map=meta_map, pace=True)
-        if row:
-            results.append(row)
-    progress.empty()
-
-    if not results:
-        st.error("No stocks returned data. Check your internet connection and retry.")
-    else:
-        df = pd.DataFrame(results).sort_values(
-            by=["Composite Score", "Inst Pts (/20)", "ROIC Spread %"],
-            ascending=[False, False, False],
-        ).reset_index(drop=True)
-        df.insert(0, "Rank", df.index + 1)
-        # A single NaN score must not throw away a long scan at the last step.
-        df["Percentile"] = (df["Composite Score"].rank(pct=True) * 100).round(0).fillna(-1).astype(int)
-        df, pe_table = apply_live_sector_pe(df)
-        df = apply_quality_status(df)
-        st.session_state["sector_pe_table"] = pe_table
-
-        log_scan(df)
-        # Save without a button press. The log keeps one row a name and day; the
-        # archive keeps every number the screen saw, so a later check can read it.
-        auto = {"log": SCAN_LOG.name, "file": "", "names": len(df)}
-        try:
-            archive = _helper("scan_archive")
-            if archive is not None:
-                auto["file"] = archive.save_scan(df, slot="scan").name
-        except Exception as exc:
-            _swallow("auto_save_scan", exc)
-        st.session_state["auto_saved"] = auto
-        st.session_state.pop("loaded_saved_scan", None)
-        top10 = build_top10_portfolio(df, budget)
-        st.session_state["scan_df"] = df
-        st.session_state["top10_df"] = top10
-
-        buy_hits = df[
-            buy_alert_mask(df)
-            & (df["Composite Score"] >= min_alert_score)
-        ]
-        if not buy_hits.empty:
-            nl = chr(10)
-            lines = [
-                f"{r['Ticker']} ({_money(r['Price'])} <= Buy {_money(r['Safe Buy / Stop'])}, Score {r['Composite Score']}/100, {r['Test Record']})"
-                for _, r in buy_hits.iterrows()
-            ]
-            sms_txt = "BUY ZONE: " + "; ".join(lines)
-            body_txt = f"Stock Genie Buy-Zone Alert ({datetime.date.today()}):{nl}{nl}" + nl.join(lines)
-            alert_logs = dispatch_alerts(
-                subject=f"Buy Zone Alert: {', '.join(buy_hits['Ticker'].tolist())}",
-                body_text=body_txt,
-                short_sms=sms_txt,
-                ntfy_topic=ntfy_topic,
-                recipient_email=recipient_email,
-                phone_digits=phone_digits,
-                carrier_domain=CARRIER_GATEWAYS[carrier_name],
-                sender_email=sender_email,
-                sender_app_pw=sender_app_pw,
-            )
-            for l in alert_logs:
-                st.toast(l)
-        # The scan is now in session state. Rerun so the Backtest Area at the top
-        # sees it in the Today view without a second click.
-        st.rerun()
 
 def _fill_money(frame: pd.DataFrame) -> pd.DataFrame:
     """Add the money columns a live scan has, for a frame that lacks them.
@@ -10119,6 +10842,7 @@ def _normalise_scan(frame: pd.DataFrame | None) -> pd.DataFrame:
     return _with_sector_rank(frame)
 
 
+_anchor("sg-results")
 if "scan_df" in st.session_state:
     df = st.session_state["scan_df"]
     top10 = st.session_state["top10_df"]

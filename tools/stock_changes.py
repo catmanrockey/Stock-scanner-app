@@ -138,7 +138,9 @@ def load_price_history(ticker: str, allow_network: bool = False,
         ohlcv = None
     if allow_network and ohlcv is not None:
         try:
-            got = ohlcv.fetch_ohlcv(t, period="2y", refresh=True, cache_dir=cache_dir)
+            # Five years, so the 3-year chart and the last 3 calendar-year
+            # returns have a full history to read.
+            got = ohlcv.fetch_ohlcv(t, period="5y", refresh=True, cache_dir=cache_dir)
             if got.get("ok"):
                 d = ohlcv.load_daily(t, cache_dir=cache_dir)
                 out = _clean_price_frame(d, "datetime", "close")
@@ -201,10 +203,12 @@ def load_price_history(ticker: str, allow_network: bool = False,
     return out, label
 
 
-def price_changes(price_df, months=(1, 3, 6, 12), level: float | None = None) -> dict:
-    """Price moves over 1, 3, 6 and 12 months, the 52-week range and month ends.
+def price_changes(price_df, months=(1, 3, 6, 12, 36), level: float | None = None) -> dict:
+    """Price moves over 1, 3, 6, 12 and 36 months, the 52-week range and month ends.
 
     When level is given, also count how many saved closes were at or above it.
+    The result also carries 36 month-end closes and the price return for each
+    of the last 3 calendar years plus the current year to date.
     """
     d = _clean_price_frame(price_df)
     if d.empty:
@@ -235,22 +239,63 @@ def price_changes(price_df, months=(1, 3, 6, 12), level: float | None = None) ->
     lo_row = window.loc[window["close"].idxmin()]
     hi = float(hi_row["close"])
     lo = float(lo_row["close"])
-    monthly = []
     mdf = d.copy()
     mdf["month"] = mdf["date"].dt.to_period("M")
     month_end = mdf.groupby("month", as_index=False).tail(1).sort_values("date")
-    month_end = month_end.tail(12).reset_index(drop=True)
-    prev_close = np.nan
-    for _, row in month_end.iterrows():
-        close = float(row["close"])
-        monthly.append({
-            "month": str(row["month"]),
-            "date": pd.Timestamp(row["date"]).date().isoformat(),
-            "close": close,
-            "change_pct": ((close / prev_close) - 1.0) * 100.0
-            if np.isfinite(prev_close) and prev_close > 0 else np.nan,
+
+    def _month_rows(frame: pd.DataFrame) -> list[dict]:
+        rows = []
+        prev_close = np.nan
+        for _, row in frame.iterrows():
+            close = float(row["close"])
+            rows.append({
+                "month": str(row["month"]),
+                "date": pd.Timestamp(row["date"]).date().isoformat(),
+                "close": close,
+                "change_pct": ((close / prev_close) - 1.0) * 100.0
+                if np.isfinite(prev_close) and prev_close > 0 else np.nan,
+            })
+            prev_close = close
+        return rows
+
+    monthly = _month_rows(month_end.tail(12).reset_index(drop=True))
+    monthly_long = _month_rows(month_end.tail(36).reset_index(drop=True))
+
+    # Price return per calendar year: from the prior year's last close (or the
+    # first saved close) to the last close of the year. The current year is
+    # marked as year to date unless it ends on 31 December.
+    year_returns = []
+    years_seen = sorted({int(pd.Timestamp(x).year) for x in d["date"]})
+    current_year = int(last_date.year)
+    for y in [v for v in years_seen if v >= current_year - 3]:
+        in_year = d[pd.to_datetime(d["date"]).dt.year == y]
+        if in_year.empty:
+            continue
+        before = d[pd.to_datetime(d["date"]).dt.year < y]
+        end_row = in_year.iloc[-1]
+        if not before.empty:
+            start_row, basis = before.iloc[-1], "prior year close"
+        else:
+            start_row, basis = in_year.iloc[0], "first saved close"
+            # History that starts late in a year covers only part of it. Leave
+            # that partial year out instead of showing a short window as a
+            # full-year return.
+            if pd.Timestamp(start_row["date"]).day_of_year > 60:
+                continue
+        start_close = float(start_row["close"])
+        end_close = float(end_row["close"])
+        ytd = y == current_year and not (last_date.month == 12 and last_date.day == 31)
+        year_returns.append({
+            "year": str(y),
+            "label": f"{y} (year to date)" if ytd else str(y),
+            "start_date": pd.Timestamp(start_row["date"]).date().isoformat(),
+            "start_close": start_close,
+            "end_date": pd.Timestamp(end_row["date"]).date().isoformat(),
+            "end_close": end_close,
+            "start_basis": basis,
+            "return_pct": ((end_close / start_close) - 1.0) * 100.0
+            if start_close > 0 else np.nan,
         })
-        prev_close = close
     hist_hi_row = d.loc[d["close"].idxmax()]
     hist_lo_row = d.loc[d["close"].idxmin()]
     out = {
@@ -273,6 +318,8 @@ def price_changes(price_df, months=(1, 3, 6, 12), level: float | None = None) ->
         "history_low_date": pd.Timestamp(hist_lo_row["date"]).date().isoformat(),
         "history_rows": int(len(d)),
         "monthly": monthly,
+        "monthly_long": monthly_long,
+        "year_returns": year_returns,
     }
     lvl = _num(level)
     if np.isfinite(lvl) and lvl > 0:
@@ -496,6 +543,116 @@ def fundamental_changes(us_gaap: dict, periods: int = 5) -> dict:
             "source": "SEC company facts"}
 
 
+def statement_reports(us_gaap: dict, years: int = 3, quarters: int = 12) -> dict:
+    """Annual and quarterly statement lines for the last N periods, from SEC facts.
+
+    Only values tagged in a 10-K/10-Q/20-F/40-F are used. A line the filing does
+    not tag stays blank; no value is filled in. Money is in millions of dollars,
+    except the diluted EPS, which is dollars per share.
+
+    Quarterly rows hold only the three-month periods that the filings tag.
+    Many companies do not tag the fourth quarter on its own in a 10-K, so the
+    fourth-quarter row can be blank. This is a data fact, not an error.
+    """
+    ann_cols = ["Fiscal year end", "Revenue ($m)", "Gross profit ($m)",
+                "Operating income ($m)", "Net income ($m)", "Diluted EPS ($)",
+                "Operating cash flow ($m)", "Capital spending ($m)",
+                "Free cash flow ($m)", "Total assets ($m)", "Equity ($m)",
+                "Cash ($m)", "Long-term debt ($m)"]
+    qtr_cols = ["Quarter end", "Revenue ($m)", "Gross profit ($m)",
+                "Operating income ($m)", "Net income ($m)", "Diluted EPS ($)",
+                "Operating cash flow ($m)", "Free cash flow ($m)"]
+    out = {"ok": False, "annual": pd.DataFrame(columns=ann_cols),
+           "quarterly": pd.DataFrame(columns=qtr_cols)}
+    if not isinstance(us_gaap, dict) or not us_gaap:
+        return out
+    flow_specs = [
+        ("Revenue", REVENUE_TAGS, "USD"),
+        ("Gross profit", GROSS_PROFIT_TAGS, "USD"),
+        ("Operating income", OPERATING_INCOME_TAGS, "USD"),
+        ("Net income", NET_INCOME_TAGS, "USD"),
+        ("Diluted EPS", EPS_TAGS, "USD/shares"),
+        ("Operating cash flow", OCF_TAGS, "USD"),
+        ("Capital spending", CAPEX_TAGS, "USD"),
+    ]
+    inst_specs = [
+        ("Total assets", ASSET_TAGS, "USD"),
+        ("Equity", EQUITY_TAGS, "USD"),
+        ("Cash", CASH_TAGS, "USD"),
+        ("Long-term debt", DEBT_TAGS, "USD"),
+    ]
+    cache: dict[tuple, pd.DataFrame] = {}
+
+    def series(kind: str, tags: list[str], unit: str) -> pd.DataFrame:
+        key = (kind, tuple(tags), unit)
+        if key not in cache:
+            cache[key] = _series_from_facts(us_gaap, tags, kind, unit)
+        return cache[key]
+
+    def near(frame: pd.DataFrame, end: str, days: int = 10) -> float:
+        if frame is None or frame.empty:
+            return np.nan
+        ends = pd.to_datetime(frame["period_end"], errors="coerce")
+        gap = (ends - pd.Timestamp(end)).abs().dt.days.dropna()
+        if gap.empty or gap.min() > days:
+            return np.nan
+        return _num(frame.iloc[int(gap.idxmin())]["value"])
+
+    def build(kind: str, limit: int) -> pd.DataFrame:
+        frame_map: dict[str, pd.DataFrame] = {}
+        ends: set[str] = set()
+        for label, tags, unit in flow_specs:
+            f = series(kind, tags, unit)
+            if not f.empty:
+                frame_map[label] = f
+                ends.update(str(x) for x in f["period_end"])
+        if kind == "a":
+            for label, tags, unit in inst_specs:
+                f = series("instant", tags, unit)
+                if not f.empty:
+                    frame_map[label] = f
+        if not ends:
+            return pd.DataFrame()
+        rows = []
+        for end in sorted(ends)[-max(1, int(limit)):]:
+            vals = {label: near(f, end) for label, f in frame_map.items()}
+            ocf, capex = vals.get("Operating cash flow", np.nan), vals.get("Capital spending", np.nan)
+            fcf = (ocf - abs(capex)) if (np.isfinite(ocf) and np.isfinite(capex)) else np.nan
+            row: dict = {"Fiscal year end" if kind == "a" else "Quarter end": end}
+            for label, col in (("Revenue", "Revenue ($m)"), ("Gross profit", "Gross profit ($m)"),
+                               ("Operating income", "Operating income ($m)"),
+                               ("Net income", "Net income ($m)"), ("Diluted EPS", "Diluted EPS ($)"),
+                               ("Operating cash flow", "Operating cash flow ($m)"),
+                               ("Capital spending", "Capital spending ($m)")):
+                v = vals.get(label, np.nan)
+                if label == "Diluted EPS":
+                    row[col] = round(v, 2) if np.isfinite(v) else np.nan
+                elif label == "Capital spending":
+                    row[col] = round(abs(v) / 1e6, 1) if np.isfinite(v) else np.nan
+                else:
+                    row[col] = round(v / 1e6, 1) if np.isfinite(v) else np.nan
+            row["Free cash flow ($m)"] = round(fcf / 1e6, 1) if np.isfinite(fcf) else np.nan
+            if kind == "a":
+                for label, col in (("Total assets", "Total assets ($m)"), ("Equity", "Equity ($m)"),
+                                   ("Cash", "Cash ($m)"), ("Long-term debt", "Long-term debt ($m)")):
+                    v = vals.get(label, np.nan)
+                    row[col] = round(v / 1e6, 1) if np.isfinite(v) else np.nan
+            rows.append(row)
+        cols = ann_cols if kind == "a" else qtr_cols
+        return pd.DataFrame(rows, columns=cols)
+
+    annual = build("a", years)
+    quarterly = build("q", quarters)
+    if not annual.empty:
+        annual = annual.reset_index(drop=True)
+    if not quarterly.empty:
+        quarterly = quarterly.reset_index(drop=True)
+    out["annual"] = annual
+    out["quarterly"] = quarterly
+    out["ok"] = not (annual.empty and quarterly.empty)
+    return out
+
+
 def _cached_gaap(cik: str, cache_dir=None) -> dict:
     cik10 = _cik10(cik)
     if not cik10.strip("0"):
@@ -544,13 +701,13 @@ def _filings_from_facts(cik10: str, months: int, cache_dir=None) -> dict | None:
                     continue
                 link = (f"https://www.sec.gov/Archives/edgar/data/{cik_path}/{accn}/"
                         if accn and cik_path else "")
-                seen[key] = {"filed": filed, "form": form,
+                seen[key] = {"filed": filed, "form": form, "period": "",
                              "description": FORM_PLAIN.get(form, form), "link": link}
     rows = sorted(seen.values(), key=lambda r: r["filed"], reverse=True)
     counts: dict[str, int] = {}
     for r in rows:
         counts[r["form"]] = counts.get(r["form"], 0) + 1
-    return {"ok": True, "rows": rows[:200], "total": len(rows), "counts": counts,
+    return {"ok": True, "rows": rows[:1000], "total": len(rows), "counts": counts,
             "latest_date": rows[0]["filed"] if rows else "",
             "source": "SEC company facts"}
 
@@ -590,6 +747,7 @@ def recent_filings(cik: str, months: int = 12, payload: dict | None = None,
     rec = payload.get("filings", {}).get("recent", {}) or {}
     forms = rec.get("form", []) or []
     dates = rec.get("filingDate", []) or []
+    periods = rec.get("reportDate", []) or []
     accs = rec.get("accessionNumber", []) or []
     docs = rec.get("primaryDocument", []) or []
     items = rec.get("items", []) or []
@@ -614,12 +772,14 @@ def recent_filings(cik: str, months: int = 12, payload: dict | None = None,
                     desc = f"{form} — " + "; ".join(known)
             except Exception:
                 pass
-        rows.append({"filed": day, "form": str(form), "description": desc, "link": link})
+        rows.append({"filed": day, "form": str(form),
+                     "period": str(periods[i]) if i < len(periods) and periods[i] else "",
+                     "description": desc, "link": link})
     rows.sort(key=lambda r: r["filed"], reverse=True)
     counts: dict[str, int] = {}
     for r in rows:
         counts[r["form"]] = counts.get(r["form"], 0) + 1
-    return {"ok": True, "rows": rows[:200], "total": len(rows), "counts": counts,
+    return {"ok": True, "rows": rows[:1000], "total": len(rows), "counts": counts,
             "latest_date": rows[0]["filed"] if rows else "",
             "source": "SEC submissions"}
 
@@ -717,7 +877,7 @@ def build_changes(ticker: str, cik: str = "", us_gaap: dict | None = None,
     except Exception as exc:
         out["notes"].append(f"Market signals unavailable: {type(exc).__name__}")
 
-    out["filings"] = (recent_filings(cik, months=12, allow_fetch=allow_network,
+    out["filings"] = (recent_filings(cik, months=36, allow_fetch=allow_network,
                                      cache_dir=cache_dir) if cik else
                       {"ok": False, "error": "No CIK.", "rows": [], "counts": {}})
     sh = scan_history(t, months=12, scans_dir=scans_dir)
@@ -750,6 +910,17 @@ def self_check() -> bool:
     assert pcl["days_above_level"] == 5 and abs(pcl["pct_days_above_level"] - 20.0) < 1e-9
     assert pcl["first_date_above_level"] == "2025-09-30"
     assert price_changes(pd.DataFrame(columns=PRICE_COLUMNS))["ok"] is False
+    assert len(pc["monthly_long"]) == 25
+    yr = {r["year"]: r for r in pc["year_returns"]}
+    assert abs(yr["2024"]["return_pct"] - 11.0) < 1e-9
+    assert abs(yr["2025"]["return_pct"] - ((123.0 / 111.0 - 1) * 100)) < 1e-9
+    assert abs(yr["2026"]["return_pct"] - ((124.0 / 123.0 - 1) * 100)) < 1e-9
+    assert yr["2026"]["start_date"] == "2025-12-31"
+    assert "year to date" in yr["2026"]["label"]
+    late = pd.DataFrame({"date": pd.to_datetime(["2024-12-19", "2024-12-31", "2025-12-31"]),
+                         "close": [100.0, 102.0, 110.0]})
+    late_yr = {r["year"]: r for r in price_changes(late)["year_returns"]}
+    assert "2024" not in late_yr and abs(late_yr["2025"]["return_pct"] - 7.8431372549) < 1e-6
 
     # SEC facts: quarterly revenue, a restated duplicate, assets and margins.
     def qrow(end, start, val, filed="2026-05-01", form="10-Q"):
@@ -790,6 +961,41 @@ def self_check() -> bool:
     assert abs(gm["change_abs"] - 4.0) < 1e-9
     assert gm["change_unit"] == "pp"
     assert fundamental_changes({})["ok"] is False
+
+    # Three-year statements: yearly rows for the last 3 fiscal years only, the
+    # free cash flow is operating cash flow minus capital spending, and a line
+    # the filing does not tag stays blank instead of being filled in.
+    us_stmt = {
+        "Revenues": {"units": {"USD": [
+            {"start": "2021-01-01", "end": "2021-12-31", "val": 900e6, "filed": "2022-02-10", "form": "10-K"},
+            {"start": "2022-01-01", "end": "2022-12-31", "val": 1000e6, "filed": "2023-02-10", "form": "10-K"},
+            {"start": "2023-01-01", "end": "2023-12-31", "val": 1100e6, "filed": "2024-02-10", "form": "10-K"},
+            {"start": "2024-01-01", "end": "2024-12-31", "val": 1200e6, "filed": "2025-02-10", "form": "10-K"},
+            {"start": "2025-01-01", "end": "2025-12-31", "val": 1300e6, "filed": "2026-02-10", "form": "10-K"},
+        ]}},
+        "EarningsPerShareDiluted": {"units": {"USD/shares": [
+            {"start": "2025-01-01", "end": "2025-12-31", "val": 5.25, "filed": "2026-02-10", "form": "10-K"},
+        ]}},
+        "NetCashProvidedByUsedInOperatingActivities": {"units": {"USD": [
+            {"start": "2025-01-01", "end": "2025-12-31", "val": 300e6, "filed": "2026-02-10", "form": "10-K"},
+        ]}},
+        "PaymentsToAcquirePropertyPlantAndEquipment": {"units": {"USD": [
+            {"start": "2025-01-01", "end": "2025-12-31", "val": 50e6, "filed": "2026-02-10", "form": "10-K"},
+        ]}},
+        "Assets": {"units": {"USD": [
+            {"end": "2025-12-31", "val": 5000e6, "filed": "2026-02-10", "form": "10-K"},
+        ]}},
+    }
+    st_r = statement_reports(us_stmt, years=3)
+    assert st_r["ok"]
+    a = st_r["annual"]
+    assert list(a["Fiscal year end"]) == ["2023-12-31", "2024-12-31", "2025-12-31"]
+    last_a = a.iloc[-1]
+    assert last_a["Revenue ($m)"] == 1300.0 and last_a["Diluted EPS ($)"] == 5.25
+    assert last_a["Free cash flow ($m)"] == 250.0 and last_a["Total assets ($m)"] == 5000.0
+    assert np.isnan(a.iloc[0]["Free cash flow ($m)"]) and np.isnan(a.iloc[0]["Total assets ($m)"])
+    assert statement_reports({})["ok"] is False
+    assert statement_reports(us)["quarterly"]["Revenue ($m)"].iloc[-1] == 150.0
 
     # A company that moved to a new revenue tag must not stop at the old tag.
     us2 = {
@@ -838,6 +1044,19 @@ def self_check() -> bool:
     # A non-numeric CIK must not crash the list; it only leaves the link blank.
     rf_bad = recent_filings("ABC", months=12, payload=payload)
     assert rf_bad["ok"] and rf_bad["rows"][0]["link"] == ""
+    # The 36 month window keeps a filing that is older than one year.
+    d_old = (today - pd.Timedelta(days=800)).date().isoformat()
+    payload3 = {"filings": {"recent": {
+        "form": ["10-K", "10-Q"],
+        "filingDate": [d_old, d2],
+        "reportDate": ["2024-12-31", ""],
+        "accessionNumber": ["0000000001-26-000011", "0000000001-26-000012"],
+        "primaryDocument": ["a.htm", "b.htm"],
+        "items": ["", ""],
+    }}}
+    rf3 = recent_filings("0000000001", months=36, payload=payload3)
+    assert rf3["total"] == 2 and rf3["counts"]["10-K"] == 1
+    assert any(r.get("period") == "2024-12-31" for r in rf3["rows"])
 
     # With no submissions list, saved company facts still give recent filing dates.
     import tempfile
