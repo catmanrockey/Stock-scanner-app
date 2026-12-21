@@ -1,6 +1,6 @@
 # What data we have
 
-Written 2026-12-21 17:46 UTC by `tools/source_coverage.py`.
+Written 2026-12-21 20:20 UTC by `tools/source_coverage.py`.
 
 The scan reads only saved files. A field with no saved data stays blank; nothing is filled in. This page shows what is saved, so a gap is visible before it reaches a screen.
 
