@@ -258,7 +258,7 @@
   "forward": {
     "buy_alerts": 7,
     "sell_alerts": 3,
-    "days": 3,
+    "days": 4,
     "finished_12m": 0,
     "verdict": "Too early. The bar needs 30 finished buy alerts at 12 months; there are 0. No verdict yet.",
     "bar_finished": 30,
@@ -271,7 +271,7 @@
   "missing_sources": [],
   "panel_rows": 6824,
   "methods_tried": 3325,
-  "generated": "2026-12-16T08:08:14Z",
+  "generated": "2026-12-21T15:30:28Z",
   "source_files": [
     "factor_lab.csv",
     "factor_lab_mid.csv",

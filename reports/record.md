@@ -1,6 +1,6 @@
 # The whole record
 
-Written 2026-12-16 08:08 UTC by `tools/record_report.py`.
+Written 2026-12-21 15:30 UTC by `tools/record_report.py`.
 
 We tested 3,325 ways to rank stocks on 6,824 company-years. One method is frozen for the forward record: the four-signal mix. After costs it beat the average member of the index by a few points a year. It is not a proven edge. The deflated Sharpe fails, the walk-forward test passed in 0 of 2 windows, and the alpha against a simple factor mix is +7.1% a year with t +2.05, two-sided p 0.071 (9 degrees of freedom), which does not clear 5%. The point of this page is that you can see all of that, not just the good part.
 
@@ -68,7 +68,7 @@ Each of these is a well-known idea. Each one failed to earn a spread of half a p
 
 ## The forward record
 
-7 buy alerts and 3 sell alerts are logged over 3 scan day(s). 0 of them have a finished 12-month result. Verdict so far: **Too early. The bar needs 30 finished buy alerts at 12 months; there are 0. No verdict yet**.
+7 buy alerts and 3 sell alerts are logged over 4 scan day(s). 0 of them have a finished 12-month result. Verdict so far: **Too early. The bar needs 30 finished buy alerts at 12 months; there are 0. No verdict yet**.
 
 The bar was fixed before the answers arrived: 30 finished buy alerts at 12 months, an average spread above zero, and at least 55% beating the same day's scan.
 

@@ -99,3 +99,63 @@ Date,Method,Rank,Ticker,Price,Pass
 2026-12-15,William O'Neil — CANSLIM,3,SEZL,150.39,True
 2026-12-15,William O'Neil — CANSLIM,4,CON,43.0,True
 2026-12-15,William O'Neil — CANSLIM,5,ECPG,99.9,True
+2026-12-21,AAII — Fundamental Rule of Thumb,1,PBF,59.72,True
+2026-12-21,AAII — Fundamental Rule of Thumb,2,FG,19.45,True
+2026-12-21,AAII — Fundamental Rule of Thumb,3,DINO,86.64,True
+2026-12-21,AAII — Fundamental Rule of Thumb,4,GOOG,290.83,True
+2026-12-21,AAII — Fundamental Rule of Thumb,5,EXPD,197.6,True
+2026-12-21,Benjamin Graham,1,MPT,2.12,True
+2026-12-21,Benjamin Graham,2,VRTS,100.78,True
+2026-12-21,Benjamin Graham,3,BXMT,10.71,True
+2026-12-21,Benjamin Graham,4,DINO,86.64,True
+2026-12-21,Benjamin Graham,5,SMPL,12.71,True
+2026-12-21,Berkshire Hathaway — Buffett & Munger,1,MC,45.45,False
+2026-12-21,Berkshire Hathaway — Buffett & Munger,2,EVR,281.79,False
+2026-12-21,Berkshire Hathaway — Buffett & Munger,3,WU,5.85,False
+2026-12-21,Berkshire Hathaway — Buffett & Munger,4,AXP,302.0,False
+2026-12-21,Berkshire Hathaway — Buffett & Munger,5,ENVA,171.88,False
+2026-12-21,BlackRock — factor risk (Aladdin),1,DINO,86.64,True
+2026-12-21,BlackRock — factor risk (Aladdin),2,PBF,59.72,True
+2026-12-21,BlackRock — factor risk (Aladdin),3,CON,44.51,True
+2026-12-21,BlackRock — factor risk (Aladdin),4,CAKE,94.82,True
+2026-12-21,BlackRock — factor risk (Aladdin),5,DRH,14.01,True
+2026-12-21,David Dreman,1,FG,19.45,True
+2026-12-21,David Dreman,2,PBF,59.72,True
+2026-12-21,David Dreman,3,DINO,86.64,True
+2026-12-21,David Dreman,4,NHI,63.13,True
+2026-12-21,David Dreman,5,APAM,31.07,True
+2026-12-21,Geraldine Weiss — dividend yield,1,NHI,63.13,True
+2026-12-21,Geraldine Weiss — dividend yield,2,INGR,84.02,True
+2026-12-21,Geraldine Weiss — dividend yield,3,MTG,25.84,True
+2026-12-21,Geraldine Weiss — dividend yield,4,PRDO,27.99,True
+2026-12-21,Geraldine Weiss — dividend yield,5,GNTX,19.75,True
+2026-12-21,James O'Shaughnessy,1,FG,19.45,True
+2026-12-21,James O'Shaughnessy,2,VRTS,100.78,True
+2026-12-21,James O'Shaughnessy,3,MPT,2.12,True
+2026-12-21,James O'Shaughnessy,4,PFS,18.9,True
+2026-12-21,James O'Shaughnessy,5,AUB,31.91,True
+2026-12-21,Jim Cramer,1,DRH,14.01,True
+2026-12-21,Jim Cramer,2,KIM,24.48,True
+2026-12-21,Jim Cramer,3,FG,19.45,False
+2026-12-21,Jim Cramer,4,M,18.21,False
+2026-12-21,Jim Cramer,5,CPT,97.02,False
+2026-12-21,John Neff,1,IIPR,43.85,True
+2026-12-21,John Neff,2,KEY,17.86,True
+2026-12-21,John Neff,3,KBR,35.52,True
+2026-12-21,John Neff,4,PRDO,27.99,True
+2026-12-21,John Neff,5,FG,19.45,False
+2026-12-21,Mohnish Pabrai — Dhandho,1,GTM,2.31,True
+2026-12-21,Mohnish Pabrai — Dhandho,2,MPT,2.12,True
+2026-12-21,Mohnish Pabrai — Dhandho,3,PBF,59.72,True
+2026-12-21,Mohnish Pabrai — Dhandho,4,DCH,4.0,True
+2026-12-21,Mohnish Pabrai — Dhandho,5,FUN,9.77,True
+2026-12-21,Peter Lynch,1,FG,19.45,True
+2026-12-21,Peter Lynch,2,PBF,59.72,True
+2026-12-21,Peter Lynch,3,CENX,27.86,True
+2026-12-21,Peter Lynch,4,NHI,63.13,True
+2026-12-21,Peter Lynch,5,DINO,86.64,True
+2026-12-21,William O'Neil — CANSLIM,1,PBF,59.72,True
+2026-12-21,William O'Neil — CANSLIM,2,CON,44.51,True
+2026-12-21,William O'Neil — CANSLIM,3,CAKE,94.82,True
+2026-12-21,William O'Neil — CANSLIM,4,DINO,86.64,True
+2026-12-21,William O'Neil — CANSLIM,5,SEZL,158.11,True
