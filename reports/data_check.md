@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-20 03:53. 85 pass, 2 warn, 2 fail.
+Run 2026-12-21 04:05. 85 pass, 2 warn, 2 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -29,13 +29,13 @@ Run 2026-12-20 03:53. 85 pass, 2 warn, 2 fail.
 | list | PASS | 0 rows without a valid date |
 | list | PASS | 0 repeated tickers (), 9 rows without a CIK |
 | list | PASS | 503 names are marked as current members; the index holds 500 |
-| list | PASS | members per July: 484 in 2010 to 505 in 2019 |
+| list | PASS | members per July: 477 in 2010 to 504 in 2019 |
 | list | PASS | no same-CIK ordinary share overlap on 1 July of 2010-2025 (4 dual-class pairs are expected) |
 | panel x2 | PASS | 2,700 mid-cap rows, 472 names, 0 duplicate (ticker, year) |
 | panel x2 | PASS | every banded signal is inside its band |
 | panel | PASS | 6,824 rows, 664 names, 0 duplicate (ticker, year) |
 | panel | PASS | every share count is inside 2 million-50 billion |
-| panel | WARN | covers 6,824 of 7,969 member-years (86%): the rest have no usable price window, CIK or filing tag |
+| panel | WARN | covers 6,824 of 7,923 member-years (86%): the rest have no usable price window, CIK or filing tag |
 | panel | PASS | 6,824 forward returns, -79.0% to +839.8% |
 | panel | PASS | signals inside their stated units |
 | panel | PASS | every banded signal is inside its band |
