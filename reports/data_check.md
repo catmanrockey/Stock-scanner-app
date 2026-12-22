@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-21 04:05. 85 pass, 2 warn, 2 fail.
+Run 2026-12-22 04:00. 84 pass, 2 warn, 3 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -51,8 +51,8 @@ Run 2026-12-21 04:05. 85 pass, 2 warn, 2 fail.
 | live scan | PASS | live audit uses the fresh path by default |
 | weights | PASS | 14 signals, and one frozen four-signal mix the same in 3 files |
 | sources | FAIL | SEC company facts: 1, expected at least 50 |
-| scans | PASS | 2 scans, all readable, row counts match |
-| buy guards | PASS | alerts 7 guarded buys; archive risk evidence is fail-closed and synthetic saved-risk rows are blocked |
+| scans | PASS | 5 scans, all readable, row counts match |
+| buy guards | FAIL | replay report says 5 IN BUY ZONE, guard gives 0 |
 | scan cols | PASS | 2026-12-15_034413_slot1.csv.gz holds all 4 frozen columns |
 | whole market | PASS | 6,536 names audited of 6,609 in the wide list (99%), one row a ticker, all 16 test columns in 0/1/2, score in 0-100 |
 | fscore | PASS | 3 hand-worked companies: all nine passes each rule, and the ROA and gross-margin traps each cost one point |
@@ -89,7 +89,7 @@ Run 2026-12-21 04:05. 85 pass, 2 warn, 2 fail.
 | math | PASS | multiclass cover: multiclass check: PASS (16 rows, 1 companies) |
 | math | PASS | framework check: framework_check: 54 items; Have 11, Partial 42, Missing 0, Blocked 1 |
 | live scan | PASS | live scan refresh bypasses the SEC cache and keeps a timed copy |
-| page | PASS | cold page and a saved scan both draw; 1084 draws, 21 tabs |
+| page | PASS | cold page and a saved scan both draw; 1021 draws, 21 tabs |
 | segments | PASS | 13 rules hold on a document built to trap them (double tag, subtotal, bookkeeping member, country code) |
 | figures | PASS | 40 headline numbers match their sources, from 11 files (figure file rebuilt, hashes refreshed) |
 | figures doc | PASS | 40 keys in both the JSON and figures.md |
