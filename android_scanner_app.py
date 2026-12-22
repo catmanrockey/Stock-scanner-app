@@ -1278,7 +1278,13 @@ def _overlap_stale_note(rows: list[dict], by_id: dict, meta: dict) -> str:
     old_ids: list[str] = []
     for r in rows:
         fid = str(r.get("fund_id") or "")
-        if str(r.get("period") or "") and str(r.get("period") or "") < newest and fid not in old_ids:
+        if not fid or fid in old_ids:
+            continue
+        period = str(r.get("period") or "")
+        fund_meta = meta.get(fid, {}) or {}
+        # Warn for an older quarter in a mixed list, and for a fund the saved
+        # summary marks stale even when every row in this list is that old.
+        if (period and period < newest) or bool(fund_meta.get("stale")):
             old_ids.append(fid)
     if not old_ids:
         return ""

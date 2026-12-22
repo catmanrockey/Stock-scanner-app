@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-21 02:43. 93 pass, 1 warn, 0 fail.
+Run 2026-12-22 14:55. 93 pass, 1 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -94,7 +94,7 @@ Run 2026-12-21 02:43. 93 pass, 1 warn, 0 fail.
 | math | PASS | multiclass cover: multiclass check: PASS (16 rows, 1 companies) |
 | math | PASS | framework check: framework_check: 54 items; Have 11, Partial 42, Missing 0, Blocked 1 |
 | live scan | PASS | live scan refresh bypasses the SEC cache and keeps a timed copy |
-| page | PASS | cold page and a saved scan both draw; 2077 draws, 57 tabs |
+| page | PASS | cold page and a saved scan both draw; 2041 draws, 57 tabs |
 | segments | PASS | 13 rules hold on a document built to trap them (double tag, subtotal, bookkeeping member, country code) |
 | figures | PASS | 40 headline numbers match their sources, from 11 files |
 | figures doc | PASS | 40 keys in both the JSON and figures.md |
