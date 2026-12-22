@@ -131,7 +131,7 @@ _GEO_WORDS = frozenset({
     "FINLAND", "SPAIN", "ITALY", "AUSTRALIA", "BRAZIL", "MEXICO", "INDIA", "KOREA",
     "TAIWAN", "PANAMA", "MONACO", "GREECE", "MALTA", "CYPRUS", "DELAWARE", "DEL",
     "MD", "USA", "US", "UK", "YORK", "DE", "RI", "PA", "OH", "NJ", "VA", "MA",
-    "CA", "TX", "FL", "GA", "IL", "MI", "MN", "MO", "WI", "CT",
+    "CA", "TX", "FL", "GA", "IL", "MI", "MN", "MO", "WI", "CT", "IN", "IND",
 })
 
 
@@ -246,22 +246,53 @@ def _ticker_key(raw) -> str:
 
 
 _ABBREV = {
-    "FINL": "FINANCIAL", "SVCS": "SERVICES", "SYS": "SYSTEMS",
+    "FINL": "FINANCIAL", "SVCS": "SERVICES", "SVSC": "SERVICES", "SV": "SERVICES",
+    "SYS": "SYSTEMS", "INVTS": "INVESTMENTS", "FMRS": "FARMERS", "MKT": "MARKET",
+    "HLTH": "HEALTH", "SOLNS": "SOLUTIONS", "ASSOC": "ASSOCIATES", "FGHT": "FREIGHT",
     "INSTRS": "INSTRUMENTS", "INTL": "INTERNATIONAL", "MACS": "MACHINES",
     "MACHS": "MACHINES",
+    "MTRS": "MOTORS", "MTR": "MOTOR", "MGMT": "MANAGEMENT",
     "HLDGS": "HOLDINGS", "HLDG": "HOLDING", "HLDNGS": "HOLDINGS", "HLDNG": "HOLDING",
-    "PETE": "PETROLEUM", "PWR": "POWER", "PPTY": "PROPERTY", "RLTY": "REALTY",
-    "COS": "COMPANIES", "NY": "NEW YORK",
+    "PETE": "PETROLEUM", "PWR": "POWER", "ELEC": "ELECTRIC", "PPTY": "PROPERTY",
+    "RLTY": "REALTY", "PPTYS": "PROPERTIES", "COS": "COMPANIES", "NY": "NEW YORK",
+    "INDS": "INDUSTRIES", "INDL": "INDUSTRIAL", "MATLS": "MATERIALS",
+    "LABS": "LABORATORIES", "RES": "RESOURCES", "STR": "STREET", "BK": "BANK",
+    "BKS": "BANKS", "SOUTHN": "SOUTHERN", "WKS": "WORKS", "AIRLS": "AIRLINES",
+    "CTRS": "CENTERS", "CMNTYS": "COMMUNITIES", "CTZNS": "CITIZENS",
+    "MNG": "MINING", "INVT": "INVESTMENT", "INVS": "INVESTORS",
+    "UTILS": "UTILITIES", "MFG": "MANUFACTURING", "ELECTRS": "ELECTRONICS",
+    "RESH": "RESEARCH", "ENTMT": "ENTERTAINMENT", "TRANSN": "TRANSPORTATION",
+    "TRANSP": "TRANSPORTATION", "TRANS": "TRANSPORT", "NATL": "NATIONAL",
+    "GEN": "GENERAL", "AMERN": "AMERICAN", "TOB": "TOBACCO", "CDA": "CANADA",
+    "WHSL": "WHOLESALE", "APT": "APARTMENT", "RIV": "RIVER", "WTR": "WATER",
+    "PMTS": "PAYMENTS", "CAP": "CAPITAL", "TECH": "TECHNOLOGY",
+    "TR": "TRUST", "MTN": "MOUNTAIN", "SVC": "SERVICE", "MKTS": "MARKETS",
 }
+_LEGAL_WORDS = (
+    "INC", "INCORPORATED", "CORP", "CORPORATION", "COMPANY", "LTD", "LIMITED",
+    "PLC", "NV", "SA", "SE", "AG", "GROUP", "HOLDINGS", "HOLDING",
+    "PARTNERS", "PROPERTIES", "INDUSTRIES", "INDUSTRIAL", "TECHNOLOGIES",
+    "SERVICES", "SOLUTIONS", "INVESTORS", "MANAGEMENT", "RESOURCES",
+    "LABORATORIES", "MATERIALS", "ELECTRONICS", "AIRLINES", "COMMUNITIES",
+    "DELAWARE", "DEL",
+) + tuple(_GEO_WORDS)
 
 
 def _norm_issuer_name(raw: str) -> str:
-    """The same plain name key the app uses for SEC issuer names."""
-    txt = re.sub(r"[^A-Z0-9 ]", " ", str(raw or "").upper())
+    """The same plain name key the app uses for SEC issuer names.
+
+    Apostrophes are dropped (O'REILLY -> OREILLY), spaced initials are joined
+    (M&T -> MT, N V -> NV), and common 13F abbreviations are expanded so a
+    filing name matches the company name used by the app and SEC.
+    """
+    up = str(raw or "").upper().replace("'", "").replace("\u2019", "")
+    txt = re.sub(r"[^A-Z0-9 ]", " ", up)
+    txt = re.sub(r"\s+", " ", txt).strip()
+    txt = re.sub(r"\b(?:[A-Z] ){1,}[A-Z]\b", lambda m: m.group(0).replace(" ", ""), txt)
     txt = re.sub(r"\b[A-Z0-9]+\b", lambda m: _ABBREV.get(m.group(0), m.group(0)), txt)
     txt = re.sub(
         r"\b(INC|INCORPORATED|CORP|CORPORATION|CO|COMPANY|LTD|LIMITED|PLC|PL|NV|SA|SE|AG|"
-        r"GROUP|HOLDINGS|HOLDING|THE|OF|AND|CLASS|CL|SHS|NEW|ADR|ORD)\b", " ", txt)
+        r"GROUP|HOLDINGS|HOLDING|HOLD|THE|OF|AND|CLASS|CL|SHS|NEW|ADR|ORD)\b", " ", txt)
     return re.sub(r"\s+", " ", txt).strip()
 
 
@@ -274,14 +305,17 @@ def _name_maps() -> tuple[dict, list]:
     if _NAME_MAP is not None:
         return _NAME_MAP
     wide_candidates: dict[str, set[str]] = {}
+    fund_names: set[str] = set()
     try:
         with (DATA_DIR / "wide_screen.csv").open(newline="", encoding="utf-8") as fh:
             for row in csv.DictReader(fh):
                 raw_name = str(row.get("name") or "")
                 nm = _norm_issuer_name(raw_name)
                 tick = _ticker_key(row.get("ticker"))
-                if nm and tick and not _looks_like_fund_title(raw_name):
+                if nm and tick:
                     wide_candidates.setdefault(nm, set()).add(tick)
+                    if _looks_like_fund_title(raw_name):
+                        fund_names.add(nm)
     except OSError:
         pass
     sec_candidates: dict[str, set[str]] = {}
@@ -308,11 +342,13 @@ def _name_maps() -> tuple[dict, list]:
         raw_title = str(value.get("title") or "")
         nm = _norm_issuer_name(raw_title)
         tick = _ticker_key(value.get("ticker"))
-        # ETFs, trusts, preferred lines and units cannot be mapped safely by
-        # name: many share a family name but have different tickers.
-        if not nm or not tick or len(tick) > 5 or _looks_like_fund_title(raw_title):
+        # Preferred lines, units and foreign symbols cannot be mapped safely
+        # by name: many share a company name but have different tickers.
+        if not nm or not tick or len(tick) > 5:
             continue
         sec_candidates.setdefault(nm, set()).add(tick)
+        if _looks_like_fund_title(raw_title):
+            fund_names.add(nm)
     # Preferred and note tickers share a company name (GS, GS-PA; SO, SOJC).
     # If the plain tickers have one shortest symbol, it is the common stock.
     # The repo (app universe) list wins so VAL stays VAL, not an OTC line.
@@ -334,7 +370,14 @@ def _name_maps() -> tuple[dict, list]:
     def _resolve_names(candidate_sets: dict[str, set[str]]) -> dict[str, str]:
         out: dict[str, str] = {}
         for nm, ticks in candidate_sets.items():
-            tick = next(iter(ticks)) if len(ticks) == 1 else _pick_name(ticks)
+            if nm in fund_names:
+                # A fund or trust name maps only when it has one plain ticker:
+                # Camden Property Trust -> CPT is safe, ProShares Trust II
+                # (many ETFs) stays blank.
+                plain = {t for t in ticks if "-" not in t}
+                tick = next(iter(plain)) if len(plain) == 1 else ""
+            else:
+                tick = next(iter(ticks)) if len(ticks) == 1 else _pick_name(ticks)
             if tick:
                 out[nm] = tick
         return out
@@ -361,6 +404,30 @@ _NAME_ALIASES = {
     "GE AEROSPACE": "GE",
     "WABTEC": "WAB",
     "WARNER BROS DISCOVERY": "WBD",
+    # 13F issuer names in last-name-first order or short forms.
+    "DR HORTON": "DHI", "HORTON DR": "DHI",
+    "GALLAGHER ARTHUR J": "AJG",
+    "LAUDER ESTEE COMPANIES": "EL", "LAUDER ESTEE": "EL",
+    "SCHEIN HENRY": "HSIC",
+    "MADDEN STEVEN": "SHOO",
+    "SMUCKER J M": "SJM",
+    "AFFILIATED MANAGERS": "AMG",
+    "COREBRIDGE FINANCIAL": "CRBG",
+    "PRUDENTIAL FINANCIAL": "PRU",
+    "MID AMER APARTMENT COMMUNITIES": "MAA",
+    "STRATEGY": "MSTR",
+    "PULTE": "PHM",
+    "BHP BILLITON": "BHP",
+    "WW GRAINGER": "GWW",
+    "OREILLY AUTOMOTIVE": "ORLY",
+    "CRH": "CRH",
+    "SMUCKER JM": "SJM",
+    "HENRY JACK ASSOCIATES": "JKHY",
+    "SIRIUSXM": "SIRI",
+    "REINSURANCE AMERICA": "RGA",
+    "FIRST CITIZENS BANCSHARES": "FCNCA",
+    "DTE ENERGY": "DTE",
+    "ICON PUB": "ICLR",
 }
 
 _CLASS_PAIRS = (
@@ -413,6 +480,22 @@ def _lookup_name(norm: str, mapping: dict, keys: list) -> str:
         if short in mapping:
             return mapping[short]
         norm = short
+    # A 13F name can cut a suffix word in half (CREDO TECHNOLOGY HOLDI) or
+    # end in a cut state code (FIRST CITIZENS BANCSHARES D). Trim it only when
+    # the rest is an exact company key.
+    words = norm.split()
+    if len(words) > 1:
+        last = words[-1]
+        cut_suffix = last not in _ABBREV and (
+            (len(last) == 1 and last in ("I", "D")) or (
+                len(last) >= 2 and any(full.startswith(last) and full != last
+                                       for full in _LEGAL_WORDS)))
+        if cut_suffix:
+            short = " ".join(words[:-1])
+            if short in mapping:
+                return mapping[short]
+            if len(short) >= 10:
+                norm = short
     if len(norm) < 10:
         return ""
     # A 13F issuer name is cut at 28 characters, so match a unique full name
@@ -436,7 +519,39 @@ def _lookup_name(norm: str, mapping: dict, keys: list) -> str:
             tail_hits.add(mapping[candidate])
     if len(tail_hits) == 1:
         return next(iter(tail_hits))
+    # Simple number forms: UNITED PARCEL SERVICES -> UNITED PARCEL SERVICE,
+    # SS C TECHNOLOGY -> SS C TECHNOLOGIES.
+    last = norm.rsplit(" ", 1)[-1]
+    head = norm[: len(norm) - len(last)]
+    variants: list[str] = []
+    if last.endswith("IES") and len(last) > 3:
+        variants.append(head + last[:-3] + "Y")
+    if last.endswith("Y") and len(last) > 1:
+        variants.append(head + last[:-1] + "IES")
+    if last.endswith("S") and len(last) > 3:
+        variants.append(head + last[:-1])
+    for candidate in variants:
+        if candidate in mapping:
+            return mapping[candidate]
     return ""
+
+
+def _is_common_title(title: str) -> bool:
+    """True for common stock and ADR titles; False for debt, preferred and funds.
+
+    A 13F issuer name maps to the company's common ticker. Debt, preferred
+    shares, warrants and fund units must not share that row: their value and
+    share count belong to a different security.
+    """
+    up = re.sub(r"\s+", " ", str(title or "").upper()).strip()
+    if not up:
+        return True
+    if re.search(r"\b(NOTE|NOTES|BOND|BONDS|DEBT|DEBENTURE|PFD|PREF|PREFERRED|PERP|"
+                 r"CONV|CONVERTIBLE|WARRANT|WARRANTS|WT|RIGHT|RIGHTS|ETF|ETN|FUND|"
+                 r"TRUST|UNIT|UNITS|OPTION|OPTIONS|DEPOSITARY|DEP)\b", up):
+        return False
+    return bool(re.search(r"\b(COM|COMMON|CL|CLASS|SHS|SHARES|SH|BEN|ORD|ADR|ADS|SPON|"
+                          r"DEPOSIT|REGISTRY|NAMEN|AKT|ACT|CAP|STK|SUB|VTG|NEW)\b", up))
 
 
 # -------------------------------------------------------------- 13F fetching
@@ -659,9 +774,11 @@ def _resolve_tickers(holdings: list[dict], top_n: int = 40, use_openfigi: bool =
     for h in holdings:
         cusip = h.get("cusip") or ""
         issuer_norm = _norm_issuer_name(h.get("issuer", ""))
-        h["ticker"] = _ticker_key(cusip_cache.get(cusip)
-                                   or _lookup_name(issuer_norm, mapping, keys)
-                                   or _class_ticker(issuer_norm, h.get("title", "")))
+        ticker = _ticker_key(cusip_cache.get(cusip))
+        if not ticker and _is_common_title(h.get("title", "")):
+            ticker = _lookup_name(issuer_norm, mapping, keys) or _class_ticker(
+                issuer_norm, h.get("title", ""))
+        h["ticker"] = ticker
     if use_openfigi and top_n > 0:
         need = []
         for h in holdings[:top_n]:
@@ -909,6 +1026,9 @@ def collect_overlap(portfolios: dict[str, dict]) -> list[dict]:
             ticker = _ticker_key(h.get("ticker"))
             if not ticker:
                 continue
+            # A 0-share row is an exit or a filing artifact, not a position.
+            if float(h.get("shares") or 0) <= 0:
+                continue
             put_call = str(h.get("put_call") or "").upper()
             key = (ticker, inv["id"], put_call)
             item = merged.get(key)
@@ -916,8 +1036,8 @@ def collect_overlap(portfolios: dict[str, dict]) -> list[dict]:
                 item = {
                     "ticker": ticker, "fund_id": inv["id"], "put_call": put_call,
                     "weight": 0.0, "value": 0.0, "shares": 0.0,
-                    "_prior": 0.0, "_missing_prior": False, "_seen": 0,
-                    "period": period, "quarter": quarter_label(period),
+                    "_prior": 0.0, "_prior_seen": False, "_missing_prior": False,
+                    "_seen": 0, "period": period, "quarter": quarter_label(period),
                 }
                 merged[key] = item
             item["weight"] += float(h.get("weight") or 0)
@@ -928,16 +1048,17 @@ def collect_overlap(portfolios: dict[str, dict]) -> list[dict]:
             if prior_shares is None:
                 item["_missing_prior"] = True
             else:
+                item["_prior_seen"] = True
                 item["_prior"] += float(prior_shares)
     rows: list[dict] = []
     for item in merged.values():
         prior = float(item.pop("_prior"))
+        prior_seen = bool(item.pop("_prior_seen"))
         missing = bool(item.pop("_missing_prior"))
-        seen = int(item.pop("_seen"))
-        has_prior = seen > 0 and not missing and prior > 0
-        change = (item["shares"] - prior) if has_prior else None
-        pct = (change / prior * 100.0) if (has_prior and change is not None) else None
-        new_position = bool(missing and seen == 1)
+        item.pop("_seen")
+        change = (item["shares"] - prior) if prior_seen else None
+        pct = (change / prior * 100.0) if (prior_seen and prior > 0 and change is not None) else None
+        new_position = bool(missing and not prior_seen)
         item["share_change"] = round(change, 4) if change is not None else None
         item["share_change_pct"] = round(pct, 4) if pct is not None else None
         item["new_position"] = "1" if new_position else "0"
@@ -963,13 +1084,17 @@ def _write_overlap(rows: list[dict]) -> None:
 
 
 def build_overlap(portfolios: dict[str, dict] | None = None, write: bool = True) -> list[dict]:
-    """Build the ticker -> manager overlap rows from the cached portfolios."""
+    """Build the ticker -> manager overlap rows from the cached portfolios.
+
+    Reads the saved portfolio cache and never calls the network. Run --fetch
+    first when the cache is empty or old.
+    """
     if portfolios is None:
         portfolios = {}
         for inv in INVESTORS:
-            portfolio = load_portfolio(inv["cik"])
-            if portfolio and portfolio.get("holdings"):
-                portfolios[inv["id"]] = portfolio
+            cached = _read_json(CACHE_DIR / f"portfolio_{str(inv['cik']).zfill(10)}.json", {})
+            if isinstance(cached, dict) and cached.get("holdings"):
+                portfolios[inv["id"]] = cached
     rows = collect_overlap(portfolios)
     if write:
         _write_overlap(rows)
@@ -1173,6 +1298,35 @@ def _check() -> int:
     assert _lookup_name("CITIZENS FINL", {"CITIZENS": "CIA"}, ["CITIZENS"]) == ""
     assert _norm_issuer_name("INTERNATIONAL BUSINESS MACHS") == "INTERNATIONAL BUSINESS MACHINES"
     assert _lookup_name("DANAHER DEL", {"DANAHER": "DHR"}, ["DANAHER"]) == "DHR"
+    # Apostrophes, spaced initials, suffixes and 13F abbreviations.
+    assert _norm_issuer_name("O'Reilly Automotive, Inc.") == "OREILLY AUTOMOTIVE"
+    assert _norm_issuer_name("M&T Bank Corp") == "MT BANK"
+    assert _norm_issuer_name("AerCap Holdings N.V.") == "AERCAP"
+    assert _norm_issuer_name("Camden Property Trust") == "CAMDEN PROPERTY TRUST"
+    assert _norm_issuer_name("C. H. Robinson Worldwide, Inc.") == "CH ROBINSON WORLDWIDE"
+    big_map = {
+        "TARGA RESOURCES": "TRGP", "UNITED PARCEL SERVICE": "UPS",
+        "CREDO TECHNOLOGY": "CRDO", "TEXAS PACIFIC LAND": "TPL",
+        "FIDELITY NATIONAL INFORMATION SERVICES": "FIS",
+        "CAMDEN PROPERTY TRUST": "CPT", "SPDR GOLD TRUST": "GLD",
+        "CRH PUBLIC": "CRH", "CRH": "CRH", "MT BANK": "MTB", "SIRIUS XM": "SIRI",
+    }
+    big_keys = sorted(big_map)
+    assert _lookup_name(_norm_issuer_name("TARGA RES CORP"), big_map, big_keys) == "TRGP"
+    assert _lookup_name(_norm_issuer_name("UNITED PARCEL SVCS INC"), big_map, big_keys) == "UPS"
+    assert _lookup_name(_norm_issuer_name("CREDO TECHNOLOGY GROUP HOLDI"), big_map, big_keys) == "CRDO"
+    assert _lookup_name(_norm_issuer_name("TEXAS PACIFIC LAND CORPORATI"), big_map, big_keys) == "TPL"
+    assert _lookup_name(_norm_issuer_name("FIDELITY NATL INFORMATION SV"), big_map, big_keys) == "FIS"
+    assert _lookup_name(_norm_issuer_name("CAMDEN PPTY TR"), big_map, big_keys) == "CPT"
+    assert _lookup_name(_norm_issuer_name("SPDR GOLD TR"), big_map, big_keys) == "GLD"
+    assert _lookup_name(_norm_issuer_name("M & T BK CORP"), big_map, big_keys) == "MTB"
+    assert _lookup_name(_norm_issuer_name("CRH PLC"), big_map, big_keys) == "CRH"
+    assert _norm_issuer_name("SMUCKER J M CO") == "SMUCKER JM"
+    # Common stock titles map by name; debt, preferred and fund units do not.
+    assert _is_common_title("COM") and _is_common_title("CL A NEW")
+    assert _is_common_title("SH BEN INT") and _is_common_title("AMERICAN DEPOSIT")
+    assert not _is_common_title("NOTE 6/1") and not _is_common_title("DEP CONV PFD A")
+    assert not _is_common_title("TR UNIT") and not _is_common_title("COM UNIT")
 
     # Overlap rows: one per ticker, manager and option type.
     sample_portfolios = {
@@ -1191,6 +1345,8 @@ def _check() -> int:
              "shares": 2.0, "prior_shares": 4.0, "share_change": -2.0, "share_change_pct": -50.0},
             {"ticker": "AAPL", "put_call": "CALL", "weight": 1.0, "value": 25.0,
              "shares": 2.0, "prior_shares": None, "share_change": None, "share_change_pct": None},
+            {"ticker": "ZERO", "put_call": "", "weight": 0.0, "value": 1.0,
+             "shares": 0.0, "prior_shares": 10.0, "share_change": -10.0, "share_change_pct": -100.0},
         ]},
         "unknown_fund": {"period": "2026-09-30", "holdings": [
             {"ticker": "MSFT", "put_call": "", "weight": 50.0, "value": 10.0,
@@ -1202,6 +1358,7 @@ def _check() -> int:
     by_key = {(r["ticker"], r["fund_id"], r["put_call"]): r for r in orows}
     assert ("AAPL", "ark", "") in by_key and ("AAPL", "ark", "CALL") in by_key
     assert ("BRK-B", "berkshire", "") in by_key and ("MSFT", "unknown_fund", "") not in by_key
+    assert ("ZERO", "ark", "") not in by_key              # 0-share exits are not positions
     ark_stock = by_key[("AAPL", "ark", "")]
     assert abs(ark_stock["weight"] - 2.5) < 1e-9 and ark_stock["shares"] == 7.0
     assert ark_stock["value"] == 60.0 and ark_stock["share_change"] == -7.0
@@ -1212,6 +1369,22 @@ def _check() -> int:
     assert brk_b["new_position"] == "1" and brk_b["share_change"] is None
     berkshire_aapl = by_key[("AAPL", "berkshire", "")]
     assert berkshire_aapl["share_change"] == 10.0 and abs(berkshire_aapl["share_change_pct"] - 11.1111) < 0.01
+    # One old lot plus one new lot: change uses the old shares; not New.
+    mixed = collect_overlap({"berkshire": {"period": "2026-09-30", "holdings": [
+        {"ticker": "MSFT", "put_call": "", "weight": 1.0, "value": 10.0,
+         "shares": 10.0, "prior_shares": 8.0},
+        {"ticker": "MSFT", "put_call": "", "weight": 2.0, "value": 20.0,
+         "shares": 2.0, "prior_shares": None},
+    ]}})
+    assert mixed[0]["shares"] == 12.0 and mixed[0]["share_change"] == 4.0
+    assert abs(mixed[0]["share_change_pct"] - 50.0) < 1e-9 and mixed[0]["new_position"] == "0"
+    # A prior row with zero shares gives the share change and a blank percent.
+    zero_prior = collect_overlap({"berkshire": {"period": "2026-09-30", "holdings": [
+        {"ticker": "MSFT", "put_call": "", "weight": 1.0, "value": 10.0,
+         "shares": 5.0, "prior_shares": 0.0},
+    ]}})
+    assert zero_prior[0]["share_change"] == 5.0
+    assert zero_prior[0]["share_change_pct"] is None and zero_prior[0]["new_position"] == "0"
 
     summary = load_summary()
     if summary:
@@ -1228,12 +1401,13 @@ def _check() -> int:
     if overlap:
         fund_weight: dict[str, float] = {}
         seen_keys: set[tuple] = set()
+        total_rows = sum(len(v) for v in overlap.values())
         for ticker, ov_rows in overlap.items():
             assert ticker == ticker.upper() and "." not in ticker, ticker
             for r in ov_rows:
                 assert r["fund_id"] in BY_ID, r
                 assert 0.0 <= r["weight"] <= 100.0 + 1e-6, r
-                assert r["value"] >= 0.0 and r["shares"] >= 0.0, r
+                assert r["value"] >= 0.0 and r["shares"] > 0.0, r
                 assert r["quarter"] == quarter_label(r["period"]), r
                 key = (ticker, r["fund_id"], r["put_call"])
                 assert key not in seen_keys, key
@@ -1243,6 +1417,17 @@ def _check() -> int:
                     assert r["put_call"] in ("CALL", "PUT"), r
         for fund_id, weight in fund_weight.items():
             assert weight <= 100.0 + 0.05, (fund_id, weight)
+        if summary:
+            assert summary.get("overlap_rows") == total_rows, (
+                summary.get("overlap_rows"), total_rows)
+            assert summary.get("overlap_tickers") == len(overlap), (
+                summary.get("overlap_tickers"), len(overlap))
+            for inv_id, meta in summary["investors"].items():
+                if meta.get("error"):
+                    continue
+                assert meta.get("filed"), inv_id
+                if meta.get("stale"):
+                    assert is_stale(meta.get("period")) is True, inv_id
     print("smart_money check: PASS")
     return 0
 
@@ -1253,8 +1438,15 @@ def main() -> None:
         sys.exit(_check())
     if "--overlap" in args and "--fetch" not in args:
         overlap_rows = build_overlap()
+        tickers = len({r["ticker"] for r in overlap_rows})
+        summary = load_summary()
+        if summary and (summary.get("overlap_rows") != len(overlap_rows)
+                        or summary.get("overlap_tickers") != tickers):
+            summary["overlap_rows"] = len(overlap_rows)
+            summary["overlap_tickers"] = tickers
+            _write_json(SUMMARY_PATH, summary)
         print(f"saved {OVERLAP_PATH} · {len(overlap_rows):,} fund positions across "
-              f"{len({r['ticker'] for r in overlap_rows}):,} tickers", flush=True)
+              f"{tickers:,} tickers", flush=True)
         sys.exit(0 if overlap_rows else 1)
     if "--fetch" in args:
         limit = None

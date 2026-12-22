@@ -33,6 +33,7 @@ DEFAULT_MODELS = ("gemini-3.1-flash-lite", "gemini-flash-lite-latest",
 TTL_SECONDS = 24 * 3600
 MAX_FILING_CHARS = 18000
 CACHE_VERSION = 3
+CACHE_VERSION_AUDIT = 1
 
 
 def clean_filing_text(raw: str, max_chars: int = MAX_FILING_CHARS) -> str:
@@ -240,6 +241,86 @@ def summarize_filing(ticker: str, url: str, filing_label: str = "", api_key: str
             "text": "", "cached": False, "url": url}
 
 
+def build_audit_prompt(ticker: str, facts: dict) -> str:
+    """Prompt for a plain-English summary built only from computed audit fields."""
+    rows = []
+    for key, value in (facts or {}).items():
+        if value is None:
+            continue
+        text = str(value).strip()
+        if not text or text.lower() in ("nan", "none", "nat"):
+            continue
+        rows.append(f"- {key}: {text}")
+    return (
+        "You explain one stock audit for a new investor. Use ONLY the facts below.\n"
+        "Write 3 to 5 short sentences in plain English.\n"
+        "- Say what the score and status mean.\n"
+        "- Say how the price compares with the safe buy price and fair value.\n"
+        "- Say which tests passed or failed most, and one data gap if present.\n"
+        "Rules:\n"
+        "- Do not use outside knowledge or invent numbers.\n"
+        "- Do not give a rating, price target, new score or buy/sell advice.\n"
+        "- Keep it simple. Do not promise a profit.\n"
+        f"Ticker: {ticker}\nFacts:\n" + "\n".join(rows)
+    )
+
+
+def explain_audit(ticker: str, facts: dict, api_key: str = "",
+                   models: tuple[str, ...] | list[str] = DEFAULT_MODELS,
+                   session=None, cache_dir: Path | None = None,
+                   ttl: int = TTL_SECONDS, timeout: int = 45) -> dict:
+    """Make a cached, facts-only plain-English audit summary. Never raises."""
+    ticker = re.sub(r"[^A-Z0-9\-]", "", str(ticker or "").strip().upper().replace(".", "-")) or "STOCK"
+    key = str(api_key or "").strip()
+    facts = facts if isinstance(facts, dict) else {}
+    prompt = build_audit_prompt(ticker, facts)
+    digest = hashlib.sha256(
+        f"v{CACHE_VERSION_AUDIT}|{ticker}|{prompt}".encode("utf-8")).hexdigest()[:24]
+    base = Path(cache_dir) if cache_dir is not None else CACHE_DIR
+    path = base / f"audit_{ticker}_{digest}.json"
+    saved = _read_cache(path, ttl)
+    if saved is not None:
+        return {"ok": True, "ticker": ticker, "text": saved["text"],
+                "model": saved.get("model", ""), "saved_utc": saved.get("saved_utc", ""),
+                "cached": True, "error": ""}
+    if not key:
+        return {"ok": False, "ticker": ticker, "error": "GEMINI_API_KEY is not configured.",
+                "text": "", "cached": False}
+    if session is None:
+        import requests
+        session = requests
+    errors = []
+    for model in tuple(models or DEFAULT_MODELS):
+        body = {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": 0.1, "maxOutputTokens": 350},
+        }
+        try:
+            res = session.post(
+                f"{API_ROOT}/{model}:generateContent",
+                headers={"x-goog-api-key": key, "Content-Type": "application/json"},
+                json=body, timeout=timeout,
+            )
+            code = getattr(res, "status_code", 0)
+            if code == 200:
+                text = _reply_text(res.json())
+                if text:
+                    stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+                    data = {"ticker": ticker, "prompt": prompt, "model": model, "text": text,
+                            "saved_utc": stamp, "saved_epoch": time.time()}
+                    _write_cache(path, data)
+                    return {"ok": True, "ticker": ticker, "text": text, "model": model,
+                            "saved_utc": stamp, "cached": False, "error": ""}
+                errors.append(f"{model}: empty answer")
+            else:
+                errors.append(f"{model}: HTTP {code}")
+        except Exception as exc:
+            errors.append(f"{model}: {type(exc).__name__}")
+    return {"ok": False, "ticker": ticker,
+            "error": "No model gave a summary (" + "; ".join(errors)[:180] + ").",
+            "text": "", "cached": False}
+
+
 # ------------------------------------------------------------------- checks
 class _Resp:
     def __init__(self, code=200, text="", payload=None):
@@ -316,6 +397,22 @@ def self_check() -> bool:
         empty = summarize_filing("ZZZ", url, "8-K", "k", session=_FakeSession("", models_ok=[]),
                                  cache_dir=Path(td) / "z")
         assert not empty["ok"]
+
+        # Plain-English audit summary: facts only, cached, no network on the second call.
+        audit_facts = {"Composite score (0-100)": "72", "Status": "Not in buy zone",
+                       "Price": "$100.00", "Safe buy / stop": "$90.00"}
+        aprompt = build_audit_prompt("ORLY", audit_facts)
+        assert "72" in aprompt and "Do not give a rating" in aprompt
+        aud_sess = _FakeSession()
+        ao = explain_audit("ORLY", audit_facts, "test-key", session=aud_sess, cache_dir=cache_dir)
+        assert ao["ok"] and not ao["cached"] and ao["ticker"] == "ORLY"
+        assert aud_sess.posts and not aud_sess.gets
+        ac = explain_audit("ORLY", audit_facts, "test-key", session=aud_sess, cache_dir=cache_dir)
+        assert ac["ok"] and ac["cached"] and len(aud_sess.posts) == 1
+        ano = explain_audit("ORLY", audit_facts, "", session=aud_sess, cache_dir=Path(td) / "a")
+        assert not ano["ok"] and "GEMINI_API_KEY" in ano["error"]
+        afiles = list(cache_dir.glob("audit_*.json"))
+        assert afiles and "test-key" not in afiles[0].read_text()
     print("gemini_brief: all offline cases pass")
     return True
 
