@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-23 04:01. 84 pass, 2 warn, 3 fail.
+Run 2026-12-24 04:01. 83 pass, 3 warn, 3 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -12,7 +12,7 @@ Run 2026-12-23 04:01. 84 pass, 2 warn, 3 fail.
 | prices | PASS | 5 files where the adjusted close is a clean reverse split (CHK 200x, MI 4000x, NBR 50x, STI 50x, WIN 200x); the ratio ends at 1.0 in each, so the adjustment is right |
 | prices | PASS | no file has a split factor that is not a clean step |
 | prices | PASS | 0 live names have no price for 45+ days |
-| prices x2 | PASS | 179 of 181 doubled names compared year by year; 143 agree within 5 points every year; one year apart: DHR 63 pts, XEC 48 pts, WPX 36 pts, XRX 27 pts |
+| prices x2 | WARN | 179 of 181 doubled names compared year by year; 129 agree within 5 points every year; one year apart: DELL 48 pts, XEC 48 pts, WPX 36 pts, FMC 22 pts; more than one year apart: DHR (2 years), XRX (2 years) |
 | prices x2 | PASS | largest total gap DHR +576.7 pts over 203 months, but its worst single year is 62.7 pts: the gap builds from dividends or a spin-off, not from one broken year |
 | prices x2 | PASS | monthly returns match on 179 names: worst correlation 0.992; 3 month(s) skipped on 3 name(s) for a one-day gap over 20%, which is a spin-off or a special dividend: DELL, DHR, XRX |
 | prices x3 | PASS | Nasdaq close against Tiingo adjusted close: 152 names; HON is the only one under 0.99 (0.880) and the gap is one month, 2026-06 43 pts, its spin-off; the other 149 agree at 0.99 or better |
