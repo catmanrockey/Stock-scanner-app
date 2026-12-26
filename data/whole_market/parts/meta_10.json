@@ -1,14 +1,15 @@
 {
   "slice": 10,
-  "total": 550,
-  "done": 550,
+  "total": 551,
+  "done": 551,
   "audited": 546,
   "failed": [
     "HGIT",
     "LGSP",
-    "PRXA",
-    "TEGO"
+    "PAAPU",
+    "QFNHF",
+    "SEQC"
   ],
   "finished": true,
-  "saved_utc": "2026-12-19T07:54:35Z"
+  "saved_utc": "2026-12-26T08:00:44Z"
 }

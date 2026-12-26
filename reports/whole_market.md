@@ -1,8 +1,8 @@
 # The whole-market deep scan
 
-Built 2026-12-19T08:01:21Z by `tools/whole_market.py --merge`.
+Built 2026-12-26T08:08:44Z by `tools/whole_market.py --merge`.
 
-`data/whole_market_scan.csv.gz` holds **6,536 names** from the wide list of **6,609** tickers. **73** names have no saved audit. A name that failed or gave no audit is counted as missing and is never given a score.
+`data/whole_market_scan.csv.gz` holds **6,540 names** from the wide list of **6,611** tickers. **71** names have no saved audit. A name that failed or gave no audit is counted as missing and is never given a score.
 
 This is the same 16-test audit as the index scan, run over every ticker in `data/wide_screen.csv`, one slice at a time, by the GitHub job **Whole Market Deep Scan**. Each slice saves what it finishes, so a failed or timed-out slice keeps the names it already audited. When a slice saved nothing in this run, its row below is the last part saved for that slice, and the Saved column tells its date. A name with no audit failed to give a quote or a filing.
 
@@ -14,41 +14,41 @@ The app shows the test and method leaders from this file in the **Whole Market D
 
 | Slice | Audited | Of | Failed | Finished | Saved |
 | ---: | ---: | ---: | ---: | --- | --- |
-| 1 | 547 | 551 | 4 | yes | 2026-12-19T07:57:59Z |
-| 2 | 546 | 551 | 5 | yes | 2026-12-19T07:56:00Z |
-| 3 | 543 | 551 | 8 | yes | 2026-12-19T07:55:32Z |
-| 4 | 543 | 551 | 8 | yes | 2026-12-19T08:00:19Z |
-| 5 | 547 | 551 | 4 | yes | 2026-12-19T08:00:32Z |
-| 6 | 543 | 551 | 8 | yes | 2026-12-19T07:56:29Z |
-| 7 | 542 | 551 | 9 | yes | 2026-12-19T07:56:22Z |
-| 8 | 548 | 551 | 3 | yes | 2026-12-19T07:56:54Z |
-| 9 | 543 | 551 | 8 | yes | 2026-12-19T07:55:24Z |
-| 10 | 546 | 550 | 4 | yes | 2026-12-19T07:53:38Z |
-| 11 | 546 | 550 | 4 | yes | 2026-12-19T07:54:35Z |
-| 12 | 542 | 550 | 8 | yes | 2026-12-19T07:53:51Z |
+| 1 | 548 | 551 | 3 | yes | 2026-12-26T07:59:04Z |
+| 2 | 546 | 551 | 5 | yes | 2026-12-26T07:58:43Z |
+| 3 | 544 | 551 | 7 | yes | 2026-12-26T08:08:00Z |
+| 4 | 540 | 551 | 11 | yes | 2026-12-26T08:07:47Z |
+| 5 | 546 | 551 | 5 | yes | 2026-12-26T07:59:16Z |
+| 6 | 549 | 551 | 2 | yes | 2026-12-26T08:02:48Z |
+| 7 | 544 | 551 | 7 | yes | 2026-12-26T08:07:24Z |
+| 8 | 544 | 551 | 7 | yes | 2026-12-26T08:07:43Z |
+| 9 | 542 | 551 | 9 | yes | 2026-12-26T08:03:27Z |
+| 10 | 546 | 551 | 5 | yes | 2026-12-26T07:59:23Z |
+| 11 | 546 | 551 | 5 | yes | 2026-12-26T08:00:44Z |
+| 12 | 545 | 550 | 5 | yes | 2026-12-26T08:07:15Z |
 
 ## Coverage
 
 | Item | Count |
 | --- | ---: |
-| Names in the wide list | 6,609 |
-| Names audited | 6,536 |
-| Missing (no audit saved) | 73 |
+| Names in the wide list | 6,611 |
+| Names audited | 6,540 |
+| Missing (no audit saved) | 71 |
 | Corporations with enough data | 3,266 |
-| Passed 2+ score tests (corporations) | 3,228 |
-| In buy zone (corporations) | 19 |
-| Median composite score (corporations with enough data) | 36.6 |
+| Passed 2+ score tests (corporations) | 3,225 |
+| In buy zone (corporations) | 18 |
+| Median composite score (corporations with enough data) | 36.7 |
 
-First missing names: AEAE, AERGP, ALDWF, ALSWF, APLR, BBAAY, BSTT, BYOP, CLRWF, CMCWF, CORE, CPLX, CPTKW, CTSWF, CWLXF, EPDU, FFLY, FGRS, FIISP, FSTWF, FVGPY, GCGJ, GLEI, GOTV, GPOD, HAMVF, HCIIP, HGIT, HSPRF, ICRL ...
+First missing names: AERGP, ALDWF, ALSWF, APLR, BBAAY, BSTT, BYOP, CLRWF, CMCWF, CORE, CPLX, CPTKW, CTSWF, CWLXF, EPDU, FFLY, FGRS, FIISP, FSTWF, FVGPY, GCGJ, GLEI, GOTV, GPOD, HAMVF, HCIIP, HGIT, HSPRF, ICRL, IHETW ...
 
 ## Entity types
 
 | Type | Names |
 | --- | ---: |
-| Corporation | 5,439 |
+| Corporation | 5,440 |
 | Partnership | 44 |
 | Fund | 67 |
-| Preferred/Secondary | 984 |
+| Preferred/Secondary | 987 |
 | Uncertain | 2 |
 
 A corporation enters the corporate tables only with enough scored tests: at least 9, or 8 for a financial corporation (Beneish does not apply to financials, so they keep 15 applicable tests). A row below the floor is marked Low Data and has no buy-zone line.

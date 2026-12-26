@@ -2,17 +2,16 @@
   "slice": 2,
   "total": 551,
   "done": 551,
-  "audited": 543,
+  "audited": 544,
   "failed": [
     "FVGPY",
     "GOTV",
     "HAMVF",
     "INVLQ",
-    "PVIT",
-    "RMGL",
-    "SKG",
-    "WNHK"
+    "PGIM",
+    "TVCN",
+    "VRMWW"
   ],
   "finished": true,
-  "saved_utc": "2026-12-19T07:55:32Z"
+  "saved_utc": "2026-12-26T08:08:00Z"
 }

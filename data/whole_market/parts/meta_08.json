@@ -2,17 +2,18 @@
   "slice": 8,
   "total": 551,
   "done": 551,
-  "audited": 543,
+  "audited": 542,
   "failed": [
     "CPLX",
     "CPTKW",
     "FFLY",
     "ILXP",
     "NOTEW",
-    "PAAPU",
-    "QFNHF",
-    "SEQC"
+    "NWSLL",
+    "QSP",
+    "TDDWW",
+    "TOGIW"
   ],
   "finished": true,
-  "saved_utc": "2026-12-19T07:55:24Z"
+  "saved_utc": "2026-12-26T08:03:27Z"
 }
