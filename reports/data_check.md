@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-25 04:02. 83 pass, 3 warn, 3 fail.
+Run 2026-12-26 03:58. 83 pass, 3 warn, 3 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -54,7 +54,7 @@ Run 2026-12-25 04:02. 83 pass, 3 warn, 3 fail.
 | scans | PASS | 5 scans, all readable, row counts match |
 | buy guards | FAIL | replay report says 5 IN BUY ZONE, guard gives 0 |
 | scan cols | PASS | 2026-12-15_034413_slot1.csv.gz holds all 4 frozen columns |
-| whole market | PASS | 6,536 names audited of 6,609 in the wide list (99%), one row a ticker, all 16 test columns in 0/1/2, score in 0-100 |
+| whole market | PASS | 6,536 names audited of 6,611 in the wide list (99%), one row a ticker, all 16 test columns in 0/1/2, score in 0-100 |
 | fscore | PASS | 3 hand-worked companies: all nine passes each rule, and the ROA and gross-margin traps each cost one point |
 | math | PASS | scoring: scoring_check: PASS |
 | math | PASS | backtest: selftest: 11/11 pass |
