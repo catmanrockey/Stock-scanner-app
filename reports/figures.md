@@ -1,6 +1,6 @@
 # Headline figures
 
-Written by `tools/build_figures.py` at 2026-12-28T17:53 UTC (UTC, not local time). The app reads this file instead of keeping its own copy.
+Written by `tools/build_figures.py` at 2026-12-28T20:15 UTC (UTC, not local time). The app reads this file instead of keeping its own copy.
 
 | Key | Value |
 |---|---|
@@ -47,16 +47,16 @@ Written by `tools/build_figures.py` at 2026-12-28T17:53 UTC (UTC, not local time
 
 | Source file | Last changed |
 |---|---|
-| factor_lab.csv | 2026-12-28T17:38:31 |
-| factor_lab_mid.csv | 2026-12-28T17:38:31 |
-| robustness.md | 2026-12-28T17:38:31 |
-| alerts.md | 2026-12-28T17:53:10 |
-| factor_lab.md | 2026-12-28T17:38:31 |
-| survivorship.md | 2026-12-28T17:38:31 |
-| factor_check.md | 2026-12-28T17:38:31 |
-| point_in_time.md | 2026-12-28T17:38:31 |
-| preset_methods.md | 2026-12-28T17:38:31 |
-| data/panel.csv | 2026-12-28T17:38:31 |
-| data/panel_mid.csv | 2026-12-28T17:38:31 |
+| factor_lab.csv | 2026-12-28T20:06:52 |
+| factor_lab_mid.csv | 2026-12-28T20:06:52 |
+| robustness.md | 2026-12-28T20:06:52 |
+| alerts.md | 2026-12-28T20:15:49 |
+| factor_lab.md | 2026-12-28T20:06:52 |
+| survivorship.md | 2026-12-28T20:06:52 |
+| factor_check.md | 2026-12-28T20:06:52 |
+| point_in_time.md | 2026-12-28T20:06:52 |
+| preset_methods.md | 2026-12-28T20:06:52 |
+| data/panel.csv | 2026-12-28T20:06:52 |
+| data/panel_mid.csv | 2026-12-28T20:06:52 |
 
 A stale file is dangerous: the app would quote an old result as today's. `tools/data_check.py` fails the check named "figures" when a source above changes after this build (content hash), when a required number is empty, or when a spread here does not match the CSV it came from.
