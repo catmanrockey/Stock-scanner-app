@@ -20,6 +20,7 @@ Files:
 
 Usage:
     python tools/smart_money.py --fetch      # read all managers, save summary + overlap
+    python tools/smart_money.py --auto       # fetch only when the saved list is 14 days old
     python tools/smart_money.py --overlap    # rebuild the overlap file from cache
     python tools/smart_money.py --check      # offline parser and file checks
 """
@@ -51,6 +52,9 @@ USER_AGENT = "InstitutionalStockScanner research@example.com"
 OPENFIGI_URL = "https://api.openfigi.com/v3/mapping"
 MIN_INTERVAL = 0.13          # ~7.5 requests/s, under the SEC 10/s cap
 PORTFOLIO_TTL_HOURS = 20.0   # a daily refresh is enough for a quarterly filing
+REFRESH_EVERY_DAYS = 14.0    # automatic refresh of the saved 13F list
+AUTO_RETRY_HOURS = 24.0      # wait this long after a failed automatic attempt
+AUTO_STATE_PATH = CACHE_DIR / "auto_refresh.json"
 SUMMARY_TOP = 8              # holdings saved in the overview cards
 
 # ------------------------------------------------------------------ the list
@@ -480,9 +484,32 @@ def _lookup_name(norm: str, mapping: dict, keys: list) -> str:
         if short in mapping:
             return mapping[short]
         norm = short
+    # A 13F issuer name is cut at 28 characters, so match a unique full name
+    # that starts with it (L3HARRIS TECHNOLOGIES -> L3HARRIS TECHNOLOGIES DE).
+    def _prefix_hit(name: str) -> str:
+        if len(name) < 10:
+            return ""
+        i = bisect.bisect_left(keys, name)
+        hits = []
+        while i < len(keys) and keys[i].startswith(name):
+            hits.append(keys[i])
+            i += 1
+            if len(hits) > 1:
+                break
+        if len(hits) == 1 and len(hits[0]) <= len(name) + 24:
+            return mapping[hits[0]]
+        return ""
+
+    # Try this full-name match before trimming a cut last word. NEW MTN FIN
+    # CORP (MOUNTAIN FIN) must reach MOUNTAIN FINANCE (NMFC), not the
+    # single-word key MOUNTAIN (a different company, EQF).
+    hit = _prefix_hit(norm)
+    if hit:
+        return hit
     # A 13F name can cut a suffix word in half (CREDO TECHNOLOGY HOLDI) or
     # end in a cut state code (FIRST CITIZENS BANCSHARES D). Trim it only when
-    # the rest is an exact company key.
+    # the rest is an exact company key, or a unique longer name starts with it
+    # (KRATOS DEFENSE SEC SOLUTIO -> KRATOS DEFENSE SECURITY SOLUTIONS).
     words = norm.split()
     if len(words) > 1:
         last = words[-1]
@@ -496,19 +523,11 @@ def _lookup_name(norm: str, mapping: dict, keys: list) -> str:
                 return mapping[short]
             if len(short) >= 10:
                 norm = short
+                hit = _prefix_hit(norm)
+                if hit:
+                    return hit
     if len(norm) < 10:
         return ""
-    # A 13F issuer name is cut at 28 characters, so match a unique full name
-    # that starts with it (L3HARRIS TECHNOLOGIES -> L3HARRIS TECHNOLOGIES DE).
-    i = bisect.bisect_left(keys, norm)
-    hits = []
-    while i < len(keys) and keys[i].startswith(norm):
-        hits.append(keys[i])
-        i += 1
-        if len(hits) > 1:
-            break
-    if len(hits) == 1 and len(hits[0]) <= len(norm) + 24:
-        return mapping[hits[0]]
     # A few 13F names end in a short cut word (AUTOMATIC DATA PROCESSING IN).
     words = norm.split()
     tail_hits: set[str] = set()
@@ -1150,11 +1169,76 @@ def load_summary() -> dict:
     return data if isinstance(data, dict) and isinstance(data.get("investors"), dict) else {}
 
 
+def _parse_utc(text) -> datetime.datetime | None:
+    """A saved ISO time as an aware UTC datetime, or None for bad text."""
+    try:
+        when = datetime.datetime.fromisoformat(str(text or "").replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=datetime.timezone.utc)
+    return when
+
+
+def refresh_due(summary: dict | None = None,
+                now: datetime.datetime | None = None) -> bool:
+    """True when the saved 13F list is missing or at least 14 days old."""
+    summary = load_summary() if summary is None else summary
+    summary = summary if isinstance(summary, dict) else {}
+    investors = summary.get("investors")
+    if not isinstance(investors, dict) or not investors:
+        return True
+    when = _parse_utc(summary.get("generated_utc"))
+    if when is None:
+        return True
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    return (now - when).total_seconds() >= REFRESH_EVERY_DAYS * 86400.0
+
+
+def auto_refresh(force: bool = False) -> dict:
+    """Refresh every 13F portfolio when the saved list is 14 days old.
+
+    Returns {"ran", "ok", "message"}. A failed attempt is not repeated for
+    AUTO_RETRY_HOURS, so an offline host does not call the SEC on every page.
+    """
+    summary = load_summary()
+    if not force and not refresh_due(summary):
+        age = _age_hours(str(summary.get("generated_utc") or "")) / 24.0
+        return {"ran": False, "ok": True,
+                "message": f"13F data is {age:.1f} days old. It refreshes automatically "
+                           f"when it is {REFRESH_EVERY_DAYS:g} days old."}
+    state = _read_json(AUTO_STATE_PATH, {})
+    state = state if isinstance(state, dict) else {}
+    last = _parse_utc(state.get("last_attempt_utc"))
+    if not force and last is not None:
+        hours = (datetime.datetime.now(datetime.timezone.utc) - last).total_seconds() / 3600.0
+        if 0 <= hours < AUTO_RETRY_HOURS:
+            return {"ran": False, "ok": False,
+                    "message": f"The last automatic 13F refresh attempt was {hours:.1f} hours "
+                               "ago. The app will try again later."}
+    started_iso = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+    _write_json(AUTO_STATE_PATH, {"last_attempt_utc": started_iso, "ok": None})
+    before = str(summary.get("generated_utc") or "")
+    ok = False
+    try:
+        build_summary(refresh=True)
+        ok = str(load_summary().get("generated_utc") or "") != before
+    except Exception as exc:
+        print(f"note: automatic 13F refresh failed: {type(exc).__name__}", flush=True)
+    message = ("13F data refreshed." if ok else
+               "The automatic 13F refresh could not get new filings from SEC. "
+               "The old saved data is still shown.")
+    _write_json(AUTO_STATE_PATH, {"last_attempt_utc": started_iso, "ok": ok, "message": message})
+    return {"ran": True, "ok": ok, "message": message}
+
+
 def build_summary(refresh: bool = False, limit: int | None = None,
                   resolve_top: int = 10, use_openfigi: bool = True) -> dict:
     """Read each manager and write data/smart_money.json for the overview cards."""
     summary = load_summary()
     done = {k: v for k, v in (summary.get("investors") or {}).items() if k in BY_ID}
+    started = datetime.datetime.now(datetime.timezone.utc)
+    fresh = 0
     for inv in INVESTORS[:limit] if limit else INVESTORS:
         print(f"reading {inv['name']} ({inv['firm']})...", flush=True)
         try:
@@ -1164,6 +1248,9 @@ def build_summary(refresh: bool = False, limit: int | None = None,
             print(f"  failed: {type(exc).__name__}: {exc}", flush=True)
             portfolio = None
         if portfolio:
+            fetched = _parse_utc(portfolio.get("fetched_utc"))
+            if fetched is not None and fetched >= started - datetime.timedelta(seconds=2):
+                fresh += 1
             done[inv["id"]] = _compact(portfolio)
             top = done[inv["id"]]["top_holdings"][0] if done[inv["id"]]["top_holdings"] else {}
             print(f"  {done[inv['id']]['quarter']} · {money_label(portfolio['total_value'])} · "
@@ -1173,8 +1260,12 @@ def build_summary(refresh: bool = False, limit: int | None = None,
         elif inv["id"] not in done:
             done[inv["id"]] = {"error": "No 13F-HR holdings filing could be read from SEC EDGAR."}
     overlap_rows = build_overlap()
+    stamp = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+    old_stamp = str(summary.get("generated_utc") or "")
     out = {
-        "generated_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+        # Keep the old stamp when no filing was fetched, so an offline run does
+        # not hide that the saved list is still old.
+        "generated_utc": stamp if (fresh or not old_stamp) else old_stamp,
         "source": "SEC EDGAR Form 13F-HR (data.sec.gov and www.sec.gov/Archives)",
         "overlap_rows": len(overlap_rows),
         "overlap_tickers": len({r["ticker"] for r in overlap_rows}),
@@ -1241,6 +1332,14 @@ def _check() -> int:
     assert quarter_label("2026-09-30") == "Q3 2026" and quarter_label("") == "N/A"
     assert is_stale("2025-09-30", datetime.date(2026, 12, 20)) is True
     assert is_stale("2026-09-30", datetime.date(2026, 12, 20)) is False
+    fixed_now = datetime.datetime(2026, 12, 28, 12, 0, tzinfo=datetime.timezone.utc)
+    assert refresh_due({"generated_utc": "2026-12-14T12:00:01+00:00",
+                        "investors": {"a": {}}}, fixed_now) is False
+    assert refresh_due({"generated_utc": "2026-12-14T11:59:59+00:00",
+                        "investors": {"a": {}}}, fixed_now) is True
+    assert refresh_due({}, fixed_now) is True
+    assert refresh_due({"generated_utc": "not a date",
+                        "investors": {"a": {}}}, fixed_now) is True
 
     filings = [
         {"form": "13F-HR", "filed": "2026-08-14", "report": "2026-06-30", "accession": "a1"},
@@ -1298,6 +1397,17 @@ def _check() -> int:
     assert _lookup_name("CITIZENS FINL", {"CITIZENS": "CIA"}, ["CITIZENS"]) == ""
     assert _norm_issuer_name("INTERNATIONAL BUSINESS MACHS") == "INTERNATIONAL BUSINESS MACHINES"
     assert _lookup_name("DANAHER DEL", {"DANAHER": "DHR"}, ["DANAHER"]) == "DHR"
+    # A cut last word must not beat a unique longer company name: NEW MTN FIN
+    # CORP is MOUNTAIN FINANCE (NMFC), not the one-word key MOUNTAIN (EQF).
+    mt_map = {"MOUNTAIN": "EQF", "MOUNTAIN FINANCE": "NMFC"}
+    mt_keys = sorted(mt_map)
+    assert _lookup_name("MOUNTAIN FIN", mt_map, mt_keys) == "NMFC"
+    assert _lookup_name(_norm_issuer_name("NEW MTN FIN CORP"), mt_map, mt_keys) == "NMFC"
+    # A cut last word still reaches a unique longer name after trimming.
+    kratos_map = {"KRATOS DEFENSE SECURITY SOLUTIONS": "KTOS"}
+    kratos_keys = sorted(kratos_map)
+    assert _lookup_name(_norm_issuer_name("KRATOS DEFENSE & SEC SOLUTIO"),
+                        kratos_map, kratos_keys) == "KTOS"
     # Apostrophes, spaced initials, suffixes and 13F abbreviations.
     assert _norm_issuer_name("O'Reilly Automotive, Inc.") == "OREILLY AUTOMOTIVE"
     assert _norm_issuer_name("M&T Bank Corp") == "MT BANK"
@@ -1436,6 +1546,10 @@ def main() -> None:
     args = sys.argv[1:]
     if "--check" in args:
         sys.exit(_check())
+    if "--auto" in args:
+        result = auto_refresh(force="--force" in args)
+        print(result["message"], flush=True)
+        sys.exit(0 if result["ok"] else 1)
     if "--overlap" in args and "--fetch" not in args:
         overlap_rows = build_overlap()
         tickers = len({r["ticker"] for r in overlap_rows})

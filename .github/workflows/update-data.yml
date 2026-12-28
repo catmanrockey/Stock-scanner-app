@@ -46,7 +46,8 @@ jobs:
         run: python tools/refresh_sources.py prune
 
       - name: Big investor 13F portfolios
-        run: python tools/smart_money.py --fetch
+        # --auto reads SEC again only when the saved list is 14 days old.
+        run: python tools/smart_money.py --auto
 
       - name: Write the time stamp
         run: python tools/refresh_sources.py stamp

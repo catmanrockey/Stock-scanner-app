@@ -1343,6 +1343,61 @@ def _overlap_headline(ticker) -> str:
         return ""
 
 
+_13F_AUTO_REFRESH = {"started": False, "finished": False, "ran": False,
+                     "ok": None, "message": ""}
+_13F_REFRESH_MSG = ""
+
+
+def keep_13f_fresh() -> str:
+    """Start one background 13F refresh when the saved list is 14 days old.
+
+    Runs on each page load. The guard flag starts one thread per process. The
+    thread only reads SEC filings and rewrites the saved 13F files, so the page
+    keeps drawing with the old list. A failed try waits 24 hours.
+    """
+    sm = _helper("smart_money")
+    if sm is None:
+        return ""
+    try:
+        summary = sm.load_summary()
+        if not sm.refresh_due(summary):
+            return ""
+    except Exception as exc:
+        _swallow("13f_refresh_check", exc)
+        return ""
+    age = 0.0
+    try:
+        when = datetime.datetime.fromisoformat(
+            str(summary.get("generated_utc") or "").replace("Z", "+00:00"))
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=datetime.timezone.utc)
+        age = max(0.0, (datetime.datetime.now(datetime.timezone.utc)
+                        - when).total_seconds() / 86400.0)
+    except Exception:
+        age = 0.0
+    state = _13F_AUTO_REFRESH
+    if not state["started"]:
+        state["started"] = True
+
+        def _run() -> None:
+            try:
+                res = sm.auto_refresh()
+                state["ran"] = bool(res.get("ran"))
+                state["ok"] = res.get("ok")
+                state["message"] = str(res.get("message") or "")
+            except Exception as exc:
+                state["ok"] = False
+                state["message"] = f"Automatic 13F refresh failed ({type(exc).__name__})."
+            finally:
+                state["finished"] = True
+
+        threading.Thread(target=_run, daemon=True).start()
+    if state["finished"]:
+        return state["message"]
+    return (f"The saved 13F list is {age:.0f} days old. A refresh runs in the background. "
+            "Reload in a minute to see new filings.")
+
+
 def _compact_overlap_labels(labels: list[str], limit: int = 2) -> str:
     """A short fund list for table cells: first names plus a count of the rest."""
     if not labels:
@@ -4310,6 +4365,218 @@ def render_status_note(item_data) -> None:
                 "The test results below show why it scored as it did.")
 
 
+_DATA_OLD_DAYS = {"price": 14, "scan": 14, "13f_saved": 14, "short": 45}
+_DATA_OLD_MONTHS = {"insider": 2}
+_DATA_AS_OF_NOTE = (
+    "⚠ old = behind the usual update: prices or saved scan over 14 days, 13F list over "
+    "14 days or a fund on an older quarter, short interest over 45 days, insider trades "
+    "over 2 months. Saved files only. This line changes no score.")
+
+
+def _days_since(date_text, today: datetime.date | None = None) -> int | None:
+    """Whole days from a saved YYYY-MM-DD date to today. None for bad text."""
+    try:
+        day = datetime.date.fromisoformat(str(date_text or "")[:10])
+    except ValueError:
+        return None
+    return ((today or datetime.date.today()) - day).days
+
+
+def _months_since(month_text, today: datetime.date | None = None) -> int | None:
+    """Calendar months from a saved YYYY-MM month to today's month. None for bad text."""
+    try:
+        day = datetime.date.fromisoformat(str(month_text or "")[:7] + "-01")
+    except ValueError:
+        return None
+    now = today or datetime.date.today()
+    return (now.year - day.year) * 12 + (now.month - day.month)
+
+
+def _date_range(dates: list[str]) -> str:
+    """'2026-12-14' or '2026-12-11 to 2026-12-14' for one or more ISO dates."""
+    vals = sorted({str(d)[:10] for d in dates if str(d or "").strip()})
+    if not vals:
+        return ""
+    return vals[0] if vals[0] == vals[-1] else f"{vals[0]} to {vals[-1]}"
+
+
+@st.cache_data(ttl=1800, show_spinner=False)
+def _saved_date_index() -> dict:
+    """Latest saved date per ticker for price, short interest and insider data.
+
+    Reads saved files only, with no network call. Cached for 30 minutes so the
+    large gzip files are not read on every page click.
+    """
+    root = Path(__file__).resolve().parent
+    out: dict = {"price": {}, "short": {}, "insider": {}, "scan": ""}
+
+    def _keys(series: pd.Series) -> pd.Series:
+        return (series.astype(str).str.upper().str.strip()
+                .str.replace(".", "-", regex=False).str.replace("/", "-", regex=False))
+
+    try:
+        px = pd.read_csv(root / "data" / "wide_prices_summary.csv",
+                         usecols=["ticker", "as_of"], dtype={"ticker": str})
+        px["ticker"] = _keys(px["ticker"])
+        px["as_of"] = px["as_of"].astype(str).str[:10]
+        px = px[px["as_of"].str.len() == 10]
+        out["price"] = px.groupby("ticker")["as_of"].max().to_dict()
+    except Exception as exc:
+        _swallow("data_as_of_price", exc)
+    try:
+        # Fill names that are in the scan list but not in the price summary.
+        ws = pd.read_csv(root / "data" / "wide_screen.csv",
+                         usecols=["ticker", "as_of"], dtype={"ticker": str})
+        ws["ticker"] = _keys(ws["ticker"])
+        ws["as_of"] = ws["as_of"].astype(str).str[:10]
+        ws = ws[ws["as_of"].str.len() == 10]
+        for tick, day in ws.groupby("ticker")["as_of"].max().items():
+            out["price"].setdefault(tick, day)
+    except Exception as exc:
+        _swallow("data_as_of_price_scan", exc)
+    try:
+        sh = pd.read_csv(root / "data" / "short_interest.csv.gz",
+                         usecols=["ticker", "settlement"], dtype={"ticker": str})
+        sh["ticker"] = _keys(sh["ticker"])
+        sh["settlement"] = sh["settlement"].astype(str).str[:10]
+        sh = sh[sh["settlement"].str.len() == 10]
+        out["short"] = sh.groupby("ticker")["settlement"].max().to_dict()
+    except Exception as exc:
+        _swallow("data_as_of_short", exc)
+    try:
+        ins = pd.read_csv(root / "data" / "insider_monthly.csv.gz",
+                          usecols=["ticker", "month"], dtype={"ticker": str})
+        ins["ticker"] = _keys(ins["ticker"])
+        ins["month"] = ins["month"].astype(str).str[:7]
+        ins = ins[ins["month"].str.len() == 7]
+        out["insider"] = ins.groupby("ticker")["month"].max().to_dict()
+    except Exception as exc:
+        _swallow("data_as_of_insider", exc)
+    try:
+        idx = pd.read_csv(root / "cache" / "scans" / "index.csv")
+        for col in ("saved_utc", "saved", "date", "when"):
+            if col in idx.columns and len(idx):
+                out["scan"] = str(idx[col].astype(str).max())[:10]
+                break
+    except Exception as exc:
+        _swallow("data_as_of_scan", exc)
+    return out
+
+
+def _as_of_part(tick_list: list[str], date_map: dict, unit: str,
+                old_days: int | None = None, old_months: int | None = None,
+                today: datetime.date | None = None) -> tuple[str, bool]:
+    """(saved date text, old flag) for these tickers, or the whole file with no tickers."""
+    today = today or datetime.date.today()
+    width = 10 if unit == "day" else 7
+    if tick_list:
+        vals = [str(date_map.get(t) or "")[:width] for t in tick_list]
+    else:
+        vals = [str(v)[:width] for v in date_map.values() if str(v or "").strip()]
+    vals = [v for v in vals if len(v) == width]
+    if not vals:
+        return "not saved", False
+    text = _date_range(vals)
+    if old_days is not None:
+        old = any((_days_since(v, today) or 0) > old_days for v in vals)
+    else:
+        old = any((_months_since(v, today) or 0) > (old_months or 0) for v in vals)
+    if tick_list:
+        missing = sum(1 for t in tick_list if not str(date_map.get(t) or "").strip())
+        if missing:
+            text += f" (none saved for {missing})"
+    return text, old
+
+
+def _data_as_of_line(tickers=None) -> str:
+    """One 'Data as of' line from saved files only. Old items get '⚠ old'."""
+    today = datetime.date.today()
+    idx = _saved_date_index()
+    tick_list: list[str] = []
+    for t in tickers or []:
+        key = _overlap_key(t)
+        if key and key not in tick_list:
+            tick_list.append(key)
+    bits: list[str] = []
+
+    text, old = _as_of_part(tick_list, idx.get("price") or {}, "day",
+                            old_days=_DATA_OLD_DAYS["price"], today=today)
+    bits.append("price: " + text + (" ⚠ old" if old else ""))
+
+    scan_date = str(idx.get("scan") or "")
+    if scan_date:
+        scan_old = (_days_since(scan_date, today) or 0) > _DATA_OLD_DAYS["scan"]
+        bits.append("saved scan: " + scan_date + (" ⚠ old" if scan_old else ""))
+    else:
+        bits.append("saved scan: not saved")
+
+    sm = _helper("smart_money")
+    saved_utc = ""
+    meta: dict = {}
+    newest_period = ""
+    try:
+        summary = sm.load_summary() if sm is not None else {}
+        if isinstance(summary, dict):
+            saved_utc = str(summary.get("generated_utc") or "")[:10]
+            raw_meta = summary.get("investors")
+            meta = raw_meta if isinstance(raw_meta, dict) else {}
+            newest_period = max((str(m.get("period") or "") for m in meta.values()
+                                 if isinstance(m, dict)), default="")
+    except Exception as exc:
+        _swallow("data_as_of_13f", exc)
+    if not saved_utc:
+        bits.append("13F: not saved")
+    else:
+        newest_q = sm.quarter_label(newest_period) if (sm is not None and newest_period) else ""
+        text = "13F: " + (newest_q or "quarter not saved") + f", saved {saved_utc}"
+        old = (_days_since(saved_utc, today) or 0) > _DATA_OLD_DAYS["13f_saved"]
+        stale: dict[str, str] = {}
+        if tick_list and sm is not None:
+            data = _fund_overlap_all()
+            by_id = {inv["id"]: inv for inv in getattr(sm, "INVESTORS", [])}
+            for t in tick_list:
+                for r in data.get(t) or []:
+                    fid = str(r.get("fund_id") or "")
+                    if not fid or fid in stale:
+                        continue
+                    period = str(r.get("period") or "")
+                    fm = meta.get(fid, {}) or {}
+                    if ((period and newest_period and period < newest_period)
+                            or bool(fm.get("stale"))):
+                        inv = by_id.get(fid, {}) or {}
+                        name = str(inv.get("name") or inv.get("firm") or fid)
+                        q = sm.quarter_label(str(fm.get("period") or period or ""))
+                        stale[fid] = f"{name} {q}".strip()
+        if stale:
+            labels = list(stale.values())
+            text += " — older filing: " + ", ".join(labels[:3])
+            if len(labels) > 3:
+                text += f" +{len(labels) - 3} more"
+            old = True
+        bits.append(text + (" ⚠ old" if old else ""))
+
+    text, old = _as_of_part(tick_list, idx.get("short") or {}, "day",
+                            old_days=_DATA_OLD_DAYS["short"], today=today)
+    bits.append("short interest: " + text + (" ⚠ old" if old else ""))
+    text, old = _as_of_part(tick_list, idx.get("insider") or {}, "month",
+                            old_months=_DATA_OLD_MONTHS["insider"], today=today)
+    bits.append("insider trades: " + text + (" ⚠ old" if old else ""))
+    return "Data as of — " + " · ".join(bits) + "."
+
+
+def render_data_as_of(tickers=None) -> None:
+    """Show one 'Data as of' line with saved data dates, and mark old items."""
+    try:
+        line = _data_as_of_line(tickers)
+    except Exception as exc:
+        _swallow("data_as_of_render", exc)
+        return
+    if not line:
+        return
+    st.caption(line)
+    st.caption(_DATA_AS_OF_NOTE)
+
+
 def render_stock_headline(item_data, saved: bool = False) -> None:
     """The list columns, in the same order as the scan table, for one stock."""
     ticker = str(item_data.get("Ticker", "") or "")
@@ -4352,6 +4619,7 @@ def render_stock_headline(item_data, saved: bool = False) -> None:
     ov_line = _overlap_headline(ticker)
     if ov_line:
         st.caption(ov_line)
+    render_data_as_of([ticker])
 
 
 def render_why_score(item_data) -> None:
@@ -9898,6 +10166,9 @@ def render_today_summary(macro: dict) -> None:
 
 _anchor("sg-today")
 render_today_summary(macro)
+# Check the saved 13F list once per page load: when it is 14 days old, a
+# background thread reads SEC again and rewrites the saved files.
+_13F_REFRESH_MSG = keep_13f_fresh()
 
 QUICK_LOOKUP_TICKERS = ("AAPL", "MSFT", "NVDA", "GOOGL", "AMZN", "META", "BRK-B", "JPM")
 
@@ -10219,7 +10490,10 @@ def render_smart_money_section() -> None:
                         _smart_money_card(sm, inv, saved.get(inv["id"], {}))
         if summary.get("generated_utc"):
             st.caption(f"Card list saved {str(summary['generated_utc'])[:10]}. Open a manager to "
-                       "read the latest filing from SEC.")
+                       "read the latest filing from SEC. The saved list refreshes by itself when "
+                       "it is 14 days old.")
+        if _13F_REFRESH_MSG:
+            st.info(_13F_REFRESH_MSG)
 
         selected = st.session_state.get("smart_money_pick") or investors[0]["id"]
         inv = by_id.get(selected) or investors[0]
@@ -10884,6 +11158,8 @@ with st.expander("💼 My holdings & sell alerts", expanded=False):
                "use Download backup to keep a copy.")
     if not st.session_state["my_holdings"]:
         st.caption("Add holdings to see value, gain/loss and big-fund 13F overlap here.")
+    render_data_as_of([h.get("ticker") for h in st.session_state["my_holdings"]
+                       if isinstance(h, dict)])
     _h_flash = st.session_state.pop("h_flash", None)
     if _h_flash:
         st.success(_h_flash)
