@@ -539,13 +539,20 @@ def check_guarded_consumers() -> None:
 
         replay_txt = (ROOT / "reports" / "replay.md").read_text() if (ROOT / "reports" / "replay.md").exists() else ""
         m = re.search(r"\|\s*IN BUY ZONE\s*\|\s*(\d+)\s*\|", replay_txt)
+        day_m = re.search(r"#\s*Scan replay,\s*(\d{4}-\d{2}-\d{2})", replay_txt)
         if m:
-            day = max(raw["Date"].astype(str))
-            today = qs.apply_quality_status(qs.enrich_from_archive(raw[raw["Date"].astype(str) == day]))
-            guarded_n = int(today["Status"].astype(str).str.strip().str.upper()
-                            .eq("IN BUY ZONE").sum())
-            if int(m.group(1)) != guarded_n:
-                problems.append(f"replay report says {m.group(1)} IN BUY ZONE, guard gives {guarded_n}")
+            # The report describes its own scan day. Comparing it with today's
+            # log fails as soon as a newer scan is saved, even when nothing is wrong.
+            day = day_m.group(1) if day_m else max(raw["Date"].astype(str))
+            day_rows = raw[raw["Date"].astype(str) == day]
+            if day_rows.empty:
+                problems.append(f"replay report day {day} is not in the scan log")
+            else:
+                today = qs.apply_quality_status(qs.enrich_from_archive(day_rows))
+                guarded_n = int(today["Status"].astype(str).str.strip().str.upper()
+                                .eq("IN BUY ZONE").sum())
+                if int(m.group(1)) != guarded_n:
+                    problems.append(f"replay report says {m.group(1)} IN BUY ZONE, guard gives {guarded_n}")
         else:
             problems.append("replay report has no IN BUY ZONE count")
 
@@ -2012,7 +2019,8 @@ def main() -> None:
         add("panel", "FAIL", f"could not check the panel: {exc}")
 
     # ------------------------------------------------------------------ SEC
-    facts = sorted(CACHE.glob("facts_*.json"))
+    # facts_manifest.json shares the prefix but is a list of files, not a filing.
+    facts = [p for p in sorted(CACHE.glob("facts_*.json")) if p.stem.split("_", 1)[1].isdigit()]
     checked = 0
     tried = 0
     for path in facts[:5]:
@@ -2046,7 +2054,8 @@ def main() -> None:
         spec = importlib.util.spec_from_file_location("scan_app", ROOT / "android_scanner_app.py")
         app = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(app)
-        facts_files = sorted((CACHE).glob("facts_*.json"))
+        facts_files = [p for p in sorted((CACHE).glob("facts_*.json"))
+                       if p.stem.split("_", 1)[1].isdigit()]
         got = {}
         checked_names = 0
         for path in facts_files:

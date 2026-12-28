@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-28 04:10. 83 pass, 3 warn, 3 fail.
+Run 2026-12-28 20:57. 92 pass, 2 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -44,16 +44,16 @@ Run 2026-12-28 04:10. 83 pass, 3 warn, 3 fail.
 | panel | PASS | every signal is filled on at least half the rows |
 | panel | PASS | dates 2010-07-01 to 2025-07-01, 0 unreadable or in the future |
 | panel | PASS | 80 sampled forward returns recomputed from the price files, 0 differ |
-| sec | FAIL | 1 cached filings, none of the first 1 parsed a balance sheet |
-| app | WARN | only 1 cached filing, so the metrics cannot be cross-checked |
+| sec | PASS | 1814 cached filings, 3 of the first 5 parsed a balance sheet |
+| app | PASS | filing metrics on 3 cached names: ohlson_o 3/3, gp_assets_pct 3/3, altman_z 2/3 |
 | app | PASS | synthetic fiscal-year alignment |
 | app | PASS | synthetic ROIIC period alignment |
 | live scan | PASS | live audit uses the fresh path by default |
 | weights | PASS | 14 signals, and one frozen four-signal mix the same in 3 files |
-| sources | FAIL | SEC company facts: 1, expected at least 50 |
-| scans | PASS | 5 scans, all readable, row counts match |
-| buy guards | FAIL | replay report says 5 IN BUY ZONE, guard gives 0 |
-| scan cols | PASS | 2026-12-15_034413_slot1.csv.gz holds all 4 frozen columns |
+| sources | PASS | 1472 Yahoo names, 1814 SEC files, 6824 panel rows |
+| scans | PASS | 8 scans, all readable, row counts match |
+| buy guards | PASS | alerts 7 guarded buys; archive risk evidence is fail-closed and synthetic saved-risk rows are blocked |
+| scan cols | PASS | 2026-12-28_201529_slot3.csv.gz holds all 4 frozen columns |
 | whole market | PASS | 6,540 names audited of 6,611 in the wide list (99%), one row a ticker, all 16 test columns in 0/1/2, score in 0-100 |
 | fscore | PASS | 3 hand-worked companies: all nine passes each rule, and the ROA and gross-margin traps each cost one point |
 | math | PASS | scoring: scoring_check: PASS |
@@ -64,10 +64,14 @@ Run 2026-12-28 04:10. 83 pass, 3 warn, 3 fail.
 | math | PASS | mid panel: panel_mid_check: PASS (16 of 16) |
 | math | PASS | search: method_search_check: PASS (0 failed) |
 | math | PASS | factor lab: factor_lab_check: PASS |
-| math | PASS | investor methods: investor_methods --check: PASS (20 screens, 21 methods) |
-| math | PASS | investor forward: investor_forward: PASS (spread math, too-few rule, dedupe key, pick cap) |
+| math | PASS | investor methods: investor_methods --check: PASS (23 screens, 26 methods) |
+| math | PASS | investor forward: investor_forward: PASS (spread math, too-few rule, dedupe key, pick cap, all screens) |
 | math | PASS | watchlist: watchlist: PASS (parse, JSON round trip, hit rules, gap math) |
 | math | PASS | price refresh: refresh_small_prices: PASS (row replace, old rows kept, zero and NaN dropped) |
+| math | PASS | prices online: prices_online: all offline cases pass |
+| math | PASS | stock changes: stock_changes: all offline cases pass |
+| math | PASS | big investors: smart_money check: PASS |
+| math | PASS | snapshot ledger: snapshot_ledger: all offline cases pass |
 | math | PASS | tavily budget: tavily_budget --check: PASS (month keys, reset dates, record, cap guard, mark_exhausted, rollover, damaged file, status  |
 | math | PASS | market signals: market_signals: all hand-worked cases pass |
 | math | PASS | gemini brief: gemini_brief: all offline cases pass |
@@ -86,10 +90,11 @@ Run 2026-12-28 04:10. 83 pass, 3 warn, 3 fail.
 | math | PASS | eodhd probe: eodhd_probe: all offline cases pass |
 | math | PASS | portfolio rebalance: portfolio_rebalance: all hand-worked cases pass |
 | math | PASS | facts layer: wrote reports/facts_sources.md |
+| math | PASS | CIK fill names: fill_ciks --selfcheck: PASS (4 name cases, match, holding and date cases) |
 | math | PASS | multiclass cover: multiclass check: PASS (16 rows, 1 companies) |
 | math | PASS | framework check: framework_check: 54 items; Have 11, Partial 42, Missing 0, Blocked 1 |
 | live scan | PASS | live scan refresh bypasses the SEC cache and keeps a timed copy |
-| page | PASS | cold page and a saved scan both draw; 1021 draws, 21 tabs |
+| page | PASS | cold page and a saved scan both draw; 1912 draws, 53 tabs |
 | segments | PASS | 13 rules hold on a document built to trap them (double tag, subtotal, bookkeeping member, country code) |
-| figures | PASS | 40 headline numbers match their sources, from 11 files (figure file rebuilt, hashes refreshed) |
+| figures | PASS | 40 headline numbers match their sources, from 11 files |
 | figures doc | PASS | 40 keys in both the JSON and figures.md |

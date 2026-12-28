@@ -96,6 +96,9 @@ def record(df: pd.DataFrame | None = None, date: str = "") -> dict:
     got = {"date": date, "scan": name, "added": 0, "methods": 0, "total": 0, "written": False}
     if df is None or df.empty or not date:
         return got
+    if not _has_sec_data(df):
+        print(f"investor_forward: skipped {name or date}: the scan has no SEC filing data")
+        return got
     new = picks_for(df, date)
     if new.empty:
         return got
@@ -118,6 +121,35 @@ def record(df: pd.DataFrame | None = None, date: str = "") -> dict:
     got.update({"added": int(len(new)), "methods": int(new["Method"].nunique()),
                 "total": int(len(out)), "written": True})
     return got
+
+
+def _has_sec_data(df: pd.DataFrame) -> bool:
+    """True when the scan holds SEC filing links for at least half its names."""
+    if df is None or df.empty:
+        return False
+    key = "CIK" if "CIK" in df.columns else ("Latest Filing Date" if "Latest Filing Date" in df.columns else "")
+    if not key:
+        return False
+    raw = df[key]
+    col = raw.astype(str).str.strip().str.lower()
+    ok = raw.notna() & ~col.isin(["", "nan", "none", "<na>"])
+    return float(ok.mean()) >= 0.5
+
+
+def _incomplete_dates(dates: list[str]) -> list[str]:
+    """Dates whose saved scan has no SEC filing data, so its picks are not fair to all screens."""
+    bad: list[str] = []
+    for date in dates:
+        files = sorted(SCANS.glob(f"{date}*.csv.gz"))
+        if not files:
+            continue
+        try:
+            frame = pd.read_csv(files[-1], compression="gzip", low_memory=False)
+        except (OSError, ValueError):
+            continue
+        if not _has_sec_data(frame):
+            bad.append(date)
+    return bad
 
 
 def _universe(date: str) -> set[str]:
@@ -191,7 +223,7 @@ def summarise(scored: pd.DataFrame) -> pd.DataFrame:
 
 
 def write_report(forward: pd.DataFrame | None, scored: pd.DataFrame | None,
-                 summary: pd.DataFrame | None) -> Path:
+                 summary: pd.DataFrame | None, skipped_dates: list[str] | None = None) -> Path:
     lines = ["# Investor methods: forward paper record", "",
              "Each saved scan adds the top 5 names that each screen ranks highest, in the "
              "screen's own order. Spread is the equal-weight average of the picks' returns "
@@ -204,8 +236,11 @@ def write_report(forward: pd.DataFrame | None, scored: pd.DataFrame | None,
         n_days = forward["Date"].nunique()
         n_methods = forward["Method"].nunique()
         lines += [f"Pick rows recorded: **{len(forward):,}** from **{n_days}** scan day(s), "
-                  f"**{n_methods}** method(s).", "",
-                  "## By method", "",
+                  f"**{n_methods}** method(s).", ""]
+        if skipped_dates:
+            lines += ["Skipped picks from " + str(len(skipped_dates)) + " scan day(s) with no "
+                      "SEC filing data (not fair to every screen): " + ", ".join(skipped_dates) + ".", ""]
+        lines += ["## By method", "",
                   f"A mean spread is shown only after **{MIN_PICKS}** finished picks at that "
                   "horizon; before that the cell says too few.", "",
                   "| Method | Picks | Finished 3m | Mean spread 3m | Finished 6m | "
@@ -268,10 +303,17 @@ def score() -> dict:
         return cache[t]
 
     dates = sorted(forward["Date"].astype(str).unique())
+    skipped_dates = _incomplete_dates(dates)
+    if skipped_dates:
+        forward = forward[~forward["Date"].astype(str).isin(skipped_dates)].copy()
+        dates = [d for d in dates if d not in skipped_dates]
+    if forward.empty:
+        write_report(None, None, None, skipped_dates=skipped_dates)
+        return {"picks": 0, "finished": {h: 0 for h in HORIZONS}}
     universe = _universe_returns(dates, series_of)
     scored = spreads(forward, series_of, universe)
     summary = summarise(scored)
-    write_report(forward, scored, summary)
+    write_report(forward, scored, summary, skipped_dates=skipped_dates)
     fin = {h: int(scored[f"spread_{h}"].notna().sum()) for h in HORIZONS}
     return {"picks": int(len(forward)), "finished": fin}
 
@@ -309,14 +351,26 @@ def _check() -> int:
     s10 = pd.DataFrame({"Method": ["M"] * MIN_PICKS, "spread_3": [0.01] * MIN_PICKS,
                         "spread_6": [np.nan] * MIN_PICKS, "spread_12": [np.nan] * MIN_PICKS})
     assert abs(summarise(s10).at[0, "mean3"] - 0.01) < 1e-12
-    # The live scan path: every numeric screen gets at most 5 picks.
+    # The live scan path: every numeric screen gets at most 5 picks, and a
+    # screen that can score names on this scan must appear in the picks. A scan
+    # with missing SEC columns leaves its SEC-only screens unscored, which is a
+    # data gap for that scan, not a failed screen.
     df, date, _name = newest_scan()
     if df is not None and date:
         picks = picks_for(df, date)
-        assert picks.empty or (picks.groupby("Method").size().max() <= TOP_N)
-        numeric = {m["name"] for m in im.METHODS if im.EVALUATORS.get(m.get("func") or "")}
         if not picks.empty:
-            assert numeric <= set(picks["Method"].unique()), "a numeric screen has no picks"
+            assert picks.groupby("Method").size().max() <= TOP_N
+        for m in im.METHODS:
+            func = im.EVALUATORS.get(m.get("func") or "")
+            if func is None:
+                continue
+            t = func(df)
+            scored = (int(t["Scored"].astype(bool).sum())
+                      if t is not None and not t.empty and "Scored" in t.columns else 0)
+            n_picked = int((picks["Method"] == m["name"]).sum()) if not picks.empty else 0
+            assert n_picked <= TOP_N
+            if scored > 0:
+                assert n_picked > 0, f"a scored screen has no picks: {m['name']}"
     print("investor_forward: PASS (spread math, too-few rule, dedupe key, pick cap, all screens)")
     return 0
 

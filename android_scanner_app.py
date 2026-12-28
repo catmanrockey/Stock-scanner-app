@@ -844,7 +844,8 @@ def render_tavily_estimate(est: dict) -> None:
         st.caption(f"{est['conflicts']} input(s) show a different value on another page (marked 'differs').")
 
 # SEC asks for a real contact address: set SEC_CONTACT_EMAIL in secrets or the environment.
-SEC_HEADERS["User-Agent"] = f"InstitutionalStockScanner {get_secret_default('SEC_CONTACT_EMAIL', 'research@example.com')}"
+SEC_HEADERS["User-Agent"] = ("InstitutionalStockScanner " + (str(get_secret_default(
+    'SEC_CONTACT_EMAIL', '') or '').strip() or 'research@example.com'))
 
 # ==============================================================================
 # FORWARD TRACK RECORD (the real test of the live composite score)
@@ -1218,14 +1219,44 @@ def _load_sec_cik_map_live() -> dict:
     return {}
 
 
+def _saved_cik_map() -> dict:
+    """Ticker to CIK from saved repo files, used when SEC's list cannot be read."""
+    out: dict[str, str] = {}
+    root_dir = Path(__file__).resolve().parent
+    for path, tcol, ccol in ((root_dir / "data" / "wide_screen.csv", "ticker", "cik"),
+                             (root_dir / "sp500_membership.csv", "ticker", "cik")):
+        if not path.exists():
+            continue
+        try:
+            d = pd.read_csv(path, usecols=[tcol, ccol], dtype=str, keep_default_na=False)
+        except Exception as exc:
+            _swallow("saved_cik_map", exc)
+            continue
+        for t, c in zip(d[tcol], d[ccol]):
+            key = str(t).strip().upper().replace(".", "-").replace("/", "-")
+            digits = re.sub(r"\D", "", str(c or ""))
+            if key and digits:
+                out[key] = digits.zfill(10)
+    return out
+
+
+def _build_sec_cik_map() -> dict:
+    """SEC live ticker list over the saved repo list. A blocked SEC call still leaves CIKs."""
+    out = _saved_cik_map()
+    live = _load_sec_cik_map_live()
+    if live:
+        out.update(live)
+    return out
+
+
 @st.cache_data(ttl=86400, show_spinner=False)
 def _cached_load_sec_cik_map() -> dict:
-    return _load_sec_cik_map_live()
+    return _build_sec_cik_map()
 
 
 def load_sec_cik_map(fresh: bool = False) -> dict:
-    """Ticker to CIK map. A live scan fetches the current SEC list."""
-    return _load_sec_cik_map_live() if fresh else _cached_load_sec_cik_map()
+    """Ticker to CIK map. A live scan refreshes SEC's list and keeps the saved fallback."""
+    return _build_sec_cik_map() if fresh else _cached_load_sec_cik_map()
 
 def _norm_issuer_name(raw: str) -> str:
     txt = re.sub(r"[^A-Z0-9 ]", " ", (raw or "").upper())
@@ -6574,37 +6605,98 @@ def render_formula_screen(df: pd.DataFrame) -> None:
     helper = _helper("formula")
     if helper is None or df is None or df.empty:
         return
+    if "saved_screens" not in st.session_state:
+        st.session_state["saved_screens"] = []
     with st.expander("🔧 Custom screen: write your own rule", expanded=False):
         st.caption("Combine any number the scan already shows. Use [brackets] when a name has "
                    "a space or a slash, for example [P/B] < 1.5 and [Composite Score] > 70.")
         examples = helper.example_formulas()
         st.caption("Examples: " + " · ".join(f"`{e}`" for e in examples))
+        _screen_flash = st.session_state.pop("screen_flash", None)
+        if _screen_flash:
+            st.success(_screen_flash)
         text = st.text_input("Your rule", key="custom_formula_text",
                              placeholder=examples[0] if examples else "[P/B] < 1.5")
-        if not text.strip():
-            return
-        ok, message = helper.validate_formula(text)
-        if not ok:
-            st.error(f"That rule cannot run: {message}")
-            return
-        try:
-            filtered = helper.apply_formula(df, text)
-        except Exception as exc:
-            st.error(f"That rule cannot run: {exc}")
-            return
-        st.caption(helper.explain_formula(text))
-        if filtered.empty:
-            st.info("No name in today's scan passes this rule.")
-            return
-        st.success(f"{len(filtered)} of {len(df)} names pass.")
-        cols = [c for c in ("Ticker", "Composite Score", "Status", "Price", "P/B", "P/E",
-                            "Shareholder Yield %", "Industry") if c in filtered.columns]
-        st.dataframe(filtered[cols].sort_values("Composite Score", ascending=False)
-                     if "Composite Score" in cols else filtered[cols],
-                     width="stretch", hide_index=True)
-        _swipe_hint()
-        st.caption("This screen tests the rule you wrote. It does not test whether the rule "
-                   "makes money. A rule that fits last year's winners is not a method.")
+        rule_ok = False
+        if text.strip():
+            ok, message = helper.validate_formula(text)
+            if not ok:
+                st.error(f"That rule cannot run: {message}")
+            else:
+                try:
+                    filtered = helper.apply_formula(df, text)
+                except Exception as exc:
+                    st.error(f"That rule cannot run: {exc}")
+                else:
+                    rule_ok = True
+                    st.caption(helper.explain_formula(text))
+                    if filtered.empty:
+                        st.info("No name in today's scan passes this rule.")
+                    else:
+                        st.success(f"{len(filtered)} of {len(df)} names pass.")
+                        cols = [c for c in ("Ticker", "Composite Score", "Status", "Price", "P/B", "P/E",
+                                            "Shareholder Yield %", "Industry") if c in filtered.columns]
+                        st.dataframe(filtered[cols].sort_values("Composite Score", ascending=False)
+                                     if "Composite Score" in cols else filtered[cols],
+                                     width="stretch", hide_index=True)
+                        _swipe_hint()
+                        st.caption("This screen tests the rule you wrote. It does not test whether the "
+                                   "rule makes money. A rule that fits last year's winners is not a method.")
+        if rule_ok:
+            screen_name = st.text_input("Name this screen", key="custom_screen_name",
+                                        placeholder="My screen")
+            if st.button("💾 Save this screen", key="custom_screen_save_btn"):
+                loaded_scan = st.session_state.get("loaded_saved_scan") or {}
+                scan_date = (str(loaded_scan.get("saved_utc", "") or "")[:10]
+                             or datetime.date.today().isoformat())
+                scoring_mod = _helper("scoring")
+                version = str(getattr(scoring_mod, "SCORING_VERSION", "") or "")
+                record = helper.screen_record(screen_name, text, scan_date=scan_date,
+                                              scan_version=version)
+                st.session_state["saved_screens"] = helper.add_screen(
+                    st.session_state.get("saved_screens"), record)
+                st.session_state["screen_flash"] = f"Saved screen “{record['name']}”."
+                st.rerun()
+        saved_screens = st.session_state.get("saved_screens") or []
+        if saved_screens:
+            st.markdown("**Saved screens** — kept in this browser session. Download a backup "
+                        "to keep them after a refresh.")
+            st.download_button("⬇️ Download saved screens (JSON)",
+                               data=helper.dump_screens(saved_screens),
+                               file_name="my_screens.json", mime="application/json",
+                               key="saved_screens_dl")
+            for _i, _sc in enumerate(saved_screens):
+                _meta = (f"Saved {str(_sc.get('saved_utc') or '')[:10] or 'date unknown'} · "
+                         f"data {_sc.get('scan_date') or 'date unknown'} · "
+                         f"version {_sc.get('scan_version') or 'unknown'} · "
+                         f"sort: {_sc.get('sort') or 'Composite Score, high to low'}")
+                st.caption(f"**{_sc.get('name')}** — `{_sc.get('rule')}` · {_meta}")
+                sc1, sc2 = st.columns(2)
+                with sc1:
+                    if st.button("Run this screen", key=f"saved_screen_run_{_i}"):
+                        st.session_state["custom_formula_text"] = str(_sc.get("rule") or "")
+                        st.rerun()
+                with sc2:
+                    if st.button("Remove", key=f"saved_screen_remove_{_i}"):
+                        st.session_state["saved_screens"] = helper.remove_screen(
+                            saved_screens, _sc.get("name"))
+                        st.session_state["screen_flash"] = f"Removed screen “{_sc.get('name')}”."
+                        st.rerun()
+        if st.checkbox("Restore saved screens from a backup", key="saved_screens_restore_toggle"):
+            backup_text = st.text_area("Saved screens JSON", value="", height=90,
+                                       key="saved_screens_paste")
+            if st.button("Load pasted screens", key="saved_screens_load_btn"):
+                loaded_rows, note = helper.parse_screens(backup_text)
+                if loaded_rows:
+                    merged = list(saved_screens)
+                    for _row in reversed(loaded_rows):
+                        merged = helper.add_screen(merged, _row)
+                    st.session_state["saved_screens"] = merged
+                    st.session_state["screen_flash"] = (
+                        f"Loaded {len(loaded_rows)} saved screen(s)." + (f" {note}" if note else ""))
+                    st.rerun()
+                else:
+                    st.warning(note or "No saved screen could be read.")
 
 
 def _saved_scan_when(value) -> str:
@@ -9638,6 +9730,10 @@ def run_scheduled_headless():
     # files already saved.
     print(f"SEC filings: {keep_sec_cache_warm()}.")
     cik_map = load_sec_cik_map(fresh=True)
+    if len(cik_map) < 450:
+        # Without the ticker list every name loses its SEC filing and the scan
+        # looks fine at Low Data. Fail loudly instead of saving a broken record.
+        raise SystemExit(f"Scan failed: the ticker to CIK map has only {len(cik_map)} names.")
     candidates, meta_map = discover_market_candidates(max_candidates=1600, fresh=True)
     # The weekly job runs three times on Monday. Each run takes one third of the
     # list, so no run hits the 40 minute limit and the whole index is covered by
@@ -9671,6 +9767,14 @@ def run_scheduled_headless():
     if not results:
         # A green run that scanned nothing hides a blocked data feed. Fail loudly.
         raise SystemExit(f"Scan failed: 0 of {len(candidates)} audits returned data.")
+
+    sec_ok = sum(1 for r in results
+                 if str(r.get("CIK") or "").strip() or str(r.get("Latest Filing Date") or "").strip())
+    if sec_ok < 0.8 * len(results):
+        # No SEC filing links means every fundamental test is blank. Saving that
+        # as a weekly scan poisons the forward record, so stop before the save.
+        raise SystemExit(f"Scan failed: only {sec_ok} of {len(results)} names read a SEC "
+                         "filing. The SEC data feed was not available.")
 
     df = pd.DataFrame(results).sort_values(
         by=["Composite Score", "Inst Pts (/20)", "ROIC Spread %"],

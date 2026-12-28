@@ -32,7 +32,9 @@ Public parts:
 """
 from __future__ import annotations
 
+import datetime
 import difflib
+import json
 import re
 from typing import NamedTuple
 
@@ -435,6 +437,74 @@ def example_formulas() -> list[str]:
     ]
 
 
+SCREEN_KEYS = ("name", "rule", "scan_date", "scan_version", "saved_utc", "sort")
+MAX_SCREENS = 20
+
+
+def screen_record(name: str, rule: str, scan_date: str = "", scan_version: str = "",
+                  saved_utc: str | None = None) -> dict:
+    """One saved screen: the rule, its name, the data date and the app version."""
+    when = saved_utc or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return {
+        "name": str(name or "").strip()[:60] or "My screen",
+        "rule": str(rule or "").strip(),
+        "scan_date": str(scan_date or "").strip(),
+        "scan_version": str(scan_version or "").strip(),
+        "saved_utc": str(when).strip(),
+        "sort": "Composite Score, high to low",
+    }
+
+
+def add_screen(screens: list | None, record: dict, max_screens: int = MAX_SCREENS) -> list[dict]:
+    """Put a screen first. A screen with the same name is replaced, not doubled."""
+    rows = [dict(r) for r in (screens or []) if isinstance(r, dict)]
+    key = str(record.get("name", "")).strip().lower()
+    rows = [r for r in rows if str(r.get("name", "")).strip().lower() != key]
+    rows.insert(0, dict(record))
+    return rows[:max(1, int(max_screens))]
+
+
+def remove_screen(screens: list | None, name: str) -> list[dict]:
+    key = str(name or "").strip().lower()
+    return [dict(r) for r in (screens or [])
+            if isinstance(r, dict) and str(r.get("name", "")).strip().lower() != key]
+
+
+def dump_screens(screens: list | None) -> str:
+    rows = [{k: str(r.get(k, "") or "") for k in SCREEN_KEYS}
+            for r in (screens or []) if isinstance(r, dict)]
+    return json.dumps({"version": 1, "screens": rows}, indent=2) + "\n"
+
+
+def parse_screens(raw) -> tuple[list[dict], str]:
+    """Read a backup made by dump_screens. Bad rows are skipped with a note."""
+    if not isinstance(raw, str) or not raw.strip():
+        return [], "Paste a saved-screens backup first."
+    try:
+        data = json.loads(raw)
+    except Exception:
+        return [], "That text is not a saved-screens backup (JSON could not be read)."
+    items = data.get("screens") if isinstance(data, dict) else data
+    if not isinstance(items, list):
+        return [], "That backup holds no screen list."
+    rows: list[dict] = []
+    skipped = 0
+    for item in items:
+        if not isinstance(item, dict):
+            skipped += 1
+            continue
+        rule = str(item.get("rule", "") or "").strip()
+        if not rule:
+            skipped += 1
+            continue
+        rows.append({k: str(item.get(k, "") or "").strip()[:500] for k in SCREEN_KEYS})
+        rows[-1]["rule"] = rule[:500]
+        rows[-1]["name"] = rows[-1]["name"][:60] or "My screen"
+    rows = rows[:MAX_SCREENS]
+    note = f"Skipped {skipped} row(s) with no rule." if skipped else ""
+    return rows, note
+
+
 def _self_check() -> bool:
     df = pd.DataFrame({
         "Ticker": ["A", "B", "C"],
@@ -455,6 +525,29 @@ def _self_check() -> bool:
     assert validate_formula("[Sector] = 'Eval @ Team'")[0]
     assert not validate_formula("__import__('os')")[0]
     assert validate_formula("('x' or 'y')")[0] is False
+    # Saved screens: same name replaces, remove works, backup round-trips,
+    # and bad backups return a message instead of raising.
+    rec = screen_record("Value", "[P/B] < 1.5", scan_date="2026-12-28",
+                        scan_version="16T-2026.5", saved_utc="2026-12-28T20:00:00Z")
+    assert rec["name"] == "Value" and rec["scan_date"] == "2026-12-28"
+    assert rec["sort"].startswith("Composite Score")
+    one = add_screen([], rec)
+    two = add_screen(one, screen_record("Quality", "[F-Score (0-9)] >= 7"))
+    assert [r["name"] for r in two] == ["Quality", "Value"]
+    again = add_screen(two, screen_record("value", "[P/B] < 2"))
+    assert len(again) == 2 and again[0]["rule"] == "[P/B] < 2"
+    assert [r["name"] for r in remove_screen(again, "QUALITY")] == ["value"]
+    rows, msg = parse_screens(dump_screens(two))
+    assert msg == "" and rows == [{k: r[k] for k in SCREEN_KEYS} for r in two]
+    rows, msg = parse_screens('{"screens": [{"name": "No rule"}, {"name": "Ok", "rule": "[P/B] < 2"}]}')
+    assert len(rows) == 1 and "Skipped 1" in msg
+    assert parse_screens("not json")[0] == []
+    assert parse_screens("")[0] == []
+    many = [screen_record(f"S{i}", "[P/B] < 2") for i in range(30)]
+    assert len(add_screen([], many[0]) + []) == 1
+    for m in many[1:]:
+        one = add_screen(one, m)
+    assert len(one) == MAX_SCREENS
     print("formula: all hand-worked cases pass")
     return True
 

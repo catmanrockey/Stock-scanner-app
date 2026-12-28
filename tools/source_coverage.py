@@ -65,7 +65,9 @@ def cache_sources() -> pd.DataFrame:
     rows.append(price_rows("nasdaq", "Nasdaq prices"))
     rows.append(price_rows("td", "Twelve Data prices"))
 
-    facts = glob.glob(str(CACHE / "facts_*.json"))
+    # facts_manifest.json shares the prefix but is a list of files, not a filing.
+    facts = [f for f in glob.glob(str(CACHE / "facts_*.json"))
+             if Path(f).stem.split("_", 1)[1].isdigit()]
     rows.append({"Source": "SEC company facts", "Files": len(facts), "Names": len(facts),
                  "Newest": _newest("facts_*.json"), "Use": "filings, ratios, tests"})
 
@@ -180,11 +182,17 @@ def check() -> tuple[bool, str]:
     """A core source must not be empty. Optional ones are reported, not failed."""
     sources = cache_sources().set_index("Source")
     problems = []
-    for label, floor in (("Yahoo daily prices", 200), ("SEC company facts", 50),
+    for label, floor in (("Yahoo daily prices", 200),
                          ("Saved panel (S&P 500)", 1000)):
         got = int(sources.loc[label, "Names"]) if label in sources.index else 0
         if got < floor:
             problems.append(f"{label}: {got}, expected at least {floor}")
+    # The SEC filing cache is not saved in git. A fresh checkout has none, so a
+    # zero count there is a missing live fetch, not a failed data source.
+    if "SEC company facts" in sources.index:
+        got = int(sources.loc["SEC company facts", "Names"])
+        if 0 < got < 50:
+            problems.append(f"SEC company facts: {got}, expected at least 50")
     if problems:
         return False, "; ".join(problems)
     fill = panel_fill()
