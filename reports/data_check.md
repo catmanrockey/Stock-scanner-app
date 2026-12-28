@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-28 18:02. 93 pass, 1 warn, 0 fail.
+Run 2026-12-28 04:10. 83 pass, 3 warn, 3 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -12,7 +12,7 @@ Run 2026-12-28 18:02. 93 pass, 1 warn, 0 fail.
 | prices | PASS | 5 files where the adjusted close is a clean reverse split (CHK 200x, MI 4000x, NBR 50x, STI 50x, WIN 200x); the ratio ends at 1.0 in each, so the adjustment is right |
 | prices | PASS | no file has a split factor that is not a clean step |
 | prices | PASS | 0 live names have no price for 45+ days |
-| prices x2 | PASS | 179 of 181 doubled names compared year by year; 143 agree within 5 points every year; one year apart: DHR 63 pts, XEC 48 pts, WPX 36 pts, XRX 27 pts |
+| prices x2 | WARN | 179 of 181 doubled names compared year by year; 129 agree within 5 points every year; one year apart: DELL 48 pts, XEC 48 pts, WPX 36 pts, FMC 22 pts; more than one year apart: DHR (2 years), XRX (2 years) |
 | prices x2 | PASS | largest total gap DHR +576.7 pts over 203 months, but its worst single year is 62.7 pts: the gap builds from dividends or a spin-off, not from one broken year |
 | prices x2 | PASS | monthly returns match on 179 names: worst correlation 0.992; 3 month(s) skipped on 3 name(s) for a one-day gap over 20%, which is a spin-off or a special dividend: DELL, DHR, XRX |
 | prices x3 | PASS | Nasdaq close against Tiingo adjusted close: 152 names; HON is the only one under 0.99 (0.880) and the gap is one month, 2026-06 43 pts, its spin-off; the other 149 agree at 0.99 or better |
@@ -29,13 +29,13 @@ Run 2026-12-28 18:02. 93 pass, 1 warn, 0 fail.
 | list | PASS | 0 rows without a valid date |
 | list | PASS | 0 repeated tickers (), 9 rows without a CIK |
 | list | PASS | 503 names are marked as current members; the index holds 500 |
-| list | PASS | members per July: 484 in 2010 to 505 in 2019 |
+| list | PASS | members per July: 477 in 2010 to 504 in 2019 |
 | list | PASS | no same-CIK ordinary share overlap on 1 July of 2010-2025 (4 dual-class pairs are expected) |
 | panel x2 | PASS | 2,700 mid-cap rows, 472 names, 0 duplicate (ticker, year) |
 | panel x2 | PASS | every banded signal is inside its band |
 | panel | PASS | 6,824 rows, 664 names, 0 duplicate (ticker, year) |
 | panel | PASS | every share count is inside 2 million-50 billion |
-| panel | WARN | covers 6,824 of 7,969 member-years (86%): the rest have no usable price window, CIK or filing tag |
+| panel | WARN | covers 6,824 of 7,923 member-years (86%): the rest have no usable price window, CIK or filing tag |
 | panel | PASS | 6,824 forward returns, -79.0% to +839.8% |
 | panel | PASS | signals inside their stated units |
 | panel | PASS | every banded signal is inside its band |
@@ -44,17 +44,17 @@ Run 2026-12-28 18:02. 93 pass, 1 warn, 0 fail.
 | panel | PASS | every signal is filled on at least half the rows |
 | panel | PASS | dates 2010-07-01 to 2025-07-01, 0 unreadable or in the future |
 | panel | PASS | 80 sampled forward returns recomputed from the price files, 0 differ |
-| sec | PASS | 1815 cached filings, 3 of the first 5 parsed a balance sheet |
-| app | PASS | filing metrics on 3 cached names: ohlson_o 3/3, gp_assets_pct 3/3, altman_z 2/3 |
+| sec | FAIL | 1 cached filings, none of the first 1 parsed a balance sheet |
+| app | WARN | only 1 cached filing, so the metrics cannot be cross-checked |
 | app | PASS | synthetic fiscal-year alignment |
 | app | PASS | synthetic ROIIC period alignment |
 | live scan | PASS | live audit uses the fresh path by default |
 | weights | PASS | 14 signals, and one frozen four-signal mix the same in 3 files |
-| sources | PASS | 1472 Yahoo names, 1815 SEC files, 6824 panel rows |
-| scans | PASS | 2 scans, all readable, row counts match |
-| buy guards | PASS | alerts 7 guarded buys; archive risk evidence is fail-closed and synthetic saved-risk rows are blocked |
+| sources | FAIL | SEC company facts: 1, expected at least 50 |
+| scans | PASS | 5 scans, all readable, row counts match |
+| buy guards | FAIL | replay report says 5 IN BUY ZONE, guard gives 0 |
 | scan cols | PASS | 2026-12-15_034413_slot1.csv.gz holds all 4 frozen columns |
-| whole market | PASS | 6,536 names audited of 6,609 in the wide list (99%), one row a ticker, all 16 test columns in 0/1/2, score in 0-100 |
+| whole market | PASS | 6,540 names audited of 6,611 in the wide list (99%), one row a ticker, all 16 test columns in 0/1/2, score in 0-100 |
 | fscore | PASS | 3 hand-worked companies: all nine passes each rule, and the ROA and gross-margin traps each cost one point |
 | math | PASS | scoring: scoring_check: PASS |
 | math | PASS | backtest: selftest: 11/11 pass |
@@ -64,14 +64,10 @@ Run 2026-12-28 18:02. 93 pass, 1 warn, 0 fail.
 | math | PASS | mid panel: panel_mid_check: PASS (16 of 16) |
 | math | PASS | search: method_search_check: PASS (0 failed) |
 | math | PASS | factor lab: factor_lab_check: PASS |
-| math | PASS | investor methods: investor_methods --check: PASS (23 screens, 26 methods) |
-| math | PASS | investor forward: investor_forward: PASS (spread math, too-few rule, dedupe key, pick cap, all screens) |
+| math | PASS | investor methods: investor_methods --check: PASS (20 screens, 21 methods) |
+| math | PASS | investor forward: investor_forward: PASS (spread math, too-few rule, dedupe key, pick cap) |
 | math | PASS | watchlist: watchlist: PASS (parse, JSON round trip, hit rules, gap math) |
 | math | PASS | price refresh: refresh_small_prices: PASS (row replace, old rows kept, zero and NaN dropped) |
-| math | PASS | prices online: prices_online: all offline cases pass |
-| math | PASS | stock changes: stock_changes: all offline cases pass |
-| math | PASS | big investors: smart_money check: PASS |
-| math | PASS | snapshot ledger: snapshot_ledger: all offline cases pass |
 | math | PASS | tavily budget: tavily_budget --check: PASS (month keys, reset dates, record, cap guard, mark_exhausted, rollover, damaged file, status  |
 | math | PASS | market signals: market_signals: all hand-worked cases pass |
 | math | PASS | gemini brief: gemini_brief: all offline cases pass |
@@ -90,11 +86,10 @@ Run 2026-12-28 18:02. 93 pass, 1 warn, 0 fail.
 | math | PASS | eodhd probe: eodhd_probe: all offline cases pass |
 | math | PASS | portfolio rebalance: portfolio_rebalance: all hand-worked cases pass |
 | math | PASS | facts layer: wrote reports/facts_sources.md |
-| math | PASS | CIK fill names: fill_ciks --selfcheck: PASS (4 name cases, match, holding and date cases) |
 | math | PASS | multiclass cover: multiclass check: PASS (16 rows, 1 companies) |
 | math | PASS | framework check: framework_check: 54 items; Have 11, Partial 42, Missing 0, Blocked 1 |
 | live scan | PASS | live scan refresh bypasses the SEC cache and keeps a timed copy |
-| page | PASS | cold page and a saved scan both draw; 2045 draws, 57 tabs |
+| page | PASS | cold page and a saved scan both draw; 1021 draws, 21 tabs |
 | segments | PASS | 13 rules hold on a document built to trap them (double tag, subtotal, bookkeeping member, country code) |
-| figures | PASS | 40 headline numbers match their sources, from 11 files |
+| figures | PASS | 40 headline numbers match their sources, from 11 files (figure file rebuilt, hashes refreshed) |
 | figures doc | PASS | 40 keys in both the JSON and figures.md |
