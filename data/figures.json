@@ -38,53 +38,53 @@
   "pit_change_5_pct": 3.3,
   "alert_buy_count": 7,
   "alert_sell_count": 3,
-  "alerts_logged_days": 4,
+  "alerts_logged_days": 5,
   "source_files": [
     {
       "file": "factor_lab.csv",
-      "mtime": "2026-12-21T20:04:24"
+      "mtime": "2026-12-28T15:17:32"
     },
     {
       "file": "factor_lab_mid.csv",
-      "mtime": "2026-12-21T20:04:24"
+      "mtime": "2026-12-28T15:17:32"
     },
     {
       "file": "robustness.md",
-      "mtime": "2026-12-21T20:04:24"
+      "mtime": "2026-12-28T15:17:32"
     },
     {
       "file": "alerts.md",
-      "mtime": "2026-12-21T20:20:33"
+      "mtime": "2026-12-28T15:29:05"
     },
     {
       "file": "factor_lab.md",
-      "mtime": "2026-12-21T20:04:24"
+      "mtime": "2026-12-28T15:17:32"
     },
     {
       "file": "survivorship.md",
-      "mtime": "2026-12-21T20:04:24"
+      "mtime": "2026-12-28T15:17:32"
     },
     {
       "file": "factor_check.md",
-      "mtime": "2026-12-21T20:04:24"
+      "mtime": "2026-12-28T15:17:32"
     },
     {
       "file": "point_in_time.md",
-      "mtime": "2026-12-21T20:04:24"
+      "mtime": "2026-12-28T15:17:32"
     },
     {
       "file": "preset_methods.md",
-      "mtime": "2026-12-21T20:04:24"
+      "mtime": "2026-12-28T15:17:32"
     },
     {
       "file": "data/panel.csv",
-      "mtime": "2026-12-21T20:04:24"
+      "mtime": "2026-12-28T15:17:32"
     },
     {
       "file": "data/panel_mid.csv",
-      "mtime": "2026-12-21T20:04:24"
+      "mtime": "2026-12-28T15:17:32"
     }
   ],
   "missing": [],
-  "generated_utc": "2026-12-21T20:20:34Z"
+  "generated_utc": "2026-12-28T15:29:05Z"
 }

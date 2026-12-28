@@ -1,6 +1,6 @@
 # Headline figures
 
-Written by `tools/build_figures.py` at 2026-12-21T20:20 UTC (UTC, not local time). The app reads this file instead of keeping its own copy.
+Written by `tools/build_figures.py` at 2026-12-28T15:29 UTC (UTC, not local time). The app reads this file instead of keeping its own copy.
 
 | Key | Value |
 |---|---|
@@ -43,20 +43,20 @@ Written by `tools/build_figures.py` at 2026-12-21T20:20 UTC (UTC, not local time
 | `pit_change_5_pct` | 3.3 |
 | `alert_buy_count` | 7 |
 | `alert_sell_count` | 3 |
-| `alerts_logged_days` | 4 |
+| `alerts_logged_days` | 5 |
 
 | Source file | Last changed |
 |---|---|
-| factor_lab.csv | 2026-12-21T20:04:24 |
-| factor_lab_mid.csv | 2026-12-21T20:04:24 |
-| robustness.md | 2026-12-21T20:04:24 |
-| alerts.md | 2026-12-21T20:20:33 |
-| factor_lab.md | 2026-12-21T20:04:24 |
-| survivorship.md | 2026-12-21T20:04:24 |
-| factor_check.md | 2026-12-21T20:04:24 |
-| point_in_time.md | 2026-12-21T20:04:24 |
-| preset_methods.md | 2026-12-21T20:04:24 |
-| data/panel.csv | 2026-12-21T20:04:24 |
-| data/panel_mid.csv | 2026-12-21T20:04:24 |
+| factor_lab.csv | 2026-12-28T15:17:32 |
+| factor_lab_mid.csv | 2026-12-28T15:17:32 |
+| robustness.md | 2026-12-28T15:17:32 |
+| alerts.md | 2026-12-28T15:29:05 |
+| factor_lab.md | 2026-12-28T15:17:32 |
+| survivorship.md | 2026-12-28T15:17:32 |
+| factor_check.md | 2026-12-28T15:17:32 |
+| point_in_time.md | 2026-12-28T15:17:32 |
+| preset_methods.md | 2026-12-28T15:17:32 |
+| data/panel.csv | 2026-12-28T15:17:32 |
+| data/panel_mid.csv | 2026-12-28T15:17:32 |
 
 A stale file is dangerous: the app would quote an old result as today's. `tools/data_check.py` fails the check named "figures" when a source above changes after this build (content hash), when a required number is empty, or when a spread here does not match the CSV it came from.

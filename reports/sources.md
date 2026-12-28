@@ -1,6 +1,6 @@
 # What data we have
 
-Written 2026-12-21 20:20 UTC by `tools/source_coverage.py`.
+Written 2026-12-28 15:29 UTC by `tools/source_coverage.py`.
 
 The scan reads only saved files. A field with no saved data stays blank; nothing is filled in. This page shows what is saved, so a gap is visible before it reaches a screen.
 
@@ -8,16 +8,16 @@ The scan reads only saved files. A field with no saved data stays blank; nothing
 
 | Source | Files | Rows or names | Newest | Used for |
 |---|---|---|---|---|
-| Yahoo daily prices | 1472 | 1,472 | 2026-12-21 | price history |
-| Tiingo prices | 475 | 475 | 2026-12-21 | price history |
-| Nasdaq prices | 491 | 491 | 2026-12-21 | price history |
-| Twelve Data prices | 502 | 502 | 2026-12-21 | price history |
-| SEC company facts | 112 | 112 | 2026-12-21 | filings, ratios, tests |
-| FINRA short interest | 1 | 1,849,900 | 2026-12-21 | short data |
-| Insider Form 4 summary | 1 | 320,250 | 2026-12-21 | insider data |
-| Saved panel (S&P 500) | 1 | 6,824 | 2026-12-21 | backtest |
-| Saved panel (MidCap 400) | 1 | 2,700 | 2026-12-21 | backtest |
-| Fama-French factors | 1 | 1,198 | 2026-12-21 | index comparison |
+| Yahoo daily prices | 1472 | 1,472 | 2026-12-28 | price history |
+| Tiingo prices | 475 | 475 | 2026-12-28 | price history |
+| Nasdaq prices | 491 | 491 | 2026-12-28 | price history |
+| Twelve Data prices | 504 | 504 | 2026-12-28 | price history |
+| SEC company facts | 112 | 112 | 2026-12-28 | filings, ratios, tests |
+| FINRA short interest | 1 | 1,849,900 | 2026-12-28 | short data |
+| Insider Form 4 summary | 1 | 320,250 | 2026-12-28 | insider data |
+| Saved panel (S&P 500) | 1 | 6,824 | 2026-12-28 | backtest |
+| Saved panel (MidCap 400) | 1 | 2,700 | 2026-12-28 | backtest |
+| Fama-French factors | 1 | 1,198 | 2026-12-28 | index comparison |
 
 ## How much of the saved panel is filled
 
