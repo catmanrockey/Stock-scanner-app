@@ -90,13 +90,13 @@ def render_sidebar_nav(macro: dict) -> None:
             ("🚀 Run a full scan", "sg-run-scan"),
             ("🌐 Search the whole market", "sg-market"),
             ("🏆 Scan results", "sg-results"),
-            ("📂 Saved scans", "sg-saved"),
             ("📊 Backtest area", "sg-backtest"),
             ("💼 My holdings", "sg-holdings"),
             ("🎯 Watchlist", "sg-watchlist"),
             ("🔔 Alert settings", "sg-alerts"),
             ("📈 Live track record", "sg-track-record"),
             ("📖 Glossary", "sg-glossary"),
+            ("📂 Saved scans", "sg-saved"),
         ):
             st.markdown(f"[{label}](#{anchor})")
         st.divider()
@@ -266,6 +266,83 @@ def _swallow(where: str, exc: BaseException) -> None:
 def _swallowed_lines() -> list[str]:
     """One line per place that caught an error, with how many times."""
     return [f"{where} x{n}: {msg}" for where, (msg, n) in _SWALLOWED["places"].items()]
+
+
+_SAFE_BUY_HISTORY: dict[str, dict] = {}
+
+
+def _safe_buy_check_text(res: dict, price: float) -> str:
+    """A short safe-buy label for the scan table, from a research result."""
+    safe = _num(res.get("refined_safe"))
+    if not (np.isfinite(safe) and safe > 0):
+        return ""
+    label = str(res.get("display_label") or "")
+    fails = [str(x) for x in (res.get("hard_failures") or [])]
+    other = [x for x in fails if x != "not in the frozen buy zone"]
+    if "data conflict" in label:
+        return "Data conflict"
+    if other:
+        return "Blocked - " + other[0]
+    if np.isfinite(price) and price > safe:
+        return "Wait - above refined"
+    if "not in the frozen buy zone" in fails:
+        return "Not in buy zone"
+    if "clean" in label:
+        return "Clean"
+    if "low confidence" in label:
+        return "Low confidence"
+    if "watch" in label:
+        return "Watch"
+    return ""
+
+
+def _add_safe_buy_columns(frame: pd.DataFrame) -> pd.DataFrame:
+    """Add the research safe buy and a short check to each scan row.
+
+    The frozen Safe Buy / Stop and Status are not changed. The check uses a
+    bigger margin of safety when the evidence is weaker, caps the price by the
+    saved history high and the 52-week high, and never goes above the frozen
+    safe buy. It reads saved price files only: no network call and no file write.
+    """
+    if frame is None:
+        return frame
+    out = frame.copy()
+    refined: list[float] = []
+    checks: list[str] = []
+    rb = _helper("refined_buyzone")
+    sc = _helper("stock_changes")
+    for _, row in out.iterrows():
+        safe = _num(row.get("Safe Buy / Stop"))
+        if rb is None or not (np.isfinite(safe) and safe > 0):
+            refined.append(np.nan)
+            checks.append("")
+            continue
+        hist = None
+        if sc is not None:
+            tick = str(row.get("Ticker") or "").strip().upper()
+            if tick:
+                if tick not in _SAFE_BUY_HISTORY:
+                    try:
+                        px, _src = sc.load_price_history(tick, allow_network=False)
+                        _SAFE_BUY_HISTORY[tick] = (
+                            sc.price_changes(px, level=safe) if not px.empty else {})
+                    except Exception as exc:
+                        _swallow("safe_buy_history", exc)
+                        _SAFE_BUY_HISTORY[tick] = {}
+                hist = _SAFE_BUY_HISTORY[tick] or None
+        try:
+            res = rb.evaluate(row, history=hist)
+        except Exception as exc:
+            _swallow("safe_buy_check", exc)
+            refined.append(np.nan)
+            checks.append("")
+            continue
+        val = _num(res.get("refined_safe"))
+        refined.append(val if np.isfinite(val) else np.nan)
+        checks.append(_safe_buy_check_text(res, _num(row.get("Price"))))
+    out["Refined safe buy"] = refined
+    out["Safe buy check"] = checks
+    return out
 
 
 # 1. PAGE CONFIG & MOBILE STYLING
@@ -5488,11 +5565,13 @@ def render_whole_market_scan(bare: bool = False) -> None:
                     st.caption("No name matches this view yet.")
                 else:
                     limit = len(shown) if only_buy else min(top_n, len(shown))
+                    table_rows = _add_safe_buy_columns(shown.head(limit))
                     cols = [c for c in ("Ticker", "Tests passed (of 16)", "Which tests",
                                         "Tests scored (of 16)", "Composite Score", "Price",
-                                        "Safe Buy / Stop", "Buy Zone", "Status", "Test Record",
-                                        "Sector", "Company") if c in shown.columns]
-                    st.dataframe(shown.head(limit)[cols], width="stretch", hide_index=True,
+                                        "Safe Buy / Stop", "Refined safe buy", "Safe buy check",
+                                        "Buy Zone", "Status", "Test Record",
+                                        "Sector", "Company") if c in table_rows.columns]
+                    st.dataframe(table_rows[cols], width="stretch", hide_index=True,
                                  column_config={
                                      "Ticker": st.column_config.TextColumn("Ticker", width=70),
                                      "Tests passed (of 16)": st.column_config.NumberColumn("Passed /16", format="%.0f", width=70, help="How many of the 16 tests earned part or full points."),
@@ -5500,7 +5579,9 @@ def render_whole_market_scan(bare: bool = False) -> None:
                                      "Tests scored (of 16)": st.column_config.NumberColumn("Scored /16", format="%.0f", width=70, help="Tests with enough data to score."),
                                      "Composite Score": st.column_config.NumberColumn("Score", format="%.1f", width=70, help="Weighted total of the 16 tests, 0-100."),
                                      "Price": st.column_config.NumberColumn(format="$%.2f", width=70, help="Latest saved share price."),
-                                     "Safe Buy / Stop": st.column_config.NumberColumn("Safe buy", format="$%.2f", width=75, help="Reference buy price: fair value times a safety margin. It is one condition, not a buy signal by itself."),
+                                     "Safe Buy / Stop": st.column_config.NumberColumn("Safe buy", format="$%.2f", width=75, help="Frozen reference buy price: fair value times a safety margin. It is one condition, not a buy signal by itself."),
+                                     "Refined safe buy": st.column_config.NumberColumn("Refined buy", format="$%.2f", width=80, help="Research safe buy: a bigger margin of safety when evidence is weaker, capped by saved history high and the 52-week high, and never above the frozen safe buy. It does not change the frozen status."),
+                                     "Safe buy check": st.column_config.TextColumn("Buy check", width=135, help="Research check on the safe buy price. Clean means price at or below the refined safe buy with good confidence. Wait means price is above the refined safe buy. It is not a buy signal."),
                                      "Buy Zone": st.column_config.TextColumn("Buy zone", width=70, help="YES means the guarded status is exactly IN BUY ZONE."),
                                      "Status": st.column_config.TextColumn("Status", width=240, help="The full guarded status. IN BUY ZONE needs the Core Quality bucket, a price at or below the safe buy price, and the quality guard. Names scored directly by the tests also met the dip or growth trigger."),
                                      "Test Record": st.column_config.TextColumn("Test record", width=95),
@@ -5513,8 +5594,11 @@ def render_whole_market_scan(bare: bool = False) -> None:
                     else:
                         st.caption(f"Showing the top {limit:,} of {len(shown):,} eligible corporations. Use the "
                                    "number box above to change the list size, or download all rows.")
+                    st.caption("Refined buy and Buy check are research guidance on the safe buy price. "
+                               "They never change the frozen Safe buy, Status, ranks or alerts.")
+                    download_cols = [c for c in cols if c in shown.columns]
                     st.download_button("📥 Download this list (CSV)",
-                                       _download_csv(shown[cols]),
+                                       _download_csv(shown[download_cols]),
                                        "whole_market_passed_tests.csv", "text/csv",
                                        key="wm_multi_csv")
 
@@ -10078,10 +10162,10 @@ with st.container(border=True):
             st.success(f"A saved scan is ready with {len(st.session_state['scan_df']):,} stocks. "
                        "Use the scorecard tabs near the bottom of the page to browse it.")
     else:
-        st.info("No scan is loaded yet. Open the **📂 Saved scans** tab just below to load a "
-                "saved scan, check one stock below, or use **Run Full Market Discovery Scan** "
-                "in the Run a fresh market scan box below. The menu on the left jumps to any "
-                "part of the page.")
+        st.info("No scan is loaded yet. Open **📂 Saved scans** near the bottom of the page "
+                "(or in the menu on the left) to load a saved scan, check one stock below, or "
+                "use **Run Full Market Discovery Scan** in the Run a fresh market scan box below. "
+                "The menu on the left jumps to any part of the page.")
     with st.expander("📖 New here? Read the 60-second guide", expanded=False):
         st.markdown("**The four words that matter**")
         _html_table(pd.DataFrame([
@@ -10106,10 +10190,6 @@ with st.container(border=True):
         ], columns=["If you want to…", "Go to"]))
         st.caption("Screens filter the list. They are not a promise of profit. Only exact "
                    "IN BUY ZONE is the app's buy status.")
-
-_anchor("sg-saved")
-with st.tabs(["📂 Saved scans"])[0]:
-    render_saved_scans()
 
 macro = fetch_macro_regime()
 render_sidebar_nav(macro)
@@ -10352,6 +10432,9 @@ def _overlap_detail_config() -> dict:
                                                      min_value=0.0, max_value=100.0, width=100),
         "Value": st.column_config.NumberColumn("Value", format="$%,.0f", width=100),
         "Shares": st.column_config.NumberColumn("Shares", format="%,.0f", width=90),
+        "Reported price / share": st.column_config.NumberColumn(
+            "Reported price / share", format="$%.2f", width=105,
+            help="Quarter-end value divided by the shares in the same filing. A 13F has no purchase price or cost basis."),
         "Change vs prior": st.column_config.TextColumn("Change vs prior", width=130),
     }
 
@@ -10377,6 +10460,10 @@ def _overlap_detail_frame(rows: list[dict], by_id: dict, holding: str = "",
             "Weight %": float(r.get("weight") or 0.0),
             "Value": float(r.get("value") or 0.0),
             "Shares": float(r.get("shares") or 0.0),
+            "Reported price / share": (
+                float(r.get("value") or 0.0) / float(r.get("shares") or 0.0)
+                if float(r.get("shares") or 0.0) > 0 and float(r.get("value") or 0.0) > 0
+                else np.nan),
             "Change vs prior": _overlap_change_text(r),
         })
         out.append(item)
@@ -10461,6 +10548,9 @@ def render_fund_overlap(ticker: str, key_prefix: str = "") -> None:
                    "company. Value is the reported quarter-end value. Report is the filing quarter; "
                    "a 13F can arrive up to 45 days after quarter end. Filed is the date the SEC "
                    "received it.")
+        st.caption("Reported price / share is the quarter-end value divided by the shares in that "
+                   "filing. It is not the price the manager paid: a 13F has no purchase price or cost "
+                   "basis.")
         st.caption("Change compares shares with the prior filing. New means it was not in that "
                    "filing. Call and Put rows are option positions; Shares is the underlying share "
                    "count. A 13F does not show short positions.")
@@ -10550,9 +10640,11 @@ def render_holdings_fund_overlap(holdings: list[dict]) -> None:
                 st.download_button("⬇️ Download every fund position (CSV)", _download_csv(detail_df),
                                    file_name="big_fund_overlap_holdings_detail.csv", mime="text/csv",
                                    key="holdings_overlap_detail_dl")
-                st.caption("Call and Put rows are option positions; Shares is the underlying share "
-                           "count. Change compares shares with the prior filing; New means it was "
-                           "not in that filing.")
+                st.caption("Reported price / share is quarter-end value divided by the shares in "
+                           "the same filing. A 13F has no purchase price or cost basis.\n\nCall and "
+                           "Put rows are option positions; Shares is the underlying share count. "
+                           "Change compares shares with the prior filing; New means it was not in "
+                           "that filing.")
 
 
 def render_smart_money_section() -> None:
@@ -10664,6 +10756,8 @@ def render_smart_money_section() -> None:
             hdf["rank"] = pd.to_numeric(hdf.get("rank"), errors="coerce").fillna(0).astype(int)
             for col in ("value", "weight", "shares", "prior_shares", "share_change", "share_change_pct"):
                 hdf[col] = pd.to_numeric(hdf.get(col), errors="coerce")
+            hdf["price_per_share"] = np.where(
+                (hdf["value"] > 0) & (hdf["shares"] > 0), hdf["value"] / hdf["shares"], np.nan)
             hdf["put_call"] = hdf["put_call"].str.upper()
             hdf["option_suffix"] = hdf["put_call"].map({"CALL": " Call", "PUT": " Put"}).fillna("")
             if portfolio.get("prior_period"):
@@ -10703,6 +10797,7 @@ def render_smart_money_section() -> None:
                 "Weight %": view["weight"],
                 "Value": view["value"],
                 "Shares / principal": view["shares"],
+                "Reported price / share": view["price_per_share"],
                 "Change vs prior quarter": view["change_label"],
             })
             config = {
@@ -10713,15 +10808,20 @@ def render_smart_money_section() -> None:
                                                              min_value=0.0, max_value=100.0, width=125),
                 "Value": st.column_config.NumberColumn("Value", format="$%,.0f", width=108),
                 "Shares / principal": st.column_config.NumberColumn("Shares / principal", format="%,.0f", width=115),
+                "Reported price / share": st.column_config.NumberColumn(
+                    "Reported price / share", format="$%.2f", width=105,
+                    help="Quarter-end value divided by the shares in the same filing. A 13F has no purchase price or cost basis."),
                 "Change vs prior quarter": st.column_config.TextColumn("Change vs prior quarter", width=150),
             }
             st.dataframe(table, hide_index=True, width="stretch", height=520, column_config=config)
             if query and table.empty:
                 st.caption(f"No holding matches '{query}'. Clear the search to see all holdings.")
             st.caption(f"Showing {len(table):,} of {len(hdf):,} reported holdings. Value is the "
-                       "dollar value the manager reported at quarter end. Weight % is that value "
-                       "divided by the total reported portfolio. A dash Ticker means no US ticker "
-                       "was matched; the issuer name is still from the filing. Call and Put after a "
+                       "dollar value the manager reported at quarter end. Reported price / share "
+                       "is that value divided by the shares in the same filing. It is not the price "
+                       "the manager paid: a 13F has no cost basis. Weight % is the value divided "
+                       "by the total reported portfolio. A dash Ticker means no US ticker was "
+                       "matched; the issuer name is still from the filing. Call and Put after a "
                        "ticker are option positions. Change compares the share count with the "
                        "previous filing; New means the position was not in that filing. Class, "
                        "CUSIP and the raw share change are in the CSV download.")
@@ -10729,12 +10829,13 @@ def render_smart_money_section() -> None:
                 "rank": "#", "ticker": "Ticker", "issuer": "Issuer", "title": "Class",
                 "put_call": "Put/Call", "cusip": "CUSIP", "value": "Value ($)",
                 "weight": "Weight %", "shares": "Shares / principal",
+                "price_per_share": "Reported price / share",
                 "share_type": "Share/Principal", "prior_shares": "Prior shares",
                 "share_change": "Share change", "share_change_pct": "Change %",
             })
             keep = ["#", "Ticker", "Issuer", "Class", "Put/Call", "CUSIP", "Value ($)",
-                    "Weight %", "Shares / principal", "Share/Principal", "Prior shares",
-                    "Share change", "Change %"]
+                    "Weight %", "Shares / principal", "Reported price / share",
+                    "Share/Principal", "Prior shares", "Share change", "Change %"]
             dl = dl[[c for c in keep if c in dl.columns]].copy()
             if "Weight %" in dl.columns:
                 dl["Weight %"] = pd.to_numeric(dl["Weight %"], errors="coerce").round(2)
@@ -11754,6 +11855,13 @@ if "scan_df" in st.session_state:
     if "Ticker" in df.columns and "Sector Rank %" in df.columns and not top10.empty:
         _m = df.drop_duplicates("Ticker").set_index("Ticker")["Sector Rank %"]
         top10["Sector Rank %"] = top10["Ticker"].map(_m)
+    df = _add_safe_buy_columns(df)
+    if "Ticker" in df.columns and "Ticker" in top10.columns and not top10.empty:
+        _chk = df.drop_duplicates("Ticker").set_index("Ticker")
+        for _c in ("Refined safe buy", "Safe buy check"):
+            top10[_c] = top10["Ticker"].map(_chk[_c]) if _c in _chk.columns else np.nan
+    else:
+        top10 = _add_safe_buy_columns(top10)
     st.session_state["scan_df"], st.session_state["top10_df"] = df, top10
     if "Forecaster" not in df.columns or "Action" not in df.columns:
         df = df.copy()
@@ -11776,7 +11884,9 @@ if "scan_df" in st.session_state:
         "Composite Score": st.column_config.NumberColumn("Score", format="%.0f", width="small"),
         "Evidence Coverage %": st.column_config.NumberColumn("Data %", format="%.0f%%", width="small"),
         "Price": st.column_config.NumberColumn("Price", format="$%.2f", width="small"),
-        "Safe Buy / Stop": st.column_config.NumberColumn("Buy/Stop", format="$%.2f", width="small"),
+        "Safe Buy / Stop": st.column_config.NumberColumn("Buy/Stop", format="$%.2f", width="small", help="The frozen reference buy price: fair value times its safety margin."),
+        "Refined safe buy": st.column_config.NumberColumn("Refined buy", format="$%.2f", width="small", help="Research safe buy: fair value minus a margin of safety that grows when evidence is weaker, capped by saved history and the 52-week high, and never above the frozen safe buy. It does not change the frozen status."),
+        "Safe buy check": st.column_config.TextColumn("Buy check", width="medium", help="Research check on the safe buy price. Clean means price at or below the refined safe buy with good confidence. Wait means price is above the refined safe buy. It is not a buy signal and does not change the frozen status."),
         "Status": st.column_config.TextColumn("Status", width="medium"),
         "Action": st.column_config.TextColumn("Action", width="medium"),
         "Country": st.column_config.TextColumn("Country", width="small"),
@@ -11847,7 +11957,8 @@ if "scan_df" in st.session_state:
             st.metric("Portfolio Diversity", div_info["rating"], div_info["summary"])
 
         top10_display = top10[[
-            "Ticker", "Composite Score", "Evidence Coverage %", "Price", "Safe Buy / Stop", "Status", "Action",
+            "Ticker", "Composite Score", "Evidence Coverage %", "Price", "Safe Buy / Stop",
+            "Refined safe buy", "Safe buy check", "Status", "Action",
             "Forecaster", "Test Record", "Bucket", "Alloc ($)", "Weight %", "Sector Rank %",
             "Industry", "Company", "Rank"
         ]]
@@ -11863,7 +11974,8 @@ if "scan_df" in st.session_state:
         core_df = df[df["Bucket"] == "Core Quality"]
         render_buy_zone_metric(core_df)
         core_view = core_df[[
-            "Ticker", "Composite Score", "Evidence Coverage %", "Price", "Safe Buy / Stop", "Status",
+            "Ticker", "Composite Score", "Evidence Coverage %", "Price", "Safe Buy / Stop",
+            "Refined safe buy", "Safe buy check", "Status",
             "Forecaster", "Test Record", "Industry", "Company", "ROE %", "Altman Z", "Rank"
         ]]
         st.dataframe(core_view, width="stretch", hide_index=True, column_config=COMPACT_COL_CFG)
@@ -11874,7 +11986,8 @@ if "scan_df" in st.session_state:
         tac_df = df[df["Bucket"] != "Core Quality"]
         render_buy_zone_metric(tac_df)
         tac_view = tac_df[[
-            "Ticker", "Composite Score", "Evidence Coverage %", "Price", "Safe Buy / Stop", "Status",
+            "Ticker", "Composite Score", "Evidence Coverage %", "Price", "Safe Buy / Stop",
+            "Refined safe buy", "Safe buy check", "Status",
             "Forecaster", "Test Record", "Industry", "Company", "3Y Vol %", "Gates", "Rank"
         ]]
         st.dataframe(tac_view, width="stretch", hide_index=True, column_config=COMPACT_COL_CFG)
@@ -11888,7 +12001,8 @@ if "scan_df" in st.session_state:
             st.info("No international ADRs found in the current scan universe. Use the Check one stock box above to audit global ADR tickers like TSM, ASML, NVO, SAP, AZN.")
         else:
             intl_view = intl_df[[
-                "Ticker", "Composite Score", "Evidence Coverage %", "Price", "Safe Buy / Stop", "Status",
+                "Ticker", "Composite Score", "Evidence Coverage %", "Price", "Safe Buy / Stop",
+                "Refined safe buy", "Safe buy check", "Status",
                 "Forecaster", "Test Record", "Country", "Industry", "Company", "ROE %", "Currency Note", "Rank"
             ]]
             st.dataframe(intl_view, width="stretch", hide_index=True, column_config=COMPACT_COL_CFG)
@@ -11921,6 +12035,7 @@ if "scan_df" in st.session_state:
             render_buy_zone_metric(ind_sub)
             ind_view = ind_sub[[
                 "Ind #", "Ticker", "Composite Score", "Price", "Safe Buy / Stop",
+                "Refined safe buy", "Safe buy check",
                 "Status", "Test Record", "Bucket", "Company", "ROE %", "Rank"
             ]]
             st.dataframe(ind_view, width="stretch", hide_index=True, column_config=COMPACT_COL_CFG)
@@ -11940,6 +12055,7 @@ if "scan_df" in st.session_state:
                 with st.expander(f"🏭 {ind} — Top {len(ind_sub)}", expanded=False):
                     ind_view = ind_sub[[
                         "Ind #", "Ticker", "Composite Score", "Price", "Safe Buy / Stop",
+                        "Refined safe buy", "Safe buy check",
                         "Status", "Test Record", "Bucket", "Company"
                     ]]
                     st.dataframe(ind_view, width="stretch", hide_index=True, column_config=COMPACT_COL_CFG)
@@ -12150,3 +12266,9 @@ if "scan_df" in st.session_state:
                        "many times it failed, and the error, so a blank value can be told "
                        "apart from a real one.")
             st.code("\n".join(_swallowed_lines()), language="text")
+
+
+_anchor("sg-saved")
+with st.tabs(["📂 Saved scans"])[0]:
+    render_saved_scans()
+

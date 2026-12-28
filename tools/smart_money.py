@@ -243,6 +243,19 @@ def money_label(value) -> str:
     return f"${number:,.0f}"
 
 
+def reported_price_per_share(value, shares) -> float:
+    """Quarter-end reported value divided by the shares in the same 13F row.
+
+    A 13F filing shows shares and value at the report date. It has no purchase
+    price and no cost basis, so this is the reported price at quarter end, not
+    what the manager paid for the position.
+    """
+    v, s = _num(value), _num(shares)
+    if v <= 0 or s <= 0:
+        return float("nan")
+    return v / s
+
+
 # ---------------------------------------------------------------- name lookup
 def _ticker_key(raw) -> str:
     """One ticker form everywhere: BRK.B, BRK/B -> BRK-B."""
@@ -1311,6 +1324,8 @@ def _check() -> int:
     assert len(holdings) == 2, holdings                     # two Apple lots add up
     assert holdings[0]["cusip"] == "594918104" and holdings[0]["put_call"] == "CALL"
     assert abs(holdings[0]["weight"] - 60.0) < 1e-6 and holdings[0]["shares"] == 12000
+    assert abs(reported_price_per_share(5_000_000, 25_000) - 200.0) < 1e-9
+    assert _num(reported_price_per_share(100, 0)) == 0.0      # no shares, no price
     assert holdings[0]["share_change"] is None              # new option position
     assert holdings[1]["shares"] == 20000 and holdings[1]["share_change"] == -5000
     assert abs(holdings[1]["share_change_pct"] + 20.0) < 1e-6
