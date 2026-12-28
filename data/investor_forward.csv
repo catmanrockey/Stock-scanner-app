@@ -114,3 +114,118 @@ Date,Method,Rank,Ticker,Price,Pass
 2026-12-15,William O'Neil — CANSLIM,3,SEZL,150.39,True
 2026-12-15,William O'Neil — CANSLIM,4,CON,43.0,True
 2026-12-15,William O'Neil — CANSLIM,5,ECPG,99.9,True
+2026-12-28,AAII — Fundamental Rule of Thumb,1,PBF,61.25,True
+2026-12-28,AAII — Fundamental Rule of Thumb,2,LPG,49.52,True
+2026-12-28,AAII — Fundamental Rule of Thumb,3,INSW,111.36,True
+2026-12-28,AAII — Fundamental Rule of Thumb,4,DINO,88.66,True
+2026-12-28,AAII — Fundamental Rule of Thumb,5,APA,42.4,True
+2026-12-28,AQR — Quality minus Junk,1,PGNY,38.32,True
+2026-12-28,AQR — Quality minus Junk,2,CVSA,113.86,True
+2026-12-28,AQR — Quality minus Junk,3,UNH,355.21,True
+2026-12-28,AQR — Quality minus Junk,4,HALO,102.36,True
+2026-12-28,AQR — Quality minus Junk,5,CVX,213.21,True
+2026-12-28,Benjamin Graham,1,CXW,32.01,True
+2026-12-28,Benjamin Graham,2,NAVI,6.3,True
+2026-12-28,Benjamin Graham,3,DFH,6.55,True
+2026-12-28,Benjamin Graham,4,FBRT,6.53,True
+2026-12-28,Benjamin Graham,5,DINO,88.66,True
+2026-12-28,Berkshire Hathaway — Buffett & Munger,1,EVR,279.93,True
+2026-12-28,Berkshire Hathaway — Buffett & Munger,2,ACGL,103.71,True
+2026-12-28,Berkshire Hathaway — Buffett & Munger,3,BRC,79.87,True
+2026-12-28,Berkshire Hathaway — Buffett & Munger,4,ADP,319.25,False
+2026-12-28,Berkshire Hathaway — Buffett & Munger,5,PEP,141.34,False
+2026-12-28,BlackRock — factor risk (Aladdin),1,INSW,111.36,True
+2026-12-28,BlackRock — factor risk (Aladdin),2,LPG,49.52,True
+2026-12-28,BlackRock — factor risk (Aladdin),3,DINO,88.66,True
+2026-12-28,BlackRock — factor risk (Aladdin),4,PBF,61.25,True
+2026-12-28,BlackRock — factor risk (Aladdin),5,APLE,18.83,True
+2026-12-28,Blackstone — private markets,1,BRC,79.87,True
+2026-12-28,Blackstone — private markets,2,DAVE,222.27,True
+2026-12-28,Blackstone — private markets,3,OII,33.47,True
+2026-12-28,Blackstone — private markets,4,CVSA,113.86,True
+2026-12-28,Blackstone — private markets,5,COP,137.63,True
+2026-12-28,David Dreman,1,PBF,61.25,True
+2026-12-28,David Dreman,2,LPG,49.52,True
+2026-12-28,David Dreman,3,DINO,88.66,True
+2026-12-28,David Dreman,4,INSW,111.36,True
+2026-12-28,David Dreman,5,APA,42.4,True
+2026-12-28,Fama-French five factors,1,SRPT,13.99,True
+2026-12-28,Fama-French five factors,2,CVS,79.99,True
+2026-12-28,Fama-French five factors,3,CNXC,30.18,True
+2026-12-28,Fama-French five factors,4,GO,11.11,True
+2026-12-28,Fama-French five factors,5,ZD,48.26,True
+2026-12-28,Geraldine Weiss — dividend yield,1,INSW,111.36,True
+2026-12-28,Geraldine Weiss — dividend yield,2,LPG,49.52,True
+2026-12-28,Geraldine Weiss — dividend yield,3,INGR,87.47,True
+2026-12-28,Geraldine Weiss — dividend yield,4,VSNT,43.37,True
+2026-12-28,Geraldine Weiss — dividend yield,5,MTH,56.58,True
+2026-12-28,James O'Shaughnessy,1,ADAM,4.7,True
+2026-12-28,James O'Shaughnessy,2,PBF,61.25,True
+2026-12-28,James O'Shaughnessy,3,MTG,26.63,True
+2026-12-28,James O'Shaughnessy,4,SM,29.92,True
+2026-12-28,James O'Shaughnessy,5,JXN,113.94,True
+2026-12-28,Jim Cramer,1,CVX,213.21,True
+2026-12-28,Jim Cramer,2,LPG,49.52,True
+2026-12-28,Jim Cramer,3,MET,92.76,True
+2026-12-28,Jim Cramer,4,AIG,77.83,True
+2026-12-28,Jim Cramer,5,DVN,43.41,True
+2026-12-28,Joel Greenblatt — Magic Formula,1,SBH,16.5,True
+2026-12-28,Joel Greenblatt — Magic Formula,2,CARG,32.74,True
+2026-12-28,Joel Greenblatt — Magic Formula,3,SNDK,87.7,True
+2026-12-28,Joel Greenblatt — Magic Formula,4,BKE,39.95,True
+2026-12-28,Joel Greenblatt — Magic Formula,5,ELV,390.14,True
+2026-12-28,John Neff,1,KEY,18.15,True
+2026-12-28,John Neff,2,HOPE,10.71,True
+2026-12-28,John Neff,3,PNC,203.13,True
+2026-12-28,John Neff,4,PBF,61.25,False
+2026-12-28,John Neff,5,LPG,49.52,False
+2026-12-28,Joseph Piotroski — F-score,1,CENT,35.09,True
+2026-12-28,Joseph Piotroski — F-score,2,CXW,32.01,True
+2026-12-28,Joseph Piotroski — F-score,3,VC,85.9,True
+2026-12-28,Joseph Piotroski — F-score,4,GPOR,146.95,True
+2026-12-28,Joseph Piotroski — F-score,5,DAR,48.71,True
+2026-12-28,Mark Minervini — trend template,1,CBRL,63.34,True
+2026-12-28,Mark Minervini — trend template,2,INSW,111.36,True
+2026-12-28,Mark Minervini — trend template,3,OKTA,230.97,True
+2026-12-28,Mark Minervini — trend template,4,RXO,29.8,True
+2026-12-28,Mark Minervini — trend template,5,SN,248.53,True
+2026-12-28,Martin Zweig — GARP growth,1,SNDK,87.7,True
+2026-12-28,Martin Zweig — GARP growth,2,NPK,156.98,True
+2026-12-28,Martin Zweig — GARP growth,3,RELY,27.06,True
+2026-12-28,Martin Zweig — GARP growth,4,POWL,166.14,True
+2026-12-28,Martin Zweig — GARP growth,5,RGLD,258.15,True
+2026-12-28,Mohnish Pabrai — Dhandho,1,CNXC,30.18,True
+2026-12-28,Mohnish Pabrai — Dhandho,2,LYFT,15.99,True
+2026-12-28,Mohnish Pabrai — Dhandho,3,GT,2.94,True
+2026-12-28,Mohnish Pabrai — Dhandho,4,ADAM,4.7,True
+2026-12-28,Mohnish Pabrai — Dhandho,5,PBF,61.25,True
+2026-12-28,Peter Lynch,1,CXW,32.01,True
+2026-12-28,Peter Lynch,2,PBF,61.25,True
+2026-12-28,Peter Lynch,3,RUN,8.32,True
+2026-12-28,Peter Lynch,4,LPG,49.52,True
+2026-12-28,Peter Lynch,5,DINO,88.66,True
+2026-12-28,Terry Smith — Fundsmith quality,1,DAVE,222.27,True
+2026-12-28,Terry Smith — Fundsmith quality,2,MMM,189.33,True
+2026-12-28,Terry Smith — Fundsmith quality,3,QTWO,61.2,True
+2026-12-28,Terry Smith — Fundsmith quality,4,ADP,319.25,True
+2026-12-28,Terry Smith — Fundsmith quality,5,RL,383.96,True
+2026-12-28,Tobias Carlisle — Acquirer's Multiple,1,VC,85.9,True
+2026-12-28,Tobias Carlisle — Acquirer's Multiple,2,VSNT,43.37,True
+2026-12-28,Tobias Carlisle — Acquirer's Multiple,3,APA,42.4,True
+2026-12-28,Tobias Carlisle — Acquirer's Multiple,4,INGR,87.47,True
+2026-12-28,Tobias Carlisle — Acquirer's Multiple,5,GIII,26.29,True
+2026-12-28,Vanguard — factor funds,1,UPBD,31.12,True
+2026-12-28,Vanguard — factor funds,2,COP,137.63,True
+2026-12-28,Vanguard — factor funds,3,CVX,213.21,True
+2026-12-28,Vanguard — factor funds,4,CRI,34.61,True
+2026-12-28,Vanguard — factor funds,5,ASO,58.99,True
+2026-12-28,Walter Schloss — deep value,1,HOPE,10.71,True
+2026-12-28,Walter Schloss — deep value,2,GIII,26.29,True
+2026-12-28,Walter Schloss — deep value,3,MTH,56.58,True
+2026-12-28,Walter Schloss — deep value,4,RNST,33.48,True
+2026-12-28,Walter Schloss — deep value,5,WLK,57.12,True
+2026-12-28,William O'Neil — CANSLIM,1,INSW,111.36,True
+2026-12-28,William O'Neil — CANSLIM,2,PBF,61.25,True
+2026-12-28,William O'Neil — CANSLIM,3,SN,248.53,True
+2026-12-28,William O'Neil — CANSLIM,4,LPG,49.52,True
+2026-12-28,William O'Neil — CANSLIM,5,APA,42.4,True

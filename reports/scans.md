@@ -3,10 +3,11 @@
 Every scan is kept in full under `cache/scans`, one compressed file per run.
 The scan log keeps the first row per name and day; this keeps every run, with every number the screen showed. Nothing here is edited or filled in.
 
-2 scans saved, 121 KB in total. Newest: 2026-12-15T03:44:13Z.
+3 scans saved, 251 KB in total. Newest: 2026-12-28T23:19:34Z.
 
 | Saved (UTC) | Run | Names | In buy zone (current guard) | Median score | File |
 |---|---|---|---|---|---|
+| 2026-12-28T23:19:34Z | slot1 | 505 | 4 | 43.7 | `2026-12-28_231934_slot1.csv.gz` |
 | 2026-12-15T03:44:13Z | slot1 | 505 | 5 | 42.7 | `2026-12-15_034413_slot1.csv.gz` |
 | 2026-12-13T04:13:11Z | manual | 25 | 2 | 42.6 | `2026-12-13_041311_manual.csv.gz` |
 

@@ -1,6 +1,6 @@
 # Headline figures
 
-Written by `tools/build_figures.py` at 2026-12-28T22:44 UTC (UTC, not local time). The app reads this file instead of keeping its own copy.
+Written by `tools/build_figures.py` at 2026-12-28T23:25 UTC (UTC, not local time). The app reads this file instead of keeping its own copy.
 
 | Key | Value |
 |---|---|
@@ -41,16 +41,16 @@ Written by `tools/build_figures.py` at 2026-12-28T22:44 UTC (UTC, not local time
 | `alpha_pct` | 7.1 |
 | `pit_rows_checked` | 2213 |
 | `pit_change_5_pct` | 3.3 |
-| `alert_buy_count` | 7 |
+| `alert_buy_count` | 11 |
 | `alert_sell_count` | 3 |
-| `alerts_logged_days` | 3 |
+| `alerts_logged_days` | 4 |
 
 | Source file | Last changed |
 |---|---|
 | factor_lab.csv | 2026-12-16T05:36:37 |
 | factor_lab_mid.csv | 2026-12-16T05:37:53 |
 | robustness.md | 2026-12-16T05:44:53 |
-| alerts.md | 2026-12-28T22:40:10 |
+| alerts.md | 2026-12-28T23:25:02 |
 | factor_lab.md | 2026-12-16T05:36:38 |
 | survivorship.md | 2026-12-16T05:38:27 |
 | factor_check.md | 2026-12-16T06:14:24 |

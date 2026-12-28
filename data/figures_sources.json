@@ -1,10 +1,10 @@
 {
- "figures_mtime": 1798497887.158,
+ "figures_mtime": 1798500303.981,
  "hashes": {
   "factor_lab.csv": "6bbd8292db30ba09fd10ee87906721259d1e3546",
   "factor_lab_mid.csv": "37070fd2cab9961050df28defe425eee955cc5a0",
   "robustness.md": "4120cb2f08877d73009917011731aa74d41f0d64",
-  "alerts.md": "0d60cdeecac9771435ae89e226a7372061567913",
+  "alerts.md": "13f6661c242e6ee2d31e03609434668bb609c55f",
   "factor_lab.md": "7949a4d7d9f3470ea654876bc1a47979d6a3bd84",
   "survivorship.md": "107048ae21ba677e3b1e12a6414bf7f954a71872",
   "factor_check.md": "7887cab7440770987c448d5631760dfaca819f86",
