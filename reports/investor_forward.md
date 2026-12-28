@@ -4,8 +4,6 @@ Each saved scan adds the top 5 names that each screen ranks highest, in the scre
 
 Pick rows recorded: **115** from **1** scan day(s), **23** method(s).
 
-Skipped picks from 2 scan day(s) with no SEC filing data (not fair to every screen): 2026-12-21, 2026-12-28.
-
 ## By method
 
 A mean spread is shown only after **10** finished picks at that horizon; before that the cell says too few.

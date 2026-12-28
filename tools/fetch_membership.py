@@ -114,12 +114,15 @@ def update(path: Path, page: pd.DataFrame, ciks: dict, today: str) -> str:
     if "cik" not in new.columns:
         new["cik"] = pd.NA
     new["cik"] = new["cik"].astype("object")
-    # Keep the saved CIK when the page has none. Build the map from the same
-    # rows, not from the unordered live_before set, or a ticker can inherit a
-    # different company's CIK.
+    # Keep the saved CIK for a name that is already open, even when the page
+    # gives another one. The page follows SEC's current ticker file, which can
+    # point a long-lived ticker at a new holding company (XOM, 2026). A new
+    # name takes the page CIK. Build the map from the same rows, not from the
+    # unordered live_before set, or a ticker can inherit another CIK.
     open_mask = d["end_date"].str.startswith("9999")
     saved = dict(zip(d.loc[open_mask, "ticker"], d.loc[open_mask, "cik"]))
-    new["cik"] = [c if pd.notna(c) and str(c) != "<NA>" else saved.get(t)
+    new["cik"] = [str(saved[t]).strip() if str(saved.get(t, "")).strip()
+                  else (c if pd.notna(c) and str(c) != "<NA>" else "")
                   for t, c in zip(new["ticker"], new["cik"])]
     out = pd.concat([closed, new], ignore_index=True)
     missing = out["cik"].isna() | (out["cik"].astype(str) == "")

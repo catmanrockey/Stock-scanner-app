@@ -1241,11 +1241,16 @@ def _saved_cik_map() -> dict:
 
 
 def _build_sec_cik_map() -> dict:
-    """SEC live ticker list over the saved repo list. A blocked SEC call still leaves CIKs."""
+    """Saved repo CIKs first, then the live SEC list for names not yet saved.
+
+    The saved list keeps the CIK that has the company's history. SEC's current
+    ticker list can map a long-lived ticker to a new holding company (XOM in
+    2026), which has no annual facts. A blocked SEC call still leaves CIKs.
+    """
     out = _saved_cik_map()
     live = _load_sec_cik_map_live()
-    if live:
-        out.update(live)
+    for ticker, cik in (live or {}).items():
+        out.setdefault(ticker, cik)
     return out
 
 
