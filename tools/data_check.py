@@ -1262,6 +1262,15 @@ def check_whole_market() -> None:
             if fake_de.any():
                 bad.append(f"{int(fake_de.sum())} corporation rows keep the fake 9.99 "
                            "debt/equity sentinel")
+        if "13F Overlap" in d.columns:
+            label = d["13F Overlap"].fillna("").astype(str).str.strip()
+            filled = corp & label.ne("")
+            if (DATA / "smart_money_overlap.csv.gz").exists() and corp.any() and not filled.any():
+                bad.append("13F Overlap is empty on every corporation row")
+            not_checked = corp & label.str.startswith("Not checked")
+            if not_checked.any():
+                bad.append(f"{int(not_checked.sum())} corporation rows still say 13F overlap "
+                           "was not checked")
     if bad:
         add("whole market", "FAIL", "; ".join(bad))
         return
@@ -1304,6 +1313,7 @@ def check_math() -> None:
                         ("market signals", ["tools/market_signals.py", "--check"]),
                         ("gemini brief", ["tools/gemini_brief.py", "--check"]),
                         ("whole market", ["tools/whole_market.py", "--check"]),
+                        ("wide screen", ["tools/wide_screen.py", "--check"]),
                         ("position sizing", ["tools/position_sizing.py", "--check"]),
                         ("qvmt check", ["tools/qvmt_check.py", "--check"]),
                         ("pair analysis", ["tools/pair_analysis.py", "--check"]),

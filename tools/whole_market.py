@@ -402,6 +402,76 @@ def add_rows(rows, failed: list[str] | None = None, parts_dir: Path | None = Non
     return {"added": int(added), "slices": sorted(touched)}
 
 
+def fill_13f_overlap(frame: pd.DataFrame, overlap_path: Path | None = None) -> pd.DataFrame:
+    """Fill the `13F Overlap` label from the saved 30-manager 13F overlap file.
+
+    A saved slice can carry a blank cell or an old "Not checked" label from a
+    run where the SEC list failed. The overlap file is now saved in the repo, so
+    the merge can fill the label without a network call. Existing real labels
+    are kept. Non-corporation rows stay blank, and the coverage floor blanks a
+    Low Data corporation after this step, the same as before.
+    """
+    if frame is None or frame.empty or "Ticker" not in frame.columns:
+        return frame
+    path = Path(overlap_path) if overlap_path else DATA / "smart_money_overlap.csv.gz"
+    if not path.exists():
+        return frame
+    try:
+        cols = [c for c in ("ticker", "fund_id", "put_call", "period", "quarter")
+                if c in pd.read_csv(path, nrows=0).columns]
+        if "ticker" not in cols or "fund_id" not in cols:
+            return frame
+        ov = pd.read_csv(path, usecols=cols, dtype=str, keep_default_na=False)
+    except (OSError, ValueError):
+        return frame
+    try:
+        from smart_money import BY_ID as funds  # noqa: WPS433 (tools path is set)
+    except Exception:
+        funds = {}
+    labels: dict[str, list[str]] = {}
+    for r in ov.to_dict("records"):
+        tick = str(r.get("ticker") or "").strip().upper().replace(".", "-")
+        fid = str(r.get("fund_id") or "").strip()
+        if not tick or not fid:
+            continue
+        inv = funds.get(fid, {}) or {}
+        label = str(inv.get("firm") or inv.get("name") or fid)
+        pc = str(r.get("put_call") or "").strip().upper()
+        q = str(r.get("quarter") or r.get("period") or "").strip()
+        if pc:
+            label += " " + pc.title()
+        if q:
+            label += f" ({q})"
+        bucket = labels.setdefault(tick, [])
+        if label and label not in bucket:
+            bucket.append(label)
+    n_tracked = len(funds) if funds else 30
+
+    def _label(tick: str) -> str:
+        got = labels.get(tick) or []
+        if not got:
+            return f"None ({n_tracked} tracked funds)"
+        if len(got) <= 2:
+            return ", ".join(got)
+        return ", ".join(got[:2]) + f" +{len(got) - 2} more"
+
+    out = frame.copy()
+    if "13F Overlap" not in out.columns:
+        out["13F Overlap"] = np.nan
+    keys = (out["Ticker"].fillna("").astype(str).str.strip().str.upper()
+            .str.replace(".", "-", regex=False))
+    kind = (out["Entity Type"].fillna("").astype(str) if "Entity Type" in out.columns
+            else pd.Series("Corporation", index=out.index))
+    corp = kind.eq("Corporation")
+    fresh = keys.map(_label).where(corp, np.nan)
+    current = out["13F Overlap"].astype("object")
+    text = current.fillna("").astype(str).str.strip()
+    blank = current.isna() | text.isin(["", "nan", "None"]).astype(bool) | text.str.startswith("Not checked")
+    out["13F Overlap"] = current
+    out.loc[blank, "13F Overlap"] = fresh[blank].astype("object")
+    return out
+
+
 def merge(parts_dir: Path | None = None, out_path: Path | None = None,
           status_path: Path | None = None, report_path: Path | None = None,
           wide_path: Path | None = None) -> dict:
@@ -428,6 +498,9 @@ def merge(parts_dir: Path | None = None, out_path: Path | None = None,
     try:
         frame = classify_entities(frame)
         frame = apply_entity_mask(frame)
+        # The saved 13F overlap file is local and small. Fill the fund label
+        # here so a merged scan never keeps an old "Not checked" cell.
+        frame = fill_13f_overlap(frame)
         # An old part may hold a zero price from a rounding bug. Zero is missing
         # data, not a real value, so blank it before the guard and saved scan.
         if "Price" in frame.columns:
@@ -544,6 +617,10 @@ def write_report(frame: pd.DataFrame, metas: list[dict], status: dict,
         "Partnerships, funds and secondary lines are flagged in the saved scan. The app keeps "
         "them out of the corporate test tables and shows partnerships on their own board. The "
         "16 tests were built for corporations; a partnership score is for reference only.",
+        "",
+        "The `13F Overlap` column comes from `data/smart_money_overlap.csv.gz` and the saved "
+        "30-manager summary. It lists the tracked funds that reported a stock or option "
+        "position. It is display context only and does not change a score, rank or status.",
         "",
         "The app shows the test and method leaders from this file in the **Whole Market Deep "
         "Scan** section. It is a ranking of today's free-data list. The tested evidence comes "
@@ -753,6 +830,22 @@ def _check() -> int:
             errs.append("merge collapsed a sub-cent price")
         if pd.notna(zval) and float(zval) <= 0:
             errs.append("merge kept a zero corporation price")
+        # 13F overlap fill: a real label for a matched ticker, a checked
+        # "None" for a corporation with no tracked fund, and blank for a fund.
+        ov_path = tmpd / "overlap.csv.gz"
+        pd.DataFrame({"ticker": ["AAA", "AAA"], "fund_id": ["berkshire", "berkshire"],
+                      "put_call": ["", "CALL"], "period": ["2026-09-30"] * 2,
+                      "quarter": ["Q3 2026"] * 2}).to_csv(ov_path, index=False, compression="gzip")
+        tiny = pd.DataFrame({"Ticker": ["AAA", "BBB", "FUND"],
+                             "Entity Type": ["Corporation", "Corporation", "Fund"],
+                             "13F Overlap": ["Not checked (SEC 13F list unavailable)", "", ""]})
+        filled = fill_13f_overlap(tiny, ov_path)
+        if "Berkshire Hathaway Inc." not in str(filled.loc[0, "13F Overlap"]):
+            errs.append("13F overlap fill did not label a matched corporation")
+        if not str(filled.loc[1, "13F Overlap"]).startswith("None ("):
+            errs.append("13F overlap fill did not mark a checked corporation with no fund")
+        if pd.notna(filled.loc[2, "13F Overlap"]) and str(filled.loc[2, "13F Overlap"]).strip():
+            errs.append("13F overlap fill labelled a non-corporation")
     if errs:
         print("whole_market --check: FAIL: " + "; ".join(errs))
         return 1

@@ -10193,7 +10193,9 @@ st.markdown(
     unsafe_allow_html=True,
 )
 st.caption("Find stocks that passed the 16 tests and sit in the buy zone. Check one stock, "
-           "browse a scan, or test a rule on past years. Research only — not investment advice.")
+           "browse a scan, or test a rule on past years. Research and sorting aid only — not "
+           "investment advice. A higher score ranks today's rules and does not prove future "
+           "returns. Data can be delayed or incomplete; verify before you act.")
 
 with st.container(border=True):
     st.markdown("#### 👋 Start here — three ways to use Stock Genie")
@@ -10235,7 +10237,16 @@ with st.container(border=True):
             ("Tests passed", "How many of the 16 tests earned points. A full pass earns 2, a part pass earns 1, and a fail earns 0."),
             ("In buy zone", "The exact status IN BUY ZONE. The price is at or below the safe buy price and the quality rules passed. It is not a promise of profit."),
             ("Data coverage", "The share of test weight with real data. A blank cell means missing data, not a zero."),
+            ("NO SAFE BUY", "The research strict check failed at least one rule: price is too high, the trend is down, or profit or value is weak. Do not treat it as a safe buy."),
+            ("WAIT", "The research strict limit exists, but the price is above it. Wait for a lower price."),
+            ("Low Data", "Too few of the 16 tests had real data. The app hides the score and buy status instead of guessing."),
         ], columns=["Word", "Plain meaning"]))
+        st.markdown("**What this app cannot tell you**")
+        st.markdown("- It cannot tell you that a stock will go up. A higher score is a ranking of today's rules, not proof of profit.\n"
+                   "- The frozen method has not proven an edge. See **🏛️ Track record & proof** for the tests it fails.\n"
+                   "- It does not have old point-in-time fundamentals or old analyst targets, so it cannot promise a backtest would repeat.\n"
+                   "- A blank cell means missing data, not zero. Headlines and AI text are leads, not scores or facts.\n"
+                   "- It is research only, not personal investment advice.")
         st.markdown("**Where to find things**")
         _html_table(pd.DataFrame([
             ("Check one stock", "The 'Check one stock' box near the top: full 16-test audit for one ticker."),
@@ -10333,7 +10344,51 @@ def _data_freshness_line() -> str:
     except Exception as exc:
         _swallow("data_freshness_insider", exc)
         bits.append("insider trades: not saved")
-    return "Data dates — " + " · ".join(bits) + "."
+    try:
+        now = datetime.datetime.now(datetime.timezone.utc)
+        year, month = now.year, now.month
+        nxt = None
+        for _ in range(4):
+            for day in (1, 15):
+                when = datetime.datetime(year, month, day, 10, tzinfo=datetime.timezone.utc)
+                if when > now and (nxt is None or when < nxt):
+                    nxt = when
+            month += 1
+            if month > 12:
+                month = 1
+                year += 1
+        if nxt is not None:
+            bits.append("next planned refresh: " + nxt.strftime("%Y-%m-%d 10:00 UTC"))
+    except Exception as exc:
+        _swallow("data_freshness_next", exc)
+    return ("Data dates — " + " · ".join(bits)
+            + ". The full two-week refresh is planned for the 1st and 15th at 10:00 UTC. "
+            "A missing key skips only that source.")
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def _saved_news_for_ticker(ticker: str, limit: int = 8) -> pd.DataFrame:
+    """Latest saved headlines for one ticker from the two-week news archive."""
+    path = Path(__file__).resolve().parent / "data" / "news_archive.csv.gz"
+    if not path.exists() or not str(ticker or "").strip():
+        return pd.DataFrame()
+    try:
+        d = pd.read_csv(path, dtype=str, keep_default_na=False)
+    except Exception:
+        return pd.DataFrame()
+    if "ticker" not in d.columns:
+        return pd.DataFrame()
+    key = str(ticker).strip().upper().replace(".", "-")
+    t = d["ticker"].astype(str).str.strip().str.upper().str.replace(".", "-", regex=False)
+    out = d[t.eq(key)].copy()
+    if out.empty:
+        return out
+    if "published" in out.columns:
+        out = out.sort_values("published", ascending=False)
+    if "headline" in out.columns:
+        out = out.drop_duplicates("headline")
+    keep = [c for c in ("published", "headline", "source", "url", "source_type") if c in out.columns]
+    return out[keep].head(max(1, int(limit))).reset_index(drop=True)
 
 
 def render_today_summary(macro: dict) -> None:
@@ -10384,7 +10439,7 @@ def render_today_summary(macro: dict) -> None:
                 st.metric("Scan", "None loaded")
             with c3:
                 st.metric("Top name in this scan", "—")
-        lines = [f"Suggested cash cushion: **{cash:.0f}%** (regime plus VIX, credit and curve)."]
+        lines = [f"Cash cushion (suggested): **{cash:.0f}%** (regime plus VIX, credit and curve)."]
         lines.append(f"Holdings: **{len(holdings)}** "
                      + f"holding{'s' if len(holdings) != 1 else ''}"
                      + (" (this session or your secret)." if holdings
@@ -10632,7 +10687,7 @@ def render_holdings_fund_overlap(holdings: list[dict]) -> None:
     if not tickers:
         return
     with st.container(border=True):
-        st.markdown("**🐋 Big fund overlap — your holdings**")
+        st.markdown("**🐋 Big fund ownership (13F) — your holdings**")
         sm = _helper("smart_money")
         if sm is None:
             st.caption("Big fund overlap could not load (tools/smart_money.py).")
@@ -11305,6 +11360,30 @@ with st.container(border=True):
                                 st.markdown(f"- [{item['title']}]({item['link']}) — {when}")
                             st.caption(f"Read at {feed['fetched']} UTC. The answer is cached for 24 "
                                        "hours, so a page refresh asks the feed again only once a day.")
+
+                # Saved headline archive from the two-week refresh. It is a lead, not a fact.
+                try:
+                    _arch = _saved_news_for_ticker(str(res.get("Ticker", lookup_ticker)))
+                except Exception as exc:
+                    _swallow("render_ticker_lookup", exc)
+                    _arch = pd.DataFrame()
+                if isinstance(_arch, pd.DataFrame) and not _arch.empty:
+                    with st.expander(f"🗂️ Saved headlines from the two-week archive ({len(_arch)})",
+                                     expanded=False):
+                        st.caption("Dated headlines saved for this ticker by the two-week refresh. "
+                                   "A headline is a lead, not a fact or a score. Open the link and "
+                                   "check it before you act.")
+                        for _, _row in _arch.iterrows():
+                            _title = str(_row.get("headline") or "").strip()
+                            _link = str(_row.get("url") or "").strip()
+                            _when = str(_row.get("published") or "date not given")[:10]
+                            _src = str(_row.get("source") or "").strip()
+                            if not _title:
+                                continue
+                            if _link.startswith("http"):
+                                st.markdown(f"- [{_title}]({_link}) — {_when}" + (f" · {_src}" if _src else ""))
+                            else:
+                                st.markdown(f"- {_title} — {_when}" + (f" · {_src}" if _src else ""))
 
 _anchor("sg-smart-money")
 render_smart_money_section()

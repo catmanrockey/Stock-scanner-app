@@ -17,6 +17,7 @@ Usage:
 import datetime as dt
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -34,6 +35,17 @@ FLOOR = pd.Timestamp("2012-01-13")
 TODAY = pd.Timestamp(dt.date.today())
 
 
+def clean_ticker(value) -> str:
+    """A ticker without a Wikipedia footnote or a share-class note."""
+    text = str(value or "").strip().upper()
+    if not text or text == "NAN":
+        return ""
+    text = re.sub(r"\[[^\]]*\]", "", text)
+    text = re.sub(r"\([^)]*\)", "", text)
+    text = text.strip().replace(".", "-")
+    return text if re.fullmatch(r"[A-Z0-9][A-Z0-9\-]*", text) else ""
+
+
 def wiki_tables() -> tuple[pd.DataFrame, pd.DataFrame]:
     headers = {"User-Agent": f"StockScanner/1.0 ({CONTACT})"}
     tables = pd.read_html(PAGE, storage_options=headers)
@@ -45,6 +57,10 @@ def wiki_tables() -> tuple[pd.DataFrame, pd.DataFrame]:
                        for c in changes.columns]
     # The first row repeats the header inside the body.
     changes = changes[changes["Date"].astype(str).str.strip() != "Date"].reset_index(drop=True)
+    current["Symbol"] = current["Symbol"].map(clean_ticker)
+    for col in ("Added Ticker", "Removed Ticker"):
+        if col in changes.columns:
+            changes[col] = changes[col].map(clean_ticker)
     return current, changes
 
 
@@ -96,29 +112,56 @@ def cik_map() -> dict[str, str]:
 
 def build_membership() -> None:
     current_tbl, changes = wiki_tables()
-    current = {str(t).strip().upper() for t in current_tbl["Symbol"].dropna()}
+    current = {str(t).strip().upper() for t in current_tbl["Symbol"].dropna()
+               if clean_ticker(t)}
     found = spells(changes, current)
-    ciks = cik_map()
+    sec = cik_map()
 
     # The SEC ticker file only lists current filers. A name that left the index and
     # later stopped filing is not in it, but the S&P 500 list we already built has
-    # many of the same CIKs, so fill from there before giving up.
+    # many of the same CIKs, so fill from there before giving up. Historical rows
+    # must not be overwritten by a current SEC ticker map: a reused ticker (CPWR)
+    # would then point at a different company. For a still-open spell the current
+    # SEC registrant is the right CIK (ANF, FTI and others moved CIKs).
     known: dict[str, str] = {}
     sp500 = ROOT / "sp500_membership.csv"
     if sp500.exists():
-        old = pd.read_csv(sp500, dtype=str).fillna("")
-        for _, r in old.iterrows():
+        old500 = pd.read_csv(sp500, dtype=str).fillna("")
+        for _, r in old500.iterrows():
             if r["cik"]:
                 known[str(r["ticker"]).upper()] = str(r["cik"])
-    ciks.update(known)
+    old_key: dict[tuple[str, str, str], str] = {}
+    old_any: dict[str, str] = {}
+    if OUT.exists():
+        try:
+            old = pd.read_csv(OUT, dtype=str).fillna("")
+            for _, r in old.iterrows():
+                t = str(r.get("ticker", "")).strip().upper()
+                c = str(r.get("cik", "")).strip()
+                if not t:
+                    continue
+                key = (t, str(r.get("start_date", "")).strip(),
+                       str(r.get("end_date", "")).strip())
+                if c:
+                    old_key[key] = c
+                    old_any.setdefault(t, c)
+        except (OSError, ValueError):
+            pass
 
     rows = []
     for ticker, sp in found.items():
         for start, end in sp:
             if pd.Timestamp(end) < pd.Timestamp("2012-01-01") and end != "9999-12-31":
                 continue
+            is_open = end == "9999-12-31" and ticker in current
+            if is_open:
+                cik = (sec.get(ticker) or old_key.get((ticker, start, end))
+                       or old_any.get(ticker) or known.get(ticker, ""))
+            else:
+                cik = (old_key.get((ticker, start, end)) or known.get(ticker)
+                       or old_any.get(ticker) or sec.get(ticker, ""))
             rows.append({"ticker": ticker, "start_date": start, "end_date": end,
-                         "cik": ciks.get(ticker, "")})
+                         "cik": cik})
     df = pd.DataFrame(rows).sort_values(["ticker", "start_date"]).reset_index(drop=True)
     # Yahoo and the price loader use a dash for a share class (MOG-A), the
     # page uses a dot (MOG.A). Without this the price fetch fails silently.
@@ -144,14 +187,22 @@ def build_membership() -> None:
             merged.append({"ticker": ticker, "start_date": start, "end_date": end, "cik": cik})
     df = (pd.DataFrame(merged).sort_values(["ticker", "start_date"])
           .reset_index(drop=True))
+    live = int(df[df["end_date"] == "9999-12-31"]["ticker"].nunique())
+    # A bad page or a changed table must not wipe the saved membership.
+    if not (300 <= live <= 600):
+        print(f"refusing to write {len(df)} rows with {live} open members; expected 300-600 open")
+        return
     OUT.parent.mkdir(parents=True, exist_ok=True)
     tmp = OUT.with_name(OUT.name + ".part")
     df.to_csv(tmp, index=False)
     os.replace(tmp, OUT)
-    no_cik = int((df["cik"] == "").sum())
-    print(f"wrote {OUT.relative_to(ROOT)}: {len(df)} rows, {df.ticker.nunique()} tickers, "
+    no_cik = int((df["cik"].fillna("") == "").sum())
+    try:
+        shown = OUT.relative_to(ROOT)
+    except ValueError:
+        shown = OUT
+    print(f"wrote {shown}: {len(df)} rows, {df.ticker.nunique()} tickers, "
           f"{no_cik} rows with no CIK")
-    live = df[df["end_date"] == "9999-12-31"]["ticker"].nunique()
     days = pd.to_datetime(changes["Date"], errors="coerce").dropna()
     print(f"{live} of today's members found; changes log "
           f"{days.min().date()} to {days.max().date()}, {len(days)} dated changes")

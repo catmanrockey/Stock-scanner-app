@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-29 01:48. 92 pass, 2 warn, 0 fail.
+Run 2026-12-29 14:59. 93 pass, 2 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -54,7 +54,7 @@ Run 2026-12-29 01:48. 92 pass, 2 warn, 0 fail.
 | scans | PASS | 3 scans, all readable, row counts match |
 | buy guards | PASS | alerts 11 guarded buys; archive risk evidence is fail-closed and synthetic saved-risk rows are blocked |
 | scan cols | PASS | 2026-12-28_231934_slot1.csv.gz holds all 4 frozen columns |
-| whole market | PASS | 6,540 names audited of 6,611 in the wide list (99%), one row a ticker, all 16 test columns in 0/1/2, score in 0-100 |
+| whole market | PASS | 6,540 names audited of 6,629 in the wide list (99%), one row a ticker, all 16 test columns in 0/1/2, score in 0-100 |
 | fscore | PASS | 3 hand-worked companies: all nine passes each rule, and the ROA and gross-margin traps each cost one point |
 | math | PASS | scoring: scoring_check: PASS |
 | math | PASS | backtest: selftest: 11/11 pass |
@@ -76,6 +76,7 @@ Run 2026-12-29 01:48. 92 pass, 2 warn, 0 fail.
 | math | PASS | market signals: market_signals: all hand-worked cases pass |
 | math | PASS | gemini brief: gemini_brief: all offline cases pass |
 | math | PASS | whole market: whole_market --check: PASS (slices, flatten, dedupe merge, status, empty merge keeps old) |
+| math | PASS | wide screen: [PASS] header, tickers and every filled cell agree with the rules |
 | math | PASS | position sizing: position_sizing: all hand-worked cases pass |
 | math | PASS | qvmt check: qvmt_check: all hand-worked cases pass |
 | math | PASS | pair analysis: pair_analysis: all hand-worked cases pass |
@@ -94,7 +95,7 @@ Run 2026-12-29 01:48. 92 pass, 2 warn, 0 fail.
 | math | PASS | multiclass cover: multiclass check: PASS (16 rows, 1 companies) |
 | math | PASS | framework check: framework_check: 54 items; Have 11, Partial 42, Missing 0, Blocked 1 |
 | live scan | PASS | live scan refresh bypasses the SEC cache and keeps a timed copy |
-| page | PASS | cold page and a saved scan both draw; 2094 draws, 57 tabs |
+| page | PASS | cold page and a saved scan both draw; 2097 draws, 57 tabs |
 | segments | PASS | 13 rules hold on a document built to trap them (double tag, subtotal, bookkeeping member, country code) |
 | figures | PASS | 40 headline numbers match their sources, from 11 files |
 | figures doc | PASS | 40 keys in both the JSON and figures.md |

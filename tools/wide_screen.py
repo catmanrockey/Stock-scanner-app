@@ -113,8 +113,43 @@ SHARE_DAYS = 200
 DOWNLOADS = 0
 
 
+def saved_membership_ciks() -> dict[str, int]:
+    """Ticker -> CIK from saved active index membership rows.
+
+    The live SEC ticker map moves a long-lived ticker to a new holding company
+    (XOM moved to CIK 2115436 in 2026) that has no annual facts yet. The saved
+    membership files already keep the operating company CIK, so prefer it for
+    a name that is still an active member. S&P 500 is read last and wins.
+    """
+    out: dict[str, int] = {}
+    today = pd.Timestamp.today().strftime("%Y-%m-%d")
+    # Only the S&P 500 file is used. The S&P 400/600 files hold historical
+    # CIKs for several names (for example AN points at a former BP/Amoco CIK),
+    # so they must not override the live SEC ticker map.
+    path = ROOT / "sp500_membership.csv"
+    if path.exists():
+        try:
+            d = pd.read_csv(path, dtype=str, keep_default_na=False)
+        except (OSError, ValueError):
+            d = pd.DataFrame()
+        if "ticker" in d.columns and "cik" in d.columns:
+            if "end_date" in d.columns:
+                end = d["end_date"].fillna("").astype(str).str.strip()
+                end = end.mask(end.eq(""), "9999-12-31")
+                d = d[end >= today]
+            for t, c in zip(d["ticker"], d["cik"]):
+                sym = str(t).strip().upper().replace(".", "-")
+                try:
+                    cik = int(float(str(c).strip()))
+                except ValueError:
+                    continue
+                if sym and cik > 0:
+                    out[sym] = cik
+    return out
+
+
 def tickers() -> dict[str, tuple[int, str]]:
-    """{TICKER: (cik, company name)} from the SEC map. 10,338 entries in 2026."""
+    """{TICKER: (cik, company name)} from the SEC map, with saved CIKs first."""
     raw = json.loads(TICKER_MAP.read_text())
     out: dict[str, tuple[int, str]] = {}
     for row in raw.values():
@@ -122,6 +157,23 @@ def tickers() -> dict[str, tuple[int, str]]:
         cik = row.get("cik_str")
         if sym and cik is not None:
             out.setdefault(sym, (int(cik), str(row.get("title", "")).strip()))
+    saved = saved_membership_ciks()
+    for sym, cik in saved.items():
+        if sym in out:
+            out[sym] = (int(cik), out[sym][1])
+    # Optional saved official titles for names whose saved CIK differs from the
+    # live map (for example XOM). No network call is made here.
+    names_path = ROOT / "data" / "company_names.csv"
+    if names_path.exists():
+        try:
+            nd = pd.read_csv(names_path, dtype=str, keep_default_na=False)
+            for r in nd.to_dict("records"):
+                sym = str(r.get("ticker") or "").strip().upper()
+                name = str(r.get("name") or "").strip()
+                if sym in out and name:
+                    out[sym] = (out[sym][0], name)
+        except (OSError, ValueError):
+            pass
     return out
 
 
@@ -398,11 +450,18 @@ def price_of(sym: str) -> dict:
             continue
         return {**_stats(s), "source": name.split("_", 1)[0]}
     s = wide_series(sym)
-    if s is not None:
-        return {**_stats(s), "source": f"{_WIDE_SRC.get(sym.upper(), 'stooq')}_wide"}
     saved = summary_map().get(sym.upper())
+    wide_stats = ({**_stats(s), "source": f"{_WIDE_SRC.get(sym.upper(), 'stooq')}_wide"}
+                  if s is not None else None)
+    # The saved summary is tracked in git and often newer than a local parquet.
+    # Use whichever has the later close date, so a stale local archive cannot
+    # make the wide screen look older than the saved summary.
+    if wide_stats is not None and (saved is None
+                                   or str(wide_stats.get("as_of") or "") >= str(saved.get("as_of") or "")):
+        return wide_stats
     if saved is not None:
-        return {**saved, "source": "stooq_saved"}
+        src = ("yahoo_wide" if _WIDE_SRC.get(sym.upper()) == "yahoo" else "stooq_saved")
+        return {**saved, "source": src}
     return {**_blank_stats(), "source": ""}
 
 
@@ -627,9 +686,10 @@ def report(rows: list[dict], elapsed: float, downloaded: int) -> str:
         "  `ocf` columns hold the number the filing reports, and a reader should not read them",
         "  as free cash: JPMorgan's year shows a large negative operating cash flow.",
         f"- **{prices_only:,} tickers have a price and no annual facts.** The SEC map gives the",
-        "  ticker to CIK link, and a company that moved into a new holding company points at a",
-        "  CIK with no annual frame yet: XOM is one, and its row shows `daily` as its only",
-        "  source. The row is kept so the gap is visible, not dropped.",
+        "  ticker to CIK link. For an active S&P member the saved membership CIK wins over",
+        "  the live map, so a move to a new holding company (for example XOM to CIK 2115436)",
+        "  cannot replace the operating company CIK. A name with no annual frame still stays",
+        "  in the file so the gap is visible, not dropped.",
         "",
     ]
     return "\n".join(lines)

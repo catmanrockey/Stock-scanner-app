@@ -8,6 +8,8 @@ This is the same 16-test audit as the index scan, run over every ticker in `data
 
 Partnerships, funds and secondary lines are flagged in the saved scan. The app keeps them out of the corporate test tables and shows partnerships on their own board. The 16 tests were built for corporations; a partnership score is for reference only.
 
+The `13F Overlap` column comes from `data/smart_money_overlap.csv.gz` and the saved 30-manager summary. It lists the tracked funds that reported a stock or option position. It is display context only and does not change a score, rank or status.
+
 The app shows the test and method leaders from this file in the **Whole Market Deep Scan** section. It is a ranking of today's free-data list. The tested evidence comes from the S&P 500 and mid-cap lists (see `reports/record.md`); a high rank here is not a proven edge.
 
 ## Slices

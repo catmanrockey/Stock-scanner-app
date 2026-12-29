@@ -1,19 +1,19 @@
 # The wide screen
 
-`data/wide_screen.csv` holds **6,611 tickers** on one row each. It is built once from
+`data/wide_screen.csv` holds **6,629 tickers** on one row each. It is built once from
 free sources: the SEC XBRL frames endpoint (one request a tag, every filer in the
 period), the price files already in `cache/`, and `data/wide_prices.parquet` when a
 Stooq archive has been imported. No key is used.
 
 | Column | Rows with a value | Share |
 | --- | --- | --- |
-| last close (`price`) | 6,016 | 91.0% |
-| 12-1 momentum (`mom12_1`) | 5,868 | 88.8% |
-| annual revenue (`revenue`) | 5,150 | 77.9% |
-| net margin (`net_margin`) | 4,998 | 75.6% |
-| return on equity (`roe`) | 5,165 | 78.1% |
-| P/E (`pe`) | 2,750 | 41.6% |
-| market cap (`mkt_cap`) | 4,953 | 74.9% |
+| last close (`price`) | 6,292 | 94.9% |
+| 12-1 momentum (`mom12_1`) | 5,922 | 89.3% |
+| annual revenue (`revenue`) | 5,153 | 77.7% |
+| net margin (`net_margin`) | 5,000 | 75.4% |
+| return on equity (`roe`) | 5,166 | 77.9% |
+| P/E (`pe`) | 2,796 | 42.2% |
+| market cap (`mkt_cap`) | 5,113 | 77.1% |
 
 ## What was asked for and when
 
@@ -22,10 +22,10 @@ Stooq archive has been imported. No key is used.
   equity and share count. Each balance is matched to the company's own year end,
   within 45 days, so a June year end does not borrow a December balance.
 - 15 tag names were tried in order for the 7 fields.
-- 38 frames were downloaded this run; an empty cache needs 36. Every reply
+- 0 frames were downloaded this run; an empty cache needs 36. Every reply
   is kept in `/tmp/wide_frames`, so a rebuild reads the disk.
-- The last price date in the file is 2026-12-24, and the newest annual period is CY2025.
-- The build took 37 seconds.
+- The last price date in the file is 2026-12-28, and the newest annual period is CY2025.
+- The build took 18 seconds.
 
 ## The limits, in plain words
 
@@ -42,7 +42,7 @@ Stooq archive has been imported. No key is used.
   they are funds, trusts, shell companies, or banks that report interest income
   instead. 86 filed only a 2024 year, and this screen does not use that year, because
   the row would then mix a 2024 revenue with a 2025 balance and give a wrong margin.
-- **A price file exists for 6,016 of the 6,611 tickers: 0 from Stooq closes, 4,331 from the online fetch, 0 from the Nasdaq list, and 0 from the saved summary.** The rest have facts but no price, so they have no P/E and no momentum. `tools/prices_online.py` fills `data/wide_prices.parquet` from a public endpoint, 20 tickers a call, with no key and no file. The Stooq archive is the other source: it holds one ZIP of the whole US market but blocks a server download, so it needs a person to save `d_us_txt.zip` in a browser and run `tools/import_stooq_bulk.py <zip> --wide`.
+- **A price file exists for 6,292 of the 6,629 tickers: 0 from Stooq closes, 4,356 from the online fetch, 219 from the Nasdaq list, and 19 from the saved summary.** The rest have facts but no price, so they have no P/E and no momentum. `tools/prices_online.py` fills `data/wide_prices.parquet` from a public endpoint, 20 tickers a call, with no key and no file. The Stooq archive is the other source: it holds one ZIP of the whole US market but blocks a server download, so it needs a person to save `d_us_txt.zip` in a browser and run `tools/import_stooq_bulk.py <zip> --wide`.
 - **The small summary file keeps the prices, because the parquet does not.** The import writes both files. The parquet holds every close and stays out of git: it is large, and the disk of a hosted app is cleared when the app reboots. The summary holds the last close, the 12-1 momentum, the 52-week range, the 200-day line and the yearly volatility of each ticker, and it is in git. Add it to the repo once, and every later build reads the prices without a new upload.
 - **A ratio is blank, never zero, when an input is missing or a denominator is
   negative.** A negative equity leaves return on equity blank, because the sign of the
@@ -55,7 +55,8 @@ Stooq archive has been imported. No key is used.
 - **For a bank or an insurer, operating cash flow is not a business cash flow.** The
   `ocf` columns hold the number the filing reports, and a reader should not read them
   as free cash: JPMorgan's year shows a large negative operating cash flow.
-- **21 tickers have a price and no annual facts.** The SEC map gives the
-  ticker to CIK link, and a company that moved into a new holding company points at a
-  CIK with no annual frame yet: XOM is one, and its row shows `daily` as its only
-  source. The row is kept so the gap is visible, not dropped.
+- **20 tickers have a price and no annual facts.** The SEC map gives the
+  ticker to CIK link. For an active S&P member the saved membership CIK wins over
+  the live map, so a move to a new holding company (for example XOM to CIK 2115436)
+  cannot replace the operating company CIK. A name with no annual frame still stays
+  in the file so the gap is visible, not dropped.
