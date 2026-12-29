@@ -1,0 +1,38 @@
+Date,Rank,Ticker,Company,Sector,CapTier,Price,High52,OffHigh,FrozenScore,Status
+2026-12-29,1,DECK,Deckers Outdoor Corporation,Consumer Cyclical,Large-Cap,76.37,122.29,0.375501,74.9273,"Cheap, but not Core Quality"
+2026-12-29,2,ADBE,Adobe Inc.,Technology,Large-Cap,209.3,356.68,0.4132,73.8035,IN BUY ZONE
+2026-12-29,3,RDDT,"Reddit, Inc.",Communication Services,Large-Cap,115.27,263.5,0.562543,73.1787,Tactical (no buy zone)
+2026-12-29,4,TWLO,Twilio Inc.,Technology,Large-Cap,176.22,308.4,0.428599,72.9522,Tactical (no buy zone)
+2026-12-29,5,EQT,EQT Corporation,Energy,Large-Cap,48.75,68.24,0.28561,72.8718,Tactical (no buy zone)
+2026-12-29,6,GOOG,Alphabet Inc.,Communication Services,Large-Cap,289.2,404.47,0.28499,70.4462,Near (needs 7% dip)
+2026-12-29,7,GOOGL,Alphabet Inc.,Communication Services,Large-Cap,292.91,408.61,0.283155,70.3389,Near (needs 8% dip)
+2026-12-29,8,JKHY,"Jack Henry & Associates, Inc.",Technology,Large-Cap,158.8,193.39,0.178861,70.0854,Wait (19% dip still needed)
+2026-12-29,9,NOW,"ServiceNow, Inc.",Technology,Large-Cap,80.26,159.5,0.496803,68.9213,"Cheap, but not Core Quality"
+2026-12-29,10,CVS,CVS Health Corporation,Healthcare,Large-Cap,80.43,110.68,0.27331,68.7742,Wait (risk watch)
+2026-12-29,11,PODD,Insulet Corporation,Healthcare,Mid-Cap,143.9,299.8,0.520013,68.6465,Tactical (no buy zone)
+2026-12-29,12,CRM,"Salesforce, Inc.",Technology,Large-Cap,156.67,269.11,0.417822,68.1593,"Cheap, but not Core Quality"
+2026-12-29,13,LULU,lululemon athletica inc.,Consumer Cyclical,Large-Cap,96.18,217.22,0.557223,67.8292,Tactical (no buy zone)
+2026-12-29,14,CSGP,"CoStar Group, Inc.",Real Estate,Large-Cap,32.16,70.57,0.544282,67.4159,Tactical (no buy zone)
+2026-12-29,15,APP,Applovin Corporation,Communication Services,Large-Cap,505.65,732,0.309221,67.249,Tactical (no buy zone)
+2026-12-29,16,ALGN,"Align Technology, Inc.",Healthcare,Large-Cap,147.23,200.44,0.265466,66.3752,"Cheap, but not Core Quality"
+2026-12-29,17,MU,"Micron Technology, Inc.",Technology,Large-Cap,760.19,1255,0.394271,66.0013,"Cheap, but not Core Quality"
+2026-12-29,18,INCY,Incyte Corporation,Healthcare,Large-Cap,114.94,132.6,0.133183,65.9385,Tactical (no buy zone)
+2026-12-29,19,DDOG,"Datadog, Inc.",Technology,Large-Cap,196.83,300.68,0.345384,65.4375,Tactical (no buy zone)
+2026-12-29,20,ALB,Albemarle Corporation,Basic Materials,Mid-Cap,82.71,221,0.625747,65.0391,"Cheap, but not Core Quality"
+2026-12-29,21,FSLR,"First Solar, Inc.",Technology,Large-Cap,149.78,320.95,0.533323,64.8696,"Cheap, but not Core Quality"
+2026-12-29,22,BSX,Boston Scientific Corporation,Healthcare,Large-Cap,47.05,100.9,0.533697,64.7414,Tactical (no buy zone)
+2026-12-29,23,VEEV,Veeva Systems Inc.,Healthcare,Large-Cap,274.38,325.99,0.158318,64.368,Tactical (no buy zone)
+2026-12-29,24,KHC,The Kraft Heinz Company,Consumer Defensive,Large-Cap,24.57,28.09,0.125311,64.1644,Tactical (no buy zone)
+2026-12-29,25,ACN,Accenture plc,Technology,Large-Cap,225.76,291.09,0.224432,64.0942,IN BUY ZONE
+2026-12-29,26,MSFT,Microsoft Corporation,Technology,Large-Cap,466.63,559.15,0.165465,63.8113,Wait (32% dip still needed)
+2026-12-29,27,XYZ,"Block, Inc.",Technology,Large-Cap,74.35,89.39,0.168251,62.8341,Tactical (no buy zone)
+2026-12-29,28,SNDK,Sandisk Corporation,Technology,Large-Cap,87.46,294.3,0.70282,62.1202,"Cheap, but not Core Quality"
+2026-12-29,29,ADM,Archer-Daniels-Midland Company,Consumer Defensive,Large-Cap,61.89,88.75,0.302648,61.7525,Tactical (no buy zone)
+2026-12-29,30,APTV,Aptiv PLC,Consumer Cyclical,Mid-Cap,37.58,88.93,0.57742,61.5637,"Cheap, but not Core Quality"
+2026-12-29,31,RMD,ResMed Inc.,Healthcare,Large-Cap,243.21,277.67,0.124104,61.5372,Tactical (no buy zone)
+2026-12-29,32,BMY,Bristol-Myers Squibb Company,Healthcare,Large-Cap,56.53,68.64,0.176428,61.5296,Near (needs 3% dip)
+2026-12-29,33,HRL,Hormel Foods Corporation,Consumer Defensive,Large-Cap,18.73,26.6,0.295865,61.4967,Tactical (no buy zone)
+2026-12-29,34,ON,ON Semiconductor Corporation,Technology,Large-Cap,68.99,134.92,0.48866,61.3602,"Cheap, but not Core Quality"
+2026-12-29,35,ELV,"Elevance Health, Inc.",Healthcare,Large-Cap,387.53,450.69,0.140141,61.1937,"Cheap, but not Core Quality"
+2026-12-29,36,UNH,UnitedHealth Group Incorporated,Healthcare,Large-Cap,350.35,461.62,0.241042,60.981,IN BUY ZONE
+2026-12-29,37,IP,International Paper Company,Consumer Cyclical,Large-Cap,30.1,50.25,0.400995,60.6312,"Cheap, but not Core Quality"

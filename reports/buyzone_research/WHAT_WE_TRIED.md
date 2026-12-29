@@ -56,6 +56,10 @@ reports: BBY, HRB, PRDO, SAIC, BRC, UNH, EVR, MLI.
   test but usable for a recent cross-check.
 - `data/smart_money.json`, `data/smart_money_overlap.csv.gz`: Q3 2026 13F
   overlap for 30 managers; only one quarter in production data.
+- `data/investor_13f_history_long.csv.gz` (added 2026-12-29): long 13F stock
+  history, 22 investors, 54 quarter-ends 2013-06-30 to 2026-09-30, 56,800
+  rows (option rows removed; 57,772 mapped rows with options). See
+  `data/investor_13f_history_long_README.md` for columns and limits.
 - `data/news_archive.csv.gz`: 3,880 rows for 60 tickers (2-week archive, no
   long history).
 - `data/insider_forward.csv`, `data/investor_forward.csv`: short forward
@@ -321,3 +325,79 @@ round five:
   frozen rule stayed unchanged.
 
 Do not repeat these round-four tests without new data or a new design.
+
+## Round five — added 2026-12-29
+
+User ask: study Buffett, Munger and other good investors' trades (what price
+they bought; the stock price the year before and the year after), explain the
+app and all prior work, use workers + Gemini, allow a buy zone that does not
+use the pass-count, and repeat cycles until a good rule is found. Reports:
+`worker_round5_*.md`, summary `round5_summary.md`, all ideas in
+`round5_all_ideas.csv` (90 ideas).
+
+- **Long 13F history (new data):** fetched 22 investors, 1,041 filings, 54
+  quarter-ends 2013-06-30..2026-09-30, 57,772 mapped stock rows (Berkshire,
+  Daily Journal/Munger, Baupost, Himalaya, Dalal, Akre, Fundsmith, Fairfax,
+  Harris/Oakmark, Dodge, Pershing, Appaloosa, Third Point, Icahn, Duquesne,
+  Scion, Tiger, Soros, Coatue, Baillie, ARK, Thiel). Outputs are in
+  `scratch/worker_round5_investors/` (`holdings_long.csv.gz`, `entries.csv.gz`,
+  `examples_table.csv` with 63 concrete trades and price 1y before/after); raw
+  XML in ignored `cache/smart_money/history_raw/`. 13F has NO cost basis or
+  trade date; 17.5% of value unmapped on average. Do not overwrite
+  `data/investor_*` from this scratch data without a decision.
+- **What great investors did (descriptive):** 3,258 priced NEW buys: median
+  9.9% off 52W high, 38.6% >=15% off high, 64.9% above 200-DMA, median prior
+  year +14.5%, next year median +14.3%, median excess -1.9 pp, 47.4% beat
+  market. Buffett 61 NEW: median 9.0% off high, 62.3% above 200-DMA, median
+  excess -1.0 pp, 47.5% beat. Munger: only one NEW buy (BABA 2021 Q1 at
+  reported $226.73, 28.5% off high, below 200-DMA; one year later about $102,
+  -52%, -62.6 pp vs market). Near-high buys had the best beat rate (49.7%).
+  Copying them did not beat the market.
+- **90 ideas over 3 cycles, 0 promising, no working rule.** Only one
+  single-universe strict pass appeared (investor R02: Value fund NEW/ADD +
+  above 200-DMA, large panel only +4.1 pp, t 3.14) and it failed the broad
+  price universe, current large tier, mid caps and price-derived returns.
+- **Cycle 1 (40 ideas):** investor rules R01-R10, path rules R01-R10 (best
+  R10 recent-high pullback +2.64 pp all, beat 45.5%), fundamental rules
+  F01-F10 on the 10-25% off-high band (only F06 small exploratory), structure
+  rules S01-S10 (limit/staged entries lose to cash drag; S04 outlier-driven).
+- **Cycle 2 (30 ideas):** investor cost-basis rules E01-E10 (best E05
+  >=3 active funds hold + price 5% below estimated cost + above 200-DMA:
+  annual all +6.73 pp but mid -20 pp n=2, worst -15.1, beat 44.7%; Berkshire
+  cost zone negative); investor playbooks P01-P10 (Buffett, Munger, Lynch,
+  Greenblatt, Schloss, Neff, Minervini, O'Neil, Klarman, Marks; none good,
+  P10 small-only exploratory, P05 thin); frozen-mix timing R01-R10: **R09
+  frozen top quintile + >=10% off 52W high**, large +6.17 pp, t 2.07, halves
+  +7.95/+4.40, worst -8.49, beat 51.2%, CAGR 19.3% vs frozen 17.0% and
+  universe 14.3%; but mid +1.95 (half1 -1.70, beat 43.9%), small fail,
+  Bonferroni 0.57. Adding above-200-DMA to frozen mix hurt all universes.
+- **Cycle 3 (20 ideas):** frozen refinements F01-F10: best **F02 frozen top
+  quintile + >=12% off high**, large +5.83 pp, t 2.27, halves +7.91/+3.75,
+  worst -8.49, beat 51.7%, CAGR 19.1% vs frozen 17.0% and universe 14.3%;
+  exploratory only, mid fails (+3.04, half1 -1.08, beat 44.2%). F10 monthly
+  cohorts negative large/mid. Gemini's 10 fresh ideas G01-G10: G05 quarterly
+  operating margin and G08 debt-service floor not testable with saved data;
+  G02 short capitulation 0 names under stand-in; G03 cash-flow yield
+  exploratory large only (labelled stand-in); others thin/mixed.
+- **Best exploratory directions still standing:** round 3 `off-high >=15% &
+  above 200-DMA` (+4.63 pp, t 2.79, worst -6.31, Bonferroni 0.06, beat 46.5%)
+  and, new, frozen top quintile + >=10-12% off 52W high in **large caps only**
+  (CAGR ~19.1-19.3% vs frozen 17.0%, fails mid/small and Bonferroni). Neither
+  is proven. No app or frozen change; any use needs a pre-registered forward
+  test.
+- **Tracked long 13F history saved:** `data/investor_13f_history_long.csv.gz`
+  now holds the 56,800 stock rows. The 63 study examples stay in
+  `scratch/worker_round5_investors/examples_table.csv`.
+- **Dated forward test started 2026-12-29:** `tools/buyzone_forward_test.py`,
+  with the report in `reports/buyzone_research/buyzone_forward_test.md`. Rule
+  fixed before any result: S&P 500 members active on the date (the same
+  large-panel universe as the research), frozen four-signal mix top quintile,
+  price at least 12% below the 52W high, equal weight. First cohort has 37
+  picks from 252 scored names (503 active members, 502 in scan, 51 in top
+  quintile). No horizon is finished: first 3-month read 2027-03-29, 12-month
+  2027-12-29. Twelve-month verdict needs at least 6 finished dated cohorts
+  (earliest 2028-05 if one cohort per month). Not proven; no app change.
+- **Do not repeat without a new sample/data:** the 90 round-five rules, the
+  long 13F follower/cost-basis rules, the 10 investor playbooks, the frozen
+  top-quintile timing overlays, and the Gemini cycle-3 ideas. Also do not
+  re-run pass-count or 10-25% off-high fundamental rules.
