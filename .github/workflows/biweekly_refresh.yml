@@ -1,0 +1,204 @@
+name: Biweekly full data refresh
+
+# Full refresh of every saved source, panel, report and check.
+# Runs on the 1st and 15th at 10:00 UTC (about every 14-16 days), after the
+# daily 06:20 UTC data job and after the 08:00 UTC Twelve Data job. The heavy
+# whole-market deep scan (12 slices, 120 minutes each) and the Tiingo backfill
+# are started as separate workflows at the end, so this run does not time out
+# silently and each keeps its own long timeout and repo-write lock.
+#
+# Existing daily/weekly/monthly workflows stay in place; this job is the full
+# sweep that touches every current source and rebuilds the saved outputs.
+# API keys are optional: a missing key makes that step SKIP, never fail. No key
+# value is printed or committed; tools/biweekly_refresh.py logs only names.
+# New source tools can be wired in data/biweekly_refresh_steps.json.
+
+on:
+  schedule:
+    - cron: "0 10 1,15 * *"
+  workflow_dispatch:
+    inputs:
+      skip_whole_market:
+        description: "Set true to skip starting the whole-market deep scan"
+        required: false
+        default: "false"
+      skip_backfill:
+        description: "Set true to skip starting the Tiingo backfill"
+        required: false
+        default: "false"
+
+permissions:
+  contents: write
+
+# Same repository-wide write lock as every other job that commits to main.
+concurrency:
+  group: repo-write
+  cancel-in-progress: false
+
+jobs:
+  refresh-data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      PYTHONUNBUFFERED: "1"
+      SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
+      MY_HOLDINGS_JSON: ${{ secrets.MY_HOLDINGS_JSON }}
+      MY_WATCHLIST_JSON: ${{ secrets.MY_WATCHLIST_JSON }}
+      TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
+      TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
+      ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}
+      TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
+      EODHD_API_TOKEN: ${{ secrets.EODHD_API_TOKEN }}
+      WISESHEETS_API_KEY: ${{ secrets.WISESHEETS_API_KEY }}
+      BUSINESSQUANT_API_KEY: ${{ secrets.BUSINESSQUANT_API_KEY }}
+      MASSIVE_API_KEY: ${{ secrets.MASSIVE_API_KEY }}
+      KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install --quiet -r requirements.txt pyarrow
+
+      - name: Check the plan and key presence (names only)
+        run: |
+          python tools/biweekly_refresh.py --check
+          python tools/biweekly_refresh.py --dry-run --phase data
+
+      - name: Run every data source refresh
+        run: python tools/biweekly_refresh.py --run --phase data
+
+      - name: Save the refreshed data
+        run: |
+          git config user.name "data bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/ cache/ reports/ sp500_membership.csv sp500_membership_since2019.csv sp400_membership.csv
+          if git diff --staged --quiet; then
+            echo "No data changes from the biweekly refresh."
+            exit 0
+          fi
+          git commit -m "Biweekly full data refresh"
+          for i in 1 2 3; do
+            if git pull --rebase --quiet --autostash origin main && git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "push attempt $i failed; retrying"
+            sleep 5
+          done
+          echo "::error::could not push the biweekly data refresh after three tries"
+          exit 1
+
+  refresh-research:
+    needs: refresh-data
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      PYTHONUNBUFFERED: "1"
+      SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
+      MY_HOLDINGS_JSON: ${{ secrets.MY_HOLDINGS_JSON }}
+      MY_WATCHLIST_JSON: ${{ secrets.MY_WATCHLIST_JSON }}
+      TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
+      TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
+      ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}
+      TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
+      EODHD_API_TOKEN: ${{ secrets.EODHD_API_TOKEN }}
+      WISESHEETS_API_KEY: ${{ secrets.WISESHEETS_API_KEY }}
+      BUSINESSQUANT_API_KEY: ${{ secrets.BUSINESSQUANT_API_KEY }}
+      MASSIVE_API_KEY: ${{ secrets.MASSIVE_API_KEY }}
+      KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install --quiet -r requirements.txt pyarrow
+
+      - name: Rebuild panels, reports, records and run checks
+        run: python tools/biweekly_refresh.py --run --phase research --strict
+
+      - name: Fail when the data check holds a FAIL line
+        run: |
+          if grep -q "| FAIL |" reports/data_check.md; then
+            echo "The data check found a failure:"
+            grep "| FAIL |" reports/data_check.md
+            exit 1
+          fi
+          echo "No FAIL line in the data check report."
+
+      - name: Save the refreshed research and records
+        run: |
+          git config user.name "data bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/ reports/ cache/ sp400_membership.csv sp500_membership.csv sp500_membership_since2019.csv
+          if git diff --staged --quiet; then
+            echo "No research changes from the biweekly refresh."
+            exit 0
+          fi
+          git commit -m "Biweekly research and record refresh"
+          for i in 1 2 3; do
+            if git pull --rebase --quiet --autostash origin main && git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "push attempt $i failed; retrying"
+            sleep 5
+          done
+          echo "::error::could not push the biweekly research refresh after three tries"
+          exit 1
+
+  dispatch-heavy:
+    needs: refresh-research
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Start the whole-market deep scan and Tiingo backfill
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
+          SKIP_WM: ${{ github.event.inputs.skip_whole_market }}
+          SKIP_BACKFILL: ${{ github.event.inputs.skip_backfill }}
+        run: |
+          if [ "${SKIP_WM:-false}" != "true" ]; then
+            echo "Starting whole_market_scan.yml (separate 12-slice workflow)..."
+            gh workflow run whole_market_scan.yml --ref main
+          else
+            echo "Skipping whole-market deep scan by input."
+          fi
+          if [ "${SKIP_BACKFILL:-false}" != "true" ]; then
+            if [ -n "$TIINGO_API_KEY" ]; then
+              echo "Starting backfill-prices.yml (one Tiingo batch, separate workflow)..."
+              gh workflow run backfill-prices.yml --ref main
+            else
+              echo "Skipping Tiingo backfill: TIINGO_API_KEY repository secret is not set."
+            fi
+          else
+            echo "Skipping Tiingo backfill by input."
+          fi

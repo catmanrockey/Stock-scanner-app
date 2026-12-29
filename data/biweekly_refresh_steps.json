@@ -1,0 +1,30 @@
+[
+  {
+    "id": "wisesheets_recent",
+    "source": "Wisesheets as-reported fundamentals (free plan, capped)",
+    "phase": "data",
+    "script": "tools/wisesheets_refresh.py",
+    "args": ["--refresh", "--limit", "500"],
+    "timeout": 900,
+    "requires": ["WISESHEETS_API_KEY"],
+    "optional": true
+  },
+  {
+    "id": "13f_history",
+    "source": "SEC Form 13F history for the 30 tracked managers",
+    "phase": "data",
+    "script": "tools/fetch_13f_history.py",
+    "args": ["--refresh", "--quarters", "8"],
+    "timeout": 1800,
+    "optional": true
+  },
+  {
+    "id": "news_archive",
+    "source": "Google News RSS, SEC full-text risk search and small Tavily budget",
+    "phase": "data",
+    "script": "tools/fetch_news_archive.py",
+    "args": ["--refresh", "--limit", "60", "--days", "180", "--sec-limit", "3", "--tavily-calls", "5"],
+    "timeout": 900,
+    "optional": true
+  }
+]
