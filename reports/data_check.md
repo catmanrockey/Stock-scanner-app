@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-29 01:48. 92 pass, 2 warn, 0 fail.
+Run 2026-12-29 05:09. 89 pass, 4 warn, 1 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -44,16 +44,16 @@ Run 2026-12-29 01:48. 92 pass, 2 warn, 0 fail.
 | panel | PASS | every signal is filled on at least half the rows |
 | panel | PASS | dates 2010-07-01 to 2025-07-01, 0 unreadable or in the future |
 | panel | PASS | 80 sampled forward returns recomputed from the price files, 0 differ |
-| sec | PASS | 2010 cached filings, 3 of the first 5 parsed a balance sheet |
-| app | PASS | filing metrics on 3 cached names: ohlson_o 3/3, gp_assets_pct 3/3, altman_z 2/3 |
+| sec | WARN | no cached companyfacts file, so the filings were not checked |
+| app | WARN | only 1 cached filing, so the metrics cannot be cross-checked |
 | app | PASS | synthetic fiscal-year alignment |
 | app | PASS | synthetic ROIIC period alignment |
 | live scan | PASS | live audit uses the fresh path by default |
 | weights | PASS | 14 signals, and one frozen four-signal mix the same in 3 files |
-| sources | PASS | 1472 Yahoo names, 2010 SEC files, 6824 panel rows |
+| sources | FAIL | SEC company facts: 1, expected at least 50 |
 | scans | PASS | 3 scans, all readable, row counts match |
 | buy guards | PASS | alerts 11 guarded buys; archive risk evidence is fail-closed and synthetic saved-risk rows are blocked |
-| scan cols | PASS | 2026-12-28_231934_slot1.csv.gz holds all 4 frozen columns |
+| scan cols | PASS | 2026-12-15_034413_slot1.csv.gz holds all 4 frozen columns |
 | whole market | PASS | 6,540 names audited of 6,611 in the wide list (99%), one row a ticker, all 16 test columns in 0/1/2, score in 0-100 |
 | fscore | PASS | 3 hand-worked companies: all nine passes each rule, and the ROA and gross-margin traps each cost one point |
 | math | PASS | scoring: scoring_check: PASS |
@@ -94,7 +94,7 @@ Run 2026-12-29 01:48. 92 pass, 2 warn, 0 fail.
 | math | PASS | multiclass cover: multiclass check: PASS (16 rows, 1 companies) |
 | math | PASS | framework check: framework_check: 54 items; Have 11, Partial 42, Missing 0, Blocked 1 |
 | live scan | PASS | live scan refresh bypasses the SEC cache and keeps a timed copy |
-| page | PASS | cold page and a saved scan both draw; 2094 draws, 57 tabs |
+| page | PASS | cold page and a saved scan both draw; 1994 draws, 57 tabs |
 | segments | PASS | 13 rules hold on a document built to trap them (double tag, subtotal, bookkeeping member, country code) |
-| figures | PASS | 40 headline numbers match their sources, from 11 files |
+| figures | PASS | 40 headline numbers match their sources, from 11 files (figure file rebuilt, hashes refreshed) |
 | figures doc | PASS | 40 keys in both the JSON and figures.md |
