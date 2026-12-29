@@ -296,22 +296,79 @@ def _safe_buy_check_text(res: dict, price: float) -> str:
     return ""
 
 
-def _add_safe_buy_columns(frame: pd.DataFrame) -> pd.DataFrame:
-    """Add the research safe buy and a short check to each scan row.
+def _strict_safe_buy(row) -> tuple[float, str]:
+    """Research-only strict limit that can say NO SAFE BUY or WAIT.
 
-    The frozen Safe Buy / Stop and Status are not changed. The check uses a
-    bigger margin of safety when the evidence is weaker, caps the price by the
-    saved history high and the 52-week high, and never goes above the frozen
-    safe buy. It reads saved price files only: no network call and no file write.
+    It never raises the frozen safe buy. It caps the limit at 85% of the
+    52-week high and at the analyst target with the frozen margin of safety,
+    when those fields exist. A dollar limit is returned only when all checks
+    pass: price at or below the limit, price above the 200-day average,
+    positive 12-1 momentum, P/E at or below 12.5 (earnings yield 8%+), and
+    positive ROE. Otherwise the limit is blank and the reason is shown.
+    """
+    frozen = _num(row.get("Safe Buy / Stop"))
+    price = _num(row.get("Price"))
+    high = _num(row.get("52W High"))
+    if not (np.isfinite(frozen) and frozen > 0 and np.isfinite(price) and price > 0
+            and np.isfinite(high) and high > 0):
+        return np.nan, "NO CHECK - missing price data"
+    cap_high = 0.85 * high
+    caps = [frozen, cap_high]
+    labels = ["above frozen safe", "near 52W high"]
+    fair = _num(row.get("Fair Value"))
+    target = _num(row.get("Analyst Target"))
+    if np.isfinite(target) and target > 0 and np.isfinite(fair) and fair > 0:
+        cap_target = target * (frozen / fair)
+        if cap_target > 0:
+            caps.append(cap_target)
+            labels.append("above analyst-target safe")
+    strict_limit = min(caps)
+    if price > strict_limit + 1e-9:
+        for cap, label in zip(caps, labels):
+            if price > cap + 1e-9:
+                return np.nan, "NO SAFE BUY - " + label
+        return np.nan, "NO SAFE BUY - above strict limit"
+    dma = _num(row.get("200-DMA"))
+    mom = _num(row.get("12-1M Mom %"))
+    if not (np.isfinite(dma) and dma > 0 and np.isfinite(mom)):
+        return np.nan, "WAIT - trend data missing"
+    if price < dma:
+        return np.nan, "WAIT - below 200-DMA"
+    if mom <= 0:
+        return np.nan, "WAIT - negative 12-1 momentum"
+    pe = _num(row.get("P/E"))
+    if not (np.isfinite(pe) and pe > 0):
+        return np.nan, "WAIT - no P/E"
+    if 100.0 / pe < 8.0:
+        return np.nan, "WAIT - earnings yield below 8%"
+    roe = _num(row.get("ROE %"))
+    if not (np.isfinite(roe) and roe > 0):
+        return np.nan, "WAIT - ROE not positive"
+    return float(strict_limit), "PASS (research)"
+
+
+def _add_safe_buy_columns(frame: pd.DataFrame) -> pd.DataFrame:
+    """Add the research safe buys and short checks to each scan row.
+
+    The frozen Safe Buy / Stop and Status are not changed. The refined check
+    uses a bigger margin of safety when the evidence is weaker. The strict
+    check also caps the limit at 85% of the 52-week high and the analyst-target
+    safe, requires trend and value gates, and returns NO SAFE BUY/WAIT often.
+    It reads saved price files only: no network call and no file write.
     """
     if frame is None:
         return frame
     out = frame.copy()
     refined: list[float] = []
     checks: list[str] = []
+    strict: list[float] = []
+    strict_checks: list[str] = []
     rb = _helper("refined_buyzone")
     sc = _helper("stock_changes")
     for _, row in out.iterrows():
+        strict_val, strict_txt = _strict_safe_buy(row)
+        strict.append(strict_val)
+        strict_checks.append(strict_txt)
         safe = _num(row.get("Safe Buy / Stop"))
         if rb is None or not (np.isfinite(safe) and safe > 0):
             refined.append(np.nan)
@@ -342,6 +399,8 @@ def _add_safe_buy_columns(frame: pd.DataFrame) -> pd.DataFrame:
         checks.append(_safe_buy_check_text(res, _num(row.get("Price"))))
     out["Refined safe buy"] = refined
     out["Safe buy check"] = checks
+    out["Strict safe buy"] = strict
+    out["Strict check"] = strict_checks
     return out
 
 
@@ -5569,6 +5628,7 @@ def render_whole_market_scan(bare: bool = False) -> None:
                     cols = [c for c in ("Ticker", "Tests passed (of 16)", "Which tests",
                                         "Tests scored (of 16)", "Composite Score", "Price",
                                         "Safe Buy / Stop", "Refined safe buy", "Safe buy check",
+                                        "Strict safe buy", "Strict check",
                                         "Buy Zone", "Status", "Test Record",
                                         "Sector", "Company") if c in table_rows.columns]
                     st.dataframe(table_rows[cols], width="stretch", hide_index=True,
@@ -5581,7 +5641,9 @@ def render_whole_market_scan(bare: bool = False) -> None:
                                      "Price": st.column_config.NumberColumn(format="$%.2f", width=70, help="Latest saved share price."),
                                      "Safe Buy / Stop": st.column_config.NumberColumn("Safe buy", format="$%.2f", width=75, help="Frozen reference buy price: fair value times a safety margin. It is one condition, not a buy signal by itself."),
                                      "Refined safe buy": st.column_config.NumberColumn("Refined buy", format="$%.2f", width=80, help="Research safe buy: a bigger margin of safety when evidence is weaker, capped by saved history high and the 52-week high, and never above the frozen safe buy. It does not change the frozen status."),
-                                     "Safe buy check": st.column_config.TextColumn("Buy check", width=135, help="Research check on the safe buy price. Clean means price at or below the refined safe buy with good confidence. Wait means price is above the refined safe buy. It is not a buy signal."),
+                                     "Safe buy check": st.column_config.TextColumn("Buy check", width=135, help="Research check on the refined safe buy. Clean means price at or below it with good confidence. Wait means price is above it. It is not a buy signal."),
+                                     "Strict safe buy": st.column_config.NumberColumn("Strict buy", format="$%.2f", width=80, help="Research strict limit: the lower of the frozen safe buy, 85% of the 52-week high, and the analyst target with the frozen margin of safety. Blank unless price is at or below the limit and trend, value and profit checks pass. Not a proven rule."),
+                                     "Strict check": st.column_config.TextColumn("Strict check", width=150, help="Research strict check that can say NO SAFE BUY or WAIT. PASS (research) needs price at or below the strict limit, price above the 200-day average, positive 12-1 momentum, P/E at or below 12.5, and positive ROE. It does not change the frozen status, ranks or alerts."),
                                      "Buy Zone": st.column_config.TextColumn("Buy zone", width=70, help="YES means the guarded status is exactly IN BUY ZONE."),
                                      "Status": st.column_config.TextColumn("Status", width=240, help="The full guarded status. IN BUY ZONE needs the Core Quality bucket, a price at or below the safe buy price, and the quality guard. Names scored directly by the tests also met the dip or growth trigger."),
                                      "Test Record": st.column_config.TextColumn("Test record", width=95),
@@ -10647,6 +10709,106 @@ def render_holdings_fund_overlap(holdings: list[dict]) -> None:
                            "that filing.")
 
 
+def _render_investor_trade_outcomes() -> None:
+    """Research summary of saved big-investor 13F trade outcomes."""
+    data_dir = Path(__file__).resolve().parent / "data"
+    score_path = data_dir / "investor_manager_scorecard.csv"
+    action_path = data_dir / "investor_action_outcomes.csv"
+    examples_path = data_dir / "investor_trade_examples.csv"
+    if not (score_path.exists() and action_path.exists() and examples_path.exists()):
+        return
+    with st.container(border=True):
+        st.subheader("📊 Big investor trade outcomes — research")
+        st.caption("Workers read 30 managers/firms and 170 13F filings (six quarter-ends, "
+                   "2025-06-30 to 2026-09-30): 109,932 stock trades (82,874 at or above $1M) "
+                   "and 44,327 option positions. 13F data is quarter-end, filed up to 45 days "
+                   "later, and shows no cost basis or short positions. The evidence does not "
+                   "show reliable skill: 6-month buys did not beat sells or the market. Treat "
+                   "this as research, not a buy signal.")
+        with st.expander("Show manager scorecard, buy/sell outcomes and best/worst trades",
+                         expanded=False):
+            try:
+                score = pd.read_csv(score_path)
+                st.markdown("**Manager scorecard — 6-month signed excess return vs US market**")
+                st.caption("Signed excess treats a sell as positive when the stock fell after "
+                           "the sale. Small trade counts are not a verdict. Only 23 managers "
+                           "have 20 or more trades with a 6-month result.")
+                sc = score.copy()
+                if "enough_6m" in sc.columns:
+                    sc["_enough"] = sc["enough_6m"].astype(str).str.lower().eq("true")
+                else:
+                    sc["_enough"] = False
+                sc = sc.sort_values(["_enough", "mean_signed_6m"], ascending=[False, False])
+                show = pd.DataFrame({
+                    "Manager": sc["manager"],
+                    "Firm": sc["firm"],
+                    "Style": sc["style"],
+                    "6m trades": sc["trades_6m"],
+                    "6m buys": sc["buys_6m"],
+                    "6m sells": sc["sells_6m"],
+                    "Mean signed 6m %": sc["mean_signed_6m"],
+                    "Median signed 6m %": sc["median_signed_6m"],
+                    "Hit 6m %": sc["hit_6m"],
+                    "Note": sc["short_window_label"],
+                })
+                st.dataframe(
+                    show, hide_index=True, width="stretch", height=300,
+                    column_config={
+                        "Mean signed 6m %": st.column_config.NumberColumn(format="%.1f%%"),
+                        "Median signed 6m %": st.column_config.NumberColumn(format="%.1f%%"),
+                        "Hit 6m %": st.column_config.NumberColumn(format="%.1f%%"),
+                    })
+                act = pd.read_csv(action_path)
+                st.markdown("**All stock trades — forward excess return vs US market**")
+                st.caption("For SELL and TRIM, a negative excess means the stock fell after "
+                           "the manager sold: a good sell. Signed flips that sign so a "
+                           "positive value is a good call for both buys and sells.")
+                a = pd.DataFrame({
+                    "Months": act["horizon_m"],
+                    "Action": act["action"],
+                    "Trades": act["n"],
+                    "Mean raw excess %": act["mean_excess"],
+                    "Signed mean %": act["mean_signed"],
+                    "Median excess %": act["median_excess"],
+                    "Signed hit %": act["hit_signed_pct"],
+                    "t-stat": act["t_signed"],
+                })
+                st.dataframe(a, hide_index=True, width="stretch",
+                             column_config={
+                                 "Mean raw excess %": st.column_config.NumberColumn(format="%.2f%%"),
+                                 "Signed mean %": st.column_config.NumberColumn(format="%.2f%%"),
+                                 "Median excess %": st.column_config.NumberColumn(format="%.2f%%"),
+                                 "Signed hit %": st.column_config.NumberColumn(format="%.1f%%"),
+                                 "t-stat": st.column_config.NumberColumn(format="%.2f"),
+                             })
+                ex = pd.read_csv(examples_path)
+                st.markdown("**Best and worst individual 6-month trades**")
+                st.caption("A good sell means the stock fell after the sale. A bad sell means "
+                           "the stock rose after the manager sold it. Returns are split-adjusted "
+                           "and measured from quarter-end; 13F prices are not purchase prices.")
+                e = pd.DataFrame({
+                    "Outcome": ex["Outcome"],
+                    "Ticker": ex["ticker"],
+                    "Report": ex["period"],
+                    "Managers": ex["managers"],
+                    "# managers": ex["n_managers"],
+                    "Value $M": ex["value_m"],
+                    "6m return %": ex["ret6"],
+                    "6m vs market %": ex["excess_ff6"],
+                })
+                st.dataframe(e, hide_index=True, width="stretch", height=340,
+                             column_config={
+                                 "Value $M": st.column_config.NumberColumn(format="$%.1fM"),
+                                 "6m return %": st.column_config.NumberColumn(format="%.1f%%"),
+                                 "6m vs market %": st.column_config.NumberColumn(format="%.1f%%"),
+                             })
+                st.caption("Full method, coverage and caveats: reports/buyzone_research/"
+                           "worker_investor_trades.md and worker_investor_deep.md.")
+            except Exception as exc:
+                _swallow("investor_outcomes", exc)
+                st.caption("The saved investor outcome tables could not be read.")
+
+
 def render_smart_money_section() -> None:
     """Big investor portfolios from SEC 13F filings: overview cards and full holdings."""
     sm = _helper("smart_money")
@@ -10846,6 +11008,7 @@ def render_smart_money_section() -> None:
                 mime="text/csv",
                 key=f"smart_money_download_{inv['id']}",
             )
+    _render_investor_trade_outcomes()
 
 
 _anchor("sg-check")
@@ -11858,7 +12021,7 @@ if "scan_df" in st.session_state:
     df = _add_safe_buy_columns(df)
     if "Ticker" in df.columns and "Ticker" in top10.columns and not top10.empty:
         _chk = df.drop_duplicates("Ticker").set_index("Ticker")
-        for _c in ("Refined safe buy", "Safe buy check"):
+        for _c in ("Refined safe buy", "Safe buy check", "Strict safe buy", "Strict check"):
             top10[_c] = top10["Ticker"].map(_chk[_c]) if _c in _chk.columns else np.nan
     else:
         top10 = _add_safe_buy_columns(top10)
@@ -11886,7 +12049,9 @@ if "scan_df" in st.session_state:
         "Price": st.column_config.NumberColumn("Price", format="$%.2f", width="small"),
         "Safe Buy / Stop": st.column_config.NumberColumn("Buy/Stop", format="$%.2f", width="small", help="The frozen reference buy price: fair value times its safety margin."),
         "Refined safe buy": st.column_config.NumberColumn("Refined buy", format="$%.2f", width="small", help="Research safe buy: fair value minus a margin of safety that grows when evidence is weaker, capped by saved history and the 52-week high, and never above the frozen safe buy. It does not change the frozen status."),
-        "Safe buy check": st.column_config.TextColumn("Buy check", width="medium", help="Research check on the safe buy price. Clean means price at or below the refined safe buy with good confidence. Wait means price is above the refined safe buy. It is not a buy signal and does not change the frozen status."),
+        "Safe buy check": st.column_config.TextColumn("Buy check", width="medium", help="Research check on the refined safe buy. Clean means price at or below it with good confidence. Wait means price is above it. It is not a buy signal and does not change the frozen status."),
+        "Strict safe buy": st.column_config.NumberColumn("Strict buy", format="$%.2f", width="small", help="Research strict price limit: the lower of the frozen safe buy, 85% of the 52-week high, and the analyst target with the frozen margin of safety. It is blank unless price is at or below the limit and trend, value and profit checks pass. It never raises the frozen safe buy and is not a proven rule."),
+        "Strict check": st.column_config.TextColumn("Strict check", width="medium", help="Research strict check that can say NO SAFE BUY or WAIT. PASS (research) needs price at or below the strict limit, price above the 200-day average, positive 12-1 momentum, P/E at or below 12.5 (earnings yield 8% or more), and positive ROE. It does not change the frozen status, ranks or alerts."),
         "Status": st.column_config.TextColumn("Status", width="medium"),
         "Action": st.column_config.TextColumn("Action", width="medium"),
         "Country": st.column_config.TextColumn("Country", width="small"),
@@ -11958,7 +12123,8 @@ if "scan_df" in st.session_state:
 
         top10_display = top10[[
             "Ticker", "Composite Score", "Evidence Coverage %", "Price", "Safe Buy / Stop",
-            "Refined safe buy", "Safe buy check", "Status", "Action",
+            "Refined safe buy", "Safe buy check", "Strict safe buy", "Strict check",
+            "Status", "Action",
             "Forecaster", "Test Record", "Bucket", "Alloc ($)", "Weight %", "Sector Rank %",
             "Industry", "Company", "Rank"
         ]]
@@ -11975,7 +12141,8 @@ if "scan_df" in st.session_state:
         render_buy_zone_metric(core_df)
         core_view = core_df[[
             "Ticker", "Composite Score", "Evidence Coverage %", "Price", "Safe Buy / Stop",
-            "Refined safe buy", "Safe buy check", "Status",
+            "Refined safe buy", "Safe buy check", "Strict safe buy", "Strict check",
+            "Status",
             "Forecaster", "Test Record", "Industry", "Company", "ROE %", "Altman Z", "Rank"
         ]]
         st.dataframe(core_view, width="stretch", hide_index=True, column_config=COMPACT_COL_CFG)
@@ -11987,7 +12154,8 @@ if "scan_df" in st.session_state:
         render_buy_zone_metric(tac_df)
         tac_view = tac_df[[
             "Ticker", "Composite Score", "Evidence Coverage %", "Price", "Safe Buy / Stop",
-            "Refined safe buy", "Safe buy check", "Status",
+            "Refined safe buy", "Safe buy check", "Strict safe buy", "Strict check",
+            "Status",
             "Forecaster", "Test Record", "Industry", "Company", "3Y Vol %", "Gates", "Rank"
         ]]
         st.dataframe(tac_view, width="stretch", hide_index=True, column_config=COMPACT_COL_CFG)
@@ -12002,7 +12170,8 @@ if "scan_df" in st.session_state:
         else:
             intl_view = intl_df[[
                 "Ticker", "Composite Score", "Evidence Coverage %", "Price", "Safe Buy / Stop",
-                "Refined safe buy", "Safe buy check", "Status",
+                "Refined safe buy", "Safe buy check", "Strict safe buy", "Strict check",
+                "Status",
                 "Forecaster", "Test Record", "Country", "Industry", "Company", "ROE %", "Currency Note", "Rank"
             ]]
             st.dataframe(intl_view, width="stretch", hide_index=True, column_config=COMPACT_COL_CFG)
@@ -12035,7 +12204,7 @@ if "scan_df" in st.session_state:
             render_buy_zone_metric(ind_sub)
             ind_view = ind_sub[[
                 "Ind #", "Ticker", "Composite Score", "Price", "Safe Buy / Stop",
-                "Refined safe buy", "Safe buy check",
+                "Refined safe buy", "Safe buy check", "Strict safe buy", "Strict check",
                 "Status", "Test Record", "Bucket", "Company", "ROE %", "Rank"
             ]]
             st.dataframe(ind_view, width="stretch", hide_index=True, column_config=COMPACT_COL_CFG)
@@ -12055,7 +12224,7 @@ if "scan_df" in st.session_state:
                 with st.expander(f"🏭 {ind} — Top {len(ind_sub)}", expanded=False):
                     ind_view = ind_sub[[
                         "Ind #", "Ticker", "Composite Score", "Price", "Safe Buy / Stop",
-                        "Refined safe buy", "Safe buy check",
+                        "Refined safe buy", "Safe buy check", "Strict safe buy", "Strict check",
                         "Status", "Test Record", "Bucket", "Company"
                     ]]
                     st.dataframe(ind_view, width="stretch", hide_index=True, column_config=COMPACT_COL_CFG)

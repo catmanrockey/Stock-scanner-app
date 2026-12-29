@@ -1,0 +1,31 @@
+fund_id,manager,firm,style,trades_6m,buys_6m,sells_6m,mean_signed_6m,median_signed_6m,hit_6m,t_6m,enough_6m,short_window_label
+himalaya,Li Lu,Himalaya Capital Management LLC,Value,7,5,2,12.549981689146994,5.276867610176005,57.14285714285714,0.9655858615025457,False,Too few trades for a verdict
+icahn,Carl Icahn,Icahn Carl C,Hedge fund,18,12,6,9.264090226412947,13.193055644110869,55.55555555555556,1.4833486887793605,False,Too few trades for a verdict
+appaloosa,David Tepper,Appaloosa LP,Hedge fund,107,32,75,4.410278954672715,4.071006804315202,57.009345794392516,0.8144022829080957,True,Positive in this 6m window (not proven)
+thiel,Peter Thiel,Thiel Macro LLC,Growth,5,2,3,4.0800549663224555,9.4328181692656,60.0,0.4468233071807832,False,Too few trades for a verdict
+duquesne,Stanley Druckenmiller,Duquesne Family Office LLC,Hedge fund,212,107,105,3.732582248439838,0.18959924250887084,50.0,0.6094467776847343,True,Positive in this 6m window (not proven)
+thirdpoint,Daniel Loeb,Third Point LLC,Hedge fund,120,46,74,3.4701862585105703,7.0188026292564425,60.0,1.141674830820638,True,Positive in this 6m window (not proven)
+baillie,Baillie Gifford,Baillie Gifford & Co,Growth,612,163,449,1.4348734054601204,5.758920760339819,57.84313725490197,0.7577303909036391,True,Positive in this 6m window (not proven)
+bridgewater,Ray Dalio,Bridgewater Associates LP,Hedge fund,2465,1453,1012,1.4233886948864878,0.1877941204085456,50.14198782961461,1.7672822515643951,True,Positive in this 6m window (not proven)
+berkshire,Warren Buffett,Berkshire Hathaway Inc.,Value,50,18,32,1.3145866115779288,4.674224615445154,64.0,0.3836039201728863,True,Positive in this 6m window (not proven)
+fidelity,Fidelity Investments,FMR LLC,Large firm,1765,1032,733,0.9472617672724544,-0.22053295384136717,49.29178470254957,0.9569790248637078,True,Positive in this 6m window (not proven)
+point72,Steve Cohen,Point72 Asset Management L.P.,Hedge fund,3762,2211,1551,0.9252241390783921,-0.5953755522204123,49.282296650717704,1.1751892897411655,True,Positive in this 6m window (not proven)
+coatue,Philippe Laffont,Coatue Management LLC,Growth,180,73,107,0.9153524633044975,1.2617249352305733,51.11111111111111,0.22939727697040002,True,Positive in this 6m window (not proven)
+harris,Bill Nygren,Harris Associates L.P. (Oakmark),Value,330,129,201,0.6701625072028567,0.9906440140765027,52.72727272727272,0.5018672946747844,True,Positive in this 6m window (not proven)
+statestreet,State Street,State Street Corp,Large firm,7143,4530,2613,0.12214402740424553,-2.8133607288105544,46.423071538569225,0.20731743591549034,True,Positive in this 6m window (not proven)
+citadel,Ken Griffin,Citadel Advisors LLC,Hedge fund,6788,3755,3033,0.11201359163403289,-0.850354380279926,48.7919858573954,0.1937117815983518,True,Positive in this 6m window (not proven)
+baupost,Seth Klarman,Baupost Group LLC,Value,52,28,24,0.0786365673062507,1.907672269227735,55.769230769230774,0.024128928673406633,True,Positive in this 6m window (not proven)
+renaissance,Renaissance Technologies,Renaissance Technologies LLC,Hedge fund,5732,2694,3038,0.003216516783687682,-0.3537070252714274,49.546406140963015,0.004834940998606517,True,Positive in this 6m window (not proven)
+millennium,Israel Englander,Millennium Management LLC,Hedge fund,7046,3752,3294,-1.0507193242996895,-1.1464980019513178,48.56656258870281,-1.8523389460480966,True,Negative in this 6m window (not proven)
+akre,Chuck Akre,Akre Capital Management LLC,Value,45,16,29,-1.3146494175446,9.376316865207546,62.22222222222222,-0.3217279557589126,True,Negative in this 6m window (not proven)
+blackrock,BlackRock,"BlackRock, Inc.",Large firm,2641,1542,1099,-3.285861467906563,-4.7659874992958855,44.83150321847785,-3.4036512175689992,True,Negative in this 6m window (not proven)
+dodge,Dodge & Cox,Dodge & Cox,Value,320,93,227,-4.042306015814137,-1.401079506342295,48.125,-1.9951329158239648,True,Negative in this 6m window (not proven)
+soros,George Soros,Soros Fund Management LLC,Hedge fund,445,249,196,-4.13818503272894,-4.462144766163,42.921348314606746,-2.0216756861540466,True,Negative in this 6m window (not proven)
+fundsmith,Terry Smith,Fundsmith LLP,Value,80,13,67,-4.869961669999836,3.3203214910716703,52.5,-1.1580442033816922,True,Negative in this 6m window (not proven)
+scion,Michael Burry,Scion Asset Management LLC,Hedge fund,8,3,5,-4.995776518729932,-11.821263085034678,37.5,-0.5567106929496544,False,Too few trades for a verdict
+dalal,Mohnish Pabrai,Dalal Street LLC,Value,13,6,7,-6.069542797837883,-21.5734345922215,46.15384615384615,-0.39257069158326546,False,Too few trades for a verdict
+ark,Cathie Wood,ARK Investment Management LLC,Growth,459,256,203,-6.180762373802035,-6.35922187152369,41.17647058823529,-2.4435502867488474,True,Negative in this 6m window (not proven)
+tiger,Chase Coleman,Tiger Global Management LLC,Hedge fund,74,35,39,-7.249744890741451,-7.503527519182101,44.5945945945946,-1.3533883818319825,True,Negative in this 6m window (not proven)
+fairfax,Prem Watsa,Fairfax Financial Holdings Ltd.,Value,27,17,10,-11.435578550142141,-12.1667570174372,40.74074074074074,-1.0797798211625569,True,Negative in this 6m window (not proven)
+alphabet,Alphabet,Alphabet Inc.,Large firm,18,6,12,-14.122326985336194,-21.738667238712203,38.88888888888889,-0.8127351332588473,False,Too few trades for a verdict
+pershing,Bill Ackman,Pershing Square Inc.,Value,0,0,0,,,,,False,Too few trades for a verdict

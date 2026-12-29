@@ -47,6 +47,7 @@ scratch/yf_cache*/
 scratch/*.log
 scratch/audit_logs/
 scratch/audit_worker_*/
+scratch/worker_*/
 
 # One panel, one file. The build writes data/panel.csv; an older build also wrote
 # data/panel_hf.csv, and committing both kept two identical 3.1 MB files. This
