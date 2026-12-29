@@ -228,6 +228,20 @@ def verdict(rows: list[dict]) -> tuple[str, str]:
     return "failed", detail + " Failed: " + "; ".join(failed) + "."
 
 
+def _score_close(cache: dict, ticker: str, date: str):
+    """(close, close date) that forward_return uses as the start price."""
+    t = str(ticker).upper()
+    if t not in cache:
+        cache[t] = sa.price_series(t)
+    s = cache[t]
+    if s is None:
+        return None, None
+    px, day = sa.price_at(s, pd.Timestamp(date))
+    if day is None or not np.isfinite(px):
+        return None, None
+    return float(px), day
+
+
 def _series_returns(tickers: list[str], date: str, h: int,
                     cache: dict) -> list[float]:
     vals: list[float] = []
@@ -344,9 +358,10 @@ def write_report(coh: pd.DataFrame, log: pd.DataFrame, bench: pd.DataFrame,
         "  no score and is left out. Top quintile = score rank percentile >= 0.80.",
         "- **Dip:** Price <= 0.88 x 52W High (at least 12% below the 52-week high).",
         "- **Picks:** top quintile AND dip, equal weight. The rule may give zero names.",
-        "- **Entry:** scan Price on the record date. **Returns:** saved daily price",
-        "  files via `score_alerts.forward_return` at 3, 6 and 12 months from the",
-        "  record date (adjusted closes, so dividends are included).",
+        "- **Prices:** the scan Price is shown for reference. The score uses the saved",
+        "  daily adjusted close on or before the record date (shown next to the scan",
+        "  price); returns run from that close via `score_alerts.forward_return` at",
+        "  3, 6 and 12 months (adjusted closes include dividends).",
         "- **Benchmarks:** the equal-weight S&P 500 scored universe (all four inputs)",
         "  and the frozen top quintile with no dip filter, same date and price method.",
         "",
@@ -368,8 +383,9 @@ def write_report(coh: pd.DataFrame, log: pd.DataFrame, bench: pd.DataFrame,
             lines += ["No pick on this date.", ""]
             continue
         lines += [
-            "| Rank | Ticker | Company | Price | 52W high | Off high | Frozen score | App status |",
-            "| ---: | --- | --- | ---: | ---: | ---: | ---: | --- |",
+            "| Rank | Ticker | Company | Scan price | Daily close used | Close date "
+            "| 52W high | Off high | Frozen score | App status |",
+            "| ---: | --- | --- | ---: | ---: | --- | ---: | ---: | ---: | --- |",
         ]
         for _, r in sub.sort_values("Rank").iterrows():
             price = f"${r['Price']:,.2f}" if pd.notna(r.get("Price")) else "N/A"
@@ -377,9 +393,17 @@ def write_report(coh: pd.DataFrame, log: pd.DataFrame, bench: pd.DataFrame,
             off = (f"{r['OffHigh'] * 100:.1f}%"
                    if pd.notna(r.get("OffHigh")) else "N/A")
             fs = f"{r['FrozenScore']:.1f}" if pd.notna(r.get("FrozenScore")) else "N/A"
+            cpx, cday = _score_close(cache, str(r["Ticker"]), date)
+            if cpx is None or cday is None:
+                close_s, date_s = "N/A", "N/A"
+            else:
+                close_s = f"${cpx:,.2f}"
+                date_s = cday.strftime("%Y-%m-%d")
+                if abs((cday - pd.Timestamp(date)).days) > 15:
+                    date_s += " (stale)"
             lines.append(
                 f"| {int(r['Rank'])} | {r['Ticker']} | {r['Company']} | {price} "
-                f"| {high} | {off} | {fs} | {r['Status']} |")
+                f"| {close_s} | {date_s} | {high} | {off} | {fs} | {r['Status']} |")
         lines.append("")
         bsub = bench[bench["Date"].astype(str) == date] if not bench.empty else bench
         if bsub is not None and not bsub.empty:
@@ -474,12 +498,19 @@ def write_report(coh: pd.DataFrame, log: pd.DataFrame, bench: pd.DataFrame,
             lines.append(
                 "- Picks whose last saved close is more than 15 days before the record "
                 "date stay blank until prices refresh: " + ", ".join(stale) + ".")
+        dates_seen = sorted(set(lag_dates))
+        if len(dates_seen) > 1:
+            lines.append(
+                "- Daily close dates differ (" + ", ".join(dates_seen) + "). Each "
+                "pick's return starts from the close shown above.")
         lines.append("")
     lines += [
         "- The test starts with the scan snapshot saved on the record date; later "
         "cohorts use later scans. It is not point-in-time for restated fundamentals.",
         "- The selection universe is S&P 500 membership, not the app's Cap Tier field; "
         "a few S&P 500 names can be tagged Mid-Cap by market cap in the app scan.",
+        "- The scan price and the daily close used for scoring come from different "
+        "saved sources and can be on different dates; both are shown for each pick.",
         "- A pick that stops trading gets no later price and is left blank, which can "
         "flatter the average. Returns are before costs and taxes.",
         "- The test is research only. It does not feed the 16-test score, the frozen "
@@ -560,8 +591,15 @@ def _check() -> int:
                   index=pd.to_datetime(["2026-12-01", "2026-12-28"]))
     far = sa.TODAY + pd.DateOffset(years=2)
     assert pd.isna(sa.forward_return(s, far, 3))
+    px, pday = _score_close(
+        {"T0": pd.Series([100.0, 101.0],
+                         index=pd.to_datetime(["2026-12-23", "2026-12-29"]))},
+        "T0", date)
+    assert px == 101.0 and pday == pd.Timestamp("2026-12-29")
+    assert _score_close({"T0": None}, "T0", date) == (None, None)
     print("buyzone_forward_test: PASS (universe, frozen quintile, 12% dip, "
-          "missing input, membership dates, verdict bar, too-early horizon)")
+          "missing input, membership dates, verdict bar, too-early horizon, "
+          "scoring close)")
     return 0
 
 
