@@ -288,3 +288,36 @@ Read these reports before doing round four:
 - `fixes_round3.md`: membership CIKs and biweekly refresh steps fixed.
 
 Do not repeat these round-three tests without new data or a new design.
+
+## Round four — added 2026-12-29
+
+User question: stocks that pass a lot of tests, are in a dip, have good data
+showing they are doing well, and have no bad news. Read these reports before
+round five:
+
+- `gemini_round4_ideas.md`: suggested independent checks (solvency, capital
+  allocation, consensus), quality-dip, volatility-spike proxy for bad news,
+  and a gate/forward-test log. Treat as ideas only.
+- `worker_round4_passcount.md`: 15-check pass-count scorecard on 12,620 annual
+  rows; 0 strict in 40 tests (19 exploratory). Pass count has near-zero rank
+  correlation with next-year return; checks are too easy (11 of 15 pass >40% of
+  rows). Best pooled exploratory `pc_top_decile_dip` +2.74 gross / +1.84 net
+  pp (Bonferroni p 1.0); large caps flat/negative. Do not repeat pass-count
+  thresholds on the same annual panel.
+- `worker_round4_dip.md`: 10 'dip + good data' rules, 60 comparisons, 0 strict
+  (7 exploratory, mid/small only). Good data does not work better in dips than
+  near highs (negative interaction in all three sizes). `off15 + above200`
+  remains as good as or better; R08 mid +12.67 pp full but +4.88 holdout.
+- `worker_round4_news.md`: no saved news history with labels/forward returns;
+  news archive (3,880 rows, 60 tickers, Jul-Dec 2026) is reading material only,
+  not sentiment. Snapshot hard/caution flag rules defined; 0 strict in 39
+  historical bad-news tests (4 exploratory rows: 3 combined small-cap clean
+  variants plus 1 single-flag context row; Bonferroni p 1.0). Current buy zone: MCY clean, UHS/MLI hard WAIT.
+- `tools/buyzone_scorecard.py`: research scorecard (13 snapshot checks, dip
+  15-45%, good data >=5/6, hard/caution/clean news, price ceiling note) with
+  `--check` and `--run`; writes `scorecard_buyzone.csv` and
+  `scorecard_watchlist.csv`. No app change.
+- `round4_summary.md`: snapshot results and open gaps. No new rule is proven;
+  frozen rule stayed unchanged.
+
+Do not repeat these round-four tests without new data or a new design.
