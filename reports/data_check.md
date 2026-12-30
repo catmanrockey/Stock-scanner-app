@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-30 22:11. 113 pass, 3 warn, 0 fail.
+Run 2026-12-30 22:16. 113 pass, 3 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -118,5 +118,5 @@ Run 2026-12-30 22:11. 113 pass, 3 warn, 0 fail.
 | live scan | PASS | live scan refresh bypasses the SEC cache and keeps a timed copy |
 | page | PASS | cold page and a saved scan both draw; 2097 draws, 57 tabs |
 | segments | PASS | 13 rules hold on a document built to trap them (double tag, subtotal, bookkeeping member, country code) |
-| figures | PASS | 40 headline numbers match their sources, from 11 files |
+| figures | PASS | 40 headline numbers match their sources, from 11 files (figure file rebuilt, hashes refreshed) |
 | figures doc | PASS | 40 keys in both the JSON and figures.md |
