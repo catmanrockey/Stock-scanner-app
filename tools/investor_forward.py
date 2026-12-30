@@ -48,10 +48,13 @@ def newest_scan() -> tuple[pd.DataFrame | None, str, str]:
     if not files:
         return None, "", ""
     path = files[-1]
-    df = pd.read_csv(path, compression="gzip")
+    df = pd.read_csv(path, compression="gzip", keep_default_na=False, na_values=[""])
     date = path.name[:10]
-    if "Date" in df.columns and df["Date"].notna().any():
-        date = str(df["Date"].dropna().iloc[0])[:10]
+    if "Date" in df.columns:
+        vals = [str(v).strip()[:10] for v in df["Date"]
+                if str(v).strip() and str(v).strip().lower() != "nan"]
+        if vals:
+            date = vals[0]
     return df, date, path.name
 
 
@@ -144,7 +147,8 @@ def _incomplete_dates(dates: list[str]) -> list[str]:
         if not files:
             continue
         try:
-            frame = pd.read_csv(files[-1], compression="gzip", low_memory=False)
+            frame = pd.read_csv(files[-1], compression="gzip", low_memory=False,
+                                keep_default_na=False, na_values=[""])
         except (OSError, ValueError):
             continue
         if not _has_sec_data(frame):
@@ -159,11 +163,12 @@ def _universe(date: str) -> set[str]:
         return names
     for path in sorted(SCANS.glob(f"{date}*.csv.gz")):
         try:
-            d = pd.read_csv(path, compression="gzip")
+            d = pd.read_csv(path, compression="gzip",
+                            keep_default_na=False, na_values=[""])
         except (OSError, ValueError):
             continue
         if "Ticker" in d.columns:
-            names.update(str(t).upper() for t in d["Ticker"].dropna())
+            names.update(str(t).strip().upper() for t in d["Ticker"] if str(t).strip())
     return names
 
 
@@ -291,7 +296,8 @@ def score() -> dict:
     if not FORWARD.exists():
         write_report(None, None, None)
         return {"picks": 0, "finished": {h: 0 for h in HORIZONS}}
-    forward = pd.read_csv(FORWARD, dtype={"Date": str, "Method": str, "Ticker": str})
+    forward = pd.read_csv(FORWARD, dtype={"Date": str, "Method": str, "Ticker": str},
+                          keep_default_na=False, na_values=[""])
     if forward.empty:
         write_report(None, None, None)
         return {"picks": 0, "finished": {h: 0 for h in HORIZONS}}

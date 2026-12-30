@@ -194,9 +194,9 @@ are not strict point-in-time.
   universe. Record a new cohort with `tools/buyzone_forward_test.py --record`
   (one per date; monthly or quarterly) and score with `--score`.
 - **Tool and report:** `tools/buyzone_forward_test.py`,
-  `reports/buyzone_research/buyzone_forward_test.md`. At the start, saved daily
-  price files ended 2026-12-23 for 28 picks and 2026-12-11 for 9 picks; those
-  9 need a price refresh before the 3-month read.
+  `reports/buyzone_research/buyzone_forward_test.md`. All 37 picks now have a
+  saved daily close on 2026-12-29; the report shows the scan price, the daily
+  close used for scoring and the close date.
 
 ## 5. Limits and open gaps
 
@@ -215,10 +215,11 @@ are not strict point-in-time.
   verdict before at least 6 dated cohorts finish (2028-05 at the earliest if
   one cohort is recorded each month). The rule may return zero names / WAIT;
   that is normal.
-- Earlier open data jobs remain: old XOM row and universe count in
-  `whole_market_scan.csv.gz` / `whole_market/status.json` (next normal scan);
-  `HLX` and `INDV` S&P 600 row review; `panel_sp600.csv` rebuild; PR #1 manual
-  close.
+- Data jobs closed on 2026-12-29: XOM row in `whole_market_scan.csv.gz`
+  re-audited under CIK 34088 and universe count updated to 6,629 (6,540
+  audited, 89 missing); the `HLX` S&P 600 row changed to `HOS` and `INDV` was
+  removed; `panel_sp600.csv` rebuilt (3,246 rows, 420 tickers). PR #1 was
+  already merged and closed. See `reports/data_fixes_2026-12-29.md`.
 
 ## 6. Files written in round five
 

@@ -35,7 +35,7 @@ reports: BBY, HRB, PRDO, SAIC, BRC, UNH, EVR, MLI.
   2010-2025, 1-year forward return `fwd`, fundamentals and quality fields.
   **Not strict point-in-time**; restatements can leak.
 - `data/panel_mid.csv`: 2,700 rows, 472 tickers, 2012-2025.
-- `data/panel_sp600.csv`: 3,265 rows, 414 tickers, 2011-2025.
+- `data/panel_sp600.csv`: 3,246 rows, 420 tickers, 2011-2025 (rebuilt 2026-12-29).
 - Panel fields: fwd, fscore, accruals, gpa, ey, bm, ohlson, sy, peg, mom,
   prox (price/52W high proxy), vol, roa, mom12_1, rev1m, max_ret,
   asset_growth, noa, shares_chg, cfo_a, fcf_a, roic, gp_margin, altman.
@@ -49,8 +49,9 @@ reports: BBY, HRB, PRDO, SAIC, BRC, UNH, EVR, MLI.
   px_mom12_1, rsi14, ret_1m, ret_3m, fwd_3m/6m/12m).
 - `data/short_interest.csv.gz`: 1.85M rows, 2017-12-29 to 2026-11-30.
 - `data/insider_monthly.csv.gz`: 320k rows, 2006-01 to 2026-09.
-- `data/whole_market_scan.csv.gz`: current snapshot 2026-12-28, 6,540 rows,
-  356 safe-buy rows, 18 `IN BUY ZONE`. One date, no forward return.
+- `data/whole_market_scan.csv.gz`: current snapshot (merged 2026-12-29 from
+  a wide list of 6,629), 6,540 rows, 356 safe-buy rows, 18 `IN BUY ZONE`.
+  One date, no forward return.
 - `data/wide_screen.csv`: 6,629 rows rebuilt 2026-12-29 with current facts.
 - `data/wide_prices.parquet`: 2024-11-19 to 2026-12-15, too short for a cycle
   test but usable for a recent cross-check.

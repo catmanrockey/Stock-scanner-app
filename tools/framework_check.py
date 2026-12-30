@@ -381,7 +381,7 @@ def build_markdown(d: pd.DataFrame, price_files: int, price_cols: list[str],
 
 
 def _load() -> tuple[pd.DataFrame, int, list[str], list[str]]:
-    d = pd.read_csv(SCAN, low_memory=False)
+    d = pd.read_csv(SCAN, low_memory=False, keep_default_na=False, na_values=[""])
     files, cols, ohlcv = _price_columns()
     return d, files, cols, ohlcv
 

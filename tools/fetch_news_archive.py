@@ -218,14 +218,16 @@ def _cik_map() -> dict[str, str]:
     try:
         import pandas as pd
         if WHOLE_SCAN.exists():
-            d = pd.read_csv(WHOLE_SCAN, usecols=["Ticker", "CIK"], low_memory=False)
+            d = pd.read_csv(WHOLE_SCAN, usecols=["Ticker", "CIK"], low_memory=False,
+                            keep_default_na=False, na_values=[""])
             for t, c in zip(d["Ticker"], d["CIK"]):
                 tick = normalise_ticker(t)
                 digits = re.sub(r"\D", "", str(c or ""))
                 if tick and digits:
                     out.setdefault(tick, digits.zfill(10))
         if MEMBERSHIP.exists():
-            d = pd.read_csv(MEMBERSHIP, usecols=["ticker", "cik"])
+            d = pd.read_csv(MEMBERSHIP, usecols=["ticker", "cik"],
+                            keep_default_na=False, na_values=[""])
             for t, c in zip(d["ticker"], d["cik"]):
                 tick = normalise_ticker(t)
                 digits = re.sub(r"\D", "", str(c or ""))
@@ -500,7 +502,8 @@ def _scan_tickers() -> tuple[list[str], list[str]]:
         return top, buys
     try:
         import pandas as pd
-        d = pd.read_csv(files[-1], compression="gzip", low_memory=False)
+        d = pd.read_csv(files[-1], compression="gzip", low_memory=False,
+                        keep_default_na=False, na_values=[""])
         if "Ticker" not in d.columns:
             return top, buys
         if "Rank" in d.columns:
@@ -525,7 +528,8 @@ def _whole_buy_tickers() -> list[str]:
     try:
         import pandas as pd
         if WHOLE_SCAN.exists():
-            d = pd.read_csv(WHOLE_SCAN, usecols=["Ticker", "Status"], low_memory=False)
+            d = pd.read_csv(WHOLE_SCAN, usecols=["Ticker", "Status"], low_memory=False,
+                            keep_default_na=False, na_values=[""])
             mask = d["Status"].astype(str).str.strip().str.upper().eq("IN BUY ZONE")
             for t in d.loc[mask, "Ticker"]:
                 tick = normalise_ticker(t)

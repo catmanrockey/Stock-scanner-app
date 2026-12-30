@@ -154,8 +154,10 @@ def _rsi_wilder(close: pd.Series, period: int = 14) -> pd.Series:
     avg_loss = loss.ewm(alpha=1.0 / period, adjust=False, min_periods=period).mean()
     rs = avg_gain / avg_loss.replace(0.0, np.nan)
     out = 100.0 - 100.0 / (1.0 + rs)
-    out = out.where(avg_loss > 0, 100.0)
-    out = out.where(avg_gain > 0, 0.0)
+    flat = (avg_gain == 0) & (avg_loss == 0)
+    out = out.where(~((avg_loss == 0) & (avg_gain > 0)), 100.0)
+    out = out.where(~((avg_gain == 0) & (avg_loss > 0)), 0.0)
+    out = out.where(~flat, 50.0)
     return out
 
 
@@ -724,11 +726,13 @@ def _snapshot_features(wm: pd.DataFrame) -> pd.DataFrame:
     df["altman_proxy"] = df["Altman Z"]
     df["vol_proxy"] = df["3Y Vol %"]
     df["mom_proxy"] = df["12-1M Mom %"]
-    # Cross-sectional ranks for the percentile rules (all rows with a value).
+    # Cross-sectional ranks for the percentile rules, inside the corporation
+    # universe (the same basis the panel rules use).
     df["_is_corp"] = df.get("Entity Type", "").astype(str).eq("Corporation")
+    corp = df["_is_corp"]
     for col, higher in (("ey_proxy", True), ("bm_proxy", True), ("fscore_proxy", True),
                         ("roic_proxy", True), ("vol_proxy", False)):
-        s = df[col]
+        s = df[col].where(corp)
         df[f"_pct_{col}"] = s.rank(pct=True, ascending=higher)
     return df
 
@@ -983,6 +987,9 @@ def self_check() -> int:
     for c in ("off_high_52", "px_vs_200", "vol_1y", "px_mom12_1", "rsi14", "ret_1m"):
         a, b = float(r1[c]), float(r2[c])
         assert (math.isnan(a) and math.isnan(b)) or abs(a - b) < 1e-12, c
+    # 6. A flat price series has neutral RSI (50), not 0 (maximally oversold).
+    flat_rsi = _rsi_wilder(pd.Series([10.0] * 40), 14).dropna()
+    assert len(flat_rsi) and bool((flat_rsi == 50.0).all()), flat_rsi.unique()
     print("safe_buy_eval: all self-check cases pass")
     return 0
 
@@ -1045,7 +1052,7 @@ def run_all(refresh_price_cache: bool = False) -> dict:
 
     # Snapshot descriptive analysis.
     print("Analysing current whole-market snapshot...", flush=True)
-    wm = pd.read_csv(SNAPSHOT, low_memory=False)
+    wm = pd.read_csv(SNAPSHOT, low_memory=False, keep_default_na=False, na_values=[""])
     bz_df, cand_df, snap_base = snapshot_analysis(wm)
     bz_df.to_csv(OUT_DIR / "snapshot_buyzone.csv", index=False)
     cand_df.to_csv(OUT_DIR / "snapshot_candidates.csv", index=False)

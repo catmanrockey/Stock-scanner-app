@@ -316,7 +316,7 @@ def self_check() -> bool:
 
 def run(out_path: Path) -> int:
     import pandas as pd
-    frame = pd.read_csv(SCAN, low_memory=False)
+    frame = pd.read_csv(SCAN, low_memory=False, keep_default_na=False, na_values=[""])
     breadth, median_off, note = market_note(frame)
     chosen = frame[(frame["Status"] == "IN BUY ZONE")
                    | (frame["Ticker"].astype(str).str.upper().isin(EXAMPLES))].copy()

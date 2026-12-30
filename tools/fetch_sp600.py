@@ -38,8 +38,8 @@ def clean_ticker(value) -> str:
     return text if re.fullmatch(r"[A-Z0-9][A-Z0-9\-]*", text) else ""
 
 
-def sec_ciks() -> dict[str, str]:
-    """Ticker -> current SEC CIK from the saved map, or the SEC file if missing."""
+def _sec_raw():
+    """The saved SEC ticker map, or the SEC file when the cache is missing."""
     raw = None
     try:
         if CACHE_MAP.exists():
@@ -54,14 +54,28 @@ def sec_ciks() -> dict[str, str]:
                 raw = res.json()
         except Exception:
             raw = None
-    if not isinstance(raw, dict):
-        return {}
+    return raw if isinstance(raw, dict) else {}
+
+
+def sec_ciks() -> dict[str, str]:
+    """Ticker -> current SEC CIK from the saved map, or the SEC file if missing."""
     out: dict[str, str] = {}
-    for row in raw.values():
+    for row in _sec_raw().values():
         ticker = clean_ticker(row.get("ticker"))
         cik = str(row.get("cik_str") or "").strip()
         if ticker and cik.isdigit():
             out[ticker] = cik
+    return out
+
+
+def sec_by_cik() -> dict[str, tuple[str, str]]:
+    """CIK -> (current ticker, title), for a page row whose ticker changed."""
+    out: dict[str, tuple[str, str]] = {}
+    for row in _sec_raw().values():
+        ticker = clean_ticker(row.get("ticker"))
+        cik = str(row.get("cik_str") or "").strip()
+        if ticker and cik.isdigit():
+            out[cik] = (ticker, str(row.get("title") or "").strip() or ticker)
     return out
 
 
@@ -77,19 +91,34 @@ def main(argv=None) -> int:
     tables = pd.read_html(URL, storage_options={"User-Agent": HEADERS["User-Agent"]})
     cur = tables[0]
     official = sec_ciks()
+    by_cik = sec_by_cik()
     rows = []
     for _, r in cur.iterrows():
         t = clean_ticker(r.get("Symbol", ""))
         if not t:
             continue
-        page_cik = str(r.get("CIK", "")).strip()
-        page_cik = page_cik if page_cik.replace(".0", "").isdigit() else ""
+        raw_cik = str(r.get("CIK", "")).strip()
+        page_cik = ""
+        try:
+            num_cik = float(raw_cik)
+            if num_cik.is_integer() and num_cik > 0:
+                page_cik = str(int(num_cik))
+        except (TypeError, ValueError):
+            pass
         cik = official.get(t, page_cik)
+        shown, name = t, str(r.get("Security", "")).strip()
+        # The page can keep an old ticker after a company renames (HLX became
+        # HOS in 2026 under the same CIK). When the page ticker is not in the
+        # SEC map but its CIK is, use the SEC current ticker and title.
+        if t not in official and page_cik in by_cik:
+            sec_ticker, sec_title = by_cik[page_cik]
+            if sec_ticker and sec_ticker != t:
+                shown, name = sec_ticker, sec_title.title()
         rows.append({
-            "ticker": t,
+            "ticker": shown,
             "start_date": "",
             "end_date": "9999-12-31",
-            "name": str(r.get("Security", "")).strip(),
+            "name": name,
             "cik": cik,
             "sector": str(r.get("GICS Sector", "")).strip(),
             "industry": str(r.get("GICS Sub-Industry", "")).strip(),

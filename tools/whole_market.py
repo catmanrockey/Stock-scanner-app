@@ -375,6 +375,7 @@ def add_rows(rows, failed: list[str] | None = None, parts_dir: Path | None = Non
                 old = pd.read_csv(path, keep_default_na=False, na_values=[""])
             except (OSError, ValueError):
                 old = pd.DataFrame()
+        before_n = int(len(old)) if not old.empty else 0
         if not old.empty and "Ticker" in old.columns:
             old_t = old["Ticker"].fillna("").astype(str).str.strip().str.upper()
             old = old[~old_t.isin(tickers)]
@@ -391,12 +392,52 @@ def add_rows(rows, failed: list[str] | None = None, parts_dir: Path | None = Non
         meta.setdefault("total", len(slice_of(names, sl, slices)))
         meta.setdefault("done", meta["total"])
         meta.setdefault("finished", True)
+        delta = int(len(merged)) - before_n
+        if delta:
+            meta["total"] = max(0, int(meta["total"]) + delta)
+            meta["done"] = max(0, int(meta["done"]) + delta)
         meta["audited"] = int(len(merged))
         meta["failed"] = sorted(t for t in meta.get("failed", []) if t not in tickers)
         meta["saved_utc"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         mtmp = mpath.with_name(mpath.name + ".part")
         mtmp.write_text(json.dumps(meta, indent=2) + "\n")
         mtmp.replace(mpath)
+        # The wide list can grow or reorder, so a ticker can move to another
+        # slice. Remove any older copy from the other parts: merge keeps the
+        # last part's row, and a stale copy would override the fresh audit.
+        for other in sorted(folder.glob("part_*.csv.gz")):
+            if other == path:
+                continue
+            try:
+                od = pd.read_csv(other, keep_default_na=False, na_values=[""])
+            except (OSError, ValueError):
+                continue
+            if od.empty or "Ticker" not in od.columns:
+                continue
+            ot = od["Ticker"].fillna("").astype(str).str.strip().str.upper()
+            if not ot.isin(tickers).any():
+                continue
+            keep = ~ot.isin(tickers)
+            removed = int((~keep).sum())
+            od = od[keep]
+            otmp = other.with_name(other.name + ".part")
+            od.to_csv(otmp, index=False, compression="gzip")
+            otmp.replace(other)
+            om = folder / other.name.replace("part_", "meta_").replace(".csv.gz", ".json")
+            try:
+                omj = json.loads(om.read_text()) if om.exists() else {}
+            except (OSError, ValueError):
+                omj = {}
+            if omj:
+                omj["audited"] = int(len(od))
+                omj["failed"] = sorted(t for t in omj.get("failed", []) if t not in tickers)
+                if removed:
+                    omj["total"] = max(0, int(omj.get("total", 0)) - removed)
+                    omj["done"] = max(0, int(omj.get("done", 0)) - removed)
+                omj["saved_utc"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+                omtmp = om.with_name(om.name + ".part")
+                omtmp.write_text(json.dumps(omj, indent=2) + "\n")
+                omtmp.replace(om)
         added += len(new)
         touched.append(sl)
     return {"added": int(added), "slices": sorted(touched)}
@@ -535,7 +576,16 @@ def merge(parts_dir: Path | None = None, out_path: Path | None = None,
     except (OSError, ValueError):
         uni = pd.DataFrame({"ticker": []})
     all_t = set(uni["ticker"]) if "ticker" in uni.columns else set()
-    missing = sorted(all_t - set(frame["Ticker"]))
+    audited_t = set(frame["Ticker"])
+    missing = sorted(all_t - audited_t)
+    failed_union: set[str] = set()
+    for m in metas:
+        failed_union.update(str(t).strip().upper()
+                            for t in m.get("failed", []) if str(t).strip())
+    failed_t = (failed_union & all_t) - audited_t
+    # Names in the wide list that are in no saved audit and no failed list:
+    # they were added after the slices ran and have not been tried yet.
+    unattempted = sorted(all_t - audited_t - failed_t)
     status_text = frame.get("Status", pd.Series(dtype=str)).astype(str)
     score = (pd.to_numeric(frame["Composite Score"], errors="coerce")
              if "Composite Score" in frame.columns
@@ -562,6 +612,9 @@ def merge(parts_dir: Path | None = None, out_path: Path | None = None,
         "audited": int(len(frame)),
         "missing": int(len(missing)),
         "missing_sample": missing[:30],
+        "failed": int(len(failed_t)),
+        "unattempted": int(len(unattempted)),
+        "unattempted_sample": unattempted[:20],
         "eligible_corporations": int(enough.sum()),
         "multi_test_winners": int((enough & passed_n.ge(2)).sum()),
         "buy_zone": buy_zone,
@@ -612,7 +665,7 @@ def write_report(frame: pd.DataFrame, metas: list[dict], status: dict,
         "Scan**. Each slice saves what it finishes, so a failed or timed-out slice keeps the "
         "names it already audited. When a slice saved nothing in this run, its row below is the "
         "last part saved for that slice, and the Saved column tells its date. A name with no "
-        "audit failed to give a quote or a filing.",
+        "audit has not been tried yet or gave no quote or filing.",
         "",
         "Partnerships, funds and secondary lines are flagged in the saved scan. The app keeps "
         "them out of the corporate test tables and shows partnerships on their own board. The "
@@ -638,6 +691,13 @@ def write_report(frame: pd.DataFrame, metas: list[dict], status: dict,
             f"{int(m.get('total', 0)):,} | {len(m.get('failed', [])):,} | "
             f"{'yes' if m.get('finished') else 'no'} | {m.get('saved_utc', '')} |"
         )
+    if status.get("unattempted"):
+        lines += [
+            "",
+            f"Of the {status['missing']:,} missing names, **{status.get('failed', 0):,}** failed the "
+            f"audit (no quote or filing) and **{status['unattempted']:,}** were added to the wide "
+            "list after the slices ran and have not been tried yet.",
+        ]
     lines += [
         "",
         "## Coverage",
@@ -647,6 +707,8 @@ def write_report(frame: pd.DataFrame, metas: list[dict], status: dict,
         f"| Names in the wide list | {status['universe']:,} |",
         f"| Names audited | {status['audited']:,} |",
         f"| Missing (no audit saved) | {status['missing']:,} |",
+        f"| Failed audit (no quote or filing) | {status.get('failed', 0):,} |",
+        f"| Not yet tried (added after slices ran) | {status.get('unattempted', 0):,} |",
         f"| Corporations with enough data | {status.get('eligible_corporations', 0):,} |",
         f"| Passed 2+ score tests (corporations) | {status.get('multi_test_winners', 0):,} |",
         f"| In buy zone (corporations) | {status.get('buy_zone', 0):,} |",
@@ -801,6 +863,39 @@ def _check() -> int:
             merge(pd_dir, out, st, rep, wide)
             if len(pd.read_csv(out)) != 3 or json.loads(st.read_text())["missing"] != 0:
                 errs.append("a filled missing name was not in the merged scan")
+        wide_extra = tmpd / "wide_extra.csv"
+        pd.DataFrame({"ticker": ["AAA", "BBB", "CCC", "ZZZ"],
+                      "name": ["A", "B", "C", "Z"],
+                      "cik": ["1", "2", "3", "4"]}).to_csv(wide_extra, index=False)
+        merge(pd_dir, out, st, rep, wide_extra)
+        jx = json.loads(st.read_text())
+        if jx.get("unattempted") != 1 or jx.get("unattempted_sample") != ["ZZZ"]:
+            errs.append("unattempted names were not counted apart from failed names")
+        mv_dir = tmpd / "mv_parts"
+        mv_wide = tmpd / "mv_wide.csv"
+        pd.DataFrame({"ticker": ["AAA", "BBB", "CCC"], "name": ["A", "B", "C"],
+                      "cik": ["1", "2", "3"]}).to_csv(mv_wide, index=False)
+        save_part([{"Ticker": "BBB", "Price": 2.0, "Composite Score": 60.0,
+                    "Status": "WATCH", "Test Breakdown": full_tb}],
+                  slice_no=0, total=1, done=1, failed=[], finished=True, parts_dir=mv_dir)
+        save_part([{"Ticker": "AAA", "Price": 1.0, "Composite Score": 50.0,
+                    "Status": "WATCH", "Test Breakdown": full_tb}],
+                  slice_no=1, total=1, done=1, failed=[], finished=True, parts_dir=mv_dir)
+        add_rows([{"Ticker": "BBB", "Price": 2.5, "Composite Score": 65.0,
+                   "Status": "WATCH", "Test Breakdown": full_tb},
+                  {"Ticker": "CCC", "Price": 3.0, "Composite Score": 55.0,
+                   "Status": "WATCH", "Test Breakdown": full_tb}],
+                 parts_dir=mv_dir, wide_path=mv_wide)
+        mv0 = json.loads((mv_dir / "meta_00.json").read_text())
+        mv1 = json.loads((mv_dir / "meta_01.json").read_text())
+        p0 = pd.read_csv(mv_dir / "part_00.csv.gz", keep_default_na=False)
+        p1 = pd.read_csv(mv_dir / "part_01.csv.gz", keep_default_na=False)
+        if (mv0["audited"] != 1 or "BBB" in set(p0["Ticker"])
+                or "CCC" not in set(p0["Ticker"])
+                or mv0["total"] != 1 or mv0["done"] != 1
+                or mv1["audited"] != 2 or mv1["total"] != 2 or mv1["done"] != 2
+                or "BBB" not in set(p1["Ticker"])):
+            errs.append("add_rows move did not keep meta totals and part rows in step")
         wide_na = tmpd / "wide_na.csv"
         pd.DataFrame({"ticker": ["AAA", "NA"], "name": ["A", "Nano Labs"],
                       "cik": ["1", "2"]}).to_csv(wide_na, index=False)

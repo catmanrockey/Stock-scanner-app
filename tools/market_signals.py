@@ -45,7 +45,8 @@ def _num(value) -> float:
 def _short_frame() -> pd.DataFrame:
     if not SHORT_FILE.exists():
         return pd.DataFrame(columns=["ticker", "short_shares", "days_to_cover", "change_pct", "settlement"])
-    d = pd.read_csv(SHORT_FILE, dtype={"ticker": str})
+    d = pd.read_csv(SHORT_FILE, dtype={"ticker": str},
+                    keep_default_na=False, na_values=[""])
     d["ticker"] = d["ticker"].astype(str).str.upper().str.strip()
     d["settlement"] = pd.to_datetime(d["settlement"], errors="coerce")
     for col in ("short_shares", "days_to_cover", "change_pct"):
@@ -60,7 +61,8 @@ def _insider_frame() -> pd.DataFrame:
     cols = ["ticker", "month", "buy_dollars", "n_buyers", "sell_dollars", "n_sellers"]
     if not INSIDER_FILE.exists():
         return pd.DataFrame(columns=cols)
-    d = pd.read_csv(INSIDER_FILE, dtype={"ticker": str})
+    d = pd.read_csv(INSIDER_FILE, dtype={"ticker": str},
+                    keep_default_na=False, na_values=[""])
     if d.empty:
         return pd.DataFrame(columns=cols)
     d["ticker"] = d["ticker"].astype(str).str.upper().str.strip()

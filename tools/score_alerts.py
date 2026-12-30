@@ -20,6 +20,7 @@ Usage:
 Writes reports/alerts.md and reports/alerts.csv.
 """
 import datetime
+import re
 from pathlib import Path
 
 import numpy as np
@@ -106,7 +107,8 @@ def forward_return(s: pd.Series, day: pd.Timestamp, months: int):
 def load_alerts() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     if not SCANS.exists():
         raise SystemExit("cache/scan_log.csv is missing. Run the scan first.")
-    scans = pd.read_csv(SCANS, dtype={"Date": str})
+    scans = pd.read_csv(SCANS, dtype={"Date": str},
+                        keep_default_na=False, na_values=[""])
     scans["Date"] = pd.to_datetime(scans["Date"], errors="coerce")
     scans = scans.dropna(subset=["Date", "Ticker"])
     for col in ("Status", "Bucket", "Version"):
@@ -114,9 +116,16 @@ def load_alerts() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
             scans[col] = ""
     scans["Ticker"] = scans["Ticker"].astype(str).str.upper().str.replace(".", "-", regex=False)
     # A scoring version change can leave the same name twice on the same day.
-    # Keep the newest version, or one alert counts twice.
-    scans = (scans.sort_values("Version")
+    # Keep the newest version, or one alert counts twice. Compare the numbers
+    # in the version as numbers so 2026.10 sorts after 2026.5.
+    def _version_key(v):
+        nums = [int(x) for x in re.findall(r"\d+", str(v))]
+        return tuple((nums + [0, 0, 0])[:3])
+
+    scans = (scans.assign(_vk=scans["Version"].map(_version_key))
+             .sort_values("_vk")
              .drop_duplicates(["Date", "Ticker"], keep="last")
+             .drop(columns="_vk")
              .reset_index(drop=True))
     # Apply the same buy guard as the app, with risk evidence from the complete
     # saved scan for each day. Old raw IN BUY ZONE rows that fail quality,
@@ -124,7 +133,8 @@ def load_alerts() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     scans = apply_quality_status(enrich_from_archive(scans))
     buys = scans[buy_alert_mask(scans)].copy()
     if SELLS.exists():
-        sells = pd.read_csv(SELLS, dtype={"Date": str})
+        sells = pd.read_csv(SELLS, dtype={"Date": str},
+                            keep_default_na=False, na_values=[""])
         sells["Date"] = pd.to_datetime(sells["Date"], errors="coerce")
         sells["Ticker"] = sells["Ticker"].astype(str).str.upper().str.replace(".", "-", regex=False)
         sells = (sells.dropna(subset=["Date", "Ticker"])

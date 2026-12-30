@@ -177,7 +177,7 @@ def record(date: str = "") -> dict:
         return {"date": date, "written": False,
                 "reason": f"older than the latest recorded date {old_coh['Date'].max()}",
                 "picks": 0}
-    scan = pd.read_csv(SCAN, low_memory=False)
+    scan = pd.read_csv(SCAN, low_memory=False, keep_default_na=False, na_values=[""])
     memb = pd.read_csv(MEMBERSHIP, dtype=str)
     picks, bench, info = make_cohort(scan, memb, date)
     old_log = _read(LOG, LOG_COLS)

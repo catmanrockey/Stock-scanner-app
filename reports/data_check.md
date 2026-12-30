@@ -1,10 +1,10 @@
 # Data check
 
-Run 2026-12-29 14:59. 93 pass, 2 warn, 0 fail.
+Run 2026-12-30 00:05. 103 pass, 3 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
-| prices | PASS | 1947 files read, 0 with duplicate dates |
+| prices | PASS | 1950 files read, 0 with duplicate dates |
 | prices | PASS | 0 files hold a zero or negative price |
 | prices | PASS | wide price file: 0 closes at or below zero (the screen drops them, the file keeps them) |
 | prices | PASS | 18 files jump 60% or more on five days or more: yahoo:ASTH(15), yahoo:CHRD(7), yahoo:CLSK(6), yahoo:CYN(6), yahoo:MARA(10), yahoo:PARA(5); none of those jumps is inside a research panel row window |
@@ -12,13 +12,13 @@ Run 2026-12-29 14:59. 93 pass, 2 warn, 0 fail.
 | prices | PASS | 5 files where the adjusted close is a clean reverse split (CHK 200x, MI 4000x, NBR 50x, STI 50x, WIN 200x); the ratio ends at 1.0 in each, so the adjustment is right |
 | prices | PASS | no file has a split factor that is not a clean step |
 | prices | PASS | 0 live names have no price for 45+ days |
-| prices x2 | WARN | 179 of 181 doubled names compared year by year; 129 agree within 5 points every year; one year apart: DELL 48 pts, XEC 48 pts, WPX 36 pts, FMC 22 pts; more than one year apart: DHR (2 years), XRX (2 years) |
+| prices x2 | WARN | 181 of 183 doubled names compared year by year; 130 agree within 5 points every year; one year apart: DELL 48 pts, XEC 48 pts, WPX 36 pts, FMC 22 pts; more than one year apart: DHR (2 years), XRX (2 years) |
 | prices x2 | PASS | largest total gap DHR +576.7 pts over 203 months, but its worst single year is 62.7 pts: the gap builds from dividends or a spin-off, not from one broken year |
-| prices x2 | PASS | monthly returns match on 179 names: worst correlation 0.992; 3 month(s) skipped on 3 name(s) for a one-day gap over 20%, which is a spin-off or a special dividend: DELL, DHR, XRX |
+| prices x2 | PASS | monthly returns match on 181 names: worst correlation 0.992; 3 month(s) skipped on 3 name(s) for a one-day gap over 20%, which is a spin-off or a special dividend: DELL, DHR, XRX |
 | prices x3 | PASS | Nasdaq close against Tiingo adjusted close: 152 names; HON is the only one under 0.99 (0.880) and the gap is one month, 2026-06 43 pts, its spin-off; the other 149 agree at 0.99 or better |
-| short | PASS | 1,849,900 reports, 0 duplicate (ticker, date) rows, 29700 tickers |
-| short | PASS | reports per year: 2017:1, 2018:22, 2019:24, 2020:24, 2021:22, 2022:23, 2023:24, 2024:22, 2025:24, 2026:22 (the first year, 2017, holds one report because the test starts in Dec 2017) |
-| short | PASS | 326,011 rows hold 999.99, FINRA's no-volume placeholder; the one report that ranks days to cover drops them first, so the real range is 1.00 to 998.98 |
+| short | PASS | 1,860,449 reports, 0 duplicate (ticker, date) rows, 29777 tickers |
+| short | PASS | reports per year: 2017:1, 2018:22, 2019:24, 2020:24, 2021:22, 2022:23, 2023:24, 2024:22, 2025:24, 2026:23 (the first year, 2017, holds one report because the test starts in Dec 2017) |
+| short | PASS | 327,942 rows hold 999.99, FINRA's no-volume placeholder; the one report that ranks days to cover drops them first, so the real range is 1.00 to 998.98 |
 | insider | PASS | 320,250 rows, 0 duplicate (ticker, month), 13204 tickers, 2006-01 to 2026-09 |
 | insider | PASS | 0 negative dollar amounts |
 | insider | PASS | quarters marked done: 67, last 2026q3 |
@@ -33,6 +33,16 @@ Run 2026-12-29 14:59. 93 pass, 2 warn, 0 fail.
 | list | PASS | no same-CIK ordinary share overlap on 1 July of 2010-2025 (4 dual-class pairs are expected) |
 | panel x2 | PASS | 2,700 mid-cap rows, 472 names, 0 duplicate (ticker, year) |
 | panel x2 | PASS | every banded signal is inside its band |
+| panel x3 | PASS | 3,246 S&P 600 rows, 420 names, 0 duplicate (ticker, year) |
+| panel x3 | PASS | every share count is inside 2 million-50 billion |
+| panel x3 | PASS | signals inside their stated units |
+| panel x3 | PASS | every banded signal is inside its band |
+| panel x3 | PASS | every row covers its 12-month window |
+| panel x3 | PASS | every row's window can be recomputed |
+| panel x3 | PASS | 3,246 forward returns, -90.7% to +691.5% |
+| panel x3 | WARN | thin signal: peg 47% |
+| panel x3 | PASS | dates 2011-07-01 to 2025-07-01, 0 unreadable or in the future |
+| panel x3 | PASS | 79 sampled forward returns recomputed from the price files, 0 differ |
 | panel | PASS | 6,824 rows, 664 names, 0 duplicate (ticker, year) |
 | panel | PASS | every share count is inside 2 million-50 billion |
 | panel | WARN | covers 6,824 of 7,923 member-years (86%): the rest have no usable price window, CIK or filing tag |
@@ -50,7 +60,7 @@ Run 2026-12-29 14:59. 93 pass, 2 warn, 0 fail.
 | app | PASS | synthetic ROIIC period alignment |
 | live scan | PASS | live audit uses the fresh path by default |
 | weights | PASS | 14 signals, and one frozen four-signal mix the same in 3 files |
-| sources | PASS | 1472 Yahoo names, 2010 SEC files, 6824 panel rows |
+| sources | PASS | 1475 Yahoo names, 2010 SEC files, 6824 panel rows |
 | scans | PASS | 3 scans, all readable, row counts match |
 | buy guards | PASS | alerts 11 guarded buys; archive risk evidence is fail-closed and synthetic saved-risk rows are blocked |
 | scan cols | PASS | 2026-12-28_231934_slot1.csv.gz holds all 4 frozen columns |
@@ -93,6 +103,7 @@ Run 2026-12-29 14:59. 93 pass, 2 warn, 0 fail.
 | math | PASS | facts layer: wrote reports/facts_sources.md |
 | math | PASS | CIK fill names: fill_ciks --selfcheck: PASS (4 name cases, match, holding and date cases) |
 | math | PASS | multiclass cover: multiclass check: PASS (16 rows, 1 companies) |
+| math | PASS | entity type: self-test OK: 21 entity cases and 34 frame cases |
 | math | PASS | framework check: framework_check: 54 items; Have 11, Partial 42, Missing 0, Blocked 1 |
 | live scan | PASS | live scan refresh bypasses the SEC cache and keeps a timed copy |
 | page | PASS | cold page and a saved scan both draw; 2097 draws, 57 tabs |

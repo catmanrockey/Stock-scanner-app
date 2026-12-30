@@ -42,7 +42,7 @@ CHECK_NAMES = (
 )
 GOOD_CHECKS = ("fscore5", "roe_pos", "accruals3", "altman18", "fcf_a6", "roic8")
 DIP_GROUPS = (
-    ("not a dip (<15%)", -1.0, 15.0),
+    ("not a dip (<15%)", -1e9, 15.0),
     ("moderate dip (15-30%)", 15.0, 30.0),
     ("deep dip (30-45%)", 30.0, 45.0),
     ("very deep (>=45%)", 45.0, 10_000.0),
@@ -350,7 +350,8 @@ def scan_date_ts(scan_date: str):
 
 def run(out_dir: Path = OUT_DIR, scan_date: str = SCAN_DATE) -> int:
     import pandas as pd
-    frame = pd.read_csv(SCAN, low_memory=False)
+    frame = pd.read_csv(SCAN, low_memory=False,
+                        keep_default_na=False, na_values=[""])
     stamp = scan_date_ts(scan_date)
     records = frame.to_dict("records")
     scorecard = pd.DataFrame([evaluate_row(r, stamp) for r in records])
@@ -479,6 +480,12 @@ def self_check() -> bool:
     deep_res = evaluate_row(deep, stamp)
     assert deep_res["Dip group"] == "very deep (>=45%)"
     assert deep_res["In dip 15-45%"] is False
+
+    # A price above its 52W high is not a dip and not missing data.
+    above = dict(row, Price=120.0, **{"52W High": 100.0})
+    above_res = evaluate_row(above, stamp)
+    assert above_res["Dip group"] == "not a dip (<15%)", above_res["Dip group"]
+    assert above_res["In dip 15-45%"] is False
 
     before = dict(row)
     evaluate_row(row, stamp)

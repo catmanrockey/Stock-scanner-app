@@ -411,7 +411,8 @@ def summary_map() -> dict[str, dict]:
     if _SUMMARY is None:
         _SUMMARY = {}
         try:
-            d = pd.read_csv(WIDE_SUMMARY, dtype={"ticker": str})
+            d = pd.read_csv(WIDE_SUMMARY, dtype={"ticker": str},
+                            keep_default_na=False, na_values=[""])
         except (OSError, ValueError, KeyError):
             return _SUMMARY
         for r in d.to_dict("records"):
@@ -725,8 +726,11 @@ def check() -> int:
             if v == "" or c == "cik":
                 continue
             try:
-                float(v)
+                fv = float(v)
             except ValueError:
+                numeric_bad.append(f"{sym}.{c}={v}")
+                continue
+            if not np.isfinite(fv):
                 numeric_bad.append(f"{sym}.{c}={v}")
         have = {c: rec.get(c, "") != "" for c in NUMERIC}
         if have["pe"] and not have["mkt_cap"]:

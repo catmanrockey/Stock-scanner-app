@@ -393,6 +393,10 @@ def apply_quality_status(df: pd.DataFrame) -> pd.DataFrame:
     out.loc[buy_exact & blank_b, "Status"] = "Wait (missing bucket evidence)"
     bad_b = buy_exact & ~blank_b & ~btxt.isin(VALID_BUCKETS)
     out.loc[bad_b, "Status"] = "Wait (unknown bucket)"
+    # A buy label needs the Core Quality bucket. A saved row in another valid
+    # bucket (Tactical / Cyclical or Core with no quality score) is not a buy.
+    non_core = buy_exact & ~blank_b & btxt.isin(VALID_BUCKETS) & btxt.ne("Core Quality")
+    out.loc[non_core, "Status"] = "Wait (not Core Quality)"
     # A name with no quality score cannot be Core Quality. The label says so and
     # the alert test (Bucket == "Core Quality") can no longer match it.
     if "Bucket" in out.columns:
@@ -539,7 +543,8 @@ def enrich_from_archive(frame: pd.DataFrame,
         day_frames = []
         for p in paths:
             try:
-                d = pd.read_csv(p)
+                # "NA" is a real Nasdaq ticker; only an empty cell is missing.
+                d = pd.read_csv(p, keep_default_na=False, na_values=[""])
             except Exception as exc:
                 raise RuntimeError(f"cannot read archived scan {p.name}: {type(exc).__name__}") from exc
             if "Ticker" not in d.columns:

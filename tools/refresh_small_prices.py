@@ -61,7 +61,8 @@ def wanted_tickers() -> list[str]:
         files = sorted(SCANS.glob("*.csv.gz"), key=lambda p: p.name)
         if files:
             try:
-                d = pd.read_csv(files[-1], compression="gzip")
+                d = pd.read_csv(files[-1], compression="gzip",
+                                keep_default_na=False, na_values=[""])
                 if "Ticker" in d.columns:
                     names.update(str(t).strip().upper().replace(".", "-")
                                  for t in d["Ticker"].dropna())
@@ -104,7 +105,8 @@ def refresh(tickers: list[str] | None = None) -> dict:
     if not names:
         return got
     try:
-        summary = pd.read_csv(ws.WIDE_SUMMARY, dtype={"ticker": str})
+        summary = pd.read_csv(ws.WIDE_SUMMARY, dtype={"ticker": str},
+                              keep_default_na=False, na_values=[""])
     except (OSError, ValueError):
         summary = pd.DataFrame(columns=ws.SUMMARY_COLUMNS)
     series, failed = po.fetch(names)

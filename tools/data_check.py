@@ -584,6 +584,18 @@ def check_guarded_consumers() -> None:
         val_out = qs.apply_quality_status(val)
         if bool(qs.buy_alert_mask(val_out).any()) or str(val_out["Action"].iloc[0]) != "Hold (Watch Valuation)":
             problems.append("saved Watch Valuation row was upgraded to a buy")
+        # A buy label in a valid bucket other than Core Quality is not a buy.
+        noncore = pd.DataFrame([{
+            "Ticker": "BUCKETTEST", "Status": "IN BUY ZONE", "Bucket": "Tactical / Cyclical",
+            "Quality Score": 80, "Quality Gate": "PASS", "Price": 10.0,
+            "Fair Value": 12.0, "Safe Buy / Stop": 10.5, "Gates": "PASS",
+            "Accounting": "Clean", "ROIC Spread %": 5.0, "FCF/EV %": 5.0,
+            "EV / EBIT": 10.0, "Action": "Hold / Accumulate",
+            "Sell Reason": "Strong economic spread with valuation cushion at or near institutional accumulation levels.",
+        }])
+        nc_out = qs.apply_quality_status(noncore)
+        if bool(qs.buy_alert_mask(nc_out).any()) or str(nc_out["Status"].iloc[0]).strip().upper() == "IN BUY ZONE":
+            problems.append("buy label survived a non-Core bucket")
         why = syn.copy()
         why["Action"] = None
         why["Sell Reason"] = "One red flag only: leverage strain."
@@ -1271,6 +1283,46 @@ def check_whole_market() -> None:
             if not_checked.any():
                 bad.append(f"{int(not_checked.sum())} corporation rows still say 13F overlap "
                            "was not checked")
+    # Slice and status counts must reconcile with the saved scan and wide list.
+    try:
+        st_path = DATA / "whole_market" / "status.json"
+        parts_dir = DATA / "whole_market" / "parts"
+        if not st_path.exists():
+            bad.append("status.json is missing")
+        else:
+            st = json.loads(st_path.read_text())
+            metas = []
+            if parts_dir.exists():
+                for mp in sorted(parts_dir.glob("meta_*.json")):
+                    metas.append(json.loads(mp.read_text()))
+            sub = {str(t).strip().upper() for t in d["Ticker"] if str(t).strip()}
+            failed: set[str] = set()
+            for m in metas:
+                failed.update(str(t).strip().upper()
+                              for t in m.get("failed", []) if str(t).strip())
+                if int(m.get("audited", 0)) + len(m.get("failed", [])) != int(m.get("total", 0)):
+                    bad.append(f"slice {m.get('slice')} audited + failed != total")
+            wide_t: set[str] = set()
+            if wide_path.exists():
+                wd = pd.read_csv(wide_path, usecols=["ticker"], dtype=str,
+                                 keep_default_na=False, na_values=[""])
+                wide_t = set(wd["ticker"].str.upper().str.strip()
+                             .str.replace(".", "-", regex=False))
+            if int(st.get("audited", -1)) != len(d):
+                bad.append("status audited count does not match the saved scan rows")
+            if int(st.get("universe", -1)) != len(wide_t):
+                bad.append("status universe does not match the wide list")
+            if int(st.get("audited", 0)) + int(st.get("missing", 0)) != int(st.get("universe", 0)):
+                bad.append("status audited + missing != universe")
+            if sum(int(m.get("audited", 0)) for m in metas) != len(d):
+                bad.append("slice audited counts do not sum to the saved scan rows")
+            if failed & sub:
+                bad.append(f"{len(failed & sub)} failed names are also saved with an audit")
+            unattempted = sorted(wide_t - sub - failed)
+            if int(st.get("unattempted", -1)) != len(unattempted):
+                bad.append("status unattempted count does not match the wide list")
+    except Exception as exc:
+        bad.append(f"slice/status reconciliation did not run: {type(exc).__name__}")
     if bad:
         add("whole market", "FAIL", "; ".join(bad))
         return
@@ -1330,6 +1382,7 @@ def check_math() -> None:
                         ("facts layer", ["tools/facts_sources.py", "--selfcheck"]),
                         ("CIK fill names", ["tools/fill_ciks.py", "--selfcheck"]),
                         ("multiclass cover", ["tools/fetch_multiclass_shares.py", "--check"]),
+                        ("entity type", ["tools/entity_type.py", "--self-test"]),
                         ("framework check", ["tools/framework_check.py", "--check"])):
         try:
             run = subprocess.run([sys.executable] + args, cwd=ROOT, capture_output=True,
@@ -1912,6 +1965,95 @@ def main() -> None:
             + " (run tools/build_panel_mid.py --repair)")
     except Exception as exc:
         add("panel x2", "FAIL", f"could not read the mid-cap panel: {exc}")
+
+    # ------------------------------------------------------- small-cap panel
+    try:
+        sp = pd.read_csv(DATA / "panel_sp600.csv")
+        sdup = int(sp.duplicated(["ticker", "year"]).sum())
+        add("panel x3", "PASS" if sdup == 0 else "FAIL",
+            f"{len(sp):,} S&P 600 rows, {sp.ticker.nunique()} names, "
+            f"{sdup} duplicate (ticker, year)")
+        from facts_sources import SHARE_MAX as _SMX, SHARE_MIN as _SMN  # noqa: E402
+        sshares = pd.to_numeric(sp.get("shares_as_filed"), errors="coerce")
+        sbad_sh = sp[~(sshares >= _SMN) | ~(sshares <= _SMX)]
+        add("panel x3", "PASS" if sbad_sh.empty else "FAIL",
+            "every share count is inside 2 million-50 billion" if sbad_sh.empty
+            else f"{len(sbad_sh)} share counts outside 2 million-50 billion: "
+            + ", ".join(f"{t} {y}" for t, y in
+                        sbad_sh[["ticker", "year"]].head(6).itertuples(index=False, name=None)))
+        # Small caps can be more volatile than large caps, so vol is bounded at 10
+        # (1000% a year) here; every other range matches the large panel.
+        schecks = [("bm", 0, 10), ("ey", -200, 600), ("gpa", -1, 2),
+                   ("accruals", -1, 1), ("sy", -50, 60), ("peg", 0, 100),
+                   ("prox", 0, 1.05), ("vol", 0, 10)]
+        sbad = {}
+        for c, lo, hi in schecks:
+            if c not in sp.columns:
+                continue
+            v = pd.to_numeric(sp[c], errors="coerce")
+            n_bad = int((v.notna() & ~v.between(lo, hi)).sum())
+            if n_bad:
+                sbad[c] = n_bad
+        add("panel x3", "PASS" if not sbad else "FAIL",
+            "signals inside their stated units" if not sbad else f"out of range: {sbad}")
+        sband = band_outsiders(sp)
+        add("panel x3", "PASS" if not sband else "FAIL",
+            "every banded signal is inside its band" if not sband
+            else "outside its band: " + ", ".join(f"{c} {n}" for c, n in sband.items()))
+        sshort, sunread = windows_short(DATA / "panel_sp600.csv")
+        add("panel x3", "PASS" if not sshort else "FAIL",
+            "every row covers its 12-month window" if not sshort
+            else f"{len(sshort)} rows hold a window under 12 months: "
+            + ", ".join(f"{t} {y}" for t, y in sshort[:6]) + " (run tools/build_panel.py --repair)")
+        add("panel x3", "PASS" if not sunread else "WARN",
+            "every row's window can be recomputed" if not sunread
+            else f"{len(sunread)} names have no usable price file: {', '.join(sunread[:6])}")
+        sfwd = pd.to_numeric(sp.get("fwd"), errors="coerce")
+        shave = sfwd.dropna()
+        add("panel x3", "PASS" if len(shave) and sfwd.isna().sum() == 0
+            and shave.between(-1, 10).all() else "WARN",
+            f"{len(shave):,} forward returns, {shave.min():+.1%} to {shave.max():+.1%}"
+            + (f", {int(sfwd.isna().sum())} rows have none" if sfwd.isna().any() else ""))
+        sthin = {c: float(sp[c].notna().mean()) for c, _lo, _hi in schecks
+                 if c in sp.columns and sp[c].notna().mean() < 0.5}
+        add("panel x3", "PASS" if not sthin else "WARN",
+            "every signal is filled on at least half the rows" if not sthin
+            else "thin signal: " + ", ".join(f"{c} {v:.0%}" for c, v in
+                                             sorted(sthin.items(), key=lambda kv: kv[1])))
+        sdates = pd.to_datetime(sp.get("date"), errors="coerce")
+        sbad_dates = int(sdates.isna().sum() + (sdates > TODAY).sum())
+        add("panel x3", "PASS" if sbad_dates == 0 else "WARN",
+            f"dates {sdates.min():%Y-%m-%d} to {sdates.max():%Y-%m-%d}, "
+            f"{sbad_dates} unreadable or in the future")
+        ssample = sp.sample(min(80, len(sp)), random_state=11)
+        soff = scomp = 0
+        for _, row in ssample.iterrows():
+            tk = str(row["ticker"]).strip().upper()
+            try:
+                from ticker_map import resolve as _resolve
+                tk_alt = str(_resolve(tk) or tk).strip().upper()
+            except Exception:
+                tk_alt = tk
+            have_px = series.get(tk) or series.get(tk_alt) or {}
+            s_px = have_px.get("yahoo")
+            if s_px is None:
+                s_px = have_px.get("tiingo")
+            if s_px is None:
+                continue
+            day = pd.Timestamp(row["date"])
+            a = s_px.loc[:day]
+            b = s_px.loc[:day + pd.DateOffset(years=1)]
+            if a.empty or b.empty or abs((a.index[-1] - day).days) > 10:
+                continue
+            calc = float(b.iloc[-1]) / float(a.iloc[-1]) - 1
+            scomp += 1
+            if abs(calc - row["fwd"]) > 0.001:
+                soff += 1
+        add("panel x3", "PASS" if soff == 0 and scomp >= 20 else "WARN",
+            f"{scomp} sampled forward returns recomputed from the price files, {soff} differ"
+            + ("" if scomp >= 20 else " (too few names had a usable price file)"))
+    except Exception as exc:
+        add("panel x3", "FAIL", f"could not check the S&P 600 panel: {exc}")
 
     # ---------------------------------------------------------------- panel
     try:

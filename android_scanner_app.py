@@ -989,7 +989,8 @@ SEC_HEADERS["User-Agent"] = ("InstitutionalStockScanner " + (str(get_secret_defa
 SCAN_LOG = CACHE_DIR / "scan_log.csv"
 
 def read_scan_log() -> pd.DataFrame:
-    return pd.read_csv(SCAN_LOG, dtype={"Date": str}) if SCAN_LOG.exists() else pd.DataFrame()
+    return (pd.read_csv(SCAN_LOG, dtype={"Date": str}, keep_default_na=False, na_values=[""])
+            if SCAN_LOG.exists() else pd.DataFrame())
 
 def merge_scan_log(new: pd.DataFrame) -> None:
     """One snapshot per name, day and scoring version; the first is kept.
@@ -1032,7 +1033,8 @@ def log_scan(df: pd.DataFrame) -> None:
 SELL_LOG = CACHE_DIR / "sell_log.csv"
 
 def read_sell_log() -> pd.DataFrame:
-    return pd.read_csv(SELL_LOG, dtype={"Date": str}) if SELL_LOG.exists() else pd.DataFrame()
+    return (pd.read_csv(SELL_LOG, dtype={"Date": str}, keep_default_na=False, na_values=[""])
+            if SELL_LOG.exists() else pd.DataFrame())
 
 def merge_sell_log(new: pd.DataFrame) -> None:
     try:
@@ -2498,16 +2500,23 @@ def calculate_shareholder_yield(div_yield: float, dilution_cagr: float, net_debt
     # flat 0.8/0.4 values were a guess and changed the total and the rating.
     debt_paydown_pct = 0.0
     total_yield = round(div_pct + bb_pct + debt_paydown_pct, 2)
-    if total_yield >= 8.0:
-        rating = "Elite (>8%)"
-    elif total_yield >= 5.0:
-        rating = "Strong (5–8%)"
-    elif total_yield >= 2.0:
-        rating = "Moderate (2–5%)"
+    if not div_known:
+        # The number stays buybacks only for the scan field; say so instead of
+        # calling the missing dividend zero and rating it as a full total.
+        rating = "N/A (no dividend data)"
+        summary = (f"Div N/A (dividend data missing) + Buybacks {bb_pct:.1f}% = "
+                   f"{total_yield:.1f}% before dividends (debt paydown not counted).")
     else:
-        rating = "Low (<2%)"
-    div_txt = f"{div_pct:.1f}%" if div_known else "N/A"
-    summary = f"Div {div_txt} + Buybacks {bb_pct:.1f}% = {total_yield:.1f}% Total Yield (debt paydown not counted)."
+        if total_yield >= 8.0:
+            rating = "Elite (>8%)"
+        elif total_yield >= 5.0:
+            rating = "Strong (5–8%)"
+        elif total_yield >= 2.0:
+            rating = "Moderate (2–5%)"
+        else:
+            rating = "Low (<2%)"
+        summary = (f"Div {div_pct:.1f}% + Buybacks {bb_pct:.1f}% = {total_yield:.1f}% "
+                   "Total Yield (debt paydown not counted).")
     return {"div_yield": div_pct, "buyback_yield": bb_pct, "debt_paydown": debt_paydown_pct, "total_yield": total_yield, "rating": rating, "summary": summary}
 
 def calculate_valuation_percentile(tk, gaap: dict, price: float) -> dict:
@@ -4588,7 +4597,8 @@ def _saved_date_index() -> dict:
 
     try:
         px = pd.read_csv(root / "data" / "wide_prices_summary.csv",
-                         usecols=["ticker", "as_of"], dtype={"ticker": str})
+                         usecols=["ticker", "as_of"], dtype={"ticker": str},
+                         keep_default_na=False, na_values=[""])
         px["ticker"] = _keys(px["ticker"])
         px["as_of"] = px["as_of"].astype(str).str[:10]
         px = px[px["as_of"].str.len() == 10]
@@ -4598,7 +4608,8 @@ def _saved_date_index() -> dict:
     try:
         # Fill names that are in the scan list but not in the price summary.
         ws = pd.read_csv(root / "data" / "wide_screen.csv",
-                         usecols=["ticker", "as_of"], dtype={"ticker": str})
+                         usecols=["ticker", "as_of"], dtype={"ticker": str},
+                         keep_default_na=False, na_values=[""])
         ws["ticker"] = _keys(ws["ticker"])
         ws["as_of"] = ws["as_of"].astype(str).str[:10]
         ws = ws[ws["as_of"].str.len() == 10]
@@ -4608,7 +4619,8 @@ def _saved_date_index() -> dict:
         _swallow("data_as_of_price_scan", exc)
     try:
         sh = pd.read_csv(root / "data" / "short_interest.csv.gz",
-                         usecols=["ticker", "settlement"], dtype={"ticker": str})
+                         usecols=["ticker", "settlement"], dtype={"ticker": str},
+                         keep_default_na=False, na_values=[""])
         sh["ticker"] = _keys(sh["ticker"])
         sh["settlement"] = sh["settlement"].astype(str).str[:10]
         sh = sh[sh["settlement"].str.len() == 10]
@@ -4617,7 +4629,8 @@ def _saved_date_index() -> dict:
         _swallow("data_as_of_short", exc)
     try:
         ins = pd.read_csv(root / "data" / "insider_monthly.csv.gz",
-                          usecols=["ticker", "month"], dtype={"ticker": str})
+                          usecols=["ticker", "month"], dtype={"ticker": str},
+                          keep_default_na=False, na_values=[""])
         ins["ticker"] = _keys(ins["ticker"])
         ins["month"] = ins["month"].astype(str).str[:7]
         ins = ins[ins["month"].str.len() == 7]
@@ -4650,9 +4663,11 @@ def _as_of_part(tick_list: list[str], date_map: dict, unit: str,
         return "not saved", False
     text = _date_range(vals)
     if old_days is not None:
-        old = any((_days_since(v, today) or 0) > old_days for v in vals)
+        ages = [_days_since(v, today) for v in vals]
+        old = any(age is None or age > old_days for age in ages)
     else:
-        old = any((_months_since(v, today) or 0) > (old_months or 0) for v in vals)
+        ages = [_months_since(v, today) for v in vals]
+        old = any(age is None or age > (old_months or 0) for age in ages)
     if tick_list:
         missing = sum(1 for t in tick_list if not str(date_map.get(t) or "").strip())
         if missing:
@@ -6921,7 +6936,7 @@ def render_saved_scans() -> None:
             if st.button("Open this scan", key=f"open_saved_scan_{pos}_{file_name}"):
                 path = folder / Path(file_name).name
                 try:
-                    loaded = pd.read_csv(path)
+                    loaded = pd.read_csv(path, keep_default_na=False, na_values=[""])
                 except Exception as exc:
                     st.error(f"{file_name} could not be read: {exc}")
                     continue
@@ -11963,7 +11978,7 @@ with st.expander("📈 Live Track Record", expanded=False):
                "independent, so expect to need a year or more. Download the log as a backup.")
     up = st.file_uploader("Restore a saved log", type="csv")
     if up is not None:
-        restored = pd.read_csv(up, dtype={"Date": str})
+        restored = pd.read_csv(up, dtype={"Date": str}, keep_default_na=False, na_values=[""])
         (merge_scan_log if "Version" in restored else merge_sell_log)(restored)
     sells = read_sell_log()
     if not sells.empty:

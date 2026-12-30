@@ -101,7 +101,8 @@ def build_name_map() -> tuple[dict, list[str]]:
         (ROOT / "data" / "wide_screen.csv", "name", "ticker"),
     ):
         try:
-            frame = pd.read_csv(path, usecols=[name_col, tick_col], low_memory=False)
+            frame = pd.read_csv(path, usecols=[name_col, tick_col], low_memory=False,
+                                keep_default_na=False, na_values=[""])
         except Exception:
             continue
         for _, row in frame.iterrows():
