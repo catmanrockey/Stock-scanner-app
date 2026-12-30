@@ -56,21 +56,28 @@ def market_cap(d: pd.DataFrame, bp, shares_basis, cik_of: dict[str, str]) -> pd.
     """Price at the cut date times split-adjusted shares, per row."""
     cache: dict[str, pd.Series | None] = {}
     out = []
-    for t, day, shares in zip(d["ticker"], pd.to_datetime(d["date"]), d["shares_as_filed"]):
+    share_dates = (pd.to_datetime(d["shares_date"], errors="coerce")
+                   if "shares_date" in d.columns
+                   else pd.Series(pd.NaT, index=d.index))
+    for t, day, shares, sday in zip(d["ticker"], pd.to_datetime(d["date"]),
+                                    d["shares_as_filed"], share_dates):
         if t not in cache:
             cache[t] = bp.price_series(str(t))
         s = cache[t]
         if s is None or pd.isna(shares):
             out.append(np.nan)
             continue
-        window = s.loc[day:day + pd.Timedelta(days=10)]
-        if not len(window):
+        # Use the last price on or before the cut date, as the panel does.
+        price = bp.last_on(s, day)
+        if not np.isfinite(price) or price <= 0:
             out.append(np.nan)
             continue
-        # shares_as_filed is on the filing date basis; the cached price is on
-        # today's split basis. Multiply the count by the same split factor.
-        adjusted = shares_basis.adjusted_shares(str(t), float(shares), day, cik_of.get(str(t).upper()))
-        out.append(float(window.iloc[0]) * float(adjusted)
+        # shares_as_filed is on the cover/filing date basis; the cached price
+        # is on today's split basis. Multiply by the split factor for that date.
+        basis_day = sday if pd.notna(sday) else day
+        adjusted = shares_basis.adjusted_shares(str(t), float(shares), basis_day,
+                                                cik_of.get(str(t).upper()))
+        out.append(float(price) * float(adjusted)
                    if np.isfinite(adjusted) and adjusted > 0 else np.nan)
     return pd.Series(out, index=d.index)
 

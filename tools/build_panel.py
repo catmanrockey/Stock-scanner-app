@@ -866,10 +866,10 @@ def main() -> None:
             if fs is not None:
                 try:
                     f_now, s_now = fs.annual_facts(cik, fy, day)
-                    f_old, _s_old = fs.annual_facts(cik, fy2, day)
+                    f_old, s_old = fs.annual_facts(cik, fy2, day)
                 except Exception as exc:      # one bad company must not stop a build
                     print(f"{ticker} {year}: facts layer failed ({type(exc).__name__}: {exc})")
-                    f_now, s_now = {}, {}
+                    f_now, s_now, f_old, s_old = {}, {}, {}, {}
                 filled = sum(1 for k in ("assets", "ni", "shares", "rev", "equity")
                              if np.isfinite(f_now.get(k, np.nan)))
                 if args.facts == "hf" or filled >= 3:
@@ -892,8 +892,10 @@ def main() -> None:
             # The prices in cache/ are split-adjusted to today, but a share
             # count is as filed on the day. AAPL's 7-for-1 and 4-for-1 splits
             # made its 2013 market cap 28 times too small until this factor was
-            # applied. shares_chg still uses the as-filed counts, because a
-            # split is not an issue of new shares.
+            # applied. The previous year's count gets the same treatment before
+            # shares_chg and the F-score compare the two, so a split is not
+            # mistaken for new shares.
+            raw_sh = sh
             sh_adj, basis = sh, "as_filed"
             # Apply splits from the share count's own date to today, not from the
             # panel date: LRCX filed its FY2024 10-K before the October 2024
@@ -905,6 +907,18 @@ def main() -> None:
                     sh_adj, basis = float(got), "split_adjusted"
                 else:
                     basis = "as_filed(no factor)"
+            sh_p_raw = pick(prev, "shares", cik)
+            sh_p_adj = sh_p_raw
+            prev_share_day = s_old.get("_shares_date") or share_day
+            if basis == "split_adjusted" and _basis is not None and np.isfinite(sh_p_raw):
+                got_p = _basis.adjusted_shares(ticker, sh_p_raw, prev_share_day, cik)
+                sh_p_adj = float(got_p) if np.isfinite(got_p) and got_p > 0 else np.nan
+            if basis == "split_adjusted":
+                cur.setdefault("shares", {})[cik] = sh_adj
+                if np.isfinite(sh_p_adj):
+                    prev.setdefault("shares", {})[cik] = sh_p_adj
+                elif "shares" in prev:
+                    prev["shares"].pop(cik, None)
             mcap = sh_adj * sig["price"]
             # A missing debt or cash tag is unknown, not zero: EV then stays
             # blank instead of understating or overstating the earnings yield.
@@ -941,7 +955,6 @@ def main() -> None:
                 bm = np.nan
             # New measures, each from the filing, no estimate.
             assets_p = pick(prev, "assets", cik)
-            sh_p = pick(prev, "shares", cik)
             prev_debt = [pick(prev, "debt", cik), pick(prev, "debt_cur", cik)]
             debt_p = (float(np.nansum(prev_debt))
                       if any(np.isfinite(x) for x in prev_debt) else np.nan)
@@ -956,8 +969,9 @@ def main() -> None:
             # units mismatch, not a company. Clip so it keeps its place near the
             # bottom of the rank without breaking any mean.
             noa = guard_signal("noa", noa)
-            # Net share issuance: companies that issue stock earn less.
-            shares_chg = yr_growth(sh, sh_p)
+            # Net share issuance: both counts are on the split-adjusted basis,
+            # so a split is not an issue of new shares.
+            shares_chg = yr_growth(pick(cur, "shares", cik), pick(prev, "shares", cik))
             cfo_a = ratio(cfo, assets)
             fcf_a = ratio(cfo - pick(cur, "capex", cik), assets) if np.isfinite(cfo) else np.nan
             roic = ratio(ebit, equity_now + debt - cash) \
@@ -1002,15 +1016,19 @@ def main() -> None:
                 "gp_margin": gp_margin, "altman": altman,
                 "facts_source": fsrc,
                 # Book value and market cap use the share count as filed, while
-                # the price is split-adjusted. The old panel has the same basis,
-                # so a comparison is fair. See reports/rebuild_check.md.
-                "shares_as_filed": float(sh), "shares_basis": basis,
+                # the price is split-adjusted; shares_chg and F-score use the
+                # split-adjusted count. shares_date records the basis date.
+                "shares_as_filed": float(raw_sh), "shares_basis": basis,
+                "shares_date": (pd.Timestamp(share_day).date().isoformat()
+                                if share_day not in ("", None) and pd.notna(share_day)
+                                else ""),
             })
             sources[fsrc] = sources.get(fsrc, 0) + 1
             made += 1
         print(f"{year}: {made} rows from {len(live)} members", flush=True)
 
-    df = pd.DataFrame(rows).sort_values(["year", "ticker"]).reset_index(drop=True)
+    df = (pd.DataFrame(rows).drop_duplicates(["ticker", "year"], keep="first")
+          .sort_values(["year", "ticker"]).reset_index(drop=True))
     listed = members["ticker"].str.upper().nunique()
     print(f"\n{len(df)} rows, {df['ticker'].nunique()} names of {listed} in the list, "
           f"{skipped} company-years skipped for missing data ({gaps} because the "

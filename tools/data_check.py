@@ -1351,6 +1351,7 @@ def check_math() -> None:
                         ("sell rules", ["tools/sell_rules.py", "--check"]),
                         ("panel", ["tools/build_panel.py", "--check"]),
                         ("mid panel", ["tools/build_panel_mid.py", "--check"]),
+                        ("shares basis", ["tools/shares_basis.py", "--check"]),
                         ("search", ["tools/method_search.py", "--check"]),
                         ("factor lab", ["tools/factor_lab.py", "--check"]),
                         ("investor methods", ["tools/investor_methods.py", "--check"]),
@@ -1949,6 +1950,33 @@ def main() -> None:
     except Exception as exc:
         add("list", "FAIL", f"could not read the file: {exc}")
 
+    # ---------------------------------------------------------- splits & SUPN
+    try:
+        from shares_basis import cumulative_factor  # noqa: E402
+        known = [("CMG", "2024-01-01", 50.0), ("VFC", "2012-01-01", 4.248),
+                 ("AAPL", "2013-01-01", 28.0), ("KO", "2012-01-01", 2.0),
+                 ("MCHP", "2020-01-01", 2.0), ("COP", "2011-01-01", 1.311791),
+                 ("IVT", "2021-01-01", 0.1), ("SUPN", "2026-10-01", 1.28881)]
+        bad = []
+        for tk, day, want in known:
+            got = cumulative_factor(tk, pd.Timestamp(day))
+            if not np.isfinite(got) or abs(float(got) - want) > 0.001 * want:
+                bad.append(f"{tk} {got} != {want}")
+        add("splits", "PASS" if not bad else "FAIL",
+            "known split and spin factors match (CMG 50, VFC 4.248, AAPL 28, KO 2, "
+            "MCHP 2, COP 1.312, IVT 0.1, SUPN 1.289)" if not bad else "; ".join(bad))
+    except Exception as exc:
+        add("splits", "FAIL", f"split factor spot check did not run: {type(exc).__name__}")
+    try:
+        supn = pd.read_csv(CACHE / "daily_SUPN.csv")
+        close = pd.to_numeric(supn.get("adjClose", supn.get("close")), errors="coerce")
+        ret = close.pct_change().abs()
+        mx = float(ret.max()) if len(ret) else float("nan")
+        add("prices", "PASS" if len(supn) >= 3000 and np.isfinite(mx) and mx < 0.5 else "FAIL",
+            f"SUPN daily file: {len(supn):,} rows, largest daily adjusted move {mx:.1%}")
+    except Exception as exc:
+        add("prices", "FAIL", f"SUPN daily file did not read: {type(exc).__name__}")
+
     # --------------------------------------------------------------- mid panel
     # The mid-cap panel is a second test universe. A name that appears twice in
     # one year doubles its weight, and that bug went unseen until 2026-12-13.
@@ -1963,6 +1991,24 @@ def main() -> None:
             "every banded signal is inside its band" if not mband
             else "outside its band: " + ", ".join(f"{c} {n}" for c, n in mband.items())
             + " (run tools/build_panel_mid.py --repair)")
+        # The mid panel now comes from the same facts layer as the large panel,
+        # with the share date and share count used for each row.
+        mreq = ["facts_source", "shares_as_filed", "shares_basis", "shares_date"]
+        mmiss = [c for c in mreq if c not in mp.columns]
+        if mmiss:
+            add("panel x2", "FAIL", "missing columns: " + ", ".join(mmiss))
+        else:
+            msd = pd.to_datetime(mp["shares_date"], errors="coerce")
+            mday = pd.to_datetime(mp["date"], errors="coerce")
+            mbad_sd = int(msd.isna().sum() + (msd > mday).sum())
+            add("panel x2", "PASS" if mbad_sd == 0 else "FAIL",
+                "every row has its share date on or before the panel date"
+                if mbad_sd == 0 else f"{mbad_sd} rows have a missing or future share date")
+            msc = pd.to_numeric(mp["shares_chg"], errors="coerce")
+            mzero = float((msc == 0).mean()) if len(msc) else 0.0
+            add("panel x2", "PASS" if mzero <= 0.25 else "WARN",
+                f"shares_chg equals zero on {mzero:.0%} of rows"
+                if mzero > 0 else "shares_chg is not all zero")
     except Exception as exc:
         add("panel x2", "FAIL", f"could not read the mid-cap panel: {exc}")
 
@@ -2025,6 +2071,21 @@ def main() -> None:
         add("panel x3", "PASS" if sbad_dates == 0 else "WARN",
             f"dates {sdates.min():%Y-%m-%d} to {sdates.max():%Y-%m-%d}, "
             f"{sbad_dates} unreadable or in the future")
+        sreq = ["shares_as_filed", "shares_basis", "shares_date"]
+        smiss = [c for c in sreq if c not in sp.columns]
+        if smiss:
+            add("panel x3", "FAIL", "missing columns: " + ", ".join(smiss))
+        else:
+            ssd = pd.to_datetime(sp["shares_date"], errors="coerce")
+            sbad_sd = int(ssd.isna().sum() + (ssd > sdates).sum())
+            add("panel x3", "PASS" if sbad_sd == 0 else "FAIL",
+                "every row has its share date on or before the panel date"
+                if sbad_sd == 0 else f"{sbad_sd} rows have a missing or future share date")
+            ssc = pd.to_numeric(sp["shares_chg"], errors="coerce")
+            szero = float((ssc == 0).mean()) if len(ssc) else 0.0
+            add("panel x3", "PASS" if szero <= 0.25 else "WARN",
+                f"shares_chg equals zero on {szero:.0%} of rows"
+                if szero > 0 else "shares_chg is not all zero")
         ssample = sp.sample(min(80, len(sp)), random_state=11)
         soff = scomp = 0
         for _, row in ssample.iterrows():
@@ -2073,6 +2134,22 @@ def main() -> None:
             + ", ".join(f"{t} {y}" for t, y in
                         bad_share[["ticker", "year"]].head(6).itertuples(index=False, name=None))
             + (" ..." if len(bad_share) > 6 else ""))
+        req = ["shares_as_filed", "shares_basis", "shares_date"]
+        missing = [c for c in req if c not in p.columns]
+        if missing:
+            add("panel", "FAIL", "missing columns: " + ", ".join(missing))
+        else:
+            pd_day = pd.to_datetime(p.get("date"), errors="coerce")
+            psd = pd.to_datetime(p["shares_date"], errors="coerce")
+            bad_sd = int(psd.isna().sum() + (psd > pd_day).sum())
+            add("panel", "PASS" if bad_sd == 0 else "FAIL",
+                "every row has its share date on or before the panel date"
+                if bad_sd == 0 else f"{bad_sd} rows have a missing or future share date")
+            psc = pd.to_numeric(p["shares_chg"], errors="coerce")
+            pzero = float((psc == 0).mean()) if len(psc) else 0.0
+            add("panel", "PASS" if pzero <= 0.15 else "WARN",
+                f"shares_chg equals zero on {pzero:.0%} of rows"
+                if pzero > 0 else "shares_chg is not all zero")
         # The panel is not the index. Say how much of it is here, so nobody reads
         # the row count as every member of the S&P 500. A name is missing when
         # its price window or a filing tag is not available.

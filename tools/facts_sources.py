@@ -320,6 +320,54 @@ def _share_choice(chosen: float, chosen_when: pd.Timestamp | None,
     return c, "chosen"
 
 
+COVER_WINDOW_DAYS = 100
+
+
+def _annual_cover_shares(cik: int, end: pd.Timestamp | None,
+                         asof: pd.Timestamp) -> tuple[float, str, pd.Timestamp, pd.Timestamp]:
+    """The 10-K cover share count for this fiscal year, not the next one.
+
+    The dei tag is dated at the cover date, a few weeks after the fiscal year
+    end. Taking the last row filed before the cut picked the NEXT year's 10-K
+    and made adjacent years repeat. This looks for the first cover row filed
+    for the fiscal year (cover date from 10 days before to 100 days after the
+    year end), so a year keeps its own count and no future filing is read.
+    """
+    if end is None:
+        return float("nan"), "", pd.NaT, pd.NaT
+    tax, tag, _unit = SHARES_TAG
+    cands = []
+    for pri, rows in ((0, _hf_rows(cik, tag, asof)), (1, _cf_rows(cik, tag, tax, asof))):
+        for r in rows:
+            filed, cend, val = r.get("filed"), r.get("end"), r.get("val")
+            if pd.isna(filed) or pd.isna(cend) or val is None:
+                continue
+            if not np.isfinite(val) or filed > asof:
+                continue
+            # A cover row belongs to the fiscal year if its cover date is near
+            # the year end. Some filings store the cover date with the wrong
+            # calendar year (CMG FY2016: 2016-01-31 instead of 2017-01-31 but
+            # filed 2017-02-07); accept a one-year typo when the filing itself
+            # falls in the normal 10-K window after the year end.
+            delta = (cend - end).days
+            if -10 <= delta <= COVER_WINDOW_DAYS:
+                cend_eff = cend
+            elif abs((cend + pd.DateOffset(years=1) - end).days) <= COVER_WINDOW_DAYS:
+                cend_eff = cend + pd.DateOffset(years=1)
+            elif abs((cend - pd.DateOffset(years=1) - end).days) <= COVER_WINDOW_DAYS:
+                cend_eff = cend - pd.DateOffset(years=1)
+            else:
+                continue
+            filed_after = (filed - end).days
+            if not (-30 <= filed_after <= 150):
+                continue
+            cands.append((filed, pri, cend_eff, float(val), r.get("source") or "facts"))
+    if not cands:
+        return float("nan"), "", pd.NaT, pd.NaT
+    filed, _pri, cend, val, source = min(cands, key=lambda x: (x[0], x[1], x[2]))
+    return val, f"{source}.10k_cover", pd.Timestamp(filed), pd.Timestamp(cend)
+
+
 def _wide_shares(cik: int, end: pd.Timestamp | None,
                  asof: pd.Timestamp | None = None) -> tuple[float, str, pd.Timestamp]:
     """Annual shares for this CIK and period end, on the stated basis.
@@ -705,7 +753,12 @@ def _fiscal_end(candidates: list[dict], fy: int) -> pd.Timestamp | None:
             if r["end"].year == fy or (r["end"].year == fy + 1 and r["end"].month <= 3)]
     if not ends:
         return None
-    return pd.Series(ends).mode().iloc[0]
+    # For a January fiscal year end, the same fiscal year can appear as a
+    # December/January end in the next calendar year (VFC FY2014 ends 2015-01-03,
+    # FY2015 ends 2016-01-02). Both satisfy the year rule below; the later end
+    # is the year asked for. A mode picked the earlier Jan end and made FY2015
+    # read FY2014's restated weighted share count.
+    return max(ends)
 
 
 def _cf_weighted_shares(cik: int, end: pd.Timestamp | None,
@@ -845,6 +898,18 @@ def annual_facts(cik: int, fiscal_year: int, asof: pd.Timestamp) -> tuple[dict, 
         chosen_mixed = False      # did the value kept so far come from another period?
         # Earlier tag in the list wins, as in build_panel.merged().
         for tag in reversed(tags):
+            if field == "shares":
+                # Shares use the fiscal year's own 10-K cover row. The generic
+                # latest-row rule took the next year's cover and made adjacent
+                # years repeat (AAPL FY2011 and FY2012 both read 938,649,000).
+                val, how, when, cend = _annual_cover_shares(cik, end, asof)
+                if np.isfinite(val) and val > 0:
+                    chosen = float(val)
+                    chosen_src = how
+                    chosen_mixed = False
+                    filed_of[field] = when
+                    end_of[field] = cend
+                continue
             rows = tag_rows(tag, taxonomy, is_duration=is_duration, want_end=end)
             if not rows:
                 continue
@@ -1161,6 +1226,15 @@ def selfcheck() -> int:
     # Read the CIK from the membership file, not from today's ticker list: that
     # list pointed XOM at the 2026 holding company, which has no history.
     _share_selfcheck()
+    # Adjacent fiscal years must not both read the later 10-K cover count:
+    # AAPL FY2011 had 929,409,000 shares and FY2012 had 940,692,000, but the
+    # old latest-row rule gave FY2011 the FY2012 count, so issuance was zero.
+    a11, _ = annual_facts(320193, 2011, pd.Timestamp("2013-07-01"))
+    a12, _ = annual_facts(320193, 2012, pd.Timestamp("2013-07-01"))
+    s11, s12 = a11.get("shares", np.nan), a12.get("shares", np.nan)
+    if not (np.isfinite(s11) and np.isfinite(s12) and abs(s11 - s12) > 1_000_000):
+        raise AssertionError(f"adjacent cover counts repeat for AAPL: {s11} vs {s12}")
+    print(f"adjacent cover check: AAPL FY2011 {s11:,.0f} vs FY2012 {s12:,.0f}")
     cases = [(21344, "KO", 2023), (_member_cik("XOM", 34088), "XOM", 2023),
              (320193, "AAPL", 2023),
              (789019, "MSFT (June year end)", 2023)]

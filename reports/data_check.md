@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-30 00:05. 103 pass, 3 warn, 0 fail.
+Run 2026-12-30 02:02. 112 pass, 3 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -31,22 +31,30 @@ Run 2026-12-30 00:05. 103 pass, 3 warn, 0 fail.
 | list | PASS | 503 names are marked as current members; the index holds 500 |
 | list | PASS | members per July: 477 in 2010 to 504 in 2019 |
 | list | PASS | no same-CIK ordinary share overlap on 1 July of 2010-2025 (4 dual-class pairs are expected) |
-| panel x2 | PASS | 2,700 mid-cap rows, 472 names, 0 duplicate (ticker, year) |
+| splits | PASS | known split and spin factors match (CMG 50, VFC 4.248, AAPL 28, KO 2, MCHP 2, COP 1.312, IVT 0.1, SUPN 1.289) |
+| prices | PASS | SUPN daily file: 3,006 rows, largest daily adjusted move 31.6% |
+| panel x2 | PASS | 4,125 mid-cap rows, 639 names, 0 duplicate (ticker, year) |
 | panel x2 | PASS | every banded signal is inside its band |
-| panel x3 | PASS | 3,246 S&P 600 rows, 420 names, 0 duplicate (ticker, year) |
+| panel x2 | PASS | every row has its share date on or before the panel date |
+| panel x2 | PASS | shares_chg equals zero on 3% of rows |
+| panel x3 | PASS | 3,240 S&P 600 rows, 420 names, 0 duplicate (ticker, year) |
 | panel x3 | PASS | every share count is inside 2 million-50 billion |
 | panel x3 | PASS | signals inside their stated units |
 | panel x3 | PASS | every banded signal is inside its band |
 | panel x3 | PASS | every row covers its 12-month window |
 | panel x3 | PASS | every row's window can be recomputed |
-| panel x3 | PASS | 3,246 forward returns, -90.7% to +691.5% |
-| panel x3 | WARN | thin signal: peg 47% |
+| panel x3 | PASS | 3,240 forward returns, -90.7% to +691.5% |
+| panel x3 | WARN | thin signal: peg 48% |
 | panel x3 | PASS | dates 2011-07-01 to 2025-07-01, 0 unreadable or in the future |
-| panel x3 | PASS | 79 sampled forward returns recomputed from the price files, 0 differ |
-| panel | PASS | 6,824 rows, 664 names, 0 duplicate (ticker, year) |
+| panel x3 | PASS | every row has its share date on or before the panel date |
+| panel x3 | PASS | shares_chg equals zero on 2% of rows |
+| panel x3 | PASS | 78 sampled forward returns recomputed from the price files, 0 differ |
+| panel | PASS | 6,772 rows, 663 names, 0 duplicate (ticker, year) |
 | panel | PASS | every share count is inside 2 million-50 billion |
-| panel | WARN | covers 6,824 of 7,923 member-years (86%): the rest have no usable price window, CIK or filing tag |
-| panel | PASS | 6,824 forward returns, -79.0% to +839.8% |
+| panel | PASS | every row has its share date on or before the panel date |
+| panel | PASS | shares_chg equals zero on 0% of rows |
+| panel | WARN | covers 6,772 of 7,923 member-years (85%): the rest have no usable price window, CIK or filing tag |
+| panel | PASS | 6,772 forward returns, -79.0% to +839.8% |
 | panel | PASS | signals inside their stated units |
 | panel | PASS | every banded signal is inside its band |
 | panel | PASS | every row covers its 12-month window |
@@ -60,7 +68,7 @@ Run 2026-12-30 00:05. 103 pass, 3 warn, 0 fail.
 | app | PASS | synthetic ROIIC period alignment |
 | live scan | PASS | live audit uses the fresh path by default |
 | weights | PASS | 14 signals, and one frozen four-signal mix the same in 3 files |
-| sources | PASS | 1475 Yahoo names, 2010 SEC files, 6824 panel rows |
+| sources | PASS | 1475 Yahoo names, 2010 SEC files, 6772 panel rows |
 | scans | PASS | 3 scans, all readable, row counts match |
 | buy guards | PASS | alerts 11 guarded buys; archive risk evidence is fail-closed and synthetic saved-risk rows are blocked |
 | scan cols | PASS | 2026-12-28_231934_slot1.csv.gz holds all 4 frozen columns |
@@ -72,6 +80,7 @@ Run 2026-12-30 00:05. 103 pass, 3 warn, 0 fail.
 | math | PASS | sell rules: sell_rules_check: PASS (7 cases) |
 | math | PASS | panel: panel_check: PASS (18 of 18) |
 | math | PASS | mid panel: panel_mid_check: PASS (16 of 16) |
+| math | PASS | shares basis: KO 2023: shares_outstanding 7,040,000,000 vs basic weighted 4,323,000,000 (1.63x). The source marks the first `ok`; take |
 | math | PASS | search: method_search_check: PASS (0 failed) |
 | math | PASS | factor lab: factor_lab_check: PASS |
 | math | PASS | investor methods: investor_methods --check: PASS (23 screens, 26 methods) |

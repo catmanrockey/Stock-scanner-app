@@ -150,10 +150,9 @@ run. These bugs were fixed:
 
 ## 8. Open data risks found but not changed
 
-These are real data issues in older saved research files. They were left as they
-are because `data/panel.csv` and `data/panel_mid.csv` feed the frozen record
-(`reports/record.md`, `reports/factor_lab.csv`, `data/figures.json`); correcting
-them needs a rebuild and a decision to regenerate those published numbers.
+These were the open risks after the first pass; all five were fixed in the
+second pass (section 10), and the panels, record and figures were regenerated
+from the corrected data.
 
 - `cache/split_factors.parquet` is missing the CMG 50-for-1 split (June 2024), so
   CMG 2011-2024 rows in `data/panel.csv` have a market cap about 50x too small
@@ -185,3 +184,116 @@ Streamlit with `--server.enableCORS false --server.enableXsrfProtection false`
 (needed for the preview host WebSocket). The page loaded fully: title "Stock
 Genie", sidebar and main sections, saved scan data dates, and "Saved scans"
 present, with no browser console errors.
+
+## 10. Second pass (2026-12-30): split factors, shares, mid panel, sensitivity, SUPN
+
+No frozen score, weight, rank, bucket, buy-zone rule, alert, `reports/decisions.md`
+or app rule changed. The panels, research reports, record and figures were
+rebuilt from the corrected data.
+
+### 10.1 Split factors
+
+`tools/fetch_splits.py` now builds each span from price-source evidence instead of
+the old ZipLime inference. The sources are:
+
+| Source | Rows | What it reads |
+| --- | ---: | --- |
+| daily close/adjClose step | 1,239 | daily files with both columns; the file's own ratio step |
+| Yahoo chart splits | 794 | `cache/yahoo_splits.json`, checked against the file |
+| Tiingo splitFactor | 348 | Tiingo `splitFactor != 1` |
+| Wiki close/adjClose step | 226 | wiki files; ratio steps only |
+| override | 9 | `data/split_overrides.csv` |
+| unknown | 116 | no price evidence; factor left NaN |
+
+The table has 2,506 rows for 2,053 tickers and 2,028 CIKs: 315 tickers with a
+real factor after 2009, 1,622 unchanged, 116 unknown. Spans are contiguous and
+end at 1.0. Known checks: CMG 50 before 2024-06-26; VFC 4.248 before 2013-12-23
+and 1.062 before 2019-05-23; AAPL 28 / 4; KO 2; MCHP 2; COP 1.311791; IVT 0.1;
+CHK 0.005 (its 2020 reverse split); SUPN 1.28881 before 2026-11-03.
+
+Events are dropped when the daily file covers the date and is not adjusted for
+them (CYN, SAFE, SPWR, VTOL, EXPE, and the DHR 2016 event); the old 0.001-type
+noise factors are gone. `tools/shares_basis.py --check` passes 14 of 14 cases,
+1,955 span tables are well formed with 0 malformed, and 270 split boundaries
+checked against the price files show 0 jumps of 1.5x or more.
+
+### 10.2 Share counts and share changes
+
+- The 10-K cover row is chosen for its own fiscal year (cover date from 10 days
+  before to 100 days after the year end), with a one-year typo repair when the
+  filing date is in the normal 10-K window (CMG FY2016 stored its cover date as
+  2016-01-31 but filed 2017-02-07). This removes the adjacent-year repeat.
+- `_fiscal_end` now takes the later of the qualifying year ends. A January year
+  end no longer makes VFC FY2015 read FY2014's restated weighted count
+  (VFC 2014-2016 shares are now 427.9m, 432.6m and 424.5m, not a repeated count).
+- `build_panel.py` adjusts both current and prior share counts at each row's
+  share date before `shares_chg` and the F-score share test, keeps the raw count
+  in `shares_as_filed` on a `split_adjusted` basis, and writes `shares_date`.
+- `shares_chg == 0` fell from 4,585 of 6,823 rows (67%) to 0.37% of the S&P 500
+  panel, 2.55% of the mid panel and 1.57% of the S&P 600 panel. Every row has a
+  share date on or before its panel date.
+- CMG 2011-2024 book/market is now 0.04-0.18 (was 1.8-9.2) and earnings yield is
+  0.7-2.5% where filled (was 112-146%), from the 50-for-1 factor. CMG 2017
+  shares are 28,772,830, not the 35,833,000 wide-table fallback.
+
+The S&P 500 panel has 6,772 rows and 663 names (old 6,824 / 664); the S&P 600 has
+3,240 rows and 420 names (old 3,246 / 420); 0 duplicate ticker-year rows in all
+three panels. The 58 removed S&P 500 rows are old rows that no longer pass: V's
+15 rows repeated one 2010 stale count of 469,280,842; TROW, D, SRE, MDLZ and HUM
+rows before their membership start dates are gone; PRU has 3 years with no
+current share count; DISCK's old shell CIK no longer supplies a count. The 6
+removed S&P 600 rows are BANC 2021-2023 and UNF 2015-2017. Six 2010 rows for RRC,
+SLM, UNM, WU, XRAY and XRX now enter the large panel.
+
+### 10.3 Mid panel and sensitivity
+
+`tools/build_panel_mid.py` is now a thin wrapper over
+`tools/build_panel.py --facts hf --members data/sp400_membership.csv --out
+data/panel_mid.csv` (its `--check` passes 16 of 16). `data/panel_mid.csv` has
+4,125 rows and 639 names over 2012-2025 (old 2,700 / 472), with `facts_source`,
+`shares_as_filed`, `shares_basis` and `shares_date` on every row, 0 duplicate
+rows and 3% zero `shares_chg`.
+
+`tools/sensitivity.py` now takes the last price on or before the cut date and
+uses each row's `shares_date` for the split factor. 0 rows have no market cap,
+so the $500m floor keeps all 6,772 rows and the $2bn floor keeps 6,755 rows.
+
+### 10.4 SUPN clean price file
+
+`cache/daily_SUPN.csv` was rebuilt from TwelveData clean prices plus EODHD cash
+dividends (2015-09-17, 2016-06-16, and the 2026-11-03 special dividend of 8.13).
+It has 3,006 rows from 2014-12-29 to 2026-12-10, 26 normal repeated closes, and
+a largest daily adjusted move of 31.6% (2019-11-06); no stale repeats remain.
+The 2026-11-03 special dividend gives a 1.28881 price factor before that date.
+
+### 10.5 Checks
+
+The report chain ran in the workflow order (panel reasons, membership bias,
+survivorship, three factor-lab panels, joint test, robustness, sector test,
+factor check, sell rules, preset methods, PIT check, record report, sensitivity,
+cross-universe, figures, source coverage, data check) with every step exit 0.
+`data_check.py` reports 0 fail and 3 known warnings: `prices x2` (181 of 183
+doubled names compared), `panel` coverage 85% (6,772 of 7,923 member-years),
+and `panel x3` thin PEG 48%. New checks pass: split spot cases, SUPN daily file,
+share dates and zero `shares_chg` rates for all three panels, and the shares
+basis self-test. The three universes have 3 of 14 published configurations
+positive everywhere; the record now covers 6,772 company-years.
+
+## 11. Final check loop (second pass)
+
+The full `tools/data_check.py` plus the tool self-checks, the independent
+forward-test recompute and the whole-market count reconciliation were run five
+times in a row (2026-12-30 01:43 UTC to 02:02 UTC). One run was cut short by a
+runner restart and was run again from the start. All five complete runs ended
+`result=PASS`:
+
+- `tools/data_check.py`: 0 fail, 3 warn (the same known warnings in each run:
+  `prices x2` 181 of 183 names compared, `panel x3` thin PEG 48%, `panel`
+  coverage 85%).
+- 11 extra tool self-checks: all exit 0.
+- `/tmp/audit_forward.py`: `ERRORS: 0` (503 active members, 502 in scan, 252
+  scored, 51 top quintile, 37 picks).
+- Whole-market reconciliation: PASS (audited 6,540, failed 71, unattempted 18,
+  universe 6,629).
+
+No FAIL line is in `reports/data_check.md`.

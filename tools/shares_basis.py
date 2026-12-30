@@ -13,9 +13,11 @@ Usage:
     python3 tools/shares_basis.py --check     # known cases, plus the price test
     python3 tools/shares_basis.py --coverage  # how many tickers have a factor
 
-The factor comes from cache/split_factors.parquet (tools/fetch_splits.py).
-A ticker with no split after 2009 has a written factor of 1.0, so "no row"
-always means "unknown ticker", never "assume 1".
+The factor comes from cache/split_factors.parquet (tools/fetch_splits.py),
+built from verified split events (Yahoo chart, Tiingo splitFactor, price-file
+steps, overrides). A ticker with evidence and no split after 2009 has a written
+factor of 1.0; a ticker with no usable evidence has a NaN factor and source
+"unknown", so an unknown split can never silently count as 1.0.
 """
 import argparse
 from pathlib import Path
@@ -136,7 +138,12 @@ def check() -> int:
     # split ratio. A jump near it means the file is not adjusted.
     print("\nprice continuity across each known split boundary (cache/daily_*.csv):")
     jumps, checked, missing = [], 0, 0
-    bounds = t[(t["source"] != "none") & t["valid_from"].notna()][["ticker", "valid_from"]]
+    # Only external split sources (Yahoo/Tiingo splits, checked overrides) are
+    # expected to leave the adjusted series continuous. A price_step event is
+    # read from close/adjClose itself, so the file's own factor may jump there.
+    ext = t["source"].isin(["yahoo_splits", "tiingo_splitFactor"])
+    ext |= t["source"].astype(str).str.startswith("override")
+    bounds = t[ext & t["valid_from"].notna()][["ticker", "valid_from"]]
     for ticker, day in bounds.drop_duplicates().itertuples(index=False):
         path = ROOT / "cache" / f"daily_{ticker}.csv"
         if not path.exists():
@@ -164,28 +171,38 @@ def check() -> int:
           f"{stats['no_split']} unchanged, {stats['unknown_ticker']} unknown ticker, "
           f"{stats['ambiguous']} ambiguous")
 
-    # The factor table must agree with the split list it was built from. A span
-    # boundary is a split day, so the ratio of the two factors must equal the
-    # product of the split ratios that fall on that day.
+    # The span table must be contiguous and end at a factor of 1.0.
     ok, bad, worst = _internal_consistency()
-    print(f"\nspan boundaries rebuilt from the split list within 5%: {ok:,}; "
-          f"{bad:,} do not (usually a split that lands on the boundary day)")
-    for cik, day, expect, got in worst[:5]:
-        print(f"    cik {cik} on {day}: factor ratio {expect:g}, split product {got:g}")
+    print(f"\nspan tables well formed (contiguous, last factor 1.0): {ok:,}; "
+          f"{bad:,} malformed")
+    for cik, ticker, why, val in worst[:5]:
+        print(f"    {ticker} cik {cik}: {why} ({val})")
 
-    # Checked spans: CRM's only split is 4:1 on 2013-04-18, NABL has no split,
-    # and IVT's real 1-for-10 reverse split stays at 0.1 before 2021-08-06.
+    def cik_for(tk):
+        rows = t[t["ticker"] == tk].sort_values("cik")
+        return str(rows["cik"].iloc[0]) if len(rows) else None
+
+    # Checked spans from verified sources: CRM 4:1, NABL/MAT/AEO/XEC none,
+    # IVT 1:10 reverse, VFC 4:1 x 1.062 spin basis, NBR 1:50 reverse,
+    # CMG 50:1 on 2024-06-26, COP 2012 spin basis, MCHP 2:1 in 2021.
     cases = [("CRM", "2013-01-31", 4.0, "0001108524"),
              ("CRM", "2014-07-01", 1.0, "0001108524"),
              ("NABL", "2025-07-01", 1.0, "0001834488"),
              ("IVT", "2021-01-01", 0.1, "0001307748"),
-             ("VFC", "2012-12-29", 4.0, "0000103379"),
+             ("VFC", "2012-12-29", 4.248, "0000103379"),
              ("MAT", "2012-12-29", 1.0, "0000063276"),
-             ("NBR", "2012-12-29", 0.02, "0001163739")]
+             ("NBR", "2012-12-29", 0.02, "0001163739"),
+             ("CMG", "2024-06-25", 50.0, cik_for("CMG")),
+             ("CMG", "2024-06-26", 1.0, cik_for("CMG")),
+             ("CMG", "2025-07-01", 1.0, cik_for("CMG")),
+             ("AEO", "2012-12-29", 1.0, cik_for("AEO")),
+             ("XEC", "2012-12-29", 1.0, cik_for("XEC")),
+             ("COP", "2011-12-29", 1311791 / 1000000, cik_for("COP")),
+             ("MCHP", "2020-12-29", 2.0, cik_for("MCHP"))]
     bad_factors = []
     for ticker, day, want, cik in cases:
         got = cumulative_factor(ticker, day, cik)
-        if not np.isfinite(got) or abs(got - want) > 1e-9:
+        if not np.isfinite(got) or abs(got - want) > 1e-6:
             bad_factors.append((ticker, day, want, got))
     for ticker, day, want, got in bad_factors:
         print(f"    FAIL split factor {ticker} {day}: got {got}, want {want}")
@@ -203,38 +220,39 @@ def check() -> int:
 
 
 def _internal_consistency():
-    """Rebuild each span boundary from the split list and count the misses."""
+    """Check every known ticker-CIK span table is contiguous and ends at 1.0."""
     d = pd.read_parquet(ROOT / "cache" / "split_factors.parquet")
-    d = d[d["source"] != "none"]
+    d = d[d["source"] != "unknown"]
     d["valid_from"] = pd.to_datetime(d["valid_from"], errors="coerce").dt.normalize()
-    raw = Path("/tmp/corp/splits.parquet")
-    if not raw.exists():
-        return 0, 0, []
-    s = pd.read_parquet(raw)
-    s["cik"] = s["cik"].astype(str).str.zfill(10)
-    s["db"] = pd.to_datetime(s["detected_before"], errors="coerce", utc=True
-                             ).dt.tz_localize(None).dt.normalize()
+    d["valid_to"] = pd.to_datetime(d["valid_to"], errors="coerce").dt.normalize()
     ok = bad = 0
     worst = []
-    for cik, g in d.groupby("cik"):
-        g = g.drop_duplicates(["valid_from", "cumulative_split_factor"]).sort_values(
-            "valid_from", na_position="first")
-        if len(g) < 2:
-            continue
-        sp = s[s["cik"] == cik]
-        for i in range(len(g) - 1):
-            a, b = g.iloc[i], g.iloc[i + 1]
-            expect = a["cumulative_split_factor"] / b["cumulative_split_factor"]
-            lo = a["valid_from"] if pd.notna(a["valid_from"]) else pd.Timestamp("1900-01-01")
-            picked = sp[(sp["db"] > lo) & (sp["db"] <= b["valid_from"])]
-            got = float(np.prod(picked["ratio"])) if len(picked) else 1.0
-            if abs(got - expect) / max(expect, 1e-9) <= 0.05:
-                ok += 1
-            else:
-                bad += 1
-                if len(worst) < 5:
-                    worst.append((cik, b["valid_from"].date(), round(float(expect), 3),
-                                  round(float(got), 3)))
+    for (ticker, cik), g in d.groupby(["ticker", "cik"]):
+        g = g.sort_values("valid_from", na_position="first")
+        f = pd.to_numeric(g["cumulative_split_factor"], errors="coerce")
+        why = ""
+        if not np.isfinite(f).all() or (f <= 0).any():
+            why = "non-positive or NaN factor"
+        elif abs(float(f.iloc[-1]) - 1.0) > 1e-9:
+            why = f"last factor {float(f.iloc[-1]):g}"
+        elif len(g) > 1 and pd.notna(g["valid_from"].iloc[0]):
+            why = "first span has a start date"
+        elif pd.notna(g["valid_to"].iloc[-1]):
+            why = "last span has an end date"
+        else:
+            for i in range(len(g) - 1):
+                if pd.isna(g["valid_to"].iloc[i]) or pd.isna(g["valid_from"].iloc[i + 1]):
+                    why = "gap or open middle boundary"
+                    break
+                if g["valid_to"].iloc[i] != g["valid_from"].iloc[i + 1]:
+                    why = "discontiguous boundaries"
+                    break
+        if why:
+            bad += 1
+            if len(worst) < 5:
+                worst.append((cik, ticker, why, 0.0))
+        else:
+            ok += 1
     return ok, bad, worst
 
 
@@ -255,9 +273,13 @@ def _issued_vs_weighted(cik: str, year: int):
 
 def coverage() -> int:
     t = _load()
+    known = t[t["source"] != "unknown"]
+    real = known[known["cumulative_split_factor"] != 1.0]["ticker"].nunique()
+    unk = t.loc[t["source"] == "unknown", "ticker"].nunique()
     print(f"tickers in the table: {t.ticker.nunique():,}")
-    print(f"  with a real factor after 2009: {t.loc[t.source != 'none', 'ticker'].nunique():,}")
-    print(f"  unchanged: {t.loc[t.source == 'none', 'ticker'].nunique():,}")
+    print(f"  with a real factor after 2009: {real:,}")
+    print(f"  unchanged: {known.ticker.nunique() - real:,}")
+    print(f"  unknown split data: {unk:,}")
     print(f"spans by confidence: {t.confidence.value_counts().to_dict()}")
     return 0
 

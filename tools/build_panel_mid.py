@@ -3,8 +3,10 @@
 
 The same sample as data/panel.csv (the S&P 500), for the MidCap 400, so a method
 can be tested on a second, smaller universe. Every rule is shared with
-tools/build_panel.py: this file only differs in the membership list, the output
-file and the calendar it accepts.
+tools/build_panel.py; this wrapper only replaces the membership list, the output
+file, and forces the facts-layer path (--facts hf) so the MidCap panel uses the
+same point-in-time facts, share-date split factors, shares_chg and shares_date
+columns as the main panel.
 
 A price file that stops more than 20 days before the year end is skipped, because
 a part-year is not a 12-month return.
@@ -18,6 +20,7 @@ Usage:
     python3 tools/build_panel_mid.py --check      # hand-worked cases, no data
 """
 import argparse
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -45,31 +48,15 @@ from build_panel import (  # noqa: E402
     yr_growth,
 )
 
-try:
-    import shares_basis as _basis
-except Exception:                     # tool not present, or its table missing
-    _basis = None
-
 ROOT = Path(__file__).resolve().parent.parent
 MEMBERSHIP = ROOT / "data" / "sp400_membership.csv"
 OUT = ROOT / "data" / "panel_mid.csv"
 
 FIRST_YEAR, LAST_YEAR = 2010, 2025
 
-# The tag lists are imported from build_panel.py. They used to be copied here,
-# and the copies drifted: the mid-cap build was reading 4 revenue tags while the
-# S&P 500 build read 9, so a name could have a margin in one panel and not the
-# other. One list, one owner.
-
 
 def dedupe(df: pd.DataFrame) -> pd.DataFrame:
-    """One row per (ticker, year), first one kept.
-
-    Two overlapping membership spells would otherwise put a name in the same
-    year twice and double its weight in every test. The S&P 500 builder relies
-    on the rename cut-off for this; the MidCap list has had overlapping spells,
-    so the drop stays here as well.
-    """
+    """One row per (ticker, year), first one kept."""
     if df.empty:
         return df
     return df.drop_duplicates(["ticker", "year"])
@@ -88,197 +75,20 @@ def main() -> None:
         repair_panel_windows(OUT)
         return
 
-    members = pd.read_csv(MEMBERSHIP, dtype=str).fillna("")
-    members["cik"] = pd.to_numeric(members["cik"], errors="coerce")
-    members = members[members["ticker"] != ""]
+    import build_panel
+
+    new_argv = [sys.argv[0], "--facts", "hf", "--members", str(MEMBERSHIP),
+                "--out", str(OUT), "--years", str(args.years[0]), str(args.years[1])]
     if args.limit:
-        members = members.head(args.limit)
-    members["start"] = pd.to_datetime(members["start_date"], errors="coerce")
-    members["end"] = pd.to_datetime(members["end_date"].replace("9999-12-31", "2100-01-01"),
-                                    errors="coerce")
-    # A few saved rows hold the two dates the wrong way round. Swap them rather
-    # than dropping a real membership.
-    swapped = members["start"] > members["end"]
-    if swapped.any():
-        members.loc[swapped, ["start", "end"]] = members.loc[swapped, ["end", "start"]].values
-
-    prices = {}
-    rows, skipped, gaps = [], 0, 0
-    for year in range(args.years[0], args.years[1] + 1):
-        day = pd.Timestamp(year=year, month=7, day=1)
-        nxt = day + pd.DateOffset(years=1)
-        fy, fy2 = year - 1, year - 2
-        instant = merged(INSTANT, f"CY{fy}Q4I", "instant")
-        dur = merged(DURATION, f"CY{fy}", "duration")
-        instant_p = merged(INSTANT, f"CY{fy2}Q4I", "instant")
-        dur_p = merged(DURATION, f"CY{fy2}", "duration")
-        shares = frame(*SHARES_TAG, f"CY{fy}Q4I")
-        shares_p = frame(*SHARES_TAG, f"CY{fy2}Q4I")
-        cur = {**dur, "shares": shares}
-        prev = {**dur_p, "shares": shares_p}
-        cur.update(instant)
-        prev.update(instant_p)
-        fill_derived(cur)
-        fill_derived(prev)
-
-        live = members[(members["start"] <= day) & (members["end"] >= day)]
-        made = 0
-        for ticker, cik in zip(live["ticker"].str.upper(), live["cik"]):
-            if not np.isfinite(cik):
-                skipped += 1
-                continue
-            cik = int(cik)
-            if ticker not in prices:
-                prices[ticker] = price_series(ticker)
-            s = prices[ticker]
-            if s is None:
-                skipped += 1
-                continue
-            sig = price_signals(s, day, nxt)
-            if not np.isfinite(sig["fwd"]):
-                skipped += 1
-                continue
-            # A window that stops early is not a 12-month return.
-            last = sig.pop("last", pd.NaT)
-            if not window_covered(last, nxt):
-                gaps += 1
-                skipped += 1
-                continue
-            assets = pick(cur, "assets", cik)
-            ni = pick(cur, "ni", cik)
-            sh = pick(cur, "shares", cik)
-            if not (np.isfinite(assets) and assets > 0 and np.isfinite(ni) and np.isfinite(sh)
-                    and sh > 0 and np.isfinite(sig["price"])):
-                skipped += 1
-                continue
-            # Put shares on the same split-adjusted basis as the price, as the
-            # S&P 500 builder does. Without this, B/M, EY, S/Y and PEG are wrong
-            # by the cumulative split factor after any split.
-            sh_adj, basis = sh, "as_filed"
-            if _basis is not None:
-                got = _basis.adjusted_shares(ticker, sh, day, cik)
-                if np.isfinite(got) and got > 0:
-                    sh_adj, basis = float(got), "split_adjusted"
-                else:
-                    basis = "as_filed(no factor)"
-            mcap = sh_adj * sig["price"]
-            # Missing debt or cash is unknown, not zero: EV stays blank instead
-            # of understating or overstating the earnings yield.
-            debt_parts = [pick(cur, "debt", cik), pick(cur, "debt_cur", cik)]
-            debt = (float(np.nansum(debt_parts))
-                    if any(np.isfinite(x) for x in debt_parts) else np.nan)
-            cash = pick(cur, "cash", cik)
-            ev = (mcap + debt - cash) if (np.isfinite(debt) and np.isfinite(cash)) else np.nan
-            ebit = pick(cur, "ebit", cik)
-            gp = pick(cur, "gp", cik)
-            cfo = pick(cur, "cfo", cik)
-            ni_prev = pick(prev, "ni", cik)
-            bb, div = pick(cur, "bb", cik), pick(cur, "div", cik)
-            # No payout tag at all is unknown, not zero. A payout above half the
-            # market value is a units error, so it is dropped as well.
-            paid = np.nansum([bb, div]) if (np.isfinite(bb) or np.isfinite(div)) else np.nan
-            sy_val = (paid / mcap * 100.0) if (np.isfinite(paid) and mcap > 0
-                                               and 0 <= paid / mcap <= 0.5) else np.nan
-            growth = (ni / ni_prev - 1.0) if (np.isfinite(ni_prev) and ni_prev > 0) else np.nan
-            # A tiny enterprise value makes the yield meaningless.
-            ey_val = (ratio(ebit, ev) * 100.0
-                      if (np.isfinite(ev) and ev > 0 and ev >= 0.2 * mcap) else np.nan)
-            # A distressed name can post an enormous yield when EV collapses.
-            ey_val = guard_signal("ey", ey_val)
-            # A growth rate near zero makes PEG explode. Only a real growth rate
-            # gives a usable PEG.
-            peg = ratio(mcap / ni, growth * 100.0) if (np.isfinite(ni) and ni > 0
-                                                       and np.isfinite(growth)
-                                                       and growth > 0.02) else np.nan
-            if not (np.isfinite(peg) and 0 < peg <= 100):
-                peg = np.nan
-            bm = ratio(pick(cur, "equity", cik), mcap)
-            if not (np.isfinite(bm) and 0 < bm < 10):
-                bm = np.nan
-            # New measures, each from the filing, no estimate.
-            assets_p = pick(prev, "assets", cik)
-            sh_p = pick(prev, "shares", cik)
-            equity_now = pick(cur, "equity", cik)
-            # Asset growth: the fastest growers earn less (Cooper, Gulen, Schill).
-            asset_growth = yr_growth(assets, assets_p)
-            # Net operating assets, scaled by last year's assets (Hirshleifer).
-            noa = ratio((assets - cash) - (pick(cur, "liab", cik) - debt), assets_p) \
-                if (np.isfinite(ratio(assets, assets_p)) and 0.01 <= ratio(assets, assets_p) <= 20) \
-                else np.nan
-            # Guards shared with build_panel.py: a thin equity base gives ROIC in
-            # the thousands of percent, and a wrong revenue tag gives a margin
-            # above 100%. One such row would top a rank.
-            noa = guard_signal("noa", noa)
-            # Net share issuance: companies that issue stock earn less.
-            shares_chg = yr_growth(sh, sh_p)
-            cfo_a = ratio(cfo, assets)
-            fcf_a = ratio(cfo - pick(cur, "capex", cik), assets) if np.isfinite(cfo) else np.nan
-            roic = ratio(ebit, equity_now + debt - cash) \
-                if (np.isfinite(equity_now) and equity_now + debt - cash > 0) else np.nan
-            roic = guard_signal("roic", roic)
-            gp_margin = guard_signal("gp_margin", ratio(gp, pick(cur, "rev", cik)))
-            # Altman Z: higher is safer. Needs working capital and retained earnings.
-            wc = pick(cur, "curr_a", cik) - pick(cur, "curr_l", cik)
-            re_e = pick(cur, "re_earn", cik)
-            liab_now = pick(cur, "liab", cik)
-            sales = pick(cur, "rev", cik)
-            altman = np.nan
-            if (np.isfinite(wc) and np.isfinite(assets) and assets > 0
-                    and np.isfinite(liab_now) and liab_now > 0 and np.isfinite(sales)
-                    and np.isfinite(re_e) and np.isfinite(ebit)):
-                altman = (1.2 * wc / assets + 1.4 * re_e / assets + 3.3 * ebit / assets
-                          + 0.6 * mcap / liab_now + 1.0 * sales / assets)
-                altman = guard_signal("altman", altman)
-            rows.append({
-                "date": day.date().isoformat(), "year": year, "ticker": ticker,
-                "fwd": sig["fwd"],
-                "fscore": f_score(cur, prev, cik),
-                "accruals": ratio(ni - cfo, assets) if np.isfinite(cfo) else np.nan,
-                "gpa": guard_signal("gpa", ratio(gp, assets)),
-                "ey": ey_val,
-                "bm": bm,
-                "ohlson": ohlson(cur, prev, cik),
-                "sy": sy_val,
-                "peg": peg,
-                "mom": sig["mom"], "prox": sig["prox"], "vol": sig["vol"],
-                "roa": ratio(ni, assets),
-                "mom12_1": sig["mom12_1"], "rev1m": sig["rev1m"],
-                "max_ret": sig["max_ret"],
-                "asset_growth": asset_growth, "noa": noa, "shares_chg": shares_chg,
-                "cfo_a": cfo_a, "fcf_a": fcf_a, "roic": roic,
-                "gp_margin": gp_margin, "altman": altman,
-                "shares_as_filed": float(sh), "shares_basis": basis,
-            })
-            made += 1
-        print(f"{year}: {made} rows from {len(live)} members", flush=True)
-
-    df = dedupe(pd.DataFrame(rows))
-    if not df.empty:
-        df = df.sort_values(["year", "ticker"]).reset_index(drop=True)
-    listed = members["ticker"].str.upper().nunique()
-    names = df["ticker"].nunique() if not df.empty else 0
-    # A dry run with no rows must say so, not raise a KeyError on an empty frame.
-    print(f"\n{len(df)} rows, {names} names of {listed} in the list, "
-          f"{skipped} company-years skipped for missing data ({gaps} because the "
-          f"price file stopped more than 20 days before the year ended)")
-    if not df.empty:
-        print(df.groupby("year")["fwd"].agg(["count", "mean"]).round(3).to_string())
-        # A name that drops out for years looks like a company that was never in
-        # the index. Print the worst holes, so a rebuild cannot hide them.
-        holes = []
-        for ticker, g in df.groupby("ticker"):
-            ys = set(g["year"])
-            missing = [y for y in range(min(ys), max(ys) + 1) if y not in ys]
-            if missing:
-                holes.append((len(missing), ticker, min(ys), max(ys)))
-        holes.sort(reverse=True)
-        if holes:
-            worst = ", ".join(f"{t} {a}-{b} ({n} year gap)" for n, t, a, b in holes[:5])
-            print(f"coverage: {len(holes)} names have a missing year inside their span: {worst}")
-    if not args.no_write and not df.empty:
-        OUT.parent.mkdir(parents=True, exist_ok=True)
-        df.to_csv(OUT, index=False)
-        print(f"wrote {OUT.relative_to(ROOT)}")
+        new_argv += ["--limit", str(args.limit)]
+    if args.no_write:
+        new_argv.append("--no-write")
+    old_argv = sys.argv
+    sys.argv = new_argv
+    try:
+        build_panel.main()
+    finally:
+        sys.argv = old_argv
 
 
 def _check() -> int:
@@ -374,8 +184,6 @@ def _check() -> int:
 
 
 if __name__ == "__main__":
-    import sys
-
     if "--check" in sys.argv:
         sys.exit(_check())
     main()
