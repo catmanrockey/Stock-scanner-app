@@ -4558,7 +4558,7 @@ def _days_since(date_text, today: datetime.date | None = None) -> int | None:
     """Whole days from a saved YYYY-MM-DD date to today. None for bad text."""
     try:
         day = datetime.date.fromisoformat(str(date_text or "")[:10])
-    except ValueError:
+    except (ValueError, TypeError):
         return None
     return ((today or datetime.date.today()) - day).days
 
@@ -4692,7 +4692,8 @@ def _data_as_of_line(tickers=None) -> str:
 
     scan_date = str(idx.get("scan") or "")
     if scan_date:
-        scan_old = (_days_since(scan_date, today) or 0) > _DATA_OLD_DAYS["scan"]
+        scan_age = _days_since(scan_date, today)
+        scan_old = scan_age is None or scan_age > _DATA_OLD_DAYS["scan"]
         bits.append("saved scan: " + scan_date + (" ⚠ old" if scan_old else ""))
     else:
         bits.append("saved scan: not saved")
@@ -4716,7 +4717,8 @@ def _data_as_of_line(tickers=None) -> str:
     else:
         newest_q = sm.quarter_label(newest_period) if (sm is not None and newest_period) else ""
         text = "13F: " + (newest_q or "quarter not saved") + f", saved {saved_utc}"
-        old = (_days_since(saved_utc, today) or 0) > _DATA_OLD_DAYS["13f_saved"]
+        saved_age = _days_since(saved_utc, today)
+        old = saved_age is None or saved_age > _DATA_OLD_DAYS["13f_saved"]
         stale: dict[str, str] = {}
         if tick_list and sm is not None:
             data = _fund_overlap_all()
@@ -12485,27 +12487,37 @@ if "scan_df" in st.session_state:
                 st.warning("The historical snapshot guard failed, so buy counts are hidden.")
                 s_log = raw_log.iloc[0:0]
         if not s_log.empty:
-            dates = sorted(s_log["Date"].unique(), reverse=True)
-            sel_d = st.selectbox("Historical Scan Snapshot", dates, key="sel_hist_scan")
-            snap_sub = s_log[s_log["Date"] == sel_d].copy()
-            cur_px_map = dict(zip(df["Ticker"], df["Price"]))
-            snap_sub = snap_sub[pd.to_numeric(snap_sub["Price"], errors="coerce") > 0].copy()
-            snap_sub["Price Now"] = snap_sub["Ticker"].map(cur_px_map)  # blank if not in today's scan
-            snap_sub["% Change"] = ((snap_sub["Price Now"] - snap_sub["Price"]) / snap_sub["Price"] * 100).round(1)
-            days_old = (datetime.date.today() - datetime.date.fromisoformat(str(sel_d)[:10])).days
-            st.caption(f"{days_old} days since this scan. Only stocks in today's scan are counted, and nothing is "
-                       "compared with SPY here: use Live Track Record for that. Under 30 days is too early to judge.")
-            bz_recs = snap_sub[snap_sub["Status"].astype(str).str.strip().str.upper().eq("IN BUY ZONE")
-                               & snap_sub["% Change"].notna()]
-            w_rate = round((bz_recs["% Change"] > 0).mean() * 100, 1) if not bz_recs.empty else np.nan
-            avg_g = round(bz_recs["% Change"].mean(), 1) if not bz_recs.empty else np.nan
-            k1, k2, k3 = st.columns(3)
-            k1.metric("Buy Zone Win Rate", "N/A" if pd.isna(w_rate) else f"{w_rate}%", f"{len(bz_recs)} evaluated")
-            k2.metric("Avg Buy Return", "N/A" if pd.isna(avg_g) else f"{avg_g:+.1f}%")
-            k3.metric("Stocks Tracked", f"{len(snap_sub)}")
-            st.dataframe(snap_sub[["Ticker", "Status", "Price", "Price Now", "% Change", "Composite Score", "Bucket"]], width="stretch", hide_index=True)
-            _swipe_hint()
-            st.download_button("📥 Export Snapshot CSV", _download_csv(snap_sub), f"snapshot_{sel_d}.csv", "text/csv")
+            today_snap = datetime.date.today()
+            dates = sorted([d for d in s_log["Date"].dropna().unique()
+                            if _days_since(d, today_snap) is not None], reverse=True)
+            if not dates:
+                st.info("No saved scan has a readable date.")
+            else:
+                sel_d = st.selectbox("Historical Scan Snapshot", dates, key="sel_hist_scan")
+                snap_sub = s_log[s_log["Date"] == sel_d].copy()
+                cur_px_map = dict(zip(df["Ticker"], df["Price"]))
+                snap_sub = snap_sub[pd.to_numeric(snap_sub["Price"], errors="coerce") > 0].copy()
+                snap_sub["Price Now"] = snap_sub["Ticker"].map(cur_px_map)  # blank if not in today's scan
+                snap_sub["% Change"] = ((snap_sub["Price Now"] - snap_sub["Price"]) / snap_sub["Price"] * 100).round(1)
+                days_old = _days_since(sel_d, today_snap)
+                if days_old is None:
+                    st.caption("The saved date of this scan cannot be read, so its age is unknown. Only stocks in "
+                               "today's scan are counted, and nothing is compared with SPY here: use Live Track "
+                               "Record for that. Under 30 days is too early to judge.")
+                else:
+                    st.caption(f"{days_old} days since this scan. Only stocks in today's scan are counted, and nothing is "
+                               "compared with SPY here: use Live Track Record for that. Under 30 days is too early to judge.")
+                bz_recs = snap_sub[snap_sub["Status"].astype(str).str.strip().str.upper().eq("IN BUY ZONE")
+                                   & snap_sub["% Change"].notna()]
+                w_rate = round((bz_recs["% Change"] > 0).mean() * 100, 1) if not bz_recs.empty else np.nan
+                avg_g = round(bz_recs["% Change"].mean(), 1) if not bz_recs.empty else np.nan
+                k1, k2, k3 = st.columns(3)
+                k1.metric("Buy Zone Win Rate", "N/A" if pd.isna(w_rate) else f"{w_rate}%", f"{len(bz_recs)} evaluated")
+                k2.metric("Avg Buy Return", "N/A" if pd.isna(avg_g) else f"{avg_g:+.1f}%")
+                k3.metric("Stocks Tracked", f"{len(snap_sub)}")
+                st.dataframe(snap_sub[["Ticker", "Status", "Price", "Price Now", "% Change", "Composite Score", "Bucket"]], width="stretch", hide_index=True)
+                _swipe_hint()
+                st.download_button("📥 Export Snapshot CSV", _download_csv(snap_sub), f"snapshot_{sel_d}.csv", "text/csv")
         elif not had_log:
             st.info("No snapshots saved yet. Click 'Save Current Scan Snapshot' above to record your first baseline.")
         st.caption("Every scan is kept in full under cache/scans, one file per run, with an index. "

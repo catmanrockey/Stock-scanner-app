@@ -297,3 +297,143 @@ runner restart and was run again from the start. All five complete runs ended
   universe 6,629).
 
 No FAIL line is in `reports/data_check.md`.
+
+## 12. Third pass (2026-12-30)
+
+No frozen score, weight, rank, bucket, buy-zone rule, alert, `reports/decisions.md`
+or app rule changed. Research data, tools and reports only.
+
+### 12.1 Split table
+
+- `tools/fetch_splits.py`: in daily Yahoo files that hold both `close` and
+  `adjClose`, the ratio has no step at a split, so the old table missed forward
+  splits inside the file. Yahoo split events inside the file range are now
+  added only when the factor is 0.01 to 100, no adjusted move of 50% or more
+  lies within 5 trading days of the date (`_drop_local_jumps`; this drops the
+  TGTX event after a halt and the ALLY 310:1 event at its IPO), and no existing
+  price step is within 5 days.
+- Rebuilt `cache/split_factors.parquet`: 2,803 rows, 502 tickers with a split
+  after 2009, 1,437 with none, 114 unknown; 2,027 CIKs; sources price_step
+  1,534, yahoo_splits 794, tiingo_splitFactor 352, overrides 9. 209 tickers
+  changed against the old table. SCOR's 1:20 reverse split on 2023-12-20 (factor
+  0.05 before that date) turns its 2012-2014 book/market from 0.017/0.011/0.008
+  to 0.34/0.22/0.15. The only factor outside 0.001-200 is MI 0.00025 (Tiingo,
+  already there before this pass).
+- `shares_basis.py --check` passes 14 of 14 cases; `data_check.py` now also
+  checks SCOR before 2023 (factor 0.05).
+
+### 12.2 Share counts
+
+- `tools/facts_sources.py`: `_power_scale` rescales by 10/100/1000 only when
+  the ratio to the reference is within 25% of that power. `_share_choice` keeps
+  the cover count when the weighted count is 50x or more away (HAFC 2012/2013,
+  AX FY2013-15), and rescales a cover count far above the weighted count only
+  when the wide table has a usable weighted count (DIOD 2012-14, NSP 2013).
+- New `data/share_overrides.csv`, applied in `annual_facts` only when the
+  row's date is on or before the cut: CBSH FY2018 110,901,627 (cover
+  2019-02-14), FOUR FY2024 67,777,180 Class A (cover 2025-02-12), HQY FY2014
+  55,065,470 (cover 2015-03-10), HMN FY2016 40,339,323 (cover 2017-02-15).
+  Every value comes from the SEC filing cover tag and has a note in the file.
+- Removed the automatic median power-of-ten rescale in `_wide_shares`. It was
+  not safe: OPCH's share count truly grew about 9x after its 2019 merger, and
+  the median rule divided its 2022-2024 counts by 10 (17,985,500 instead of
+  179,925,915). The split-adjusted comparison is kept, so MA's 125M pre-split
+  count stays 125M. `facts_sources.py --selfcheck` passes.
+- `data_check.py` has a new `shares` check: no share count is within 10% of
+  10x, 100x or 1,000x the company's own split-adjusted median with three or
+  more years. A company that really grew 10x in a merger is not flagged (XPO).
+  The check passes with 0 outliers.
+
+### 12.3 Prices and membership
+
+- SUNE in `data/sp400_membership.csv` had CIK 22701 (SUNation), and
+  `cache/daily_SUNE.csv` was SUNation's price history on a reused Yahoo symbol.
+  CIK is now 945436 (SunEdison, formerly MEMC), and the price file is removed.
+  SUNE 2012-2014 rows leave `panel_mid.csv`.
+- Added Tiingo price files `cache/tiingo2_ACA.csv` (2,006 rows),
+  `cache/tiingo2_ITGR.csv` (4,244 rows) and `cache/tiingo2_RAMP.csv` (2,074
+  rows); the Yahoo chart endpoint returned an empty history for all three.
+
+### 12.4 Panels
+
+All three panels were rebuilt with `--facts hf` after the split, share and price
+changes:
+
+| Panel | Rows | Names | Duplicate rows | Change against the old panel |
+|---|---|---|---|---|
+| S&P 500 (`data/panel.csv`) | 6,772 | 663 | 0 | 2 cells: `shares_chg` AIG 2010, CMG 2025 |
+| S&P 400 (`data/panel_mid.csv`) | 4,123 | 639 | 0 | 66 tickers, +1 row (RAMP 2021), -3 (SUNE 2012-14) |
+| S&P 600 (`data/panel_sp600.csv`) | 3,265 | 423 | 0 | 74 tickers, +25 rows (ACA 2019-25, ITGR 2012-24, RAMP 2021-25), 0 dropped |
+
+Spot values after the rebuild: DIOD 2012-14 45.46M/46.02M/46.70M (were
+45.46B/46.02B/46.70B), HAFC 2013 31,584,193 (was 31.48B), NSP 2013 25,679,598
+(was 25.68B), AX 2014-16 13,785,062/14,494,443/15,640,845 (were 12.76B/14.04B/
+14.98B), CBSH 2019 110,901,627, FOUR 2025 67,777,180, HQY 2015 55,065,470,
+HMN 2017 40,339,323, SCOR 2012 book/market 0.34, OPCH 2022-24 shares
+179.9M/182.0M/174.6M. The minimum book/market rose from 1.7e-6 to 1.8e-3 in
+the S&P 400 and from 5.1e-4 to 3.3e-3 in the S&P 600.
+`build_panel.py --check` passes 18 of 18 cases and `build_panel_mid.py --check`
+passes 16 of 16.
+
+### 12.5 Code and reports
+
+- App: an unreadable scan or 13F date shows as old (not fresh), `_days_since`
+  catches a bad date type, and the Historical Scan Snapshot shows parseable
+  dates and says "unknown" when the age is unknown.
+- Ticker "NA" (Nano Labs) stays a ticker, not NaN, in `facts_fallback.py`,
+  `wide_screen.py`, `scan_diff.py`, `replay_scan.py`, `investor_forward.py`,
+  `buyzone_forward_test.py`, `scan_archive.py` and `paper_ledger.py` (reads use
+  `keep_default_na=False, na_values=[""]`).
+- Scoring versions compare as numbers in `scan_diff.py` and `paper_ledger.py`,
+  so 2026.10 sorts after 2026.5.
+- `tools/sensitivity.py` and `tools/survivorship.py` count a delisted name by
+  company: the member must be in the index on 1 July, its spell must end before
+  the next 1 July and not be open, and it counts as missing only when neither
+  its ticker nor any ticker with the same CIK has a panel row for that year
+  (UA/UAA; TYC/JCI after the 2016 merger). Result: 271 missing exit-years
+  across 271 names; sensitivity's no-row count is 110 names, 4 of them never
+  left a sample window (ERIE, SKYD, STZ, TSN). The two reports agree.
+- `tools/factor_lab.py` uses the right panel name (S&P MidCap 400, S&P 600)
+  and year labels (2012-17/2018-25 for the 400, 2011-17/2018-25 for the 600);
+  `sector_test.py` prints the 0.34-point gap that its rounded table shows;
+  `factor_check.py` says the yearly mean is arithmetic.
+- Stale report banners: `out_of_universe.md` (6,772/663 and 4,123/639),
+  `adoption.md` (points to `record.md` for current counts), `membership_check.md`
+  (602 names in `data/sp600_membership.csv`).
+
+### 12.6 Report chain
+
+The chain ran in the workflow order (panel reasons, membership bias,
+survivorship, three factor-lab panels, joint test, robustness, sector test,
+factor check, sell rules, preset methods, PIT check, record report, sensitivity,
+cross-universe, figures, source coverage, data check); every step exited 0.
+`data_check.py` reports 0 fail and the same 3 known warnings (`prices x2` 181 of
+183 compared, `panel x3` thin PEG 48%, `panel` coverage 85% = 6,772 of 7,923
+member-years). New checks pass: SCOR split factor, share scale outlier scan,
+share dates and zero `shares_chg` rates for all three panels. The record now
+covers 6,772 company-years: the frozen mix spreads +2.1 pts a year on the S&P
+500 (7/16 years), -0.8 pts on the S&P 400 and +1.3 pts on the S&P 600;
+cross-universe has 0 of 14 published configurations positive on all three
+universes.
+
+### 12.7 Final check loop (third pass)
+
+The full `tools/data_check.py` plus 11 extra tool self-checks, the independent
+forward-test recompute and the whole-market count reconciliation ran five times
+in a row (2026-12-30 21:54 UTC to 22:11 UTC). All five runs ended `result=PASS`:
+
+- `tools/data_check.py`: 0 fail, 3 warn (the same known warnings in each run:
+  `prices x2` 181 of 183 names compared, `panel x3` thin PEG 48%, `panel`
+  coverage 85% = 6,772 of 7,923 member-years). The new `shares` check and the
+  SCOR split spot case pass.
+- 11 extra tool self-checks: all exit 0 in each run (`scan_diff --selftest`,
+  `paper_ledger --check`, `scan_archive --check`, `buyzone_scorecard --check`,
+  `buyzone_lab --check`, `safe_buy_eval --check`, `buyzone_forward_test --check`,
+  `facts_fallback --plan`, `fetch_splits --check`, `industry_rank --check`,
+  `short_interest_test --check`).
+- Independent forward recompute: `ERRORS: 0` (503 active members, 502 in scan,
+  252 scored, 51 top quintile, 37 picks).
+- Whole-market reconciliation: PASS (slices, flatten, dedupe merge, status,
+  empty merge keeps old).
+
+No FAIL line is in `reports/data_check.md`.

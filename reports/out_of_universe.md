@@ -1,6 +1,6 @@
 # Test on a universe we did not use to find the method
 
-> **Historical record.** This test used an earlier panel: 518 large-cap names and 2,572 mid-cap rows / 428 names. The current panels have 6,824 large-cap rows / 664 names and 2,700 mid-cap rows / 472 names. Current results are in `reports/factor_lab.md`, `reports/factor_lab_mid.md`, `reports/cross_universe.md` and `reports/joint_test.md`.
+> **Historical record.** This test used an earlier panel: 518 large-cap names and 2,572 mid-cap rows / 428 names. The current panels have 6,772 large-cap rows / 663 names and 4,125 mid-cap rows / 639 names. Current results are in `reports/factor_lab.md`, `reports/factor_lab_mid.md`, `reports/cross_universe.md` and `reports/joint_test.md`.
 
 The S&P 500 panel is the one the methods were found on. A method found there can
 be a coincidence of those names. So we built a second panel from the S&P MidCap

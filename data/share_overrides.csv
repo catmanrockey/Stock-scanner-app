@@ -1,0 +1,5 @@
+ticker,cik,year,shares,share_date,note
+CBSH,22356,2018,110901627,2019-02-21,"FY2018 10-K cover 2019-02-14: 110,901,627 shares (SEC companyfacts dei); hf_wide.outstanding 11,886,450 lost a digit"
+FOUR,1794669,2024,67777180,2025-02-19,"FY2024 10-K cover 2025-02-12: 67,777,180 Class A shares; SEC weighted tag 1,668,826 is a unit/class error"
+HQY,1428336,2014,55065470,2015-03-31,"FY2015 10-K cover 2015-03-10: 55,065,470 shares (SEC companyfacts dei); hf_wide outstanding 7,038,000 and weighted 31,181,000 are both wrong"
+HMN,850141,2016,40339323,2017-03-01,"FY2016 10-K cover 2017-02-15: 40,339,323 shares (SEC companyfacts dei); hf_wide.outstanding 64,917,683 is shares issued, weighted tag 41,158,349 is from the next year"

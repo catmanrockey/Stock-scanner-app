@@ -25,6 +25,7 @@ Usage:
 
 Writes reports/scan_changes.md.
 """
+import re
 import sys
 from pathlib import Path
 
@@ -56,6 +57,12 @@ def _clean(df: pd.DataFrame) -> pd.DataFrame:
     return d
 
 
+def _version_key(v):
+    """Compare the version's numbers as numbers, so 2026.10 sorts after 2026.5."""
+    nums = [int(x) for x in re.findall(r"\d+", str(v))]
+    return tuple((nums + [0, 0, 0])[:3])
+
+
 def collapse(df: pd.DataFrame) -> pd.DataFrame:
     """One row per name and day: the newest scoring version wins.
 
@@ -65,8 +72,13 @@ def collapse(df: pd.DataFrame) -> pd.DataFrame:
     d = _clean(df)
     if d.empty or "Ticker" not in d.columns or "Date" not in d.columns:
         return d
-    keep = ["Date", "Ticker", "Version"] if "Version" in d.columns else ["Date", "Ticker"]
-    return (d.sort_values(keep).drop_duplicates(["Date", "Ticker"], keep="last")
+    if "Version" in d.columns:
+        d["_vk"] = d["Version"].map(_version_key)
+        return (d.sort_values(["Date", "Ticker", "_vk"])
+                .drop_duplicates(["Date", "Ticker"], keep="last")
+                .drop(columns="_vk").reset_index(drop=True))
+    return (d.sort_values(["Date", "Ticker"])
+            .drop_duplicates(["Date", "Ticker"], keep="last")
             .reset_index(drop=True))
 
 
@@ -77,7 +89,8 @@ def last_two_days(path: Path | str = LOG) -> tuple[pd.DataFrame, pd.DataFrame]:
     must say that a second day is needed; it must not compare a day to itself.
     """
     try:
-        raw = pd.read_csv(path, dtype={"Date": str})
+        raw = pd.read_csv(path, dtype={"Date": str},
+                          keep_default_na=False, na_values=[""])
     except FileNotFoundError:
         return pd.DataFrame(), pd.DataFrame()  # no scan log yet, so there is no day to compare
     except Exception as exc:
@@ -227,8 +240,10 @@ def _warnings(older: pd.DataFrame, newer: pd.DataFrame) -> list[str]:
             notes.append(f"The two scans share only {shared:,} of {smaller:,} names, so many "
                          "entries and exits come from a different scan list, not from a company "
                          "change.")
-    v_old = sorted(older.get("Version", pd.Series(dtype=str)).dropna().unique())
-    v_new = sorted(newer.get("Version", pd.Series(dtype=str)).dropna().unique())
+    v_old = sorted(older.get("Version", pd.Series(dtype=str)).dropna().unique(),
+                   key=_version_key)
+    v_new = sorted(newer.get("Version", pd.Series(dtype=str)).dropna().unique(),
+                   key=_version_key)
     if v_old and v_new and set(v_old) != set(v_new):
         notes.append(f"The scoring version changed ({', '.join(map(str, v_old))} to "
                      f"{', '.join(map(str, v_new))}), so part of a score move is the new "

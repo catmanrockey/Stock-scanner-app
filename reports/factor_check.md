@@ -1,7 +1,7 @@
 # Factor check
 
 The method is the frozen four-signal mix: book/market, gross profit/assets, accruals, Ohlson O. Panel: 6,772 company-years, 663 names, 2010-2025.
-Years: 16 (2010-2025). Factor file runs through 2026-10; the last complete July-June window is 2025. Strategy returns are after 10 bp a side, the same series as the record: +19.0% a year, market excess +14.4%.
+Years: 16 (2010-2025). Factor file runs through 2026-10; the last complete July-June window is 2025. Strategy returns are after 10 bp a side, the same series as the record: mean +19.0% a year (arithmetic mean of the yearly returns), market excess +14.4%.
 
 | Term | Alpha or beta | t |
 |---|---|---|

@@ -1,13 +1,13 @@
 # Data check
 
-Run 2026-12-30 02:02. 112 pass, 3 warn, 0 fail.
+Run 2026-12-30 22:11. 113 pass, 3 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
-| prices | PASS | 1950 files read, 0 with duplicate dates |
+| prices | PASS | 1952 files read, 0 with duplicate dates |
 | prices | PASS | 0 files hold a zero or negative price |
 | prices | PASS | wide price file: 0 closes at or below zero (the screen drops them, the file keeps them) |
-| prices | PASS | 18 files jump 60% or more on five days or more: yahoo:ASTH(15), yahoo:CHRD(7), yahoo:CLSK(6), yahoo:CYN(6), yahoo:MARA(10), yahoo:PARA(5); none of those jumps is inside a research panel row window |
+| prices | PASS | 17 files jump 60% or more on five days or more: yahoo:ASTH(15), yahoo:CHRD(7), yahoo:CLSK(6), yahoo:CYN(6), yahoo:MARA(10), yahoo:PARA(5); none of those jumps is inside a research panel row window |
 | prices | PASS | 7 files move more than 10x in one day, which is a split or a reused ticker, not a return: yahoo:ASTH 18x on 2013-11-07, yahoo:CHRD 257x on 2020-11-20, yahoo:SPWR 42x on 2026-11-18, tiingo:CHK 26x on 2024-10-04; none of them is in the research panel |
 | prices | PASS | 5 files where the adjusted close is a clean reverse split (CHK 200x, MI 4000x, NBR 50x, STI 50x, WIN 200x); the ratio ends at 1.0 in each, so the adjustment is right |
 | prices | PASS | no file has a split factor that is not a clean step |
@@ -31,24 +31,25 @@ Run 2026-12-30 02:02. 112 pass, 3 warn, 0 fail.
 | list | PASS | 503 names are marked as current members; the index holds 500 |
 | list | PASS | members per July: 477 in 2010 to 504 in 2019 |
 | list | PASS | no same-CIK ordinary share overlap on 1 July of 2010-2025 (4 dual-class pairs are expected) |
-| splits | PASS | known split and spin factors match (CMG 50, VFC 4.248, AAPL 28, KO 2, MCHP 2, COP 1.312, IVT 0.1, SUPN 1.289) |
+| splits | PASS | known split and spin factors match (CMG 50, VFC 4.248, AAPL 28, KO 2, MCHP 2, COP 1.312, IVT 0.1, SUPN 1.289, SCOR 0.05) |
+| shares | PASS | no share count is 10x, 100x or 1,000x away from the company's own other years (split-adjusted) |
 | prices | PASS | SUPN daily file: 3,006 rows, largest daily adjusted move 31.6% |
-| panel x2 | PASS | 4,125 mid-cap rows, 639 names, 0 duplicate (ticker, year) |
+| panel x2 | PASS | 4,123 mid-cap rows, 639 names, 0 duplicate (ticker, year) |
 | panel x2 | PASS | every banded signal is inside its band |
 | panel x2 | PASS | every row has its share date on or before the panel date |
 | panel x2 | PASS | shares_chg equals zero on 3% of rows |
-| panel x3 | PASS | 3,240 S&P 600 rows, 420 names, 0 duplicate (ticker, year) |
+| panel x3 | PASS | 3,265 S&P 600 rows, 423 names, 0 duplicate (ticker, year) |
 | panel x3 | PASS | every share count is inside 2 million-50 billion |
 | panel x3 | PASS | signals inside their stated units |
 | panel x3 | PASS | every banded signal is inside its band |
 | panel x3 | PASS | every row covers its 12-month window |
 | panel x3 | PASS | every row's window can be recomputed |
-| panel x3 | PASS | 3,240 forward returns, -90.7% to +691.5% |
+| panel x3 | PASS | 3,265 forward returns, -90.7% to +691.5% |
 | panel x3 | WARN | thin signal: peg 48% |
 | panel x3 | PASS | dates 2011-07-01 to 2025-07-01, 0 unreadable or in the future |
 | panel x3 | PASS | every row has its share date on or before the panel date |
 | panel x3 | PASS | shares_chg equals zero on 2% of rows |
-| panel x3 | PASS | 78 sampled forward returns recomputed from the price files, 0 differ |
+| panel x3 | PASS | 79 sampled forward returns recomputed from the price files, 0 differ |
 | panel | PASS | 6,772 rows, 663 names, 0 duplicate (ticker, year) |
 | panel | PASS | every share count is inside 2 million-50 billion |
 | panel | PASS | every row has its share date on or before the panel date |
@@ -68,7 +69,7 @@ Run 2026-12-30 02:02. 112 pass, 3 warn, 0 fail.
 | app | PASS | synthetic ROIIC period alignment |
 | live scan | PASS | live audit uses the fresh path by default |
 | weights | PASS | 14 signals, and one frozen four-signal mix the same in 3 files |
-| sources | PASS | 1475 Yahoo names, 2010 SEC files, 6772 panel rows |
+| sources | PASS | 1474 Yahoo names, 2010 SEC files, 6772 panel rows |
 | scans | PASS | 3 scans, all readable, row counts match |
 | buy guards | PASS | alerts 11 guarded buys; archive risk evidence is fail-closed and synthetic saved-risk rows are blocked |
 | scan cols | PASS | 2026-12-28_231934_slot1.csv.gz holds all 4 frozen columns |

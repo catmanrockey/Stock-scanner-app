@@ -489,12 +489,20 @@ def check_guarded_consumers() -> None:
         if not log_path.exists():
             add("buy guards", "WARN", "no scan log to check")
             return
-        raw = pd.read_csv(log_path, dtype={"Date": str})
+        raw = pd.read_csv(log_path, dtype={"Date": str}, keep_default_na=False,
+                          na_values=[""])
         raw = raw.dropna(subset=["Date", "Ticker"]).copy()
         raw["Ticker"] = raw["Ticker"].astype(str).str.upper().str.replace(".", "-", regex=False)
         if "Version" in raw.columns:
-            raw = (raw.sort_values("Version")
+            # Compare the numbers in a scoring version so 2026.10 sorts after
+            # 2026.5, the same rule score_alerts.load_alerts uses.
+            def _vk(v):
+                nums = [int(x) for x in re.findall(r"\d+", str(v))]
+                return tuple((nums + [0, 0, 0])[:3])
+            raw = (raw.assign(_vk=raw["Version"].map(_vk))
+                   .sort_values("_vk")
                    .drop_duplicates(["Date", "Ticker"], keep="last")
+                   .drop(columns="_vk")
                    .reset_index(drop=True))
         expected = qs.guarded_buy_alerts(raw)
 
@@ -1956,7 +1964,8 @@ def main() -> None:
         known = [("CMG", "2024-01-01", 50.0), ("VFC", "2012-01-01", 4.248),
                  ("AAPL", "2013-01-01", 28.0), ("KO", "2012-01-01", 2.0),
                  ("MCHP", "2020-01-01", 2.0), ("COP", "2011-01-01", 1.311791),
-                 ("IVT", "2021-01-01", 0.1), ("SUPN", "2026-10-01", 1.28881)]
+                 ("IVT", "2021-01-01", 0.1), ("SUPN", "2026-10-01", 1.28881),
+                 ("SCOR", "2023-01-01", 0.05)]
         bad = []
         for tk, day, want in known:
             got = cumulative_factor(tk, pd.Timestamp(day))
@@ -1964,9 +1973,57 @@ def main() -> None:
                 bad.append(f"{tk} {got} != {want}")
         add("splits", "PASS" if not bad else "FAIL",
             "known split and spin factors match (CMG 50, VFC 4.248, AAPL 28, KO 2, "
-            "MCHP 2, COP 1.312, IVT 0.1, SUPN 1.289)" if not bad else "; ".join(bad))
+            "MCHP 2, COP 1.312, IVT 0.1, SUPN 1.289, SCOR 0.05)" if not bad else "; ".join(bad))
     except Exception as exc:
         add("splits", "FAIL", f"split factor spot check did not run: {type(exc).__name__}")
+    # A share count 10, 100 or 1,000 times away from the company's own other
+    # years (on the split-adjusted basis) is a unit or digit error, not a
+    # company: DIOD's cover tag was filed in thousands, CBSH's wide table lost
+    # a digit. Genuine splits are removed by the split factor first.
+    try:
+        from shares_basis import adjusted_shares  # noqa: E402
+        cik_of: dict[str, int] = {}
+        for mp in (ROOT / "sp500_membership.csv", DATA / "sp400_membership.csv",
+                   DATA / "sp600_membership.csv", DATA / "sp600_membership_pit.csv"):
+            md = pd.read_csv(mp, dtype=str).fillna("")
+            if "ticker" not in md.columns or "cik" not in md.columns:
+                continue
+            for tk, ck in zip(md["ticker"].str.upper(), md["cik"]):
+                cv = pd.to_numeric(str(ck).split(".")[0], errors="coerce")
+                if np.isfinite(cv) and tk:
+                    cik_of.setdefault(tk, int(cv))
+        scale_bad = []
+        for pname in ("panel.csv", "panel_mid.csv", "panel_sp600.csv"):
+            pp = pd.read_csv(DATA / pname)
+            for tk, g in pp.groupby("ticker"):
+                cik = cik_of.get(str(tk).upper())
+                vals = []
+                for r in g.itertuples():
+                    sh = pd.to_numeric(getattr(r, "shares_as_filed", np.nan), errors="coerce")
+                    if not np.isfinite(sh) or sh <= 0:
+                        continue
+                    adj = adjusted_shares(str(tk), float(sh), getattr(r, "shares_date", ""), cik)
+                    if np.isfinite(adj) and adj > 0:
+                        vals.append((int(r.year), float(adj)))
+                if len(vals) < 3:
+                    continue
+                med = float(np.median([v for _, v in vals]))
+                for yr, adj in vals:
+                    ratio = adj / med
+                    # Within 10% of an exact power of ten: a genuine increase
+                    # from a merger or issuance (XPO 2012 to 2016 grew 13x) is
+                    # not a unit error, and MA's pre-split years differ by the
+                    # 10-for-1 split, not by a unit.
+                    for k in (10.0, 100.0, 1000.0):
+                        if (0.9 / k <= ratio <= 1.1 / k) or (0.9 * k <= ratio <= 1.1 * k):
+                            scale_bad.append(f"{tk} {yr} x{ratio:.3g}")
+                            break
+        add("shares", "PASS" if not scale_bad else "FAIL",
+            "no share count is 10x, 100x or 1,000x away from the company's own other years "
+            "(split-adjusted)" if not scale_bad else
+            f"{len(scale_bad)} share counts off by a power of ten: {', '.join(scale_bad[:8])}")
+    except Exception as exc:
+        add("shares", "FAIL", f"share scale check did not run: {type(exc).__name__}")
     try:
         supn = pd.read_csv(CACHE / "daily_SUPN.csv")
         close = pd.to_numeric(supn.get("adjClose", supn.get("close")), errors="coerce")

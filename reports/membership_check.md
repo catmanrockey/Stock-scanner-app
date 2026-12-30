@@ -24,7 +24,7 @@ A saved date within 10 days of the event date counts as a match.
 
 ## S&P 600
 
-Our sp600_membership.csv holds 603 names and no start dates at all: it is a current snapshot, not history. It cannot match an event date, so this check says nothing about the 600 here.
+Our sp600_membership.csv holds 602 names and no start dates at all: it is a current snapshot, not history. It cannot match an event date, so this check says nothing about the 600 here.
 
 ## Reading
 

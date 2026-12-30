@@ -145,7 +145,8 @@ def write_report(folder: Path | None = None) -> Path:
         for _, r in index.tail(40).iloc[::-1].iterrows():
             n_buy = r["buy_zone"]
             try:
-                saved = pd.read_csv((folder or SCANS) / str(r["file"]))
+                saved = pd.read_csv((folder or SCANS) / str(r["file"]),
+                                    keep_default_na=False, na_values=[""])
                 guarded = apply_quality_status(saved)
                 n_buy = int(guarded["Status"].astype(str).str.strip().str.upper()
                             .eq("IN BUY ZONE").sum())

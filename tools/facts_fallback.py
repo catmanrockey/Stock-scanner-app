@@ -82,7 +82,8 @@ HEADERS = {"User-Agent": "stock research tool contact@example.com",
 
 
 def screen() -> pd.DataFrame:
-    return pd.read_csv(SCREEN, dtype={"ticker": str}, low_memory=False)
+    return pd.read_csv(SCREEN, dtype={"ticker": str}, low_memory=False,
+                       keep_default_na=False, na_values=[""])
 
 
 def wanted(d: pd.DataFrame) -> pd.DataFrame:
@@ -103,7 +104,7 @@ def done() -> set[str]:
     """{(ticker, field)} already in the output file."""
     if not OUT.exists():
         return set()
-    old = pd.read_csv(OUT, dtype={"ticker": str})
+    old = pd.read_csv(OUT, dtype={"ticker": str}, keep_default_na=False, na_values=[""])
     return set(zip(old["ticker"].str.upper(), old["field"]))
 
 
@@ -272,7 +273,7 @@ def save(new: list[dict]) -> None:
         return
     fresh = pd.DataFrame(new).drop_duplicates(["ticker", "field"], keep="last")
     if OUT.exists():
-        old = pd.read_csv(OUT, dtype={"ticker": str})
+        old = pd.read_csv(OUT, dtype={"ticker": str}, keep_default_na=False, na_values=[""])
         fresh = pd.concat([old, fresh]).drop_duplicates(["ticker", "field"], keep="last")
     fresh = fresh.sort_values(["ticker", "field"])
     fresh.to_csv(OUT, index=False)
@@ -283,7 +284,7 @@ def report() -> int:
     if not OUT.exists():
         print("no values yet")
         return 1
-    d = pd.read_csv(OUT, dtype={"ticker": str})
+    d = pd.read_csv(OUT, dtype={"ticker": str}, keep_default_na=False, na_values=[""])
     print(f"{len(d):,} values for {d['ticker'].nunique():,} tickers")
     print(d["field"].value_counts().to_string())
     print(d["tag"].value_counts().head(15).to_string())

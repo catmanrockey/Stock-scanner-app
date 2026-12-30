@@ -478,7 +478,8 @@ def extra_map() -> dict[tuple[str, str], float]:
     if _EXTRA is None:
         _EXTRA = {}
         try:
-            d = pd.read_csv(FACTS_EXTRA, dtype={"ticker": str})
+            d = pd.read_csv(FACTS_EXTRA, dtype={"ticker": str},
+                            keep_default_na=False, na_values=[""])
         except (OSError, ValueError, KeyError):
             return _EXTRA
         got: dict[str, list[tuple[str, float, str]]] = {}

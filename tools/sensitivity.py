@@ -95,21 +95,40 @@ def delisting_bounds(rows, panel: pd.DataFrame, members: pd.DataFrame,
     when a signal is missing.
     """
     m = members.copy()
+    cik_of: dict[str, int] = {}
+    for t, c in zip(m["ticker"].astype(str).str.upper(), m["cik"]):
+        if pd.notna(c):
+            cik_of.setdefault(t, int(c))
     scored_by_year = scored.notna().groupby(panel["year"]).sum()
     have_by_year = {int(y): set(g["ticker"].str.upper())
                     for y, g in panel.groupby("year")}
+    have_cik_by_year = {y: {cik_of.get(t) for t in names} - {None}
+                        for y, names in have_by_year.items()}
     per_year = {}
     left_names, left_events = set(), 0
     for y in sorted(panel["year"].unique()):
         y = int(y)
         day = pd.Timestamp(year=y, month=7, day=1)
         nxt = day + pd.DateOffset(years=1)
+        # A member must be in the index on the cut date: an in-and-out spell
+        # between two cut dates is not a member-year (CMCSK 2015, MBC 2022).
+        live = m[(m["start"] <= day) & (m["end"] >= day)]
         # Only the names that left during this window are a survivorship test. A
         # member that is still in the index but lacks a row is a filing gap, not
         # a company that vanished.
-        left = m[(m["end"] >= day) & (m["end"] < nxt) & (m["end"].dt.year < 9000)]
+        left = live[(live["end"] < nxt) & (live["end"].dt.year < 9000)]
         have = have_by_year.get(y, set())
-        gone = set(left["ticker"].str.upper()) - have
+        have_c = have_cik_by_year.get(y, set())
+        gone = set()
+        for t in left["ticker"].str.upper():
+            if t in have:
+                continue
+            # Another share class or the same company (UA/UAA; TYC's holding
+            # CIK is JCI after 2016) already has a panel row for that year.
+            c = cik_of.get(t)
+            if c is not None and c in have_c:
+                continue
+            gone.add(t)
         per_year[y] = (len(gone), int(scored_by_year.get(y, 0)))
         left_names |= gone
         left_events += len(gone)
@@ -191,7 +210,11 @@ def main() -> int:
     lines += ["", note, ""]
 
     member_years = bp._member_years(members)
-    missing_names = set(member_years) - set(d["ticker"].str.upper())
+    in_panel = set(d["ticker"].str.upper())
+    panel_ciks = {cik_of.get(t) for t in in_panel} - {None}
+    # A company with any panel row is present: UA is present as UAA, TYC as JCI.
+    missing_names = {t for t in member_years
+                     if t not in in_panel and cik_of.get(t) not in panel_ciks}
     missing_n = len(missing_names)
     scored = ms.score_frame(d, signals.FROZEN_MIX)
     bounds, bstats = delisting_bounds(base["rows"], d, members, scored)

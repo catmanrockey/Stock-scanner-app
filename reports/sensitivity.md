@@ -29,12 +29,12 @@ Market cap at the cut date: the price then times the split-adjusted share count.
 
 ## 3. Delisting bound
 
-115 members have no row in any year. A name with no price cannot be picked, so the pick side does not change. The equal-weight member average is missing them, and that average is the benchmark, so the gap is too kind if the missing names did badly. Separately from those no-row names, this adds each member-year in which a name left the index and has no panel row for that year: 280 missing exit-years across 280 names. 4 of the 115 names with no row never left during a sample window and are not added (ERIE, SKYD, STZ, TSN). They stay outside the bound. Each added exit-year is put back at two rates:
+110 members have no row in any year. A name with no price cannot be picked, so the pick side does not change. The equal-weight member average is missing them, and that average is the benchmark, so the gap is too kind if the missing names did badly. Separately from those no-row names, this adds each member-year in which a name left the index and has no panel row for that year: 271 missing exit-years across 271 names. 4 of the 110 names with no row never left during a sample window and are not added (ERIE, SKYD, STZ, TSN). They stay outside the bound. Each added exit-year is put back at two rates:
 
 | Missing exit-year | Spread a year, 10 bp |
 |---|---|
-| 0% (average year) | +3.1 pts |
-| -30% (bad exit) | +5.1 pts |
+| 0% (average year) | +3.0 pts |
+| -30% (bad exit) | +5.0 pts |
 
 As measured, with the missing names left out: **+2.1 pts**, 7/16 years.
 
@@ -42,5 +42,5 @@ As measured, with the missing names left out: **+2.1 pts**, 7/16 years.
 
 - Cost: the gap runs from +2.2 pts at no cost to +1.7 pts at 60 bp a side; read the table for the full ladder.
 - Size: the $500m floor keeps +2.1 pts and the $2bn floor keeps +2.0 pts, against +2.1 for all names; read the table for how thin the sample gets.
-- Delisting: if the 280 missing exit-years had bad returns, the published gap is too low, not too high. The bound shows by how much for exits; 4 no-row names that never left are outside it. This is the widest uncertainty in the project and a paid archive is the only way to close it.
+- Delisting: if the 271 missing exit-years had bad returns, the published gap is too low, not too high. The bound shows by how much for exits; 4 no-row names that never left are outside it. This is the widest uncertainty in the project and a paid archive is the only way to close it.
 

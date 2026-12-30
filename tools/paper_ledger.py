@@ -268,7 +268,13 @@ def record(scan_log_path: Path | None = None, sell_log_path: Path | None = None,
         # A scoring-version change can leave the same alert twice on one day.
         # Keep the newest version, or one buy becomes two paper orders.
         if "Version" in buys.columns:
-            buys = buys.sort_values("Version").drop_duplicates(["Date", "Ticker"], keep="last")
+            def _version_key(v):
+                nums = [int(x) for x in re.findall(r"\d+", str(v))]
+                return tuple((nums + [0, 0, 0])[:3])
+            buys = (buys.assign(_vk=buys["Version"].map(_version_key))
+                    .sort_values("_vk")
+                    .drop_duplicates(["Date", "Ticker"], keep="last")
+                    .drop(columns="_vk"))
         else:
             buys = buys.drop_duplicates(["Date", "Ticker"], keep="last")
     if not buys.empty:

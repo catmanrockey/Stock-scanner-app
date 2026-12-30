@@ -25,7 +25,7 @@ combinations, the correction is severe: a top result needs a t near 4 to survive
 
 ## The published configurations
 
-| Method | Spread after costs | Years beaten | 2010-17 (gross) | 2018-25 (gross) | Turnover | t | p (one side, normal) | p after correction (14 tests) | Rank IC |
+| Method | Spread after costs | Years beaten | 2010-17 (gross) | 2018-2025 (gross) | Turnover | t | p (one side, normal) | p after correction (14 tests) | Rank IC |
 |---|---|---|---|---|---|---|---|---|---|
 | App four-signal mix | +2.1 pts | 7/16 | +3.0 | +1.4 | 45% | +1.11 | 0.133 | 1.000 | - |
 | Shareholder yield (Boudoukh) | +1.3 pts | 10/16 | +1.4 | +1.4 | 52% | +0.96 | 0.168 | 1.000 | - |
@@ -61,20 +61,20 @@ p after correction 1.000.
 
 ## Best single signals
 
-| Method | Spread after costs | Years beaten | 2010-17 (gross) | 2018-25 (gross) | Turnover | t | p (one side, normal) | p after correction (23 tests) | Rank IC |
+| Method | Spread after costs | Years beaten | 2010-17 (gross) | 2018-2025 (gross) | Turnover | t | p (one side, normal) | p after correction (23 tests) | Rank IC |
 |---|---|---|---|---|---|---|---|---|---|
 | low net operating assets | +2.1 pts | 9/16 | +2.5 | +1.7 | 26% | +1.40 | 0.081 | 1.000 | +0.065 |
 | accruals | +1.5 pts | 9/16 | +0.2 | +3.0 | 54% | +1.16 | 0.124 | 1.000 | +0.010 |
 | shareholder yield | +1.3 pts | 10/16 | +1.4 | +1.4 | 52% | +0.96 | 0.168 | 1.000 | +0.048 |
 | ROIC | +1.3 pts | 9/16 | +0.1 | +2.5 | 33% | +0.64 | 0.261 | 1.000 | +0.039 |
 | cash flow/assets | +1.2 pts | 8/16 | +0.7 | +1.7 | 34% | +0.56 | 0.289 | 1.000 | +0.017 |
-| low share issuance | +1.1 pts | 9/16 | +1.4 | +1.0 | 46% | +1.19 | 0.116 | 1.000 | +0.066 |
+| low share issuance | +1.1 pts | 9/16 | +1.5 | +1.0 | 46% | +1.24 | 0.107 | 1.000 | +0.067 |
 
 Best single: **low net operating assets**, +2.1 points, t +1.40, p after correction 1.000.
 
 ## Best pairs
 
-| Method | Spread after costs | Years beaten | 2010-17 (gross) | 2018-25 (gross) | Turnover | t | p (one side, normal) | p after correction (253 tests) | Rank IC |
+| Method | Spread after costs | Years beaten | 2010-17 (gross) | 2018-2025 (gross) | Turnover | t | p (one side, normal) | p after correction (253 tests) | Rank IC |
 |---|---|---|---|---|---|---|---|---|---|
 | ROIC + gross margin | +2.6 pts | 11/16 | +1.6 | +3.7 | 32% | +1.66 | 0.049 | 1.000 | - |
 | low net operating assets + cash flow/assets | +2.5 pts | 11/16 | +2.5 | +2.7 | 36% | +2.48 | 0.007 | 1.000 | - |
@@ -89,7 +89,7 @@ Best pair: **ROIC + gross margin**, +2.6 points, t +1.66, p after correction 1.0
 
 ## Best triples
 
-| Method | Spread after costs | Years beaten | 2010-17 (gross) | 2018-25 (gross) | Turnover | t | p (one side, normal) | p after correction (1771 tests) | Rank IC |
+| Method | Spread after costs | Years beaten | 2010-17 (gross) | 2018-2025 (gross) | Turnover | t | p (one side, normal) | p after correction (1771 tests) | Rank IC |
 |---|---|---|---|---|---|---|---|---|---|
 | shareholder yield + low PEG + ROIC | +4.0 pts | 12/16 | +3.6 | +4.8 | 86% | +2.73 | 0.003 | 1.000 | - |
 | gross profit/assets + low PEG + low asset growth | +3.5 pts | 13/16 | +6.6 | +0.9 | 86% | +1.90 | 0.029 | 1.000 | - |
@@ -122,16 +122,16 @@ controlled. Part of the gap is also survivorship:
 32 of the 360 delisted members in our list have no daily price file, so their bad years are missing. Read the gap as an upper bound,
 not a promise.
 
-## Chosen on 2010-17, tested on 2018-25
+## Chosen on 2010-17, tested on 2018-2025
 
 These five scored best in the first half. Their second-half number is the one that counts,
 because the choice was made before it was seen.
 
-| Method | 2010-17 (gross) | 2018-25 (gross) | Both halves positive |
+| Method | 2010-17 (gross) | 2018-2025 (gross) | Both halves positive |
 |---|---|---|---|
 | gross profit/assets + low PEG + low asset growth | +6.6 | +0.9 | yes |
 | low PEG + one-month reversal + gross margin | +6.4 | +0.5 | yes |
-| one-month reversal + low asset growth + low share issuance | +5.3 | -1.2 | **no** |
+| one-month reversal + low asset growth + low share issuance | +5.4 | -1.2 | **no** |
 | low PEG + low volatility + one-month reversal | +5.3 | -2.0 | **no** |
 | shareholder yield + low PEG + one-month reversal | +5.1 | +0.2 | yes |
 

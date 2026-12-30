@@ -196,7 +196,8 @@ def _check() -> int:
     return 0 if not fails else 1
 
 
-def fmt_table(df: pd.DataFrame, top: int = 15, family_n: int | None = None) -> list[str]:
+def fmt_table(df: pd.DataFrame, top: int = 15, family_n: int | None = None,
+              first_label: str = "2010-17", second_label: str = "2018-25") -> list[str]:
     # Name the family size beside the correction: the frozen mix is about 0.55
     # after 14 tests here and about 0.20 after the six-test short list, and a
     # reader who sees only "p after correction" cannot tell why they differ.
@@ -205,7 +206,7 @@ def fmt_table(df: pd.DataFrame, top: int = 15, family_n: int | None = None) -> l
     # them: the halves exist to show whether a result holds in both periods, and
     # the after-cost number for the full run is beside them. The header says so,
     # because a reader took the halves as after-cost numbers.
-    lines = [f"| Method | Spread after costs | Years beaten | 2010-17 (gross) | 2018-25 (gross) | "
+    lines = [f"| Method | Spread after costs | Years beaten | {first_label} (gross) | {second_label} (gross) | "
              f"Turnover | t | "
              f"p (one side, normal) | {adj} | Rank IC |",
              "|---|---|---|---|---|---|---|---|---|---|"]
@@ -236,6 +237,12 @@ def main() -> None:
     d = ms.load(panel)
     report = REPORT.with_name(f"factor_lab_{args.tag}.md") if args.tag else REPORT
     csv_out = CSV.with_name(f"factor_lab_{args.tag}.csv") if args.tag else CSV
+    low_name = panel.name.lower()
+    panel_label = ("S&P 600" if "600" in low_name
+                   else "S&P MidCap 400" if "mid" in low_name or "400" in low_name
+                   else "S&P 500")
+    y_lo, y_hi = int(d["year"].min()), int(d["year"].max())
+    half1, half2 = f"{y_lo}-17", f"2018-{y_hi}"
     names = list(ms.SIGNALS)
     all_rows = []
 
@@ -415,7 +422,7 @@ def main() -> None:
         "The same years, from the published factor file in data/factors.csv.",
         "These are not the same quantity. HML is a long-short over all stocks; our number is a",
         "top-fifth against average-member spread inside the "
-        f"{'S&P MidCap 400' if 'mid' in panel.name else 'S&P 500'}, equal weight, "
+        f"{panel_label}, equal weight, "
         "June cut-offs.",
         "So a sign mismatch is expected. The rank IC in the tables is the better comparison; the",
         f"largest single-signal rank IC here is {_ic_best['ic']:+.2f} ({_ic_best['label']}), and "
@@ -433,7 +440,8 @@ def main() -> None:
         "",
         "## The published configurations",
         "",
-        *fmt_table(pre, top=len(pre), family_n=len(PRESETS)),
+        *fmt_table(pre, top=len(pre), family_n=len(PRESETS),
+                   first_label=half1, second_label=half2),
         "",
         "### What each published name is built from",
         "",
@@ -448,7 +456,8 @@ def main() -> None:
         "",
         "## Best single signals",
         "",
-        *fmt_table(singles, top=6, family_n=len(families["One signal alone"])),
+        *fmt_table(singles, top=6, family_n=len(families["One signal alone"]),
+                   first_label=half1, second_label=half2),
         "",
         f"Best single: **{best_single.label}**, {best_single.spread:+.1f} points, t {best_single.t:+.2f}, "
         f"p after correction {best_single.p_adj:.3f}.",
@@ -456,7 +465,8 @@ def main() -> None:
         "## Best pairs",
         "",
         *fmt_table(sections["Two signals together"], top=8,
-                   family_n=len(families["Two signals together"])),
+                   family_n=len(families["Two signals together"]),
+                   first_label=half1, second_label=half2),
         "",
         f"Best pair: **{best_pair.label}**, {best_pair.spread:+.1f} points, t {best_pair.t:+.2f}, "
         f"p after correction {best_pair.p_adj:.3f}.",
@@ -464,7 +474,8 @@ def main() -> None:
         "## Best triples",
         "",
         *fmt_table(sections["Three signals together"], top=8,
-                   family_n=len(families["Three signals together"])),
+                   family_n=len(families["Three signals together"]),
+                   first_label=half1, second_label=half2),
         "",
         f"Best triple: **{best_triple.label}**, {best_triple.spread:+.1f} points, t {best_triple.t:+.2f}, "
         f"p after correction {best_triple.p_adj:.3f}.",
@@ -472,16 +483,16 @@ def main() -> None:
         "## Against the index fund itself",
         "",
         "Every other number here is against the average member, equal weight. A buyer asks a",
-        "different question: what would I have earned against the S&P 500 index fund?",
+        f"different question: what would I have earned against the {panel_label} index fund?",
         "",
         *index_lines,
         "",
-        "## Chosen on 2010-17, tested on 2018-25",
+        f"## Chosen on {half1}, tested on {half2}",
         "",
         "These five scored best in the first half. Their second-half number is the one that counts,",
         "because the choice was made before it was seen.",
         "",
-        "| Method | 2010-17 (gross) | 2018-25 (gross) | Both halves positive |",
+        f"| Method | {half1} (gross) | {half2} (gross) | Both halves positive |",
         "|---|---|---|---|",
         *[f"| {r.label} | {r['first']:+.1f} | {r.second:+.1f} | "
           f"{'yes' if (r['first'] > 0 and r.second > 0) else '**no**'} |"

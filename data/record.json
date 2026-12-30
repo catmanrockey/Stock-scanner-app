@@ -174,7 +174,7 @@
     {
       "name": "Survivorship: the names that left the index",
       "result": "pass",
-      "detail": "with the missing names left out the spread is +2.1 points a year, 7/16 years. With every missing name counted as a total loss it is +9.7 points, 14/16 years. Counting the failures makes the result larger, not smaller."
+      "detail": "with the missing names left out the spread is +2.1 points a year, 7/16 years. With every missing name counted as a total loss it is +9.6 points, 14/16 years. Counting the failures makes the result larger, not smaller."
     }
   ],
   "failed_tests": [
@@ -185,10 +185,22 @@
       "note": "fails in both universes"
     },
     {
+      "name": "Magic Formula (Greenblatt): EBIT/EV + ROC",
+      "large_cap": -0.7,
+      "mid_cap": -3.4,
+      "note": "fails in both universes"
+    },
+    {
       "name": "52-week high momentum (George-Hwang)",
       "large_cap": -2.7,
       "mid_cap": -3.2,
       "note": "fails in both universes"
+    },
+    {
+      "name": "App six-signal mix",
+      "large_cap": 0.1,
+      "mid_cap": -3.0,
+      "note": "flat in at least one universe, so no edge"
     },
     {
       "name": "Low volatility (Baker-Bradley-Wurgler)",
@@ -201,18 +213,6 @@
       "large_cap": 0.9,
       "mid_cap": -2.7,
       "note": "works in large caps only"
-    },
-    {
-      "name": "Magic Formula (Greenblatt): EBIT/EV + ROC",
-      "large_cap": -0.7,
-      "mid_cap": -2.6,
-      "note": "fails in both universes"
-    },
-    {
-      "name": "App six-signal mix",
-      "large_cap": 0.1,
-      "mid_cap": -2.3,
-      "note": "flat in at least one universe, so no edge"
     },
     {
       "name": "Piotroski F-score value",
@@ -229,19 +229,19 @@
     {
       "name": "Fama-French profitability (RMW)",
       "large_cap": -1.0,
-      "mid_cap": 3.7,
+      "mid_cap": 3.8,
       "note": "works in mid-caps only"
     },
     {
       "name": "Fama-French value (B/M)",
       "large_cap": -0.2,
-      "mid_cap": 3.4,
+      "mid_cap": 2.4,
       "note": "works in mid-caps only"
     },
     {
       "name": "Barra-style value (B/P, E/P, S/Y)",
       "large_cap": 0.3,
-      "mid_cap": 1.8,
+      "mid_cap": 0.8,
       "note": "works in mid-caps only"
     },
     {
@@ -256,7 +256,7 @@
     "parts": "book/market + gross profit/assets + accruals + Ohlson O, equal weight",
     "date": "2026-12-13",
     "large_cap": 2.1,
-    "mid_cap": -0.4,
+    "mid_cap": -0.8,
     "years_beaten": "7/16",
     "p_after_six": 0.796,
     "rule": "chosen from a list written down before it was tested, and it needs only numbers the app already computes"
@@ -277,7 +277,7 @@
   "missing_sources": [],
   "panel_rows": 6772,
   "methods_tried": 3325,
-  "generated": "2026-12-30T01:33:40Z",
+  "generated": "2026-12-30T21:47:54Z",
   "source_files": [
     "factor_lab.csv",
     "factor_lab_mid.csv",

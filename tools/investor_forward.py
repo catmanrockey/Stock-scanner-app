@@ -108,7 +108,8 @@ def record(df: pd.DataFrame | None = None, date: str = "") -> dict:
     old = pd.DataFrame(columns=COLUMNS)
     if FORWARD.exists():
         try:
-            old = pd.read_csv(FORWARD, dtype={"Date": str, "Method": str, "Ticker": str})
+            old = pd.read_csv(FORWARD, dtype={"Date": str, "Method": str, "Ticker": str},
+                              keep_default_na=False, na_values=[""])
         except (OSError, ValueError):
             old = pd.DataFrame(columns=COLUMNS)
     for c in COLUMNS:

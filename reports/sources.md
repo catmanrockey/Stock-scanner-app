@@ -1,6 +1,6 @@
 # What data we have
 
-Written 2026-12-30 01:34 UTC by `tools/source_coverage.py`.
+Written 2026-12-30 21:48 UTC by `tools/source_coverage.py`.
 
 The scan reads only saved files. A field with no saved data stays blank; nothing is filled in. This page shows what is saved, so a gap is visible before it reaches a screen.
 
@@ -10,8 +10,8 @@ The scan reads only saved files. A field with no saved data stays blank; nothing
 
 | Source | Files | Rows or names | Newest data date | Used for |
 |---|---|---:|---|---|
-| Yahoo daily prices | 1475 | 1,475 | 2026-12-29 | price history |
-| Tiingo prices | 475 | 475 | 2026-12-11 | price history |
+| Yahoo daily prices | 1474 | 1,474 | 2026-12-29 | price history |
+| Tiingo prices | 478 | 478 | 2026-12-11 | price history |
 | Nasdaq prices | 491 | 491 | 2026-12-15 | price history |
 | Twelve Data prices | 504 | 504 | 2026-12-24 | price history |
 | SEC company facts cache (not in git) | 2010 | 2,010 | 2026-12-29 (save date) | filings, ratios, tests |
@@ -19,8 +19,8 @@ The scan reads only saved files. A field with no saved data stays blank; nothing
 | Insider Form 4 summary | 1 | 320,250 | 2026-09 | insider data |
 | Fama-French factors | 1 | 1,198 | 2026-10 | index comparison |
 | Saved panel (S&P 500) | 1 | 6,772 | 2025-07-01 | backtest |
-| Saved panel (MidCap 400) | 1 | 4,125 | 2025-07-01 | backtest |
-| Saved panel (SmallCap 600) | 1 | 3,240 | 2025-07-01 | backtest |
+| Saved panel (MidCap 400) | 1 | 4,123 | 2025-07-01 | backtest |
+| Saved panel (SmallCap 600) | 1 | 3,265 | 2025-07-01 | backtest |
 | Wide screen | 1 | 6,629 | 2026-12-28 | universe and annual facts |
 | Wide price summary | 1 | 6,023 | 2026-12-28 | prices for the wide list |
 | S&P 500 membership | 1 | 863 | current list | universe and CIK map |

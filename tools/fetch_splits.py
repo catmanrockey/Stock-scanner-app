@@ -167,6 +167,45 @@ def _drop_price_jumps(events: list, path: Path) -> list:
     return out
 
 
+def _drop_local_jumps(events: list, path: Path, window: int = 5) -> list:
+    """Drop events with a 50%+ move in the adjusted close near the date.
+
+    A series adjusted for a split has no jump at the event. TGTX's file drops
+    71% five days after the 2011 event date (a trading halt), so that event is
+    not in this file's price basis and must not scale shares.
+    """
+    if not events:
+        return events
+    try:
+        d = pd.read_csv(path)
+    except Exception:
+        return events
+    col = "adjClose" if "adjClose" in d.columns else ("close" if "close" in d.columns else None)
+    if col is None or "date" not in d.columns:
+        return events
+    dates = (pd.to_datetime(d["date"], errors="coerce", utc=True)
+             .dt.tz_localize(None).dt.normalize())
+    vals = pd.to_numeric(d[col], errors="coerce")
+    good = dates.notna() & (vals > 0)
+    if int(good.sum()) < 2:
+        return events
+    x = pd.DataFrame({"date": dates[good], "v": vals[good]}).sort_values("date")
+    days = x["date"].reset_index(drop=True)
+    vs = x["v"].to_numpy(dtype=float)
+    out = []
+    for day, factor in events:
+        i = int(days.searchsorted(day, side="left"))
+        lo = max(1, i - window)
+        hi = min(len(vs), i + window + 1)
+        seg = vs[lo - 1:hi]
+        if len(seg) >= 2:
+            r = seg[1:] / seg[:-1]
+            if (r > 1.5).any() or (r < 0.67).any():
+                continue
+        out.append((day, factor))
+    return out
+
+
 def _event_rows(ticker: str) -> tuple[list[tuple[pd.Timestamp, float]], str, str]:
     """Verified split events for a symbol, plus source label and confidence."""
     got = _price_file(ticker)
@@ -189,7 +228,10 @@ def _event_rows(ticker: str) -> tuple[list[tuple[pd.Timestamp, float]], str, str
         ev, _ok = ratio_step_events(path)
         # A split before the saved price series starts cannot be tested against
         # the file; keep the Yahoo event so an early reverse split (IVT 2021)
-        # still has its factor.
+        # still has its factor. For dates inside the file, a Yahoo event that
+        # left no ratio step is still in the price basis when both columns were
+        # adjusted for it together (SCOR's 1:20 reverse split on 2023-12-20:
+        # close == adjClose across the date), and the share count needs it.
         y = _yahoo().get(sym)
         if y and int(y[0]) == 200 and str(y[2]).upper() == sym:
             try:
@@ -200,6 +242,15 @@ def _event_rows(ticker: str) -> tuple[list[tuple[pd.Timestamp, float]], str, str
                 first = None
             if first is not None:
                 early = [(d, f) for d, f in yahoo_events(y) if d < first]
+                inside = [(d, f) for d, f in yahoo_events(y)
+                          if d >= first and 0.01 <= f <= 100.0]
+                inside = _drop_local_jumps(inside, path) if inside else inside
+                have = [d for d, _ in ev]
+                for d, f in inside:
+                    if any(abs((d - h).days) <= 5 for h in have):
+                        continue
+                    ev.append((d, f))
+                    have.append(d)
                 if early:
                     ev = sorted(ev + early)
         return ev, "price_step", "verified (daily close/adjClose step)"

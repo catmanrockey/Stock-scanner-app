@@ -2,26 +2,26 @@
   "panel_rows": 6772,
   "panel_names": 663,
   "panel_years": "2010-2025",
-  "mid_rows": 4125,
+  "mid_rows": 4123,
   "mid_names": 639,
   "best_rule": "among the 14 configurations fixed in advance, the highest of the smaller of the two universes' spreads",
   "best_method": "Shareholder yield (Boudoukh)",
   "best_spread_big": 1.3,
-  "best_spread_mid": 2.7,
+  "best_spread_mid": 2.2,
   "best_years_beaten": "10/16",
   "grid_max_method": "shareholder yield + low PEG + ROIC",
   "grid_max_spread_big": 4.0,
-  "grid_max_spread_mid": 0.8,
+  "grid_max_spread_mid": 0.4,
   "search_best_method": "shareholder yield + low PEG + ROIC",
   "search_best_big": 4.0,
-  "search_best_mid": 0.8,
+  "search_best_mid": 0.4,
   "four_signal_big": 2.1,
-  "four_signal_mid": -0.4,
+  "four_signal_mid": -0.8,
   "six_signal_big": 0.1,
-  "six_signal_mid": -2.3,
+  "six_signal_mid": -3.0,
   "single_best_in_both": "low net operating assets",
   "single_best_big": 2.1,
-  "single_best_mid": 4.5,
+  "single_best_mid": 4.6,
   "deflated_prob_pct": 27,
   "methods_tried": 3325,
   "walk_forward_windows_passed": 0,
@@ -42,15 +42,15 @@
   "source_files": [
     {
       "file": "factor_lab.csv",
-      "mtime": "2026-12-30T01:22:13"
+      "mtime": "2026-12-30T21:32:56"
     },
     {
       "file": "factor_lab_mid.csv",
-      "mtime": "2026-12-30T01:23:57"
+      "mtime": "2026-12-30T21:35:07"
     },
     {
       "file": "robustness.md",
-      "mtime": "2026-12-30T01:33:13"
+      "mtime": "2026-12-30T21:47:02"
     },
     {
       "file": "alerts.md",
@@ -58,33 +58,33 @@
     },
     {
       "file": "factor_lab.md",
-      "mtime": "2026-12-30T01:22:13"
+      "mtime": "2026-12-30T21:32:56"
     },
     {
       "file": "survivorship.md",
-      "mtime": "2026-12-30T01:19:57"
+      "mtime": "2026-12-30T21:29:52"
     },
     {
       "file": "factor_check.md",
-      "mtime": "2026-12-30T01:33:16"
+      "mtime": "2026-12-30T21:47:06"
     },
     {
       "file": "point_in_time.md",
-      "mtime": "2026-12-30T01:33:38"
+      "mtime": "2026-12-30T21:47:52"
     },
     {
       "file": "preset_methods.md",
-      "mtime": "2026-12-30T01:33:32"
+      "mtime": "2026-12-30T21:47:41"
     },
     {
       "file": "data/panel.csv",
-      "mtime": "2026-12-30T01:19:04"
+      "mtime": "2026-12-30T20:45:43"
     },
     {
       "file": "data/panel_mid.csv",
-      "mtime": "2026-12-30T01:19:05"
+      "mtime": "2026-12-30T21:22:54"
     }
   ],
   "missing": [],
-  "generated_utc": "2026-12-30T01:34:03Z"
+  "generated_utc": "2026-12-30T21:48:27Z"
 }

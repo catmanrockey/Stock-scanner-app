@@ -1,6 +1,6 @@
 # Robustness check
 
-Run 2026-12-30 01:33 on 6,772 company-years, 663 names, 2010-2025.
+Run 2026-12-30 21:47 on 6,772 company-years, 663 names, 2010-2025.
 
 Held: best fifth, equal weight, one year. **Spread is in points a year** (the picked fifth's yearly growth minus the average member's, compounded). Mean year is the plain average of the yearly gaps, so it is higher.
 

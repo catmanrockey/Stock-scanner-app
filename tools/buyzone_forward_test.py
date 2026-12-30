@@ -140,7 +140,8 @@ def _read(path: Path, cols: list[str]) -> pd.DataFrame:
     if not path.exists():
         return pd.DataFrame(columns=cols)
     try:
-        out = pd.read_csv(path, dtype={"Date": str, "Ticker": str, "Set": str})
+        out = pd.read_csv(path, dtype={"Date": str, "Ticker": str, "Set": str},
+                          keep_default_na=False, na_values=[""])
         return out
     except (OSError, ValueError):
         return pd.DataFrame(columns=cols)

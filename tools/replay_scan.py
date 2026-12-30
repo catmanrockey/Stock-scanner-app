@@ -63,7 +63,8 @@ def last_price(path: Path, col: str, day: pd.Timestamp) -> tuple[float, pd.Times
 def main() -> None:
     if not SCAN_LOG.exists():
         sys.exit("No cache/scan_log.csv to replay.")
-    log = pd.read_csv(SCAN_LOG, dtype={"Date": str})
+    log = pd.read_csv(SCAN_LOG, dtype={"Date": str},
+                      keep_default_na=False, na_values=[""])
     if log.empty or "Date" not in log.columns:
         sys.exit("The scan log is empty.")
     day_txt = str(log["Date"].astype(str).max())

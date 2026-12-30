@@ -137,8 +137,9 @@ def main() -> None:
              f"Years: {len(df)} ({df.index.min()}-{df.index.max()}). Factor file runs through "
              f"{int(f['yyyymm'].max()) // 100}-{int(f['yyyymm'].max()) % 100:02d}; the last "
              f"complete July-June window is {last_window}. Strategy returns are after 10 bp a "
-             f"side, the same series as the record: {df['strat'].mean() * 100:+.1f}% a year, "
-             f"market excess {df['mkt_rf'].mean() * 100:+.1f}%."
+             f"side, the same series as the record: mean {df['strat'].mean() * 100:+.1f}% a year "
+             f"(arithmetic mean of the yearly returns), market excess "
+             f"{df['mkt_rf'].mean() * 100:+.1f}%."
              + (f" Skipped {len(incomplete)} panel year(s) with missing factor months."
                 if incomplete else ""), "",
              "| Term | Alpha or beta | t |", "|---|---|---|"]

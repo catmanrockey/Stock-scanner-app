@@ -130,8 +130,39 @@ def hf_frame() -> pd.DataFrame | None:
 
 WIDE = CACHE / "hf_wide.parquet"
 MULTICLASS = ROOT / "data" / "multiclass_shares.csv"
+SHARE_OVERRIDES = ROOT / "data" / "share_overrides.csv"
 _wide: pd.DataFrame | None = None
 _multiclass_cache: pd.DataFrame | None = None
+
+
+_share_ov: dict[tuple[int, int], tuple[float, str]] | None = None
+
+
+def _share_override(cik: int, fiscal_year: int) -> tuple[float, str] | None:
+    """(shares, filing date) from data/share_overrides.csv, or None.
+
+    The table holds checked counts for source facts that are wrong beyond a
+    unit guard (CBSH 2019 lost a digit; FOUR tags weighted shares in the wrong
+    unit). The caller applies a row only when its date is on or before the cut.
+    """
+    global _share_ov
+    if _share_ov is None:
+        _share_ov = {}
+        if SHARE_OVERRIDES.exists():
+            try:
+                o = pd.read_csv(SHARE_OVERRIDES, dtype={"ticker": str})
+                for r in o.itertuples(index=False):
+                    try:
+                        v = float(r.shares)
+                        key = (int(r.cik), int(r.year))
+                        day = str(r.share_date)
+                    except (TypeError, ValueError):
+                        continue
+                    if np.isfinite(v) and v > 0 and day:
+                        _share_ov[key] = (v, day)
+            except (OSError, ValueError, KeyError) as exc:
+                print(f"share_overrides.csv not read: {type(exc).__name__}")
+    return _share_ov.get((int(cik), int(fiscal_year)))
 
 
 def _wide_frame() -> pd.DataFrame | None:
@@ -279,6 +310,28 @@ def _share_units(value: float) -> float:
     return v if SHARE_MIN <= v <= SHARE_MAX else float("nan")
 
 
+def _power_scale(value: float, ref: float) -> float:
+    """Rescale a share count by a power of ten when it is that far from ref.
+
+    A count that is 10, 100 or 1,000 times the company's own other count (or
+    that fraction of it) is a unit error, not a company: HAFC filed its
+    weighted count in thousands, DIOD its cover count, and CBSH's wide table
+    lost a digit. Only a close match to a power of ten (within 25%) is scaled,
+    so a real merger or reverse split is left alone. Anything else returns the
+    value unchanged.
+    """
+    v, r = float(value), float(ref)
+    if not (np.isfinite(v) and v > 0 and np.isfinite(r) and r > 0):
+        return v
+    ratio = v / r
+    for k in (10.0, 100.0, 1000.0):
+        if 0.75 / k <= ratio <= 1.25 / k:
+            return v * k
+        if 0.75 * k <= ratio <= 1.25 * k:
+            return v / k
+    return v
+
+
 def _share_choice(chosen: float, chosen_when: pd.Timestamp | None,
                   weighted: float, weighted_when: pd.Timestamp | None,
                   wide_getter=None) -> tuple[float, str]:
@@ -297,6 +350,26 @@ def _share_choice(chosen: float, chosen_when: pd.Timestamp | None,
     """
     c = _share_units(chosen)
     w = _share_units(weighted)
+    # A weighted count 50 times or more above the cover is a unit error in the
+    # weighted tag (HAFC 2013 filed 31.48 bn against a 31.50 m cover), never a
+    # class-A cover: drop it and keep the cover count. When instead the COVER
+    # is the oversized one (DIOD 2012 45.46 bn, NSP 2013 25.68 bn), the wide
+    # table settles which scale is right: rescale the cover only when the wide
+    # count matches the weighted count and not the cover. This keeps MRK's
+    # cover (weighted tagged in millions) and AIG's cover (prior-year average).
+    if np.isfinite(c) and c > 0 and np.isfinite(w) and w > 0:
+        ratio_cw = w / c
+        if ratio_cw > 50.0:
+            w = float("nan")
+        elif ratio_cw < 0.02 and wide_getter is not None:
+            ref = _share_units(wide_getter())
+            if np.isfinite(ref) and ref > 0:
+                w_fit = 0.25 <= w / ref <= 4.0
+                c_fit = 0.25 <= c / ref <= 4.0
+                if w_fit and not c_fit:
+                    c_scaled = _power_scale(c, w)
+                    if np.isfinite(_share_units(c_scaled)):
+                        c = _share_units(c_scaled)
     if not np.isfinite(c) or c <= 0:
         if np.isfinite(w) and w > 0:
             return w, "weighted"
@@ -394,11 +467,19 @@ def _wide_shares(cik: int, end: pd.Timestamp | None,
             return float("nan"), "", pd.NaT
         mine = mine.sort_values(["filed_date", "period_end"], kind="mergesort")
     got: dict[str, tuple[float, pd.Timestamp]] = {}
+    all_cik = w[w["cik"] == cik]
     for col, name in (("shares_outstanding", "hf_wide.outstanding"),
                       ("shares_basic_weighted", "hf_wide.basic_weighted")):
         if col not in mine.columns:
             continue
-        vals = pd.to_numeric(mine[col], errors="coerce").map(_share_units)
+        raw = pd.to_numeric(mine[col], errors="coerce")
+        # Share counts in the wide table can carry a unit slip (DIOD's cover
+        # count, BWLD's outstanding tag). The cover-versus-weighted guard and
+        # the checked overrides handle those; an automatic power-of-ten rescale
+        # against the company's own median is not safe here: OPCH's share count
+        # really grew about 9x after its 2019 merger, and rescaling it by 10
+        # would corrupt the market cap.
+        vals = raw.map(_share_units)
         good = vals[np.isfinite(vals) & (vals > 0)]
         if good.empty:
             continue
@@ -1008,6 +1089,17 @@ def annual_facts(cik: int, fiscal_year: int, asof: pd.Timestamp) -> tuple[dict, 
     # (GRMN). It keeps the cover count for AIG 2011, where the weighted count
     # is the prior-year average before the Treasury exchange.
     chosen_shares = fields.get("shares", np.nan)
+    # A checked share count for a source fact that is wrong beyond what a unit
+    # guard can repair. Kept in data/share_overrides.csv, one row per company
+    # and fiscal year, used only on or after its filing date.
+    ov = _share_override(cik, fiscal_year)
+    if ov is not None and pd.Timestamp(ov[1]) <= asof:
+        fields["shares"] = float(ov[0])
+        src["shares"] = "share_override"
+        filed_of["shares"] = pd.Timestamp(ov[1])
+        end_of["shares"] = end
+    if ov is not None and pd.Timestamp(ov[1]) <= asof:
+        multi_class_total = True          # the override already carries the total
     if not multi_class_total and end is not None:
         if np.isfinite(chosen_shares) and chosen_shares > 0:
             got, how, when = _cf_weighted_shares(
@@ -1057,7 +1149,7 @@ def annual_facts(cik: int, fiscal_year: int, asof: pd.Timestamp) -> tuple[dict, 
     # date is after it.
     share_src = str(src.get("shares") or "")
     if ("basic_weighted" in share_src or "sec_10k_cover" in share_src
-            or "outstanding" in share_src):
+            or "outstanding" in share_src or "share_override" in share_src):
         share_date = filed_of.get("shares")
     else:
         share_date = end_of.get("shares")
@@ -1189,6 +1281,14 @@ def _share_selfcheck() -> None:
          "2013-02-15", float("nan"), 139_462_000),
         ("OI placeholder 100 dropped", 100, "2011-03-31", float("nan"),
          "2011-03-31", float("nan"), float("nan")),
+        ("DIOD cover in thousands", 45_458_469_000, "2012-03-15", 45_780_000,
+         "2012-02-24", 46_010_815, 45_458_469),
+        ("HAFC weighted in thousands", 31_496_540, "2013-03-15",
+         31_475_510_000, "2013-03-15", 31_496_540, 31_496_540),
+        ("AX weighted in thousands", 13_785_062, "2013-09-04",
+         12_758_381_000, "2013-09-04", float("nan"), 13_785_062),
+        ("NSP cover in thousands", 25_679_598_000, "2013-02-11",
+         24_850_000, "2013-02-11", 30_758_000, 25_679_598),
     ]
     for name, chosen, cfd, weighted, wfd, wide, expected in cases:
         got, _why = _share_choice(

@@ -1,13 +1,13 @@
 # What the missing delisted names do to the answer
 
-273 member-years are missing from the panel.
+271 member-years are missing from the panel.
 The name left the index part-way through the holding year, so there is no
 full-year return for it. Each one is a missing data point, and most delistings
 are bad news.
 
-258 of the 273 member-years do have a saved price file, so this
+256 of the 271 member-years do have a saved price file, so this
 is not only a price gap. 15 have none. (A member-year is one name in one
-holding year, so a name can appear in two of them.)
+holding year; a name is counted once.)
 
 | Assumption | Method | Basket a year | Average scored member | Spread | Years beaten |
 |---|---|---|---|---|---|
@@ -15,10 +15,10 @@ holding year, so a name can appear in two of them.)
 | none | Piotroski + shareholder yield + low PEG | 15.0% | 13.9% | +1.1 pts | 11/16 |
 | none | Earnings yield + low NOA + FCF/assets | 17.1% | 14.8% | +2.3 pts | 12/16 |
 | -30% | App four-signal mix | 17.4% | 12.4% | +5.0 pts | 10/16 |
-| -30% | Piotroski + shareholder yield + low PEG | 15.0% | 10.4% | +4.5 pts | 12/16 |
+| -30% | Piotroski + shareholder yield + low PEG | 15.0% | 10.5% | +4.5 pts | 12/16 |
 | -30% | Earnings yield + low NOA + FCF/assets | 17.1% | 12.5% | +4.7 pts | 13/16 |
-| -100% | App four-signal mix | 17.4% | 7.7% | +9.7 pts | 14/16 |
-| -100% | Piotroski + shareholder yield + low PEG | 15.0% | 4.9% | +10.1 pts | 14/16 |
+| -100% | App four-signal mix | 17.4% | 7.8% | +9.6 pts | 14/16 |
+| -100% | Piotroski + shareholder yield + low PEG | 15.0% | 5.0% | +10.0 pts | 14/16 |
 | -100% | Earnings yield + low NOA + FCF/assets | 17.1% | 8.7% | +8.4 pts | 16/16 |
 
 The missing rows are 4% of all member-years, so the spread against

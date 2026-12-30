@@ -50,19 +50,33 @@ def missing_rows(d: pd.DataFrame, members: pd.DataFrame) -> dict[int, list[str]]
     """{year: tickers that left during that holding year with no panel row}.
 
     The holding year runs from 1 July to the next 1 July, so a name belongs to
-    exactly one year: the year it left. An earlier version added 370 days to the
-    end of the window, which put 176 names in two years and more than doubled
-    the count (421 against 205).
+    exactly one year: the year it left. A member must be in the index on the cut
+    date (a stub spell between two cuts is not a member-year), and a company
+    counts as present when any of its tickers has a panel row for that year (UA
+    and UAA share one CIK; TYC maps to JCI after the 2016 merger).
     """
+    cik_of: dict[str, int] = {}
+    for t, c in zip(members["ticker"].astype(str).str.upper(), members["cik"]):
+        if pd.notna(c):
+            cik_of.setdefault(t, int(c))
     out = {}
     for y in sorted(d.year.unique()):
         cut = pd.Timestamp(year=int(y), month=7, day=1)
         nxt = pd.Timestamp(year=int(y) + 1, month=7, day=1)
-        live = members[(members.start <= cut) & (members.end >= cut)]
+        live = members[(members["start"] <= cut) & (members["end"] >= cut)]
         # Left the index during this holding year, so its return belongs here.
-        gone = live[live.end < nxt]
+        gone = live[(live["end"] < nxt) & (live["end"].dt.year < 9000)]
         have = set(d.loc[d.year == y, "ticker"].str.upper())
-        out[int(y)] = [t for t in gone.ticker.str.upper() if t not in have]
+        have_c = {cik_of.get(t) for t in have} - {None}
+        miss = []
+        for t in gone["ticker"].str.upper():
+            if t in have:
+                continue
+            c = cik_of.get(t)
+            if c is not None and c in have_c:
+                continue
+            miss.append(t)
+        out[int(y)] = miss
     return out
 
 
@@ -72,13 +86,12 @@ def main() -> None:
     spec.loader.exec_module(ms)
     d = ms.load(ms.PANEL)
 
-    m = pd.read_csv(MEMBERSHIP, dtype=str).fillna("")
-    m["start"] = pd.to_datetime(m.start_date, errors="coerce")
-    m["end"] = pd.to_datetime(m.end_date, errors="coerce")
-    # A live member ends on 9999-12-31. Parse first, then keep the ones that
-    # really left, so one blank date cannot stop the whole report.
-    m = m.dropna(subset=["start", "end"])
-    m = m[m["end"] < pd.Timestamp("2100-01-01")].copy()
+    bp_spec = importlib.util.spec_from_file_location("bp", ROOT / "tools" / "build_panel.py")
+    bp = importlib.util.module_from_spec(bp_spec)
+    bp_spec.loader.exec_module(bp)
+    # The same membership frame the panel build reads: holding CIKs fixed and a
+    # renamed ticker stopped at its change date.
+    m = bp.apply_holding_map(bp.read_membership(MEMBERSHIP))
     missing = missing_rows(d, m)
     total_missing = sum(len(v) for v in missing.values())
     # Many of these names do have a price file; the row is missing because the
@@ -95,7 +108,7 @@ def main() -> None:
              "",
              f"{with_file} of the {total_missing} member-years do have a saved price file, so this",
              f"is not only a price gap. {no_file} have none. (A member-year is one name in one",
-             "holding year, so a name can appear in two of them.)",
+             "holding year; a name is counted once.)",
              "",
              "| Assumption | Method | Basket a year | Average scored member | Spread | Years beaten |",
              "|---|---|---|---|---|---|"]

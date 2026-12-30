@@ -173,7 +173,7 @@ def main() -> None:
     best_name, best_sector = max((("the union of sector winners", sector),
                                  ("the sector percentile run", pct)),
                                 key=lambda kv: kv[1]["spread"])
-    diff = best_sector["spread"] - whole["spread"]
+    diff = round(best_sector["spread"], 2) - round(whole["spread"], 2)
     winner = "inside sectors" if diff > 0 else "across the whole index"
     # Name the line the number came from. The sentence used to switch the label
     # to "the whole-index run" while still printing the sector spread, so one

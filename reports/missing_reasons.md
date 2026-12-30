@@ -2,7 +2,7 @@
 
 ## S&P 500 (data/panel.csv)
 
-Run 2026-12-30 01:19. Sources: `sp500_membership.csv` and `panel.csv`. No network.
+Run 2026-12-30 21:29. Sources: `sp500_membership.csv` and `panel.csv`. No network.
 
 663 of 778 names have at least one panel row. 115 have none. Each name appears once, under the first test it fails in the older facts cache.
 
@@ -40,7 +40,7 @@ The 12 names under "other" are worth checking first. They have every file a row 
 
 ## S&P 400 (data/panel_mid.csv)
 
-Run 2026-12-30 01:19. Sources: `sp400_membership.csv` and `panel_mid.csv`. No network.
+Run 2026-12-30 21:29. Sources: `sp400_membership.csv` and `panel_mid.csv`. No network.
 
 639 of 889 names have at least one panel row. 250 have none. Each name appears once, under the first test it fails in the older facts cache.
 
