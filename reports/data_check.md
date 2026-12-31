@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-30 22:16. 113 pass, 3 warn, 0 fail.
+Run 2026-12-31 04:03. 110 pass, 5 warn, 1 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -12,7 +12,7 @@ Run 2026-12-30 22:16. 113 pass, 3 warn, 0 fail.
 | prices | PASS | 5 files where the adjusted close is a clean reverse split (CHK 200x, MI 4000x, NBR 50x, STI 50x, WIN 200x); the ratio ends at 1.0 in each, so the adjustment is right |
 | prices | PASS | no file has a split factor that is not a clean step |
 | prices | PASS | 0 live names have no price for 45+ days |
-| prices x2 | WARN | 181 of 183 doubled names compared year by year; 130 agree within 5 points every year; one year apart: DELL 48 pts, XEC 48 pts, WPX 36 pts, FMC 22 pts; more than one year apart: DHR (2 years), XRX (2 years) |
+| prices x2 | WARN | 181 of 183 doubled names compared year by year; 125 agree within 5 points every year; one year apart: XEC 48 pts, DELL 47 pts, WPX 36 pts, CSCO 26 pts; more than one year apart: DHR (2 years), XRX (2 years) |
 | prices x2 | PASS | largest total gap DHR +576.7 pts over 203 months, but its worst single year is 62.7 pts: the gap builds from dividends or a spin-off, not from one broken year |
 | prices x2 | PASS | monthly returns match on 181 names: worst correlation 0.992; 3 month(s) skipped on 3 name(s) for a one-day gap over 20%, which is a spin-off or a special dividend: DELL, DHR, XRX |
 | prices x3 | PASS | Nasdaq close against Tiingo adjusted close: 152 names; HON is the only one under 0.99 (0.880) and the gap is one month, 2026-06 43 pts, its spin-off; the other 149 agree at 0.99 or better |
@@ -63,16 +63,16 @@ Run 2026-12-30 22:16. 113 pass, 3 warn, 0 fail.
 | panel | PASS | every signal is filled on at least half the rows |
 | panel | PASS | dates 2010-07-01 to 2025-07-01, 0 unreadable or in the future |
 | panel | PASS | 80 sampled forward returns recomputed from the price files, 0 differ |
-| sec | PASS | 2010 cached filings, 3 of the first 5 parsed a balance sheet |
-| app | PASS | filing metrics on 3 cached names: ohlson_o 3/3, gp_assets_pct 3/3, altman_z 2/3 |
+| sec | WARN | no cached companyfacts file, so the filings were not checked |
+| app | WARN | only 1 cached filing, so the metrics cannot be cross-checked |
 | app | PASS | synthetic fiscal-year alignment |
 | app | PASS | synthetic ROIIC period alignment |
 | live scan | PASS | live audit uses the fresh path by default |
 | weights | PASS | 14 signals, and one frozen four-signal mix the same in 3 files |
-| sources | PASS | 1474 Yahoo names, 2010 SEC files, 6772 panel rows |
+| sources | FAIL | SEC company facts: 1, expected at least 50 |
 | scans | PASS | 3 scans, all readable, row counts match |
 | buy guards | PASS | alerts 11 guarded buys; archive risk evidence is fail-closed and synthetic saved-risk rows are blocked |
-| scan cols | PASS | 2026-12-28_231934_slot1.csv.gz holds all 4 frozen columns |
+| scan cols | PASS | 2026-12-15_034413_slot1.csv.gz holds all 4 frozen columns |
 | whole market | PASS | 6,540 names audited of 6,629 in the wide list (99%), one row a ticker, all 16 test columns in 0/1/2, score in 0-100 |
 | fscore | PASS | 3 hand-worked companies: all nine passes each rule, and the ROA and gross-margin traps each cost one point |
 | math | PASS | scoring: scoring_check: PASS |
@@ -116,7 +116,7 @@ Run 2026-12-30 22:16. 113 pass, 3 warn, 0 fail.
 | math | PASS | entity type: self-test OK: 21 entity cases and 34 frame cases |
 | math | PASS | framework check: framework_check: 54 items; Have 11, Partial 42, Missing 0, Blocked 1 |
 | live scan | PASS | live scan refresh bypasses the SEC cache and keeps a timed copy |
-| page | PASS | cold page and a saved scan both draw; 2097 draws, 57 tabs |
+| page | PASS | cold page and a saved scan both draw; 1996 draws, 57 tabs |
 | segments | PASS | 13 rules hold on a document built to trap them (double tag, subtotal, bookkeeping member, country code) |
 | figures | PASS | 40 headline numbers match their sources, from 11 files (figure file rebuilt, hashes refreshed) |
 | figures doc | PASS | 40 keys in both the JSON and figures.md |
