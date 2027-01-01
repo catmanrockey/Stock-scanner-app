@@ -89,6 +89,30 @@ def add(check: str, level: str, detail: str) -> None:
     print(f"[{level}] {check}: {detail}", flush=True)
 
 
+def load_app_for_check(app_name: str = "scan_app"):
+    """Import the app script without live SEC reads or a cache fill.
+
+    Importing runs the app's top-level page. On a fresh checkout that page
+    fetched Best Buy's companyfacts for its whole-market detail, which left
+    one cached filing and made the source check fail (1 is between 0 and 50).
+    Cached facts still read; only uncached SEC requests return None.
+    """
+    import importlib.util
+
+    prev = os.environ.get("SEC_READ_ONLY_CACHE")
+    os.environ["SEC_READ_ONLY_CACHE"] = "1"
+    try:
+        spec = importlib.util.spec_from_file_location(app_name, ROOT / "android_scanner_app.py")
+        app = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(app)
+        return app
+    finally:
+        if prev is None:
+            os.environ.pop("SEC_READ_ONLY_CACHE", None)
+        else:
+            os.environ["SEC_READ_ONLY_CACHE"] = prev
+
+
 def read_prices(path: Path) -> pd.Series | None:
     try:
         d = pd.read_csv(path)
@@ -1136,9 +1160,7 @@ def check_fscore() -> None:
                                             GrossProfit={2022: 60, 2023: 150}), 8.0),
     ]
     try:
-        spec = importlib.util.spec_from_file_location("scan_app_f", ROOT / "android_scanner_app.py")
-        app = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(app)
+        app = load_app_for_check("scan_app_f")
         bad = []
         for label, gaap, want in cases:
             got = float(app.compute_piotroski_f(gaap))
@@ -2345,10 +2367,7 @@ def main() -> None:
     # error anywhere. This check runs the same code on a cached filing and fails if
     # the numbers come back empty, so that bug cannot return in silence.
     try:
-        import importlib.util
-        spec = importlib.util.spec_from_file_location("scan_app", ROOT / "android_scanner_app.py")
-        app = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(app)
+        app = load_app_for_check("scan_app")
         facts_files = [p for p in sorted((CACHE).glob("facts_*.json"))
                        if p.stem.split("_", 1)[1].isdigit()]
         got = {}

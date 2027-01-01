@@ -131,6 +131,12 @@ def sec_get(url: str, cache_name: str | None = None, timeout: int = 20,
     leave a half-written JSON that every later run trusts.
     """
     path = CACHE_DIR / cache_name if cache_name else None
+    # data_check imports the app to test its filing math. The page also draws
+    # its whole-market detail for the first row; on a fresh checkout that
+    # fetched one filing and tripped the 0 < facts < 50 source check. With this
+    # flag, uncached SEC reads return None; cached reads still work.
+    if os.environ.get("SEC_READ_ONLY_CACHE") == "1" and (path is None or not path.exists()):
+        return None
     if path is not None and path.exists() and not refresh:
         age = _cache_age_days(path)
         if age is not None and age <= max_age_days:
