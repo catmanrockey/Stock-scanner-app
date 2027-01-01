@@ -17,7 +17,7 @@
   "search_best_mid": 0.4,
   "four_signal_big": 2.1,
   "four_signal_mid": -0.8,
-  "six_signal_big": 0.1,
+  "six_signal_big": 0.0,
   "six_signal_mid": -3.0,
   "single_best_in_both": "low net operating assets",
   "single_best_big": 2.1,
@@ -42,15 +42,15 @@
   "source_files": [
     {
       "file": "factor_lab.csv",
-      "mtime": "2026-12-30T21:32:56"
+      "mtime": "2027-01-01T15:45:18"
     },
     {
       "file": "factor_lab_mid.csv",
-      "mtime": "2026-12-30T21:35:07"
+      "mtime": "2027-01-01T15:50:20"
     },
     {
       "file": "robustness.md",
-      "mtime": "2026-12-30T21:47:02"
+      "mtime": "2027-01-01T16:13:27"
     },
     {
       "file": "alerts.md",
@@ -58,33 +58,33 @@
     },
     {
       "file": "factor_lab.md",
-      "mtime": "2026-12-30T21:32:56"
+      "mtime": "2027-01-01T15:45:19"
     },
     {
       "file": "survivorship.md",
-      "mtime": "2026-12-30T21:29:52"
+      "mtime": "2027-01-01T15:39:49"
     },
     {
       "file": "factor_check.md",
-      "mtime": "2026-12-30T21:47:06"
+      "mtime": "2027-01-01T16:13:34"
     },
     {
       "file": "point_in_time.md",
-      "mtime": "2026-12-30T21:47:52"
+      "mtime": "2027-01-01T16:15:02"
     },
     {
       "file": "preset_methods.md",
-      "mtime": "2026-12-30T21:47:41"
+      "mtime": "2027-01-01T16:14:38"
     },
     {
       "file": "data/panel.csv",
-      "mtime": "2026-12-30T20:45:43"
+      "mtime": "2027-01-01T15:36:45"
     },
     {
       "file": "data/panel_mid.csv",
-      "mtime": "2026-12-30T21:22:54"
+      "mtime": "2026-12-30T22:13:16"
     }
   ],
   "missing": [],
-  "generated_utc": "2026-12-30T21:48:27Z"
+  "generated_utc": "2027-01-01T16:16:04Z"
 }

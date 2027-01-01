@@ -12,12 +12,12 @@ Spread after costs a year, top fifth against the average member. Source: the thr
 |---|---|---|---|---|
 | App four-signal mix **frozen** | +2.1 pts (7/16) | -0.8 pts (6/14) | +1.3 pts (9/14) | 2 of 3 |
 | 52-week high momentum (George-Hwang) | -2.7 pts (7/16) | -3.2 pts (6/14) | -4.3 pts (5/15) | 0 of 3 |
-| App six-signal mix | +0.1 pts (7/16) | -3.0 pts (5/14) | -2.3 pts (8/14) | 1 of 3 |
+| App six-signal mix | +0.0 pts (7/16) | -3.0 pts (5/14) | -2.3 pts (8/14) | 1 of 3 |
 | Barra-style value (B/P, E/P, S/Y) | +0.3 pts (8/16) | +0.8 pts (8/14) | -0.1 pts (8/14) | 2 of 3 |
 | Fama-French momentum (UMD) | -2.0 pts (7/16) | -3.7 pts (6/14) | -2.9 pts (6/14) | 0 of 3 |
 | Fama-French profitability (RMW) | -1.0 pts (7/16) | +3.8 pts (7/14) | -0.9 pts (7/14) | 1 of 3 |
 | Fama-French value (B/M) | -0.2 pts (7/16) | +2.4 pts (8/14) | +1.7 pts (8/15) | 2 of 3 |
-| Graham value (B/M + E/P) | +0.5 pts (9/16) | +0.4 pts (7/14) | -0.0 pts (7/14) | 2 of 3 |
+| Graham value (B/M + E/P) | +0.4 pts (9/16) | +0.4 pts (7/14) | -0.0 pts (7/14) | 2 of 3 |
 | Low volatility (Baker-Bradley-Wurgler) | -3.0 pts (6/16) | -2.7 pts (5/14) | -6.5 pts (5/15) | 0 of 3 |
 | Magic Formula (Greenblatt): EBIT/EV + ROC | -0.7 pts (9/16) | -3.4 pts (2/14) | -0.8 pts (8/14) | 0 of 3 |
 | Piotroski F-score value | -0.6 pts (8/16) | -1.5 pts (6/14) | -3.2 pts (6/15) | 0 of 3 |

@@ -154,7 +154,7 @@
     {
       "name": "Walk-forward, weights frozen on old years",
       "result": "fail",
-      "detail": "passed in 0 of 2 windows. With pooled ranks (2017-2020 +2.2 points, 2/4 years; 2021-2025 +2.7 points, 2/5 years). Ranking each year on its own gives 1 of 2 (2017-2020 -3.9 points, 1/4 years; 2021-2025 +0.2 points, 3/5 years). One of the two windows fails either way, so the out-of-sample test is not passed."
+      "detail": "passed in 0 of 2 windows. With pooled ranks (2017-2020 +2.2 points, 2/4 years; 2021-2025 +2.6 points, 2/5 years). Ranking each year on its own gives 1 of 2 (2017-2020 -4.0 points, 1/4 years; 2021-2025 +0.2 points, 3/5 years). One of the two windows fails either way, so the out-of-sample test is not passed."
     },
     {
       "name": "Deflated Sharpe, after every method tried",
@@ -169,7 +169,7 @@
     {
       "name": "Sector-neutral ranking",
       "result": "partly",
-      "detail": "the sector rank scored +0.55 points a year against +0.21 for the whole-index rank (8/16 against 7/16 years beaten), so ranking inside sectors won by 0.34 points. The app ranks across the whole index, which this test does not ask it to change."
+      "detail": "the sector rank scored +0.55 points a year against +0.15 for the whole-index rank (8/16 against 7/16 years beaten), so ranking inside sectors won by 0.40 points. The app ranks across the whole index, which this test does not ask it to change."
     },
     {
       "name": "Survivorship: the names that left the index",
@@ -198,7 +198,7 @@
     },
     {
       "name": "App six-signal mix",
-      "large_cap": 0.1,
+      "large_cap": 0.0,
       "mid_cap": -3.0,
       "note": "flat in at least one universe, so no edge"
     },
@@ -246,7 +246,7 @@
     },
     {
       "name": "Graham value (B/M + E/P)",
-      "large_cap": 0.5,
+      "large_cap": 0.4,
       "mid_cap": 0.4,
       "note": "flat in at least one universe, so no edge"
     }
@@ -277,7 +277,7 @@
   "missing_sources": [],
   "panel_rows": 6772,
   "methods_tried": 3325,
-  "generated": "2026-12-30T21:47:54Z",
+  "generated": "2027-01-01T16:15:04Z",
   "source_files": [
     "factor_lab.csv",
     "factor_lab_mid.csv",

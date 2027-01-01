@@ -210,6 +210,8 @@ def keep_sec_cache_warm() -> str:
     saved = facts_cache_count()
     if saved >= CACHE_MIN_FILES:
         return f"{saved:,} SEC filings saved"
+    if os.environ.get("SEC_CACHE_NO_FILL") == "1":
+        return f"{saved:,} SEC filings saved; background fill is off for this check"
     if not _CACHE_FILL_STATE["started"]:
         _CACHE_FILL_STATE["started"] = True
         script = Path(__file__).resolve().parent / "tools" / "warm_cache.py"

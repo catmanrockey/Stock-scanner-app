@@ -17,9 +17,9 @@ spread: **+0.05**. Of the top 10 by training, **5 of 10** stayed positive out of
 | low PEG + one-month reversal + gross margin | +6.8 | -5.2 |
 | gross profit/assets + low PEG + low asset growth | +6.7 | +1.2 |
 | low PEG + low volatility + one-month reversal | +5.4 | -1.0 |
-| one-month reversal + low asset growth + low share issuance | +5.2 | +3.6 |
-| shareholder yield + low PEG + one-month reversal | +4.8 | -0.3 |
+| one-month reversal + low asset growth + low share issuance | +5.1 | +3.6 |
 | low PEG + one-month reversal + ROIC | +4.7 | +0.3 |
+| shareholder yield + low PEG + one-month reversal | +4.7 | -0.3 |
 | momentum + one-month reversal + gross margin | +4.6 | -7.5 |
 | one-month reversal + low net operating assets + low share issuance | +4.6 | +5.2 |
 | low PEG + gross margin + Altman Z | +4.5 | -1.1 |

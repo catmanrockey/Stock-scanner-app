@@ -8,13 +8,13 @@ A sector enters only with at least 5 scored names.
 
 | Ranking | Held a year | Average scored member | Spread | Years beaten | 2010-2017 | 2018-2025 |
 |---|---|---|---|---|---|---|
-| Across the whole index | +15.5% | +15.2% | +0.21 pts | 7/16 | +1.0 pts | -0.6 pts |
+| Across the whole index | +15.4% | +15.2% | +0.15 pts | 7/16 | +1.0 pts | -0.7 pts |
 | Inside each sector, union of winners | +15.8% | +15.2% | +0.55 pts | 8/16 | +0.0 pts | +1.0 pts |
-| Sector percentile, same size | +15.7% | +15.2% | +0.44 pts | 8/16 | +0.2 pts | +0.7 pts |
+| Sector percentile, same size | +15.7% | +15.2% | +0.41 pts | 8/16 | +0.1 pts | +0.7 pts |
 
-**Result: ranking inside sectors wins by 0.34 points a year.** The best sector line is the union of sector winners at +0.55 points, against +0.21 for the whole index.
+**Result: ranking inside sectors wins by 0.40 points a year.** The best sector line is the union of sector winners at +0.55 points, against +0.15 for the whole index.
 
-Whole index: +0.21 points, 7 of 16 years. Union of sector winners: +0.55 points, 8 of 16 years. Sector percentile at the same size: +0.44 points, 8 of 16 years.
+Whole index: +0.15 points, 7 of 16 years. Union of sector winners: +0.55 points, 8 of 16 years. Sector percentile at the same size: +0.41 points, 8 of 16 years.
 
 ## Year by year
 
@@ -28,7 +28,7 @@ Whole index: +0.21 points, 7 of 16 years. Union of sector winners: +0.55 points,
 | 2015 | -2.9% | +2.9% | +1.1% | 34 |
 | 2016 | +22.1% | +18.8% | +22.3% | 35 |
 | 2017 | +22.3% | +13.6% | +19.6% | 38 |
-| 2018 | -0.4% | +10.3% | -0.2% | 40 |
+| 2018 | -1.1% | +10.3% | -0.2% | 40 |
 | 2019 | -1.4% | +1.2% | +6.3% | 40 |
 | 2020 | +62.4% | +48.7% | +54.8% | 46 |
 | 2021 | -6.0% | -8.5% | -1.7% | 47 |

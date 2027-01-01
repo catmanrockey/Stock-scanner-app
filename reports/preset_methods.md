@@ -8,11 +8,11 @@ p is one-sided. The normal curve is a little generous with few years, so the exa
 | Method | Mean yearly spread after costs | Compounded, all years | Years beaten | Turnover | t | p (normal) | p exact t | p after 6 tests |
 |---|---|---|---|---|---|---|---|---|
 | Book/market + gross profit/assets + accruals + Ohlson O | +2.8 pts | +2.1 pts | 7/16 | 45% | +1.11 | 0.133 | 0.141 | 0.796 |
-| Book/market + earnings yield | +1.6 pts | +0.5 pts | 9/16 | 42% | +0.62 | 0.268 | 0.272 | 1.000 |
-| Book/market only | +0.9 pts | -0.2 pts | 7/16 | 26% | +0.33 | 0.370 | 0.373 | 1.000 |
-| Six-signal app mix | +0.4 pts | +0.1 pts | 7/16 | 58% | +0.24 | 0.407 | 0.408 | 1.000 |
+| Book/market + earnings yield | +1.6 pts | +0.4 pts | 9/16 | 42% | +0.62 | 0.268 | 0.273 | 1.000 |
+| Book/market only | +0.9 pts | -0.2 pts | 7/16 | 26% | +0.33 | 0.371 | 0.373 | 1.000 |
+| Six-signal app mix | +0.3 pts | +0.0 pts | 7/16 | 58% | +0.20 | 0.420 | 0.421 | 1.000 |
 | Piotroski + book/market | +0.3 pts | -0.6 pts | 8/16 | 60% | +0.12 | 0.452 | 0.453 | 1.000 |
-| Book/market + gross profit/assets | -0.9 pts | -1.2 pts | 6/16 | 36% | -0.64 | 0.738 | 0.733 | 1.000 |
+| Book/market + gross profit/assets | -0.9 pts | -1.2 pts | 6/16 | 36% | -0.66 | 0.747 | 0.742 | 1.000 |
 
 Steadiest on this short list (highest t): **Book/market + gross profit/assets + accruals + Ohlson O**, +2.8 points of mean yearly spread after costs (+2.1 compounded), t +1.11, p 0.133 by the normal curve and 0.141 by exact t, which becomes 0.796 after six tests.
 

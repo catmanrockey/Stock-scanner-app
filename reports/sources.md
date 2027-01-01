@@ -1,6 +1,6 @@
 # What data we have
 
-Written 2026-12-30 21:48 UTC by `tools/source_coverage.py`.
+Written 2027-01-01 16:16 UTC by `tools/source_coverage.py`.
 
 The scan reads only saved files. A field with no saved data stays blank; nothing is filled in. This page shows what is saved, so a gap is visible before it reaches a screen.
 
@@ -10,10 +10,10 @@ The scan reads only saved files. A field with no saved data stays blank; nothing
 
 | Source | Files | Rows or names | Newest data date | Used for |
 |---|---|---:|---|---|
-| Yahoo daily prices | 1474 | 1,474 | 2026-12-29 | price history |
-| Tiingo prices | 478 | 478 | 2026-12-11 | price history |
+| Yahoo daily prices | 1474 | 1,474 | 2026-12-30 | price history |
+| Tiingo prices | 526 | 526 | 2026-12-31 | price history |
 | Nasdaq prices | 491 | 491 | 2026-12-15 | price history |
-| Twelve Data prices | 504 | 504 | 2026-12-24 | price history |
+| Twelve Data prices | 505 | 505 | 2026-12-31 | price history |
 | SEC company facts cache (not in git) | 2010 | 2,010 | 2026-12-29 (save date) | filings, ratios, tests |
 | FINRA short interest | 1 | 1,860,449 | 2026-12-15 | short data |
 | Insider Form 4 summary | 1 | 320,250 | 2026-09 | insider data |
@@ -31,7 +31,7 @@ The scan reads only saved files. A field with no saved data stays blank; nothing
 | Snapshot ledger | 1 | 1,035 | 2026-12-28 | point-in-time scan record |
 | News headline archive | 1 | 3,880 | 2026-12-29 | dated headlines (context only) |
 | Wisesheets as-reported facts | 1 | 12,581 | 2026-12-10 | recent as-reported facts |
-| Whole-market scan | 1 | 6,540 | 2026-12-29 | whole-market tests and ranks |
+| Whole-market scan | 1 | 6,558 | 2027-01-01 | whole-market tests and ranks |
 | Saved scans | 3 | 3 | 2026-12-28 | scan history and alerts |
 
 ## How much of the saved panel is filled

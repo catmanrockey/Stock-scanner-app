@@ -437,3 +437,67 @@ in a row (2026-12-30 21:54 UTC to 22:11 UTC). All five runs ended `result=PASS`:
   empty merge keeps old).
 
 No FAIL line is in `reports/data_check.md`.
+
+## 13. Fourth pass (2027-01-01): sync with main, RTX spin-off and clean runs
+
+No frozen score, weight, rank, bucket, buy-zone rule, alert, `reports/decisions.md`
+or app rule changed. The nightly bot commits on `main` (Twelve Data prices,
+Tiingo prices, market data, the whole-market deep scan and the nightly check)
+were merged into the chat branch.
+
+### 13.1 RTX price history
+
+Yahoo records the 2020-04-03 Otis/Carrier spin-off as a 1.589 "stock split" and
+its adjusted close falls 7.8% that day. The official closing prices (UTX on
+2020-04-02 $86.01; RTX $49.93, CARR $16.92 and OTIS $47.32 on 2020-04-03, with
+1 CARR and 0.5 OTIS per UTX share) give a +5.2% total return; Tiingo's adjusted
+close gives the same +5.2%. `cache/daily_RTX.csv` was rescaled before
+2020-04-03 by 0.8766932 so the daily return matches that total return. Other
+daily returns are unchanged.
+
+- RTX monthly return correlation against Tiingo rose from 0.987 to 0.99996.
+- `data/panel.csv` was rebuilt: 6,772 rows and 663 names, 0 duplicate rows.
+- RTX 2019 forward return changed from -23.6% to -12.9% (Tiingo gives -12.9%).
+  RTX 2010-2019 book/market and earnings yield moved with the adjusted price.
+- Other panel rows moved by at most 0.0002% in forward return because the
+  merged nightly commits refreshed the daily price files. AIG 2010
+  `shares_chg` now follows the committed facts layer (-8.5%).
+- The report chain was rerun in workflow order after the rebuild (19 steps, all
+exit 0). `reports/record.md` still covers 6,772 company-years; the frozen mix
+spreads +2.1 pts a year on the S&P 500 (-0.8 on the S&P 400).
+
+### 13.2 Checks and stale reports
+
+- **False FAIL in the nightly GitHub check.** `data_check.py` imports the app,
+  whose cold-cache guard started a background `warm_cache.py --fill`. On a
+  fresh GitHub checkout that added one filing mid-check, so the source check
+  failed with "SEC company facts: 1, expected at least 50". The app now skips
+  the background fill when `SEC_CACHE_NO_FILL=1`, and `data_check.py` sets that
+  variable before it imports the app. Locally the 2,011 cached filings are
+  checked as before.
+- **Factor month warning.** The live Kenneth French file dated 2026-12-08 ends
+  at 2026-10 (a two-month publication lag), so `data/factors.csv` holds the
+  newest published month. `data_check.py` now warns only when the file is more
+  than two months behind the last finished month.
+- **Missing-name classification.** The new whole-market scan closed 18 of the
+  89 missing names, leaving 71. The classification CSV and report were rebuilt
+  from the current scan (71 tickers: 33 secondary lines, 21 operating,
+  6 pending, 5 REITs, 3 funds, 3 SPAC/warrant lines). The self-check no longer
+  requires 73 fixed rows; it requires a non-empty, internally consistent list.
+- **Known warnings (3).** `prices x2` 229 of 231 doubled names compared (172
+  agree within 5 points every year), `panel x3` thin PEG 48%, and `panel`
+  coverage 85% (6,772 of 7,923 member-years). No FAIL line is in
+  `reports/data_check.md`.
+
+### 13.3 Three clean runs
+
+The full check suite ran three times in a row (2027-01-01 16:27 to 16:46 UTC).
+Each run did: compileall for tools, scratch and the app; every tool `--check`
+(67 tools); five extra checks (`scan_diff --selftest`, `facts_sources
+--selfcheck`, `fill_ciks --selfcheck`, `facts_fallback --plan`, `entity_type
+--self-test`); `framework_check --check`; `render_check.py` (cold page and saved
+scan); and `tools/data_check.py`.
+
+All three runs ended `RESULT=CLEAN`: compile PASS, 67 of 67 tool checks exit 0,
+all five extra checks exit 0, framework PASS, render PASS, and `data_check`
+113 pass, 3 warn, 0 fail. The app was not opened in a browser.

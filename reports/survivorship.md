@@ -16,7 +16,7 @@ holding year; a name is counted once.)
 | none | Earnings yield + low NOA + FCF/assets | 17.1% | 14.8% | +2.3 pts | 12/16 |
 | -30% | App four-signal mix | 17.4% | 12.4% | +5.0 pts | 10/16 |
 | -30% | Piotroski + shareholder yield + low PEG | 15.0% | 10.5% | +4.5 pts | 12/16 |
-| -30% | Earnings yield + low NOA + FCF/assets | 17.1% | 12.5% | +4.7 pts | 13/16 |
+| -30% | Earnings yield + low NOA + FCF/assets | 17.1% | 12.5% | +4.7 pts | 14/16 |
 | -100% | App four-signal mix | 17.4% | 7.8% | +9.6 pts | 14/16 |
 | -100% | Piotroski + shareholder yield + low PEG | 15.0% | 5.0% | +10.0 pts | 14/16 |
 | -100% | Earnings yield + low NOA + FCF/assets | 17.1% | 8.7% | +8.4 pts | 16/16 |

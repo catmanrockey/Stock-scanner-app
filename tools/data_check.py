@@ -33,6 +33,7 @@ Usage:
 import glob
 import hashlib
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -45,6 +46,11 @@ CACHE = ROOT / "cache"
 DATA = ROOT / "data"
 REPORTS = ROOT / "reports"
 REPORT = REPORTS / "data_check.md"
+# The check imports the app to test its functions. The app starts a background
+# SEC cache fill when it loads on a fresh checkout; that fill used to add one
+# filing mid-check and make the source check fail on a clean machine.
+os.environ.setdefault("SEC_CACHE_NO_FILL", "1")
+
 # Content hashes of the files figures.json was built from. A report rewritten
 # with the same numbers must not fail the freshness check, and a source that
 # changed after the build must. A file time cannot tell those two apart.
@@ -1877,7 +1883,10 @@ def main() -> None:
         newest = pd.to_datetime(int(f.yyyymm.max()), format="%Y%m")
         last_done = (TODAY.replace(day=1) - pd.DateOffset(months=1))
         behind = int((last_done.to_period("M") - newest.to_period("M")).n)
-        add("factors", "PASS" if behind <= 1 else "WARN",
+        # Ken French posts the monthly file with a two-month lag. The file
+        # dated 2026-12-08 ends at 2026-10; two months back is current data,
+        # three months back means the file stopped updating.
+        add("factors", "PASS" if behind <= 2 else "WARN",
             f"newest factor month {newest:%Y-%m}, {behind} month(s) behind {last_done:%Y-%m}")
     except Exception as exc:
         add("factors", "FAIL", f"could not read the file: {exc}")

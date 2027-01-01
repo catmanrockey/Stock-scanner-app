@@ -1,6 +1,6 @@
 # Headline figures
 
-Written by `tools/build_figures.py` at 2026-12-30T21:48 UTC (UTC, not local time). The app reads this file instead of keeping its own copy.
+Written by `tools/build_figures.py` at 2027-01-01T16:16 UTC (UTC, not local time). The app reads this file instead of keeping its own copy.
 
 | Key | Value |
 |---|---|
@@ -22,7 +22,7 @@ Written by `tools/build_figures.py` at 2026-12-30T21:48 UTC (UTC, not local time
 | `search_best_mid` | 0.4 |
 | `four_signal_big` | 2.1 |
 | `four_signal_mid` | -0.8 |
-| `six_signal_big` | 0.1 |
+| `six_signal_big` | 0.0 |
 | `six_signal_mid` | -3.0 |
 | `single_best_in_both` | low net operating assets |
 | `single_best_big` | 2.1 |
@@ -47,16 +47,16 @@ Written by `tools/build_figures.py` at 2026-12-30T21:48 UTC (UTC, not local time
 
 | Source file | Last changed |
 |---|---|
-| factor_lab.csv | 2026-12-30T21:32:56 |
-| factor_lab_mid.csv | 2026-12-30T21:35:07 |
-| robustness.md | 2026-12-30T21:47:02 |
+| factor_lab.csv | 2027-01-01T15:45:18 |
+| factor_lab_mid.csv | 2027-01-01T15:50:20 |
+| robustness.md | 2027-01-01T16:13:27 |
 | alerts.md | 2026-12-28T23:25:02 |
-| factor_lab.md | 2026-12-30T21:32:56 |
-| survivorship.md | 2026-12-30T21:29:52 |
-| factor_check.md | 2026-12-30T21:47:06 |
-| point_in_time.md | 2026-12-30T21:47:52 |
-| preset_methods.md | 2026-12-30T21:47:41 |
-| data/panel.csv | 2026-12-30T20:45:43 |
-| data/panel_mid.csv | 2026-12-30T21:22:54 |
+| factor_lab.md | 2027-01-01T15:45:19 |
+| survivorship.md | 2027-01-01T15:39:49 |
+| factor_check.md | 2027-01-01T16:13:34 |
+| point_in_time.md | 2027-01-01T16:15:02 |
+| preset_methods.md | 2027-01-01T16:14:38 |
+| data/panel.csv | 2027-01-01T15:36:45 |
+| data/panel_mid.csv | 2026-12-30T22:13:16 |
 
 A stale file is dangerous: the app would quote an old result as today's. `tools/data_check.py` fails the check named "figures" when a source above changes after this build (content hash), when a required number is empty, or when a spread here does not match the CSV it came from.

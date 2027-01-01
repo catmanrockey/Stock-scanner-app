@@ -1,6 +1,6 @@
 # Sell rules
 
-Run 2026-12-30 21:47 on 6,772 company-years, 663 names. The buy rule is the frozen four-signal mix (book/market, gross profit/assets, accruals, Ohlson O).
+Run 2027-01-01 16:14 on 6,772 company-years, 663 names. The buy rule is the frozen four-signal mix (book/market, gross profit/assets, accruals, Ohlson O).
 Trades: 778. One trade is one name, bought at the first July close and held for up to a year. The buy rule takes the best fifth of the panel each July; of those picks, 29 to 55 have a saved price each year, 49 on average.
 Years 2010-2025, every year the panel has a complete 12-month return for. 2026 has no complete 12-month return yet, so it is not used.
 Rules are checked on the last close of each full month after entry. The entry month is not checked. A stock that gaps down through a stop is sold at the gapped close, so a stop cannot cap every loss.

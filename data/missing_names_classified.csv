@@ -43,30 +43,12 @@ XAEIU,0001023458,AEI INCOME & GROWTH FUND XXII LTD PARTNERSHIP,Fund/Partnership-
 CPTKW,0001827899,Crown PropTech Acquisitions,SPAC/Blank check/Warrant,False,False,,432,saved probe since 2025-01-01: 432 rows,"425, 425, 8-K, 425, 425, 425, 8-K, 425",Crown PropTech warrant; trust value is not an operating price.
 ROSS,0001841610,BPGC Acquisition Corp.,SPAC/Blank check/Warrant,False,False,,485,saved probe since 2025-01-01: 485 rows,"8-K, 10-Q, DEF 14A, NT 10-Q, PRE 14A, 10-Q, 8-K, NT 10-Q","BPGC Acquisition Corp.; former Ross Acquisition Corp II, blank check."
 YTFD,0001311673,"Yale Transaction Finders, Inc.",SPAC/Blank check/Warrant,False,False,,0,,"10-Q, 10-Q, 8-K, 10-Q, 10-K, 10-Q, 8-K, 10-Q",Yale Transaction Finders; blank-check issuer.
-ADIG,0002105139,ADI GLOBAL DISTRIBUTION INC.,Pending/thin/deregistered,False,False,,0,,,Not in the reviewed special list; needs a manual check.
-ASML,0000937966,ASML HOLDING NV,Pending/thin/deregistered,False,False,,0,,,Not in the reviewed special list; needs a manual check.
-AZN,0000901832,ASTRAZENECA PLC,Pending/thin/deregistered,False,False,,0,,,Not in the reviewed special list; needs a manual check.
-BTI,0001303523,British American Tobacco p.l.c.,Pending/thin/deregistered,False,False,,0,,,Not in the reviewed special list; needs a manual check.
 CORE,0001834261,"Core Specialty Insurance Holdings, Inc.",Pending/thin/deregistered,False,False,,0,,"S-1, DRS/A, DRS/A, DRS, D/A, D",S-1/DRS only; no 10-K or 10-Q yet.
-DEO,0000835403,DIAGEO PLC,Pending/thin/deregistered,False,False,,0,,,Not in the reviewed special list; needs a manual check.
 FFLY,0001660851,"FireFly Robotics, Inc.",Pending/thin/deregistered,False,False,,0,,"S-1/A, S-1/A, D, S-1, DRS/A, DRS, 15-15D, 10-Q",One 10-Q and a 15-15D; no full annual history.
 GOTV,0002076148,"FullPAC, Inc.",Pending/thin/deregistered,False,False,,0,,"8-K, QUALIF, 1-A POS, 10-Q, 8-K, 424B3, EFFECT, 1-SA",One 10-Q and a 1-A; no 10-K yet.
-MFP,0002088281,"Midera Food Processing, Inc.",Pending/thin/deregistered,False,False,,0,,,Not in the reviewed special list; needs a manual check.
-NVO,0000353278,NOVO NORDISK A S,Pending/thin/deregistered,False,False,,0,,,Not in the reviewed special list; needs a manual check.
 NYO,0002134863,NeoCryo Inc,Pending/thin/deregistered,False,False,,0,,"424B3, 425, EFFECT, 424B3, F-4/A, F-4/A, F-4, DRS/A",F-4/DRS only; no 10-K or 10-Q yet.
-RELX,0000929869,RELX PLC,Pending/thin/deregistered,False,False,,0,,,Not in the reviewed special list; needs a manual check.
-RIO,0000863064,RIO TINTO PLC,Pending/thin/deregistered,False,False,,0,,,Not in the reviewed special list; needs a manual check.
-SAP,0001000184,SAP SE,Pending/thin/deregistered,False,False,,0,,,Not in the reviewed special list; needs a manual check.
 SEQC,0001779977,"SeeQC, Inc.",Pending/thin/deregistered,False,False,,0,,"S-1/A, S-1/A, S-1/A, 15-15D, S-1/A, 8-K, 10-Q, S-1/A",One 10-Q and a 15-15D; no full annual history.
 SKG,0002124478,SMART KREATE GROUP Ltd,Pending/thin/deregistered,False,False,,0,,"F-4/A, F-4/A, F-4/A, F-4/A, F-4, DRS/A, 425, DRS/A",F-4/DRS only; no 10-K or 10-Q yet.
-SNY,0001121404,Sanofi,Pending/thin/deregistered,False,False,,0,,,Not in the reviewed special list; needs a manual check.
-SPOT,0001639920,Spotify Technology S.A.,Pending/thin/deregistered,False,False,,0,,,Not in the reviewed special list; needs a manual check.
-TM,0001094517,TOYOTA MOTOR CORP/,Pending/thin/deregistered,False,False,,0,,,Not in the reviewed special list; needs a manual check.
-TSM,0001046179,TAIWAN SEMICONDUCTOR MANUFACTURING CO LTD,Pending/thin/deregistered,False,False,,0,,,Not in the reviewed special list; needs a manual check.
-UL,0000217410,UNILEVER PLC,Pending/thin/deregistered,False,False,,0,,,Not in the reviewed special list; needs a manual check.
-UMEW,0001114936,UMeWorld Inc.,Pending/thin/deregistered,False,False,,0,,,Not in the reviewed special list; needs a manual check.
-VGNT,0002078008,Versigent PLC,Pending/thin/deregistered,False,False,,0,,,Not in the reviewed special list; needs a manual check.
-VYLR,0002128626,Vylor Inc.,Pending/thin/deregistered,False,False,,0,,,Not in the reviewed special list; needs a manual check.
 APLR,0002093096,Amplara Corp,Operating OTC/Foreign corporation,False,True,,0,,"10-K, 10-Q, 10-Q, EFFECT, S-1/A, S-1/A, S-1/A, S-1",Operating OTC/foreign corporation with 10-K/10-Q/20-F filings; no Yahoo quote.
 BYOP,0000095572,"KiNRG, Inc.",Operating OTC/Foreign corporation,False,True,,0,,"3, 3, 3, 10-Q, 8-K/A, 8-K, 8-K/A, 8-K",Operating OTC/foreign corporation with 10-K/10-Q/20-F filings; no Yahoo quote.
 CPLX,0001755347,Certiplex Corp,Operating OTC/Foreign corporation,False,True,,0,,"NT 10-Q, 10-Q, NT 10-Q, 10-Q, NT 10-Q, 10-K, NT 10-K, 10-Q",Operating OTC/foreign corporation with 10-K/10-Q/20-F filings; no Yahoo quote.

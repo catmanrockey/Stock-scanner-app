@@ -291,7 +291,9 @@ def self_check() -> bool:
     checks verify the category rules and the known hand-reviewed cases.
     """
     df = classify_missing()
-    assert len(df) >= 73, f"expected at least the 73 saved rows, got {len(df)}"
+    # The gap shrinks as the whole-market scan covers more names, so the row
+    # count is not fixed. It only has to be non-empty and internally consistent.
+    assert len(df) > 0, "expected at least one missing name"
     assert df["ticker"].is_unique, "duplicate ticker in the classification"
     assert df["cik"].str.len().eq(10).all(), "every CIK must be 10 digits"
     counts = df["category"].value_counts().to_dict()
