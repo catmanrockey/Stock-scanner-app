@@ -1393,6 +1393,10 @@ def check_math() -> None:
                         ("investor methods", ["tools/investor_methods.py", "--check"]),
                         ("investor forward", ["tools/investor_forward.py", "--check"]),
                         ("watchlist", ["tools/watchlist.py", "--check"]),
+                        ("watchlist alerts", ["tools/watchlist_alerts.py", "--check"]),
+                        ("formula screen", ["tools/formula.py", "--check"]),
+                        ("dcf scenarios", ["tools/dcf_scenarios.py", "--check"]),
+                        ("candidate track", ["tools/candidate_track.py", "--check"]),
                         ("price refresh", ["tools/refresh_small_prices.py", "--check"]),
                         ("prices online", ["tools/prices_online.py", "--check"]),
                         ("stock changes", ["tools/stock_changes.py", "--check"]),
@@ -1712,8 +1716,12 @@ def main() -> None:
                 continue  # a flat series has no correlation; it proves nothing
             compared += 1
             total = (m.iloc[-1] / m.iloc[0]) - 1
-            ay = v["yahoo"].resample("YE").last().pct_change()
-            at = v["tiingo"].resample("YE").last().pct_change()
+            # Compare the same dates in both files for each year. One source may
+            # stop earlier in a partial year (or before a merger), and resampling
+            # each file on its own turns that date gap into a false yearly gap.
+            common = pd.concat([v["yahoo"], v["tiingo"]], axis=1, sort=False).dropna()
+            ay = common.iloc[:, 0].resample("YE").last().pct_change()
+            at = common.iloc[:, 1].resample("YE").last().pct_change()
             jy = pd.concat([ay, at], axis=1, sort=False).dropna()
             gaps = (jy.iloc[:, 0] - jy.iloc[:, 1]).abs() if len(jy) else pd.Series(dtype=float)
             checked.append((ticker, float(total.iloc[0] - total.iloc[1]), len(m), c,

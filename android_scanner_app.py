@@ -4856,6 +4856,20 @@ def render_why_score(item_data) -> None:
                "The score uses the same 16 tests and weights as the scan list.")
 
 
+def price_chart_frame(monthly_rows, item_data) -> pd.DataFrame:
+    """Month-end closes plus flat reference lines from today's saved audit row."""
+    frame = pd.DataFrame({"Close": [float(m["close"]) for m in (monthly_rows or [])]},
+                         index=[m["month"] for m in (monthly_rows or [])])
+    refs = [("Safe buy", "Safe Buy / Stop"), ("200-day average", "200-DMA"),
+            ("52W high", "52W High"), ("52W low", "52W Low")]
+    src_data = item_data if item_data is not None else {}
+    for label, key in refs:
+        val = _num(src_data.get(key))
+        if np.isfinite(val) and val > 0:
+            frame[label] = round(float(val), 2)
+    return frame
+
+
 def render_stock_changes(item_data, allow_network: bool = False, key_prefix: str = "") -> dict | None:
     """Price, filed numbers, short interest, insider trades, filings and scan history."""
     sc = _helper("stock_changes")
@@ -4938,9 +4952,11 @@ def render_stock_changes(item_data, allow_network: bool = False, key_prefix: str
                            f"{span}).")
         monthly = pc.get("monthly") or []
         if monthly:
-            chart_df = pd.DataFrame({"Close": [m["close"] for m in monthly]},
-                                    index=[m["month"] for m in monthly])
+            chart_df = price_chart_frame(monthly, item_data)
             st.line_chart(chart_df, height=180)
+            st.caption("The close line is saved month-end history. Flat lines are today's saved "
+                       "reference prices: Safe buy, 200-day average, 52-week high and 52-week low. "
+                       "Context only, not part of the score or buy rule.")
             mrows = [{"Month": m["month"], "Close": f"${m['close']:,.2f}",
                       "Change from prior month": _fmt_change(m.get("change_pct"), "%")}
                      for m in monthly]
@@ -6595,6 +6611,71 @@ def _name_verdict(row, prof: pd.Series) -> str:
     return " ".join(parts)
 
 
+def _forward_progress(d: pd.DataFrame) -> tuple[int, int]:
+    """Finished and total logged buy alerts at the 12-month horizon."""
+    finished, total = 0, 0
+    try:
+        if d is None or d.empty or not {"signal", "horizon_months", "finished"}.issubset(d.columns):
+            return finished, total
+        sub = d[(d["signal"].astype(str).str.lower() == "buy")
+                & (pd.to_numeric(d["horizon_months"], errors="coerce") == 12)]
+        if sub.empty:
+            return finished, total
+        finished = int(pd.to_numeric(sub["finished"], errors="coerce").fillna(0).sum())
+        if "signals" in sub.columns:
+            total = int(pd.to_numeric(sub["signals"], errors="coerce").fillna(0).sum())
+    except Exception:
+        pass
+    return finished, total
+
+
+def method_sheet_csv(rec: dict) -> str:
+    """One small CSV that says what the frozen method is and where its record stands."""
+    frozen = rec.get("frozen", {}) if isinstance(rec, dict) else {}
+    fwd = rec.get("forward", {}) if isinstance(rec, dict) else {}
+    rows = [
+        ("Frozen method", frozen.get("method", "")),
+        ("Frozen on", frozen.get("date", "")),
+        ("Parts", frozen.get("parts", "")),
+        ("How it was chosen", frozen.get("rule", "")),
+        ("Large-cap spread (pts/year)", frozen.get("large_cap", "")),
+        ("Mid-cap spread (pts/year)", frozen.get("mid_cap", "")),
+        ("Years beaten", frozen.get("years_beaten", "")),
+        ("Chance after six tests (p)", frozen.get("p_after_six", "")),
+        ("Panel company-years", rec.get("panel_rows", "")),
+        ("Methods tried", rec.get("methods_tried", "")),
+        ("Point-in-time company-years checked", (rec.get("point_in_time") or {}).get("checked", "")),
+        ("Forward buy alerts", fwd.get("buy_alerts", "")),
+        ("Forward sell alerts", fwd.get("sell_alerts", "")),
+        ("Forward scan days", fwd.get("days", "")),
+        ("Forward finished at 12 months", fwd.get("finished_12m", "")),
+        ("Forward verdict", fwd.get("verdict", "")),
+        ("Forward bar", "30 finished buy alerts at 12 months, average spread above zero, at least 55% beat scan"),
+        ("Lift condition", "point-in-time fundamentals source, or two full years of forward record on the frozen method"),
+        ("Record built (UTC)", rec.get("generated", "")),
+        ("Disclaimer", DISCLAIMER),
+    ]
+    return pd.DataFrame(rows, columns=["Item", "Value"]).to_csv(index=False)
+
+
+def known_data_gaps_lines(rec: dict) -> list[str]:
+    """Plain lines for gaps we can show but do not fill with guesses."""
+    lines = [f"Saved panel coverage: {rec.get('panel_rows', 'unknown')} company-years."]
+    try:
+        src = Path(__file__).resolve().parent / "reports" / "sources.md"
+        if src.exists():
+            m = re.search(r"\|\s*peg\s*\|\s*([\d,]+) of ([\d,]+)\s*\|\s*([\d.]+)\s*\|",
+                          src.read_text(errors="ignore"))
+            if m:
+                lines.append(f"PEG filled in the saved panel: {m.group(1)} of {m.group(2)} ({m.group(3)}%).")
+    except Exception:
+        pass
+    lines.append("Price sources can differ after spin-offs or special dividends (DHR, XRX, DELL, CSCO, XEC, WPX); both stay visible instead of forcing a match.")
+    lines.append("71 missing tickers include 33 lines for a CIK already in the scan and 21 OTC/foreign operating names; details are in reports/missing_names_classified.md and reports/sources.md.")
+    lines.append("These gaps stay visible, not filled with guesses. A point-in-time fundamentals feed is one lift condition in reports/decisions.md.")
+    return lines
+
+
 def _render_forward_record() -> None:
     """The alerts we made, and the bar they must clear. Nothing is claimed early."""
     path = Path(__file__).resolve().parent / "reports" / "alerts.csv"
@@ -6608,6 +6689,7 @@ def _render_forward_record() -> None:
         st.caption("The alert file could not be read. Run tools/score_alerts.py.")
         return
     fig = app_figures()
+    finished, total = _forward_progress(d)
     st.caption(f"{_fig_text(fig, 'alert_buy_count')} buy alerts and "
                f"{_fig_text(fig, 'alert_sell_count')} sell alerts are logged over "
                f"{_fig_text(fig, 'alerts_logged_days')} scan day(s). A horizon is shown only when "
@@ -6615,6 +6697,13 @@ def _render_forward_record() -> None:
                "passes. The bar was fixed in reports/alerts.md before any answer arrived: "
                "at least 30 finished buy alerts at 12 months, an average spread above zero, "
                "and at least 55% beating the scan average.")
+    st.progress(min(1.0, finished / 30.0))
+    remaining = max(0, 30 - finished)
+    st.caption(f"Bar progress: {finished} of 30 finished 12-month buy alerts "
+               f"({finished / 30.0 * 100:.0f}%). {remaining} more finished alert(s) needed. "
+               f"{total} buy alert(s) are logged at this horizon so far. Each needs 12 months from "
+               "its scan date: the earliest 12-month result can appear around Dec 2027, and two "
+               "full years of forward record around Dec 2028. Nothing is claimed before then.")
     if d is not None and not d.empty and "status" in d.columns:
         st.dataframe(d, width="stretch", hide_index=True)
     st.caption("Read the full report in reports/alerts.md. A draw is not a reason to change the "
@@ -6640,6 +6729,13 @@ def render_whole_record() -> None:
     except Exception:
         st.warning("The record file could not be read. Run tools/record_report.py.")
         return
+    st.download_button("⬇️ Download method sheet + record status (CSV)",
+                       data=method_sheet_csv(rec),
+                       file_name="frozen_method_sheet.csv", mime="text/csv",
+                       key="whole_record_method_sheet_dl")
+    with st.expander("Known data gaps (shown, not filled)", expanded=False):
+        for _line in known_data_gaps_lines(rec):
+            st.caption("- " + _line)
 
     frozen = rec.get("frozen", {})
     if frozen:
@@ -6707,12 +6803,20 @@ def render_whole_record() -> None:
                    f"sell alerts over {fwd.get('days', '—')} scan day(s). "
                    f"Finished at 12 months: {fwd.get('finished_12m', '—')}. "
                    f"Verdict: {fwd.get('verdict', 'too early')}. The bar was fixed in advance.")
+        _fin = _num(fwd.get("finished_12m"))
+        _fin = int(_fin) if np.isfinite(_fin) else 0
+        st.progress(min(1.0, _fin / 30.0))
+        st.caption(f"Progress to the bar: {_fin} of 30 finished 12-month buy alerts "
+                   f"({max(0, 30 - _fin)} left). The earliest 12-month result can appear around "
+                   "Dec 2027; two full years of forward record around Dec 2028.")
 
     st.markdown("#### What would change our mind")
     st.markdown("- Two years of forward record that clears the bar written in reports/decisions.md.\n"
                 "- A point-in-time fundamentals feed, so the backtest uses only what was public "
                 "on each date.\n"
                 "- A different result in a market we have not tested, such as a non-US index.")
+    st.caption("A new idea can collect forward data separately without changing this frozen "
+               "method: see reports/candidate_track.md and tools/candidate_track.py.")
     st.caption(f"Built {rec.get('generated', 'unknown')} from {rec.get('panel_rows', 0):,} "
                f"company-years. The long form is reports/record.md.")
     st.caption(f"⚠️ {DISCLAIMER}")
@@ -6782,6 +6886,33 @@ def render_formula_screen(df: pd.DataFrame) -> None:
                    "a space or a slash, for example [P/B] < 1.5 and [Composite Score] > 70.")
         examples = helper.example_formulas()
         st.caption("Examples: " + " · ".join(f"`{e}`" for e in examples))
+        st.markdown("**Or describe the screen in plain words (Gemini)**")
+        nl_desc = st.text_input("Describe the screen", key="custom_nl_text",
+                                placeholder="cheap companies with strong profit and low debt")
+        if st.button("Ask Gemini for a rule", key="custom_nl_btn"):
+            if not nl_desc.strip():
+                st.warning("Describe the screen you want first.")
+            else:
+                _nl_key = get_secret_default("GEMINI_API_KEY", "").strip()
+                if not _nl_key:
+                    st.info("Add GEMINI_API_KEY to Streamlit Cloud Secrets to use the plain-word builder.")
+                else:
+                    with st.spinner("Asking Gemini to translate your words into a rule..."):
+                        nl_res = helper.suggest_rule(nl_desc, columns=set(df.columns), api_key=_nl_key)
+                    st.session_state["custom_nl_result"] = {"description": nl_desc, **nl_res}
+        nl_res = st.session_state.get("custom_nl_result")
+        if isinstance(nl_res, dict) and nl_res.get("description") == nl_desc:
+            if nl_res.get("ok"):
+                st.caption("Gemini parsed your words into this exact rule. Read it before it runs:")
+                st.code(str(nl_res.get("rule", "")), language="text")
+                st.caption(str(nl_res.get("explanation", "")))
+                st.caption(f"Model: {nl_res.get('model', '')}. This only proposes a rule; nothing "
+                           "runs until you press the button below.")
+                if st.button("Use this parsed rule", key="custom_nl_use"):
+                    st.session_state["custom_formula_text"] = str(nl_res.get("rule", ""))
+                    st.rerun()
+            else:
+                st.info("Gemini could not make a valid rule: " + str(nl_res.get("error", "")))
         _screen_flash = st.session_state.pop("screen_flash", None)
         if _screen_flash:
             st.success(_screen_flash)
@@ -7583,7 +7714,7 @@ def analyst_snapshot(ticker: str, key_signature: str = "") -> dict:
         else:
             out["errors"].append("FMP price target unavailable")
         rat = _api_json("https://financialmodelingprep.com/stable/ratings-historical",
-                        {"symbol": ticker, "limit": 1, "apikey": keys["FMP"]},
+                        {"symbol": ticker, "limit": 6, "apikey": keys["FMP"]},
                         issues=out["errors"])
         if isinstance(rat, list) and rat and isinstance(rat[0], dict):
             r0 = rat[0]
@@ -7591,6 +7722,14 @@ def analyst_snapshot(ticker: str, key_signature: str = "") -> dict:
             if text:
                 out["rows"].append({"Metric": "Latest analyst rating", "Value": text,
                                     "Source": "FMP", "As of": str(r0.get("date", ""))})
+                if len(rat) >= 2 and isinstance(rat[-1], dict):
+                    old_txt = str(rat[-1].get("rating") or rat[-1].get("ratingRecommendation") or "").strip()
+                    if old_txt and old_txt.lower() != text.lower():
+                        out["rows"].append({
+                            "Metric": f"Rating change since {str(rat[-1].get('date', ''))[:10]}",
+                            "Value": f"{old_txt} -> {text}",
+                            "Source": "FMP", "As of": str(r0.get("date", "")),
+                        })
 
     if keys.get("Finnhub"):
         rec = _api_json("https://finnhub.io/api/v1/stock/recommendation",
@@ -8192,10 +8331,14 @@ def render_deep_history(item_data, key_prefix: str = ""):
     fcf_m = _num(last.get("Free cash flow, $m"))
     shares = _num(item_data.get("Shares Out"))
     price = _num(item_data.get("Price"))
-    with st.expander("🧮 DCF scenario — set your own assumptions", expanded=False):
+    with st.expander("🧮 DCF scenario — bull, base, bear and sensitivity", expanded=False):
         if not (np.isfinite(fcf_m) and np.isfinite(shares) and shares > 0):
             st.caption("No DCF here: the latest filing has no free cash flow, or the share "
                        "count is unknown. A model built on a missing number would be a guess.")
+            return
+        dcf = _helper("dcf_scenarios")
+        if dcf is None:
+            st.caption(f"The DCF helper could not load (tools/dcf_scenarios.py: {_helper_reason('dcf_scenarios')}).")
             return
         fcf_ps = fcf_m * 1e6 / shares
         st.caption(f"Starting free cash flow per share: ${fcf_ps:,.2f}. That is operating cash "
@@ -8209,17 +8352,39 @@ def render_deep_history(item_data, key_prefix: str = ""):
             st.caption("The discount rate must be above the growth after year 5, or the "
                        "perpetuity has no finite value. Raise the discount rate.")
             return
-        pv, cf = 0.0, fcf_ps
-        for yr in range(1, 6):
-            cf *= 1.0 + g
-            pv += cf / (1.0 + r) ** yr
-        pv += (cf * (1.0 + t) / (r - t)) / (1.0 + r) ** 5
+        pv = dcf.value_per_share(fcf_ps, g, r, t)
+        if not np.isfinite(pv):
+            st.caption("These assumptions do not give a finite value. Check the growth and "
+                       "discount rate.")
+            return
         out = [("Free cash flow per share today", f"${fcf_ps:,.2f}"),
                ("Value per share in this scenario", f"${pv:,.2f}")]
         if np.isfinite(price) and price > 0:
             out.append(("Price now", f"${price:,.2f}"))
             out.append(("Gap to the scenario value", f"{(pv / price - 1) * 100:+.1f}%"))
         st.dataframe(pd.DataFrame(out, columns=["Item", "Value"]), width="stretch", hide_index=True)
+        st.markdown("**Bull, base and bear** — fixed shifts around your sliders")
+        sc = dcf.scenarios(fcf_ps, g, r, t)
+        st.dataframe(sc, width="stretch", hide_index=True, column_config={
+            "Value per share": st.column_config.NumberColumn("Value per share", format="$%.2f"),
+            "Growth years 1-5": st.column_config.NumberColumn("Growth 1-5 (%)", format="%.2f"),
+            "Discount rate": st.column_config.NumberColumn("Discount (%)", format="%.2f"),
+            "Growth after year 5": st.column_config.NumberColumn("Terminal growth (%)", format="%.2f"),
+        })
+        st.caption("Bull: growth +2 pts, discount -1 pt, terminal growth +0.5 pt. Bear: growth "
+                   "-2 pts, discount +1 pt, terminal growth -0.5 pt (never below zero). "
+                   "These are fixed scenarios, not forecasts.")
+        st.markdown("**Sensitivity — value per share if growth or discount rate changes**")
+        sens = dcf.sensitivity(fcf_ps, g, t)
+        cfg = {"Growth years 1-5": st.column_config.NumberColumn("Growth 1-5 (%)", format="%.2f")}
+        for col in sens.columns:
+            if col != "Growth years 1-5":
+                cfg[col] = st.column_config.NumberColumn(col, format="$%.2f",
+                                                         help=f"Discount rate {col} per year.")
+        st.dataframe(sens, width="stretch", hide_index=True, column_config=cfg)
+        st.caption("Rows change growth in years 1-5 by -2, 0 and +2 pts around your slider. "
+                   "Columns are discount rates. Terminal growth stays at your slider. "
+                   "A blank cell means discount is too close to terminal growth for a finite value.")
         st.caption("This is your scenario, not a forecast, and it does not touch the score, the "
                    "buy zone or any alert. The score's own fair value is the median of the "
                    "methods in the table above.")
@@ -8450,6 +8615,53 @@ def render_report_archive(item_data, changes: dict | None = None, allow_network:
             total = int(fl.get("total") or len(rows))
             if total > len(rows):
                 st.caption(f"The saved list holds {len(rows):,} of {total:,} filings.")
+            gem_cmp = _helper("gemini_brief")
+            cmp_key = get_secret_default("GEMINI_API_KEY", "").strip()
+            cand = []
+            seen_urls = set()
+            for r in rows:
+                link = str(r.get("link") or r.get("url") or "").strip()
+                form = str(r.get("form", "")).upper()
+                if (gem_cmp is not None and form in REPORT_FORMS
+                        and gem_cmp.valid_sec_url(link) and link not in seen_urls):
+                    seen_urls.add(link)
+                    cand.append((f"{r.get('form', '')} filed {r.get('filed', '')}", link))
+            if gem_cmp is not None and len(cand) >= 2:
+                with st.expander("🧠 Compare two filings (Gemini, cited excerpts)", expanded=False):
+                    st.caption("Pick two SEC reports in the saved 3-year list. Gemini compares only "
+                               "their text and must quote each one. AI text — check the filings; "
+                               "context only, never a score, rating or advice.")
+                    if not cmp_key:
+                        st.caption("Add GEMINI_API_KEY to Streamlit Cloud Secrets to compare filings.")
+                    else:
+                        labels = [f"{lab} — {url.rsplit('/', 1)[-1]}" for lab, url in cand]
+                        _new_i = st.selectbox("Newer filing", list(range(len(cand))), index=0,
+                                              format_func=lambda i: labels[i],
+                                              key=f"{key_prefix}cmp_new")
+                        _old_i = st.selectbox("Older filing", list(range(len(cand))),
+                                              index=min(1, len(cand) - 1),
+                                              format_func=lambda i: labels[i],
+                                              key=f"{key_prefix}cmp_old")
+                        if st.button("Compare these two filings", key=f"{key_prefix}cmp_btn"):
+                            with st.spinner("Reading both filings and comparing them..."):
+                                cmp_res = gem_cmp.compare_filings(
+                                    ticker or "STOCK", cand[_old_i][1], cand[_old_i][0],
+                                    cand[_new_i][1], cand[_new_i][0], cmp_key)
+                            st.session_state[f"{key_prefix}cmp_result"] = cmp_res
+                        cmp_res = st.session_state.get(f"{key_prefix}cmp_result")
+                        if (isinstance(cmp_res, dict)
+                                and cmp_res.get("older_url") == cand[_old_i][1]
+                                and cmp_res.get("newer_url") == cand[_new_i][1]):
+                            if cmp_res.get("ok"):
+                                st.markdown(cmp_res.get("text", ""))
+                                st.caption(f"AI comparison of [{cand[_old_i][0]}]({cand[_old_i][1]}) "
+                                           f"and [{cand[_new_i][0]}]({cand[_new_i][1]}). "
+                                           f"Model: {cmp_res.get('model', '')}. "
+                                           f"Saved: {cmp_res.get('saved_utc', '')}. Uses the opening "
+                                           "sections of each filing; check the filings before you act. "
+                                           "Not a score, rating or advice.")
+                            else:
+                                st.info("Comparison unavailable: " + str(cmp_res.get("error", "")))
 
     with rep_tabs[2]:
         pc = (changes or {}).get("price") or {}
@@ -8458,12 +8670,13 @@ def render_report_archive(item_data, changes: dict | None = None, allow_network:
         else:
             ml = pc.get("monthly_long") or []
             if ml:
-                chart_df = pd.DataFrame({"Close": [m["close"] for m in ml]},
-                                        index=[m["month"] for m in ml])
+                chart_df = price_chart_frame(ml, item_data)
                 st.markdown("**Month-end close — up to 3 years**")
                 st.line_chart(chart_df, height=220)
                 st.caption(f"Monthly closes from {ml[0].get('date')} to {ml[-1].get('date')} "
-                           f"({pc.get('source') or 'saved price file'}).")
+                           f"({pc.get('source') or 'saved price file'}). Flat lines are today's "
+                           "saved Safe buy, 200-day average, 52-week high and 52-week low. "
+                           "Context only.")
             yrs = pc.get("year_returns") or []
             if yrs:
                 ydf = pd.DataFrame([{
@@ -11639,6 +11852,10 @@ with st.expander("💼 My holdings & sell alerts", expanded=False):
             "⬇️ Download holdings backup (JSON)",
             data=json.dumps(st.session_state["my_holdings"], indent=2) + chr(10),
             file_name="my_holdings_backup.json", mime="application/json")
+        st.download_button(
+            "⬇️ Download holdings (CSV)",
+            data=_download_csv(pd.DataFrame(st.session_state["my_holdings"])),
+            file_name="my_holdings.csv", mime="text/csv", key="holdings_csv_dl")
         st.caption("To keep them after a refresh, paste this JSON into the MY_HOLDINGS_JSON "
                    "secret in Streamlit Cloud. To restore, paste the JSON into the box below.")
     st.markdown("**Fastest way: paste one line for each holding, then press Save.**")
@@ -11784,6 +12001,14 @@ with st.expander("🎯 Watchlist & price targets", expanded=False):
             st.download_button(
                 "⬇️ Download watchlist backup (JSON)", data=wl.dump_json(w_rows),
                 file_name="my_watchlist_backup.json", mime="application/json")
+            st.download_button(
+                "⬇️ Download watchlist (CSV)",
+                data=_download_csv(pd.DataFrame([
+                    {"Ticker": str(r.get("ticker", "")).upper(),
+                     "Target": r.get("target", ""), "Note": r.get("note", "")}
+                    for r in w_rows])),
+                file_name="my_watchlist.csv", mime="text/csv",
+                key="watchlist_csv_dl")
             st.caption("To keep it after a refresh, paste this JSON into the MY_WATCHLIST_JSON "
                        "secret in Streamlit Cloud.")
         w_paste = st.text_area("Your watchlist, one per line", value="", height=120,
@@ -11845,6 +12070,10 @@ with st.expander("🎯 Watchlist & price targets", expanded=False):
                         sender_app_pw=sender_app_pw,
                     ):
                         st.info(msg)
+            st.caption("End-of-day saved-data check: with your list in the MY_WATCHLIST_JSON "
+                       "secret, run `python tools/watchlist_alerts.py --write`. It checks the latest "
+                       "saved scan and saved prices, writes reports/watchlist_alerts.md, and puts a data "
+                       "date on every alert. Context only: no score or buy-rule change.")
 
 with st.expander("🔬 Full Backtest — 7-check score with live prices", expanded=False):
     st.caption("Tests a 7-check quality score (not the 16-test composite) using only 10-K data filed by each June. "

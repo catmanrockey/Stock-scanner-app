@@ -35,6 +35,7 @@ from __future__ import annotations
 import datetime
 import difflib
 import json
+import os
 import re
 from typing import NamedTuple
 
@@ -437,6 +438,106 @@ def example_formulas() -> list[str]:
     ]
 
 
+RULE_API_ROOT = "https://generativelanguage.googleapis.com/v1beta/models"
+RULE_MODELS = ("gemini-3.1-flash-lite", "gemini-flash-lite-latest",
+               "gemini-3.5-flash-lite", "gemini-flash-latest")
+
+
+def build_rule_prompt(description: str, columns=None) -> str:
+    """Prompt that asks for one rule in the strict screen language, nothing else."""
+    wanted = list(columns) if columns is not None else list(ALLOWED_COLUMNS)
+    fields = []
+    for name in wanted:
+        info = ALLOWED_COLUMNS.get(str(name))
+        if info:
+            fields.append(f"- [{name}] ({info[0]}): {info[1]}")
+    return (
+        "Translate the user's plain-English stock screen into our strict screen language.\n"
+        "Use ONLY the fields listed below, with their exact names in square brackets.\n"
+        "Grammar: comparisons joined by AND / OR / NOT and parentheses.\n"
+        "Examples: [P/B] < 1.5 and [Composite Score] > 70; "
+        "[Sector] = 'Technology'; [F-Score (0-9)] >= 7.\n"
+        "Numbers may end in %, text values go in single quotes.\n"
+        "Return ONLY one valid rule, one line, at most 300 characters.\n"
+        "Do not write code, Python, dates, functions, explanations or fields not listed.\n"
+        "If the request needs a field that is not listed or cannot be written as a rule, "
+        "return exactly: CANNOT_TRANSLATE\n"
+        f"User description: {str(description or '').strip()}\n"
+        "Fields available:\n" + ("\n".join(fields) if fields else "- none")
+    )
+
+
+def clean_model_rule(text: str) -> str:
+    """Take one rule out of a model reply, removing fences, backticks and labels."""
+    raw = str(text or "").strip()
+    raw = re.sub(r"^```[a-zA-Z0-9_-]*\s*", "", raw)
+    raw = re.sub(r"\s*```$", "", raw).strip()
+    for line in [ln.strip() for ln in raw.splitlines() if ln.strip()]:
+        line = re.sub(r"^(?:rule|screen|answer|formula)\s*:\s*", "", line, flags=re.I)
+        line = line.strip().strip("`").strip()
+        if line:
+            return line[:500]
+    return ""
+
+
+def suggest_rule(description: str, columns=None, api_key: str = "",
+                 models=RULE_MODELS, session=None, timeout: int = 30) -> dict:
+    """Ask Gemini for a rule, then validate it with the strict parser.
+
+    Nothing runs here. The caller shows the parsed rule first and applies it only
+    when the user asks. Returns {ok, rule, explanation, error, model}.
+    """
+    desc = str(description or "").strip()
+    if not desc:
+        return {"ok": False, "rule": "", "explanation": "",
+                "error": "Describe the screen you want first.", "model": ""}
+    allowed = list(columns) if columns is not None else list(ALLOWED_COLUMNS)
+    key = str(api_key or "").strip()
+    if not key:
+        return {"ok": False, "rule": "", "explanation": "",
+                "error": "GEMINI_API_KEY is not configured.", "model": ""}
+    if session is None:
+        import requests
+        session = requests
+    prompt = build_rule_prompt(desc, allowed)
+    errors = []
+    for model in tuple(models or RULE_MODELS):
+        body = {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": 0.0, "maxOutputTokens": 120},
+        }
+        try:
+            res = session.post(
+                f"{RULE_API_ROOT}/{model}:generateContent",
+                headers={"x-goog-api-key": key, "Content-Type": "application/json"},
+                json=body, timeout=timeout,
+            )
+            code = getattr(res, "status_code", 0)
+            if code != 200:
+                errors.append(f"{model}: HTTP {code}")
+                continue
+            payload = res.json()
+            try:
+                parts = payload["candidates"][0]["content"]["parts"]
+                reply = "\n".join(str(p.get("text", "")) for p in parts if p.get("text")).strip()
+            except Exception:
+                reply = ""
+            rule = clean_model_rule(reply)
+            if not rule or rule.upper().startswith("CANNOT_TRANSLATE"):
+                errors.append(f"{model}: could not translate")
+                continue
+            ok, msg = validate_formula(rule, columns=set(allowed))
+            if not ok:
+                return {"ok": False, "rule": rule, "explanation": "",
+                        "error": f"The model's rule is not valid: {msg}", "model": model}
+            return {"ok": True, "rule": rule, "explanation": explain_formula(rule),
+                    "error": "", "model": model}
+        except Exception as exc:
+            errors.append(f"{model}: {type(exc).__name__}")
+    return {"ok": False, "rule": "", "explanation": "",
+            "error": "No model gave a rule (" + "; ".join(errors)[:180] + ").", "model": ""}
+
+
 SCREEN_KEYS = ("name", "rule", "scan_date", "scan_version", "saved_utc", "sort")
 MAX_SCREENS = 20
 
@@ -548,6 +649,42 @@ def _self_check() -> bool:
     for m in many[1:]:
         one = add_screen(one, m)
     assert len(one) == MAX_SCREENS
+    # Plain-English builder: accepts a fenced reply, strips labels, validates the
+    # parsed rule against the scan columns, and refuses code or unknown fields.
+    class _Resp:
+        def __init__(self, text, code=200):
+            self.status_code = code
+            self._text = text
+        def json(self):
+            return {"candidates": [{"content": {"parts": [{"text": self._text}]}}]}
+
+    class _Sess:
+        def __init__(self, text):
+            self.text = text
+            self.posts = []
+        def post(self, url, **kw):
+            self.posts.append(url)
+            return _Resp(self.text)
+
+    cols = {"P/B", "Composite Score", "F-Score (0-9)", "Sector"}
+    sess = _Sess("```text\nRule: [P/B] < 1.5 and [Composite Score] > 70\n```")
+    got = suggest_rule("cheap good companies", cols, "test-key", session=sess)
+    assert got["ok"] and got["rule"] == "[P/B] < 1.5 and [Composite Score] > 70", got
+    assert "under 1.5" in got["explanation"] and sess.posts
+    assert "test-key" not in build_rule_prompt("cheap", cols)
+    bad = suggest_rule("use roe", cols, "test-key",
+                       session=_Sess("[P/B] < 1 and [ROE %] > 10"))
+    assert not bad["ok"] and "not valid" in bad["error"]
+    code_rule = suggest_rule("anything", cols, "test-key",
+                             session=_Sess("__import__('os').system('x')"))
+    assert not code_rule["ok"]
+    none = suggest_rule("anything", cols, "test-key", session=_Sess("CANNOT_TRANSLATE"))
+    assert not none["ok"]
+    nokey = suggest_rule("cheap", cols, "", session=sess)
+    assert not nokey["ok"] and "GEMINI_API_KEY" in nokey["error"]
+    empty_desc = suggest_rule("", cols, "k", session=sess)
+    assert not empty_desc["ok"]
+    assert clean_model_rule("`[P/B] < 2`") == "[P/B] < 2"
     print("formula: all hand-worked cases pass")
     return True
 
@@ -556,6 +693,16 @@ if __name__ == "__main__":
     import sys
     if "--check" in sys.argv:
         _self_check()
+    elif "--suggest" in sys.argv:
+        i = sys.argv.index("--suggest")
+        text = sys.argv[i + 1] if len(sys.argv) > i + 1 else ""
+        out = suggest_rule(text, None, os.environ.get("GEMINI_API_KEY", ""))
+        if out["ok"]:
+            print("RULE:", out["rule"])
+            print(out["explanation"])
+        else:
+            print("No rule:", out["error"])
+            raise SystemExit(1)
     else:
         for rule in example_formulas():
             ok, msg = validate_formula(rule)

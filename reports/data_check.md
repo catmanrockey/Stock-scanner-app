@@ -1,6 +1,6 @@
 # Data check
 
-Run 2027-01-01 16:45. 113 pass, 3 warn, 0 fail.
+Run 2027-01-01 22:16. 118 pass, 2 warn, 0 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -12,7 +12,7 @@ Run 2027-01-01 16:45. 113 pass, 3 warn, 0 fail.
 | prices | PASS | 6 files where the adjusted close is a clean reverse split (BRK-B 50x, CHK 200x, MI 4000x, NBR 50x, STI 50x, WIN 200x); the ratio ends at 1.0 in each, so the adjustment is right |
 | prices | PASS | no file has a split factor that is not a clean step |
 | prices | PASS | 0 live names have no price for 45+ days |
-| prices x2 | WARN | 229 of 231 doubled names compared year by year; 172 agree within 5 points every year; one year apart: XEC 48 pts, DELL 47 pts, WPX 36 pts, CSCO 26 pts; more than one year apart: DHR (2 years), XRX (2 years) |
+| prices x2 | PASS | 229 of 231 doubled names compared year by year; 223 agree within 5 points every year; one year apart: DHR 63 pts, XRX 27 pts, FMC 22 pts, VTR 22 pts |
 | prices x2 | PASS | largest total gap DHR +576.7 pts over 203 months, but its worst single year is 62.7 pts: the gap builds from dividends or a spin-off, not from one broken year |
 | prices x2 | PASS | monthly returns match on 229 names: worst correlation 0.992; 4 month(s) skipped on 4 name(s) for a one-day gap over 20%, which is a spin-off or a special dividend: DELL, DHR, VTR, XRX |
 | prices x3 | PASS | Nasdaq close against Tiingo adjusted close: 200 names; HON is the only one under 0.99 (0.880) and the gap is one month, 2026-06 43 pts, its spin-off; the other 197 agree at 0.99 or better |
@@ -87,6 +87,10 @@ Run 2027-01-01 16:45. 113 pass, 3 warn, 0 fail.
 | math | PASS | investor methods: investor_methods --check: PASS (23 screens, 26 methods) |
 | math | PASS | investor forward: investor_forward: PASS (spread math, too-few rule, dedupe key, pick cap, all screens) |
 | math | PASS | watchlist: watchlist: PASS (parse, JSON round trip, hit rules, gap math) |
+| math | PASS | watchlist alerts: watchlist_alerts: PASS (target hits, buy-zone entries, 8-K flags, missing prices, data date) |
+| math | PASS | formula screen: formula: all hand-worked cases pass |
+| math | PASS | dcf scenarios: dcf_scenarios: PASS (value math, bull/base/bear order, sensitivity grid) |
+| math | PASS | candidate track: candidate_track: PASS (rule filter, separate log, dedupe, bad rule rejected) |
 | math | PASS | price refresh: refresh_small_prices: PASS (row replace, old rows kept, zero and NaN dropped) |
 | math | PASS | prices online: prices_online: all offline cases pass |
 | math | PASS | stock changes: stock_changes: all offline cases pass |
@@ -116,7 +120,7 @@ Run 2027-01-01 16:45. 113 pass, 3 warn, 0 fail.
 | math | PASS | entity type: self-test OK: 21 entity cases and 34 frame cases |
 | math | PASS | framework check: framework_check: 54 items; Have 11, Partial 42, Missing 0, Blocked 1 |
 | live scan | PASS | live scan refresh bypasses the SEC cache and keeps a timed copy |
-| page | PASS | cold page and a saved scan both draw; 2096 draws, 57 tabs |
+| page | PASS | cold page and a saved scan both draw; 2159 draws, 57 tabs |
 | segments | PASS | 13 rules hold on a document built to trap them (double tag, subtotal, bookkeeping member, country code) |
 | figures | PASS | 40 headline numbers match their sources, from 11 files |
 | figures doc | PASS | 40 keys in both the JSON and figures.md |
