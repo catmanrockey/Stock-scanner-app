@@ -1,6 +1,6 @@
 # Data check
 
-Run 2026-12-31 04:03. 110 pass, 5 warn, 1 fail.
+Run 2027-01-01 04:06. 109 pass, 6 warn, 1 fail.
 
 | Check | Level | Detail |
 |---|---|---|
@@ -25,7 +25,7 @@ Run 2026-12-31 04:03. 110 pass, 5 warn, 1 fail.
 | factors | PASS | 1198 rows, 0 missing months, 192701 to 202610 |
 | factors | PASS | 0 months since 2010 with a missing main factor; rf present in 202 of 202 |
 | factors | PASS | largest monthly market move 13.6% |
-| factors | PASS | newest factor month 2026-10, 1 month(s) behind 2026-11 |
+| factors | WARN | newest factor month 2026-10, 2 month(s) behind 2026-12 |
 | list | PASS | 0 rows without a valid date |
 | list | PASS | 0 repeated tickers (), 9 rows without a CIK |
 | list | PASS | 503 names are marked as current members; the index holds 500 |
