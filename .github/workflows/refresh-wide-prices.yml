@@ -47,12 +47,19 @@ jobs:
       - name: Rebuild the wide screen from the new prices and SEC facts
         run: python tools/wide_screen.py --build
 
+      # The nightly check compares the whole-market status with the wide list.
+      # A name added by the rebuild must show as not tried yet at once, not
+      # wait for Saturday's deep scan to merge it in.
+      - name: Update the whole-market status for the new wide list
+        run: python tools/whole_market.py --merge
+
       - name: Save the saved prices, the wide screen and the reports
         run: |
           git config user.name "data bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for f in data/wide_prices_summary.csv data/wide_screen.csv \
-                   reports/wide_screen.md reports/prices_online.md; do
+                   data/whole_market_scan.csv.gz data/whole_market/status.json \
+                   reports/whole_market.md reports/wide_screen.md reports/prices_online.md; do
             [ -e "$f" ] && git add "$f"
           done
           if git diff --staged --quiet; then

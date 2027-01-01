@@ -1,8 +1,8 @@
 # The whole-market deep scan
 
-Built 2027-01-01T08:24:45Z by `tools/whole_market.py --merge`.
+Built 2027-01-01T23:55:46Z by `tools/whole_market.py --merge`.
 
-`data/whole_market_scan.csv.gz` holds **6,558 names** from the wide list of **6,629** tickers. **71** names have no saved audit. A name that failed or gave no audit is counted as missing and is never given a score.
+`data/whole_market_scan.csv.gz` holds **6,558 names** from the wide list of **6,635** tickers. **77** names have no saved audit. A name that failed or gave no audit is counted as missing and is never given a score.
 
 This is the same 16-test audit as the index scan, run over every ticker in `data/wide_screen.csv`, one slice at a time, by the GitHub job **Whole Market Deep Scan**. Each slice saves what it finishes, so a failed or timed-out slice keeps the names it already audited. When a slice saved nothing in this run, its row below is the last part saved for that slice, and the Saved column tells its date. A name with no audit has not been tried yet or gave no quote or filing.
 
@@ -29,21 +29,23 @@ The app shows the test and method leaders from this file in the **Whole Market D
 | 11 | 548 | 552 | 4 | yes | 2027-01-01T08:22:49Z |
 | 12 | 549 | 552 | 3 | yes | 2027-01-01T08:19:46Z |
 
+Of the 77 missing names, **71** failed the audit (no quote or filing) and **6** were added to the wide list after the slices ran and have not been tried yet.
+
 ## Coverage
 
 | Item | Count |
 | --- | ---: |
-| Names in the wide list | 6,629 |
+| Names in the wide list | 6,635 |
 | Names audited | 6,558 |
-| Missing (no audit saved) | 71 |
+| Missing (no audit saved) | 77 |
 | Failed audit (no quote or filing) | 71 |
-| Not yet tried (added after slices ran) | 0 |
+| Not yet tried (added after slices ran) | 6 |
 | Corporations with enough data | 3,264 |
 | Passed 2+ score tests (corporations) | 3,229 |
 | In buy zone (corporations) | 21 |
 | Median composite score (corporations with enough data) | 37.2 |
 
-First missing names: AERGP, ALDWF, ALSWF, APLR, BBAAY, BSTT, BYOP, CLRWF, CMCWF, CORE, CPLX, CPTKW, CTSWF, CWLXF, EPDU, FFLY, FGRS, FIISP, FSTWF, FVGPY, GCGJ, GLEI, GOTV, GPOD, HAMVF, HCIIP, HGIT, HSPRF, ICRL, IHETW ...
+First missing names: AERGP, ALDWF, ALSWF, APLR, BBAAY, BSTT, BYOP, CLRWF, CMCWF, CORE, CPLX, CPTKW, CTSWF, CTTH, CWLXF, ELRY, ELRYW, EPDU, FFLY, FGRS, FIISP, FSTWF, FVGPY, GCGJ, GLEI, GOTV, GPOD, HAMVF, HCIIP, HGIT ...
 
 ## Entity types
 

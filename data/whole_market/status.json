@@ -1,8 +1,8 @@
 {
-  "built_utc": "2027-01-01T08:24:45Z",
-  "universe": 6629,
+  "built_utc": "2027-01-01T23:55:46Z",
+  "universe": 6635,
   "audited": 6558,
-  "missing": 71,
+  "missing": 77,
   "missing_sample": [
     "AERGP",
     "ALDWF",
@@ -17,7 +17,10 @@
     "CPLX",
     "CPTKW",
     "CTSWF",
+    "CTTH",
     "CWLXF",
+    "ELRY",
+    "ELRYW",
     "EPDU",
     "FFLY",
     "FGRS",
@@ -30,14 +33,18 @@
     "GPOD",
     "HAMVF",
     "HCIIP",
-    "HGIT",
-    "HSPRF",
-    "ICRL",
-    "IHETW"
+    "HGIT"
   ],
   "failed": 71,
-  "unattempted": 0,
-  "unattempted_sample": [],
+  "unattempted": 6,
+  "unattempted_sample": [
+    "CTTH",
+    "ELRY",
+    "ELRYW",
+    "IPXG",
+    "IPXGU",
+    "IPXGW"
+  ],
   "eligible_corporations": 3264,
   "multi_test_winners": 3229,
   "buy_zone": 21,
