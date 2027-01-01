@@ -1,17 +1,19 @@
 {
   "slice": 7,
-  "total": 551,
-  "done": 551,
-  "audited": 544,
+  "total": 552,
+  "done": 552,
+  "audited": 543,
   "failed": [
-    "HSPRF",
-    "NYO",
-    "ODRS",
-    "PMVC",
-    "SBXWF",
-    "SHAZW",
-    "YTFD"
+    "CWLXF",
+    "FVGPY",
+    "GOTV",
+    "HAMVF",
+    "INVLQ",
+    "PRXA",
+    "SCVE",
+    "VRMWW",
+    "ZARE"
   ],
   "finished": true,
-  "saved_utc": "2026-12-26T08:07:43Z"
+  "saved_utc": "2027-01-01T08:22:17Z"
 }

@@ -1,17 +1,14 @@
 {
   "slice": 6,
-  "total": 551,
-  "done": 551,
-  "audited": 544,
+  "total": 552,
+  "done": 552,
+  "audited": 548,
   "failed": [
-    "BBAAY",
-    "CMCWF",
-    "EPDU",
-    "GPOD",
-    "HCIIP",
-    "TICAW",
-    "XAEIU"
+    "AERGP",
+    "FIISP",
+    "KBGHF",
+    "TICAW"
   ],
   "finished": true,
-  "saved_utc": "2026-12-26T08:07:24Z"
+  "saved_utc": "2027-01-01T08:19:57Z"
 }

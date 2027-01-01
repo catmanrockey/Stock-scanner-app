@@ -1,15 +1,16 @@
 {
   "slice": 4,
-  "total": 551,
-  "done": 551,
-  "audited": 546,
+  "total": 553,
+  "done": 553,
+  "audited": 547,
   "failed": [
-    "GLEI",
-    "LLPS",
-    "RMGL",
-    "SKG",
-    "WNHK"
+    "ALDWF",
+    "APLR",
+    "CTSWF",
+    "GCGJ",
+    "KNIH",
+    "TVCN"
   ],
   "finished": true,
-  "saved_utc": "2026-12-26T07:59:16Z"
+  "saved_utc": "2027-01-01T08:19:40Z"
 }

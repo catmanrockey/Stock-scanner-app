@@ -1,17 +1,16 @@
 {
   "slice": 2,
-  "total": 551,
-  "done": 551,
-  "audited": 544,
+  "total": 553,
+  "done": 553,
+  "audited": 547,
   "failed": [
-    "FVGPY",
-    "GOTV",
-    "HAMVF",
-    "INVLQ",
-    "PGIM",
-    "TVCN",
-    "VRMWW"
+    "FGRS",
+    "NOTEW",
+    "NYO",
+    "ODRS",
+    "PMVC",
+    "SKG"
   ],
   "finished": true,
-  "saved_utc": "2026-12-26T08:08:00Z"
+  "saved_utc": "2027-01-01T08:18:23Z"
 }

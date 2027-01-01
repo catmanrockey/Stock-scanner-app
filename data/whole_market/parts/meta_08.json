@@ -1,19 +1,18 @@
 {
   "slice": 8,
-  "total": 551,
-  "done": 551,
-  "audited": 542,
+  "total": 552,
+  "done": 552,
+  "audited": 544,
   "failed": [
-    "CPLX",
-    "CPTKW",
-    "FFLY",
-    "ILXP",
-    "NOTEW",
-    "NWSLL",
-    "QSP",
-    "TDDWW",
-    "TOGIW"
+    "BSTT",
+    "FSTWF",
+    "ICRL",
+    "IHETW",
+    "KPHMW",
+    "PCTBP",
+    "SEQC",
+    "TDDWW"
   ],
   "finished": true,
-  "saved_utc": "2026-12-26T08:03:27Z"
+  "saved_utc": "2027-01-01T08:20:38Z"
 }

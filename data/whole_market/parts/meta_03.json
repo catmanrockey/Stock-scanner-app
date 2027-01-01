@@ -1,21 +1,17 @@
 {
   "slice": 3,
-  "total": 551,
-  "done": 551,
-  "audited": 540,
+  "total": 553,
+  "done": 553,
+  "audited": 546,
   "failed": [
-    "ALDWF",
-    "APLR",
-    "CWLXF",
-    "FSTWF",
-    "ICRL",
-    "IHETW",
-    "KPHMW",
-    "MRCL",
-    "ROSS",
-    "SESCW",
-    "SGST"
+    "CLRWF",
+    "CORE",
+    "HGIT",
+    "LGSP",
+    "NWSLL",
+    "QSP",
+    "ZHIHF"
   ],
   "finished": true,
-  "saved_utc": "2026-12-26T08:07:47Z"
+  "saved_utc": "2027-01-01T08:22:03Z"
 }
