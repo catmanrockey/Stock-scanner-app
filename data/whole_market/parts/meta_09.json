@@ -1,16 +1,16 @@
 {
   "slice": 9,
-  "total": 552,
-  "done": 552,
-  "audited": 546,
+  "total": 553,
+  "done": 553,
+  "audited": 547,
   "failed": [
     "BBAAY",
-    "GLEI",
-    "LLPS",
-    "MRCL",
-    "PGIM",
-    "TOGIW"
+    "FIISP",
+    "LGSP",
+    "NWSLL",
+    "QSP",
+    "ZHIHF"
   ],
   "finished": true,
-  "saved_utc": "2027-01-01T08:18:35Z"
+  "saved_utc": "2027-01-02T07:58:35Z"
 }

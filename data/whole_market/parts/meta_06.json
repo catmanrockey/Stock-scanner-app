@@ -1,14 +1,16 @@
 {
   "slice": 6,
-  "total": 552,
-  "done": 552,
-  "audited": 548,
+  "total": 553,
+  "done": 553,
+  "audited": 547,
   "failed": [
     "AERGP",
-    "FIISP",
-    "KBGHF",
-    "TICAW"
+    "HGIT",
+    "ROSS",
+    "TEGO",
+    "TPTI",
+    "XAEIU"
   ],
   "finished": true,
-  "saved_utc": "2027-01-01T08:19:57Z"
+  "saved_utc": "2027-01-02T07:59:33Z"
 }

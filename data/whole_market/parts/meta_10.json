@@ -1,14 +1,18 @@
 {
   "slice": 10,
-  "total": 552,
-  "done": 552,
-  "audited": 548,
+  "total": 553,
+  "done": 553,
+  "audited": 545,
   "failed": [
     "ALSWF",
     "CMCWF",
-    "RWDMU",
-    "WNHK"
+    "FVGPY",
+    "GOTV",
+    "HAMVF",
+    "INVLQ",
+    "KNIH",
+    "TVCN"
   ],
   "finished": true,
-  "saved_utc": "2027-01-01T08:22:49Z"
+  "saved_utc": "2027-01-02T07:59:40Z"
 }

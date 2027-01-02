@@ -1,8 +1,8 @@
 # The whole-market deep scan
 
-Built 2027-01-01T23:55:46Z by `tools/whole_market.py --merge`.
+Built 2027-01-02T08:03:45Z by `tools/whole_market.py --merge`.
 
-`data/whole_market_scan.csv.gz` holds **6,558 names** from the wide list of **6,635** tickers. **77** names have no saved audit. A name that failed or gave no audit is counted as missing and is never given a score.
+`data/whole_market_scan.csv.gz` holds **6,564 names** from the wide list of **6,635** tickers. **71** names have no saved audit. A name that failed or gave no audit is counted as missing and is never given a score.
 
 This is the same 16-test audit as the index scan, run over every ticker in `data/wide_screen.csv`, one slice at a time, by the GitHub job **Whole Market Deep Scan**. Each slice saves what it finishes, so a failed or timed-out slice keeps the names it already audited. When a slice saved nothing in this run, its row below is the last part saved for that slice, and the Saved column tells its date. A name with no audit has not been tried yet or gave no quote or filing.
 
@@ -16,45 +16,43 @@ The app shows the test and method leaders from this file in the **Whole Market D
 
 | Slice | Audited | Of | Failed | Finished | Saved |
 | ---: | ---: | ---: | ---: | --- | --- |
-| 1 | 546 | 553 | 7 | yes | 2027-01-01T08:23:53Z |
-| 2 | 546 | 553 | 7 | yes | 2027-01-01T08:18:03Z |
-| 3 | 547 | 553 | 6 | yes | 2027-01-01T08:18:23Z |
-| 4 | 546 | 553 | 7 | yes | 2027-01-01T08:22:03Z |
-| 5 | 547 | 553 | 6 | yes | 2027-01-01T08:19:40Z |
-| 6 | 548 | 552 | 4 | yes | 2027-01-01T08:17:07Z |
-| 7 | 548 | 552 | 4 | yes | 2027-01-01T08:19:57Z |
-| 8 | 543 | 552 | 9 | yes | 2027-01-01T08:22:17Z |
-| 9 | 544 | 552 | 8 | yes | 2027-01-01T08:20:38Z |
-| 10 | 546 | 552 | 6 | yes | 2027-01-01T08:18:35Z |
-| 11 | 548 | 552 | 4 | yes | 2027-01-01T08:22:49Z |
-| 12 | 549 | 552 | 3 | yes | 2027-01-01T08:19:46Z |
-
-Of the 77 missing names, **71** failed the audit (no quote or filing) and **6** were added to the wide list after the slices ran and have not been tried yet.
+| 1 | 548 | 553 | 5 | yes | 2027-01-02T07:58:28Z |
+| 2 | 548 | 553 | 5 | yes | 2027-01-02T07:58:30Z |
+| 3 | 546 | 553 | 7 | yes | 2027-01-02T08:01:29Z |
+| 4 | 546 | 553 | 7 | yes | 2027-01-02T07:59:40Z |
+| 5 | 546 | 553 | 7 | yes | 2027-01-02T07:58:39Z |
+| 6 | 552 | 553 | 1 | yes | 2027-01-02T07:59:38Z |
+| 7 | 547 | 553 | 6 | yes | 2027-01-02T07:59:33Z |
+| 8 | 548 | 553 | 5 | yes | 2027-01-02T08:02:35Z |
+| 9 | 546 | 553 | 7 | yes | 2027-01-02T08:01:08Z |
+| 10 | 547 | 553 | 6 | yes | 2027-01-02T07:58:35Z |
+| 11 | 545 | 553 | 8 | yes | 2027-01-02T07:59:40Z |
+| 12 | 545 | 552 | 7 | yes | 2027-01-02T07:57:18Z |
 
 ## Coverage
 
 | Item | Count |
 | --- | ---: |
 | Names in the wide list | 6,635 |
-| Names audited | 6,558 |
-| Missing (no audit saved) | 77 |
+| Names audited | 6,564 |
+| Missing (no audit saved) | 71 |
 | Failed audit (no quote or filing) | 71 |
-| Not yet tried (added after slices ran) | 6 |
-| Corporations with enough data | 3,264 |
+| Not yet tried (added after slices ran) | 0 |
+| Corporations with enough data | 3,263 |
 | Passed 2+ score tests (corporations) | 3,229 |
-| In buy zone (corporations) | 21 |
+| In buy zone (corporations) | 20 |
 | Median composite score (corporations with enough data) | 37.2 |
 
-First missing names: AERGP, ALDWF, ALSWF, APLR, BBAAY, BSTT, BYOP, CLRWF, CMCWF, CORE, CPLX, CPTKW, CTSWF, CTTH, CWLXF, ELRY, ELRYW, EPDU, FFLY, FGRS, FIISP, FSTWF, FVGPY, GCGJ, GLEI, GOTV, GPOD, HAMVF, HCIIP, HGIT ...
+First missing names: AERGP, ALDWF, ALSWF, APLR, BBAAY, BSTT, BYOP, CLRWF, CMCWF, CORE, CPLX, CPTKW, CTSWF, CWLXF, EPDU, FFLY, FGRS, FIISP, FSTWF, FVGPY, GCGJ, GLEI, GOTV, GPOD, HAMVF, HCIIP, HGIT, HSPRF, ICRL, IHETW ...
 
 ## Entity types
 
 | Type | Names |
 | --- | ---: |
-| Corporation | 5,456 |
+| Corporation | 5,460 |
 | Partnership | 45 |
 | Fund | 67 |
-| Preferred/Secondary | 988 |
+| Preferred/Secondary | 990 |
 | Uncertain | 2 |
 
 A corporation enters the corporate tables only with enough scored tests: at least 9, or 8 for a financial corporation (Beneish does not apply to financials, so they keep 15 applicable tests). A row below the floor is marked Low Data and has no buy-zone line.

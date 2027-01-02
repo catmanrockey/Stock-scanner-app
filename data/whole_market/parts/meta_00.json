@@ -2,16 +2,14 @@
   "slice": 0,
   "total": 553,
   "done": 553,
-  "audited": 546,
+  "audited": 548,
   "failed": [
     "CPLX",
     "CPTKW",
-    "HSPRF",
-    "ROSS",
-    "TEGO",
-    "TPTI",
-    "XAEIU"
+    "GLEI",
+    "KBGHF",
+    "TICAW"
   ],
   "finished": true,
-  "saved_utc": "2027-01-01T08:23:53Z"
+  "saved_utc": "2027-01-02T07:58:28Z"
 }
