@@ -111,6 +111,11 @@ DATA_STEPS = [
     {"id": "wide_screen", "source": "SEC frames wide screen",
      "phase": "data", "script": "tools/wide_screen.py", "args": ["--build"],
      "timeout": 600},
+    # The wide list can gain a ticker. The nightly check compares the saved
+    # whole-market status with that list, so re-merge it here in the same run.
+    {"id": "whole_market_merge", "source": "Whole-market status for the wide list",
+     "phase": "data", "script": "tools/whole_market.py", "args": ["--merge"],
+     "timeout": 600},
     {"id": "small_prices", "source": "Saved holdings and watchlist prices",
      "phase": "data", "script": "tools/refresh_small_prices.py", "args": [],
      "timeout": 600},
